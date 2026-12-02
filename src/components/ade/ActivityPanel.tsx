@@ -92,7 +92,7 @@ export function ActivityPanel({ session }: { session: Session }) {
                 type="button"
                 disabled={busy}
                 onClick={() => void checksClick()}
-                className="btn-amber px-3 py-1.5 text-xs"
+                className="btn-amber btn-sm"
               >
                 {busy ? "Running…" : "Run project checks"}
               </button>

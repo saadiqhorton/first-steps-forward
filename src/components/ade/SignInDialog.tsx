@@ -78,11 +78,11 @@ export function SignInDialog({ agent, onClose }: { agent: Agent; onClose: () => 
         {error && <p className="mt-3 text-(length:--text-xs) text-danger">{error}</p>}
         <div className="mt-5 flex gap-2">
           {agent.signIn?.device && !started && (
-            <button className="btn-amber px-4 py-2 text-ui" onClick={begin}>
+            <button className="btn-amber btn-md px-4" onClick={begin}>
               Start device sign-in
             </button>
           )}
-          <button className="btn-quiet ml-auto px-4 py-2 text-ui" onClick={onClose}>
+          <button className="btn-quiet btn-md ml-auto px-4" onClick={onClose}>
             {agent.signIn?.device && running ? "Close (continues)" : "Done"}
           </button>
         </div>

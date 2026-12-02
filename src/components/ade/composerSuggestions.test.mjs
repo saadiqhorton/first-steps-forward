@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { composerTrigger, replaceComposerTrigger } from "./composerSuggestions.mjs";
+import {
+  commandSkills,
+  composerTrigger,
+  goalSuggestionMatches,
+  replaceComposerTrigger,
+} from "./composerSuggestions.mjs";
 
 test("finds slash commands and project references at the caret", () => {
   assert.deepEqual(composerTrigger("Please /review", 14), {
@@ -34,4 +39,28 @@ test("replaces the active token without losing surrounding draft text", () => {
       caret: 17,
     },
   );
+});
+
+test("slash menu offers only skills added to ADE, not detected ones", () => {
+  const skills = [
+    { name: "deploy", description: "Ship it", scope: "ade" },
+    { name: "review", description: "Review code", scope: "ade" },
+    { name: "deploy-claude", description: "Found in ~/.claude", scope: "detected" },
+  ];
+  assert.deepEqual(
+    commandSkills(skills).map((s) => s.name),
+    ["deploy", "review"],
+  );
+  assert.deepEqual(
+    commandSkills(skills, "DEP").map((s) => s.name),
+    ["deploy"],
+  );
+});
+
+test("goal starter appears for slash menu queries matching /goal", () => {
+  assert.equal(goalSuggestionMatches(), true);
+  assert.equal(goalSuggestionMatches("g"), true);
+  assert.equal(goalSuggestionMatches("GOAL"), true);
+  assert.equal(goalSuggestionMatches("goals"), false);
+  assert.equal(goalSuggestionMatches("review"), false);
 });

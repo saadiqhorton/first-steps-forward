@@ -5,6 +5,7 @@ import { resolveAttachments } from "../attachments.mjs";
 import { body } from "../http.mjs";
 import { readMessagePresentation } from "../message-presentation.mjs";
 import { canAttemptAgent } from "../../shared/agent-availability.mjs";
+import { GOAL_CONDITION_LIMIT } from "../session-goals.mjs";
 
 /** Shared, fully validated project launch used by the API and workspace shortcuts. */
 export async function startProjectSession(ctx, data = {}) {
@@ -26,7 +27,18 @@ export async function startProjectSession(ctx, data = {}) {
     throw Object.assign(new Error("Describe the task in at least four characters."), {
       status: 400,
     });
-  if (UNSUPPORTED_RISK.test(request))
+  const goal = data.goal === undefined ? undefined : String(data.goal).trim();
+  const goalContext = String(data.goalContext ?? "").trim();
+  if (goal !== undefined && (!goal || goal.length > GOAL_CONDITION_LIMIT))
+    throw Object.assign(
+      new Error(`Goal conditions must be 1–${GOAL_CONDITION_LIMIT} characters.`),
+      {
+        status: 400,
+      },
+    );
+  if (goalContext.length > 20_000)
+    throw Object.assign(new Error("Initial goal context is too long."), { status: 400 });
+  if (UNSUPPORTED_RISK.test(`${request} ${goalContext} ${data.criteria ?? ""}`))
     throw Object.assign(
       new Error("ADE cannot mediate this destructive or external action's approval flow yet."),
       { status: 403 },
@@ -58,6 +70,7 @@ export async function startProjectSession(ctx, data = {}) {
     model: model || undefined,
     options: checked.value,
     baseline,
+    ...(goal !== undefined ? { goal, goalContext } : {}),
   });
   for (const key of ["createdBy", "workflowId", "handoffId", "source"])
     if (data[key] !== undefined) session[key] = data[key];
@@ -141,7 +154,15 @@ export async function sessionReads(ctx) {
     }
     if (request.length < 4)
       return json(res, 400, { error: "Describe the task in at least four characters." });
-    if (UNSUPPORTED_RISK.test(`${request} ${data.criteria ?? ""}`))
+    const goal = data.goal === undefined ? undefined : String(data.goal).trim();
+    const goalContext = String(data.goalContext ?? "").trim();
+    if (goal !== undefined && (!goal || goal.length > GOAL_CONDITION_LIMIT))
+      return json(res, 400, {
+        error: `Goal conditions must be 1–${GOAL_CONDITION_LIMIT} characters.`,
+      });
+    if (goalContext.length > 20_000)
+      return json(res, 400, { error: "Initial goal context is too long." });
+    if (UNSUPPORTED_RISK.test(`${request} ${goalContext} ${data.criteria ?? ""}`))
       return json(res, 403, {
         error:
           "This request appears to require a destructive or external action. ADE cannot mediate this CLI's per-action approval flow yet, so it will not start it. Use the agent CLI directly after reviewing the action's scope.",
@@ -187,6 +208,7 @@ export async function sessionReads(ctx) {
       model: model || undefined,
       options: optionCheck.value,
       baseline,
+      ...(goal !== undefined ? { goal, goalContext } : {}),
     });
     return json(res, 201, session);
   }

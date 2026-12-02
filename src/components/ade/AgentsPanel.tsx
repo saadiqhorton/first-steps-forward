@@ -28,7 +28,7 @@ export function AgentsPanel() {
         <button
           type="button"
           disabled={checking}
-          className="btn-quiet mt-3 px-3 py-1.5 text-(length:--text-xs) disabled:opacity-50"
+          className="btn-quiet btn-sm mt-3 disabled:opacity-50"
           onClick={() => {
             setChecking(true);
             setCheckError("");
@@ -94,7 +94,7 @@ export function AgentsPanel() {
                   <button
                     type="button"
                     onClick={() => setHarness({ agentId: a.id, kind: "install" })}
-                    className="btn-quiet px-3 py-1.5 text-(length:--text-xs)"
+                    className="btn-quiet btn-sm"
                   >
                     Install
                   </button>
@@ -106,7 +106,7 @@ export function AgentsPanel() {
                     <button
                       type="button"
                       onClick={() => setHarness({ agentId: a.id, kind: "update" })}
-                      className="btn-quiet px-3 py-1.5 text-(length:--text-xs)"
+                      className="btn-quiet btn-sm"
                     >
                       Update{a.latestVersion ? ` to ${a.latestVersion}` : ""}
                     </button>
@@ -118,10 +118,7 @@ export function AgentsPanel() {
                   </span>
                 )}
                 {a.installed && !a.signedIn && (
-                  <button
-                    onClick={() => setSigning(a)}
-                    className="btn-amber px-3 py-1.5 text-(length:--text-xs)"
-                  >
+                  <button onClick={() => setSigning(a)} className="btn-amber btn-sm">
                     Set up
                   </button>
                 )}
@@ -129,7 +126,7 @@ export function AgentsPanel() {
                   <button
                     onClick={() => setDefaultAgent(project.id, a.id)}
                     disabled={project.defaultAgent === a.id}
-                    className="btn-quiet px-3 py-1.5 text-xs font-medium"
+                    className="btn-quiet btn-sm font-medium"
                   >
                     {project.defaultAgent === a.id ? `Default · ${project.name}` : `Make default`}
                   </button>

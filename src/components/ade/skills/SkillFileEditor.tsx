@@ -158,16 +158,12 @@ export function SkillFileEditor({ projectId, skill, openFile, onOpenFile }: Prop
               <div className="flex gap-1">
                 <button
                   type="submit"
-                  className="btn-amber px-2 py-1 text-caption"
+                  className="btn-amber btn-xs"
                   disabled={!newPath.trim() || create.isPending}
                 >
                   Add
                 </button>
-                <button
-                  type="button"
-                  className="btn-quiet px-2 py-1 text-caption"
-                  onClick={() => setAdding(false)}
-                >
+                <button type="button" className="btn-quiet btn-xs" onClick={() => setAdding(false)}>
                   Cancel
                 </button>
               </div>
@@ -206,7 +202,7 @@ export function SkillFileEditor({ projectId, skill, openFile, onOpenFile }: Prop
               href={skillAssetUrl(projectId, skill.rootId, skill.folder, entry.path)}
               target="_blank"
               rel="noreferrer noopener"
-              className="btn-quiet inline-flex items-center gap-1 px-2 py-1 text-caption"
+              className="btn-quiet btn-xs"
             >
               <ExternalLink className="size-3" aria-hidden />
               Open
@@ -215,18 +211,14 @@ export function SkillFileEditor({ projectId, skill, openFile, onOpenFile }: Prop
           {editable ? (
             <>
               {dirty ? (
-                <button
-                  type="button"
-                  className="btn-quiet inline-flex items-center gap-1 px-2 py-1 text-caption"
-                  onClick={() => setDraft(null)}
-                >
+                <button type="button" className="btn-quiet btn-xs" onClick={() => setDraft(null)}>
                   <RotateCcw className="size-3" aria-hidden />
                   Revert
                 </button>
               ) : null}
               <button
                 type="button"
-                className="btn-amber inline-flex items-center gap-1 px-2 py-1 text-caption disabled:opacity-50"
+                className="btn-amber btn-xs disabled:opacity-50"
                 disabled={!dirty || save.isPending}
                 onClick={() => save.mutate()}
               >

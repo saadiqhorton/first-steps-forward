@@ -68,17 +68,13 @@ export function NoticeDialogHost() {
         ) : null}
         <div className="mt-5 flex gap-2">
           {current?.kind === "confirm" ? (
-            <button
-              type="button"
-              className="btn-amber px-4 py-2 text-ui"
-              onClick={() => finish(true)}
-            >
+            <button type="button" className="btn-amber btn-md px-4" onClick={() => finish(true)}>
               {current.confirmLabel}
             </button>
           ) : null}
           <button
             type="button"
-            className="btn-quiet ml-auto px-4 py-2 text-ui"
+            className="btn-quiet btn-md ml-auto px-4"
             onClick={() => finish(false)}
           >
             {current?.kind === "confirm" ? current.cancelLabel : "OK"}

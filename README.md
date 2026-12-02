@@ -211,6 +211,25 @@ the ones you tick are downloaded, and they land in ADE's own folder with all the
 repositories work out of the box; set `ADE_GITHUB_TOKEN` to a personal access token for a higher
 rate limit or to read private repositories.
 
+
+### Session goals
+
+From the new-task composer, enter `/goal <condition>` to start a goal directly,
+or send it in an idle project conversation. For example:
+`/goal The checkout regression test passes`.
+`/goal` shows the current goal. Use `/goal pause`, `/goal resume`, or
+`/goal clear` to manage it. The goal and its status are saved with the
+conversation. The original request and acceptance criteria have their own fields.
+
+ADE uses the selected agent and its session permissions. It schedules up to five
+goal turns per start or resume, within a 30-minute scheduling window. After each
+successful turn, ADE reads the agent's structured result and reported evidence.
+It continues only when the agent reports new progress. The goal pauses on a
+failure, permission request, blocker, missing or repeated evidence, follow-up,
+or ADE restart. A pause or clear prevents further automatic turns. Use **Stop**
+to interrupt an agent turn already running. **Agent reports goal met** shows
+the agent's evidence for you to review.
+
 ## Safety and current limitations
 
 - **Uncommitted work is protected, not blocking.** You can start a task on a dirty working tree (with a one-click acknowledgment). ADE records the pre-existing changes as the session's baseline, passes the file list to the agent with explicit instructions to never revert, stash, commit, or overwrite them, and marks those files "yours" in the diff view so you can tell your edits from the agent's. The baseline is refreshed at the start of every turn, so you can keep editing between turns. ADE never auto-stashes, resets, checks out, or restores files. It allows one running task per project.

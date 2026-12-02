@@ -228,6 +228,16 @@ export interface AgentModelsResult {
   note?: string;
 }
 
+export interface SessionGoal {
+  condition: string;
+  status: "active" | "paused" | "reported-met";
+  turns: number;
+  turnLimit: number;
+  deadline: number;
+  reason?: string;
+  evidence?: string;
+}
+
 export interface Session {
   id: string;
   projectId: string;
@@ -236,6 +246,7 @@ export interface Session {
   request: string;
   displayRequest?: string;
   criteria: string;
+  goal?: SessionGoal;
   status: SessionStatus;
   messages: Message[];
   changes: FileChange[];

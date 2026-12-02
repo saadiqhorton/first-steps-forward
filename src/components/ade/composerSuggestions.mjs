@@ -19,3 +19,21 @@ export function replaceComposerTrigger(text, trigger, value) {
   const inserted = value + suffix;
   return { text: before + inserted + after, caret: before.length + inserted.length };
 }
+
+/**
+ * Skills the slash menu offers: only ones added to ADE (this project or My ADE).
+ * Skills merely found in `.agents`/`.claude` folders stay importable, not offered.
+ */
+export function commandSkills(skills, query = "") {
+  const needle = query.toLowerCase();
+  return skills.filter(
+    (skill) =>
+      skill.scope === "ade" && `${skill.name} ${skill.description}`.toLowerCase().includes(needle),
+  );
+}
+
+/** The built-in goal starter matches its command name in the slash menu. */
+export function goalSuggestionMatches(query = "") {
+  const needle = query.trim().toLowerCase();
+  return !needle || "goal".startsWith(needle);
+}

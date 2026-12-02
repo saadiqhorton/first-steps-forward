@@ -195,7 +195,7 @@ export function ChecksPanel({ change }: { change: Change }) {
           type="button"
           onClick={() => rerun.mutate(change.id)}
           disabled={rerun.isPending}
-          className="btn-quiet mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+          className="btn-quiet btn-sm mt-4 font-medium"
         >
           <RotateCcw className="size-3.5" strokeWidth={1.5} aria-hidden />
           {rerun.isPending ? "Starting checks…" : "Run checks again"}

@@ -31,7 +31,7 @@
 - Behavior also reads browser preview / ADE store contexts (not props)
 
 ## 6. States
-- controller “you” vs agent (`canOperate` gates nav/tabs)
+- controller “you” vs agent (`canOperate` gates nav and tab select/new/mute; tab close works while the agent drives by borrowing control for the close, and is disabled only while another window drives)
 - tab selected / recording / muted; address read-only when not operating
 - nav loading; annotation mode pressed; recording active (danger tint)
 - device toolbar open; fullscreen; menu open

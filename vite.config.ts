@@ -44,7 +44,7 @@ export default defineConfig({
       strictPort: true,
       // Builds and package staging are outputs, not source edits. Watching
       // their generated HTML makes an open development session reload.
-      watch: { ignored: ["**/.output/**", "**/.pack/**"] },
+      watch: { ignored: ["**/.output/**", "**/.pack/**", "**/test-tmp/**"] },
     },
     preview: { host, port: DEFAULT_PORT, strictPort: true },
   },

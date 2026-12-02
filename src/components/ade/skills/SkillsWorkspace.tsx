@@ -97,17 +97,13 @@ export function SkillsWorkspace({ projectId }: { projectId: string }) {
               </p>
             </div>
             <div className="flex shrink-0 gap-2">
-              <button
-                type="button"
-                className="btn-quiet inline-flex items-center gap-1.5 px-3 py-2 text-ui"
-                onClick={() => setImporting(true)}
-              >
+              <button type="button" className="btn-quiet btn-md" onClick={() => setImporting(true)}>
                 <Upload className="size-3.5" aria-hidden />
                 Import
               </button>
               <button
                 type="button"
-                className="btn-amber inline-flex items-center gap-1.5 px-3 py-2 text-ui"
+                className="btn-amber btn-md"
                 onClick={() => create.mutate()}
                 disabled={create.isPending}
               >

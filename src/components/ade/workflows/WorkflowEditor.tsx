@@ -182,10 +182,10 @@ export function WorkflowEditor({
       ) : null}
 
       <div className="flex gap-2">
-        <button type="submit" disabled={busy} className="btn-amber px-4 py-2 text-ui">
+        <button type="submit" disabled={busy} className="btn-amber btn-md px-4">
           {busy ? "Saving…" : editing ? "Save changes" : "Create workflow"}
         </button>
-        <button type="button" onClick={onCancel} className="btn-quiet px-4 py-2 text-ui">
+        <button type="button" onClick={onCancel} className="btn-quiet btn-md px-4">
           Cancel
         </button>
       </div>

@@ -32,10 +32,8 @@ import { useAdeState } from "@/lib/ade/store";
 import { useShell } from "@/components/ade/shellContext";
 
 const card = "card-panel";
-const quietButton =
-  "btn-quiet inline-flex items-center justify-center gap-2 whitespace-nowrap px-3 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-50";
-const primaryButton =
-  "btn-amber inline-flex items-center justify-center gap-2 whitespace-nowrap px-3 py-1.5 text-xs font-medium disabled:opacity-50";
+const quietButton = "btn-quiet btn-sm gap-2 disabled:cursor-not-allowed disabled:opacity-50";
+const primaryButton = "btn-amber btn-sm gap-2 font-medium disabled:opacity-50";
 const DEFAULT_VOICE: VoiceSettings = {
   chimeDuringDictation: true,
 };

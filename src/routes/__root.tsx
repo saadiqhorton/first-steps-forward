@@ -25,10 +25,7 @@ function NotFoundComponent() {
           The page you're looking for doesn't exist or has been moved.
         </p>
         <div className="mt-6">
-          <Link
-            to="/"
-            className="btn-amber inline-flex h-9 items-center justify-center px-4 text-sm"
-          >
+          <Link to="/" className="btn-amber btn-md px-4">
             Go home
           </Link>
         </div>
@@ -53,14 +50,11 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
               router.invalidate();
               reset();
             }}
-            className="btn-amber inline-flex h-9 items-center justify-center px-4 text-sm"
+            className="btn-amber btn-md px-4"
           >
             Try again
           </button>
-          <a
-            href="/"
-            className="btn-quiet inline-flex h-9 items-center justify-center px-4 text-sm font-medium"
-          >
+          <a href="/" className="btn-quiet btn-md px-4 font-medium">
             Go home
           </a>
         </div>

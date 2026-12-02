@@ -29,7 +29,7 @@ const FILTERS: { id: ConversationFilter; label: string }[] = [
 // overrides need `!` to beat it from Tailwind's utilities layer. Compact enough that
 // all four filters fit the default sidebar without clipping a label.
 const FILTER_CONTROL =
-  "w-full [&>div]:gap-0! [&>div]:p-0.5! [&_button]:min-h-7! [&_button]:grow! [&_button]:px-1! [&_button]:text-xs! [&_button>span]:gap-1!";
+  "w-full [&>div]:gap-0! [&>div]:p-0.5! [&_button]:min-h-7! [&_button]:grow! [&_button]:px-1! [&_button]:text-xs! [&_button]:leading-[normal]! [&_button>span]:gap-1!";
 
 function titleOf(session: SessionSummary): string {
   const request = (session.displayRequest ?? session.request)?.trim() ?? "";

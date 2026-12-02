@@ -1,13 +1,18 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { File, Folder, Sparkles, Workflow as WorkflowIcon } from "lucide-react";
+import { File, Folder, Sparkles, Target, Workflow as WorkflowIcon } from "lucide-react";
 import { listEditorEntries, searchEditorFiles } from "@/lib/ade/editorApi";
 import { skillsQuery, workflowsQuery } from "@/lib/ade/queries";
 import type { Skill } from "@/lib/ade/skillsApi";
 import type { Workflow } from "@/lib/ade/types";
-import type { ComposerTrigger } from "./composerSuggestions.mjs";
+import {
+  commandSkills,
+  goalSuggestionMatches,
+  type ComposerTrigger,
+} from "./composerSuggestions.mjs";
 
 export type Suggestion =
+  | { kind: "goal" }
   | { kind: "workflow"; workflow: Workflow }
   | { kind: "skill"; skill: Skill }
   | { kind: "file" | "folder"; path: string };
@@ -36,15 +41,20 @@ export function useComposerSuggestions(
   });
   const needle = (trigger?.query ?? "").toLowerCase();
   const matches = (value: string) => value.toLowerCase().includes(needle);
+  const commandOptions: Suggestion[] = [
+    ...(workflows.data ?? [])
+      .filter((w) => matches(`${w.name} ${w.description}`))
+      .map((workflow): Suggestion => ({ kind: "workflow", workflow })),
+    ...commandSkills(skills.data ?? [], needle).map((skill): Suggestion => ({
+      kind: "skill",
+      skill,
+    })),
+  ];
+  if (goalSuggestionMatches(needle)) {
+    commandOptions.splice(needle ? 0 : Math.min(1, commandOptions.length), 0, { kind: "goal" });
+  }
   const options: Suggestion[] = command
-    ? [
-        ...(workflows.data ?? [])
-          .filter((w) => matches(`${w.name} ${w.description}`))
-          .map((workflow): Suggestion => ({ kind: "workflow", workflow })),
-        ...(skills.data ?? [])
-          .filter((s) => matches(`${s.name} ${s.description}`))
-          .map((skill): Suggestion => ({ kind: "skill", skill })),
-      ].slice(0, 30)
+    ? commandOptions.slice(0, 30)
     : reference && search === trigger?.query
       ? (entries.data ?? [])
           .slice(0, 30)
@@ -78,38 +88,48 @@ export function ComposerSuggestions({
     <div
       className="absolute bottom-full left-0 z-40 mb-2 max-h-72 w-full overflow-y-auto rounded-xl border border-line bg-surface-raised p-1 shadow-xl"
       role="listbox"
-      aria-label={kind === "command" ? "Workflows and skills" : "Project files and folders"}
+      aria-label={
+        kind === "command" ? "Commands, workflows, and skills" : "Project files and folders"
+      }
     >
       <p className="px-3 py-2 text-xs text-dim">
-        {kind === "command" ? "Workflows and skills" : "Project files and folders"}
+        {kind === "command" ? "Commands, workflows, and skills" : "Project files and folders"}
       </p>
       {options.map((option, index) => {
         const label =
-          option.kind === "workflow"
-            ? option.workflow.name
-            : option.kind === "skill"
-              ? option.skill.name
-              : option.path;
+          option.kind === "goal"
+            ? "Start a goal"
+            : option.kind === "workflow"
+              ? option.workflow.name
+              : option.kind === "skill"
+                ? option.skill.name
+                : option.path;
         const detail =
-          option.kind === "workflow"
-            ? option.workflow.description
-            : option.kind === "skill"
-              ? `${option.skill.description} · ${option.skill.location}`
-              : option.kind;
+          option.kind === "goal"
+            ? "/goal <condition> · keep working until it is met"
+            : option.kind === "workflow"
+              ? option.workflow.description
+              : option.kind === "skill"
+                ? `${option.skill.description} · ${option.skill.location}`
+                : option.kind;
         const Icon =
-          option.kind === "workflow"
-            ? WorkflowIcon
-            : option.kind === "skill"
-              ? Sparkles
-              : option.kind === "folder"
-                ? Folder
-                : File;
+          option.kind === "goal"
+            ? Target
+            : option.kind === "workflow"
+              ? WorkflowIcon
+              : option.kind === "skill"
+                ? Sparkles
+                : option.kind === "folder"
+                  ? Folder
+                  : File;
         const key =
-          option.kind === "workflow"
-            ? `workflow:${option.workflow.id}`
-            : option.kind === "skill"
-              ? `skill:${option.skill.id}:${option.skill.path}`
-              : `${option.kind}:${option.path}`;
+          option.kind === "goal"
+            ? "goal"
+            : option.kind === "workflow"
+              ? `workflow:${option.workflow.id}`
+              : option.kind === "skill"
+                ? `skill:${option.skill.id}:${option.skill.path}`
+                : `${option.kind}:${option.path}`;
         return (
           <button
             key={key}
@@ -125,11 +145,13 @@ export function ComposerSuggestions({
             <span className="min-w-0">
               <span className="block truncate font-medium">{label}</span>
               <span className="block truncate text-xs text-dim">
-                {option.kind === "workflow"
-                  ? "Workflow · "
-                  : option.kind === "skill"
-                    ? "Skill · "
-                    : ""}
+                {option.kind === "goal"
+                  ? "Command · "
+                  : option.kind === "workflow"
+                    ? "Workflow · "
+                    : option.kind === "skill"
+                      ? "Skill · "
+                      : ""}
                 {detail}
               </span>
             </span>

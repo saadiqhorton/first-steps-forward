@@ -57,16 +57,12 @@ export function BrowserUnreachable({
         <div className="mt-auto flex gap-2 pt-6">
           <button
             type="button"
-            className="btn-quiet px-3 py-1.5 text-xs"
+            className="btn-quiet btn-sm"
             onClick={() => setShowDetails((value) => !value)}
           >
             {showDetails ? "Hide details" : "Details"}
           </button>
-          <button
-            type="button"
-            className="btn-amber ml-auto px-3 py-1.5 text-xs"
-            onClick={onReload}
-          >
+          <button type="button" className="btn-amber btn-sm ml-auto" onClick={onReload}>
             Reload
           </button>
         </div>

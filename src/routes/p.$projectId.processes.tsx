@@ -45,7 +45,7 @@ function AdeProcessesPage() {
                   search: { pane: "processes" },
                 })
               }
-              className="btn-quiet inline-flex shrink-0 items-center gap-1.5 px-3 py-2 text-ui"
+              className="btn-quiet btn-md shrink-0"
             >
               <Terminal className="size-3.5" strokeWidth={1.75} aria-hidden />
               Agent processes

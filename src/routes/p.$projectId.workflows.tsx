@@ -235,7 +235,7 @@ function WorkflowsPage() {
                 setSelectedId(null);
                 setEditor("new");
               }}
-              className="btn-amber px-4 py-2 text-ui"
+              className="btn-amber btn-md px-4"
             >
               + New workflow
             </button>

@@ -51,7 +51,7 @@ export function TokenGate({ onUnlocked }: { onUnlocked: () => Promise<void> }) {
           <button
             type="submit"
             disabled={busy || !token.trim()}
-            className="btn-amber w-full px-4 py-2 text-ui"
+            className="btn-amber btn-md w-full px-4"
           >
             {busy ? "Checking…" : "Unlock ADE"}
           </button>

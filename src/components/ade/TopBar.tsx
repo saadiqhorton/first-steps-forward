@@ -144,7 +144,7 @@ export function TopBar({ isDesktop }: { isDesktop: boolean }) {
                 to="/p/$projectId/conversations"
                 params={{ projectId: p.id }}
                 aria-current={active ? "page" : undefined}
-                className={`relative isolate flex max-w-[calc(18ch+2.5rem)] shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-ui transition-colors ${
+                className={`relative isolate flex max-w-[calc(18ch+2.5rem)] min-h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-ui leading-[normal] transition-colors ${
                   active ? "font-medium text-ink" : "text-dim hover:bg-ink/[0.04] hover:text-ink"
                 }`}
               >

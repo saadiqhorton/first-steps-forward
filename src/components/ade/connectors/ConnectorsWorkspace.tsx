@@ -111,7 +111,7 @@ export function ConnectorsWorkspace() {
           <button
             type="button"
             onClick={() => setDialog({ kind: "custom" })}
-            className="btn-quiet inline-flex h-7 shrink-0 items-center gap-1.5 px-3 text-xs"
+            className="btn-quiet btn-sm shrink-0"
           >
             <Plus className="size-3.5" strokeWidth={1.5} aria-hidden />
             Custom connector
@@ -191,10 +191,10 @@ function PresetCard({
         <span className="text-ui font-medium leading-normal">{preset.label}</span>
       </div>
       <p className="flex-1 text-xs leading-normal text-(--text-secondary)">{preset.description}</p>
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-2xs text-dim">Key optional</span>
+      <div className="flex min-h-7 items-center justify-between gap-2">
+        <span className="font-mono text-2xs leading-[normal] text-dim">Key optional</span>
         {added ? (
-          <span className="inline-flex items-center gap-1 text-xs text-teal-deep">
+          <span className="inline-flex items-center gap-1 text-xs leading-[normal] text-teal-deep">
             <Check className="size-3.5" strokeWidth={1.5} aria-hidden />
             Added
           </span>
@@ -202,7 +202,7 @@ function PresetCard({
           <button
             type="button"
             onClick={onAdd}
-            className="btn-quiet inline-flex h-7 items-center gap-1.5 px-3 text-xs"
+            className="btn-quiet btn-sm"
             aria-label={`Add ${preset.label}`}
           >
             <Plus className="size-3.5" strokeWidth={1.5} aria-hidden />

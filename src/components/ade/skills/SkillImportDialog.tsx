@@ -264,7 +264,7 @@ export function SkillImportDialog({ projectId, onClose, onImported }: Props) {
                 </div>
                 <button
                   type="submit"
-                  className="btn-quiet inline-flex shrink-0 items-center gap-1.5 px-3 py-2 text-ui disabled:opacity-50"
+                  className="btn-quiet btn-md shrink-0 disabled:opacity-50"
                   disabled={!url.trim() || find.isPending}
                 >
                   <Search className="size-3.5" aria-hidden />
@@ -407,12 +407,12 @@ export function SkillImportDialog({ projectId, onClose, onImported }: Props) {
         </div>
 
         <div className="flex shrink-0 items-center justify-end gap-2 border-t border-line px-4 py-3">
-          <button type="button" className="btn-quiet px-3 py-2 text-ui" onClick={onClose}>
+          <button type="button" className="btn-quiet btn-md" onClick={onClose}>
             Cancel
           </button>
           <button
             type="button"
-            className="btn-amber inline-flex items-center gap-1.5 px-3 py-2 text-ui disabled:opacity-50"
+            className="btn-amber btn-md disabled:opacity-50"
             disabled={!canImport || busy}
             onClick={() => (mode === "file" ? importPackage.mutate() : importFromGithub.mutate())}
           >

@@ -29,6 +29,7 @@ import type {
 import { recordingAttachment } from "@/lib/ade/browser/recordingUpload";
 import { applyMessageDelta, type MessageDelta } from "@/lib/ade/messageDelta.mjs";
 import { hasPendingUserRequest } from "@/lib/ade/sessionAttention.mjs";
+import { parseGoalCommand } from "@/shared/goal-command.mjs";
 import { warnUser } from "@/lib/ade/userNotices";
 
 const empty: AdeState = {
@@ -57,6 +58,8 @@ type Api = {
     agentId: AgentId;
     request: string;
     criteria: string;
+    goal?: string;
+    goalContext?: string;
     model?: string;
     effort?: string;
     speed?: string;
@@ -512,10 +515,17 @@ export function AdeProvider({ children }: { children: ReactNode }) {
       // Resolves only after the POST and the refresh; rejects on 4xx/5xx or
       // network failure so the caller can keep the draft and show the error.
       steer: async (sessionId, text, attachmentIds, when, presentation) => {
+        const key = sessionQuery(sessionId).queryKey;
+        if (parseGoalCommand(text)) {
+          if (attachmentIds?.length || presentation)
+            throw new Error("Send /goal without attachments or selected context.");
+          await request(`/api/sessions/${sessionId}/goal`, "POST", { text });
+          await queryClient.invalidateQueries({ queryKey: key });
+          return;
+        }
         // The message shows at once. The server keeps its id, so it stays the same row; a
         // refused one goes away again with the refetch.
         const messageId = text && !attachmentIds?.length ? crypto.randomUUID?.() : undefined;
-        const key = sessionQuery(sessionId).queryKey;
         if (messageId)
           queryClient.setQueryData(key, (shown) =>
             shown

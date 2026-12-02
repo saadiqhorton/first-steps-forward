@@ -15,7 +15,7 @@
     "package": "vite build && node scripts/package.mjs",
     "browser:setup": "node scripts/browser-setup.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.local.json",
-    "test": "node --test \"src/**/*.test.mjs\"",
+    "test": "node scripts/run-tests.mjs",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",

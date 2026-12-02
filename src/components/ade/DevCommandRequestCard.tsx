@@ -56,7 +56,7 @@ export function DevCommandRequestCard({
           type="button"
           disabled={busy !== null}
           onClick={() => void answer(true)}
-          className="btn-amber px-3 py-1.5 text-xs disabled:opacity-60"
+          className="btn-amber btn-sm disabled:opacity-60"
         >
           {busy === "allow" ? "Sending…" : "Allow"}
         </button>
@@ -64,7 +64,7 @@ export function DevCommandRequestCard({
           type="button"
           disabled={busy !== null}
           onClick={() => void answer(false)}
-          className="btn-quiet px-3 py-1.5 text-xs disabled:opacity-60"
+          className="btn-quiet btn-sm disabled:opacity-60"
         >
           {busy === "deny" ? "Sending…" : "Deny"}
         </button>

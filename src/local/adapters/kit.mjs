@@ -27,9 +27,9 @@
 // - Never log file contents or diffs. A result carries a few plain words (`summary`: "95
 //   lines", a command's last output line, an error's first line), changed line counts and paths.
 import { promises as fs } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { commandLine } from "../harness.mjs";
 import { acpConnectorServers } from "./connector-wiring.mjs";
+import { workspaceMcpScript } from "./computer-tools.mjs";
 import { listAcpModels, runAcpTurn } from "../acp.mjs";
 import { acpBridge } from "../acp-bridge.mjs";
 import { acpModelListing, cliModelListing, MANUAL_HINT, rememberAcpModels } from "../models.mjs";
@@ -369,7 +369,7 @@ export function defineAcpAgent(spec) {
                   {
                     name: "ade_workspace",
                     command: process.execPath,
-                    args: [fileURLToPath(new URL("../workspace-tools.mjs", import.meta.url))],
+                    args: [workspaceMcpScript()],
                     env: [
                       { name: "ADE_WORKSPACE_TOOL_URL", value: input.workspaceAssistant.url },
                       { name: "ADE_WORKSPACE_TOOL_TOKEN", value: input.workspaceAssistant.token },

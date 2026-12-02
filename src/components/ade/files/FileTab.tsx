@@ -136,7 +136,7 @@ export function FileTab({ projectId, path, visible, onDirtyChange }: Props) {
               )}
               <button
                 type="button"
-                className="btn-amber inline-flex h-7 items-center gap-1.5 px-2.5 text-(length:--text-xs) disabled:opacity-45"
+                className="btn-amber btn-sm px-2.5 disabled:opacity-45"
                 disabled={!dirty || saving}
                 onClick={() => void saveFile()}
               >
@@ -168,7 +168,7 @@ export function FileTab({ projectId, path, visible, onDirtyChange }: Props) {
           )}
           <button
             type="button"
-            className="btn-amber inline-flex h-7 items-center gap-1.5 px-2.5 text-(length:--text-xs) disabled:opacity-45"
+            className="btn-amber btn-sm px-2.5 disabled:opacity-45"
             disabled={!dirty || saving}
             onClick={() => void saveFile()}
           >

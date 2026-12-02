@@ -35,7 +35,7 @@ export function PageDialog({
           <button
             type="button"
             onClick={() => onAnswer({ accept: false })}
-            className="btn-quiet px-3 py-1.5 text-xs"
+            className="btn-quiet btn-sm"
           >
             Dismiss
           </button>
@@ -43,7 +43,7 @@ export function PageDialog({
         <button
           type="button"
           onClick={() => onAnswer({ accept: true, ...(isPrompt ? { promptText: text } : {}) })}
-          className="btn-amber px-3 py-1.5 text-xs"
+          className="btn-amber btn-sm"
         >
           {isAlert ? "OK" : "Accept"}
         </button>

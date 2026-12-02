@@ -95,11 +95,7 @@ export function WorkflowDetailsPane({
         <div className="mt-5">
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="label-mono">Prompt</span>
-            <button
-              type="button"
-              onClick={() => void copyPrompt()}
-              className="btn-quiet inline-flex items-center gap-1.5 px-3 py-1.5 text-(length:--text-xs)"
-            >
+            <button type="button" onClick={() => void copyPrompt()} className="btn-quiet btn-sm">
               {copied ? (
                 <Check className="size-3.5" aria-hidden />
               ) : (
@@ -115,20 +111,12 @@ export function WorkflowDetailsPane({
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line px-4 py-3">
-        <button
-          type="button"
-          onClick={() => onEdit(workflow)}
-          className="btn-quiet inline-flex items-center gap-1.5 px-3 py-1.5 text-(length:--text-xs)"
-        >
+        <button type="button" onClick={() => onEdit(workflow)} className="btn-quiet btn-sm">
           <FilePenLine className="size-3.5" aria-hidden />
           Edit workflow
         </button>
         {!builtIn ? (
-          <button
-            type="button"
-            onClick={() => onDelete(workflow)}
-            className="btn-quiet px-3 py-1.5 text-(length:--text-xs)"
-          >
+          <button type="button" onClick={() => onDelete(workflow)} className="btn-quiet btn-sm">
             Delete
           </button>
         ) : null}
@@ -136,7 +124,7 @@ export function WorkflowDetailsPane({
           to="/p/$projectId/conversations"
           params={{ projectId }}
           search={{ workflow: workflow.id } as never}
-          className="btn-amber ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-(length:--text-xs)"
+          className="btn-amber btn-sm ml-auto"
         >
           <Play className="size-3.5" aria-hidden />
           Run workflow

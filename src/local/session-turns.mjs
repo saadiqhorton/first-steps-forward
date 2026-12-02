@@ -18,6 +18,13 @@ import { createMessageStream } from "./message-stream.mjs";
 import { getDiff, projectFiles, projectInfo } from "./project-git.mjs";
 import { checksFor, otherServicesNote } from "./project-scripts.mjs";
 import { processRunsIn, runCommand, spawnCommand, stopProcess } from "./spawn.mjs";
+import {
+  GOAL_CONDITION_LIMIT,
+  goalTurn,
+  pauseGoal,
+  settleGoal,
+  startGoal,
+} from "./session-goals.mjs";
 import { canAttemptAgent } from "../shared/agent-availability.mjs";
 
 /** @typedef {import("./adapters/kit.mjs").SessionEvent} SessionEvent */
@@ -30,7 +37,7 @@ import { canAttemptAgent } from "../shared/agent-availability.mjs";
 /** @typedef {{ id: string, name: string, short?: string, installed?: boolean, signedIn?: boolean, version?: string, providers?: string[], account?: string, tools?: string }} AgentRow */
 /** @typedef {{ id: string, name: string, mime: string, size: number, kind: string, absPath: string, recording?: boolean }} ResolvedFile */
 /** @typedef {{ id?: string, text: string, files?: ResolvedFile[], presentation?: { text: string, references: { kind: string, label: string, detail: string }[] } }} Message */
-/** @typedef {Record<string, any> & { id: string, projectId: string, agentId: string, status: string, messages: any[], logs: string[] }} Session */
+/** @typedef {Record<string, any> & { id: string, projectId: string, agentId: string, status: string, messages: any[], logs: string[], goal?: import('./session-goals.mjs').Goal }} Session */
 /**
  * What ADE knows about a project at the start of a turn, beyond Git.
  * @typedef {{ computer: ComputerContext | null, devServer: string, agentBrowser: object }} TurnContext
@@ -47,6 +54,8 @@ export class TurnRefused extends Error {
 
 const now = () => Date.now();
 const SETTLED = ["stopped", "complete"];
+
+/** @typedef {{ marker: string, goal: import("./session-goals.mjs").Goal }} GoalAttempt */
 
 const LOG_LINE_LIMIT = 4096;
 const LOG_STRING_LIMIT = 500;
@@ -285,8 +294,12 @@ export function createSessionTurns({
    * After a run, in this order: the "send now" message, then the queue, then
    * `settle` (the run's own outcome). A stopped or completed session keeps
    * its status. The slot passes straight to a next turn, or is released.
+   * @param {Session} session
+   * @param {{ controller: AbortController, child?: import("node:child_process").ChildProcess }} slot
+   * @param {() => void} settle
+   * @param {() => ReturnType<typeof nextGoalTurn> | undefined} [nextGoal]
    */
-  async function afterRun(session, slot, settle) {
+  async function afterRun(session, slot, settle, nextGoal = () => undefined) {
     if (session.steerNow && !SETTLED.includes(session.status)) {
       const prompt = session.steerNow;
       delete session.steerNow;
@@ -314,17 +327,31 @@ export function createSessionTurns({
         });
       }
       settle();
+      const goalInput = nextGoal();
+      if (goalInput) return begin(session, renew(session), goalInput);
     }
     free(session, slot);
     await persist(session);
     turnEnded(session);
   }
 
-  /** @param {{ prompt: string, continuing: boolean, attachments: object[] }} input */
+  /** @param {{ prompt: string, continuing: boolean, attachments: object[], goalAttempt?: GoalAttempt }} input */
   async function begin(session, slot, input) {
     setStatus(session, "working");
     await persist(session);
     void runTurn(session, slot, input);
+  }
+
+  /** @param {Session} session @param {boolean} continuing */
+  function nextGoalTurn(session, continuing) {
+    const goal = session.goal;
+    if (!goal) throw new Error("Cannot schedule a turn without a session goal.");
+    goal.turns += 1;
+    session.updatedAt = now();
+    const result = goalTurn(goal);
+    const prompt =
+      result.prompt + (session.criteria ? `\nAcceptance criteria: ${session.criteria}` : "");
+    return { prompt, continuing, attachments: [], goalAttempt: { goal, marker: result.marker } };
   }
 
   async function buildManifest(session, project, agent, context) {
@@ -409,17 +436,22 @@ export function createSessionTurns({
    * Never rejects: every failure ends as a blocked session with a message.
    * @param {Session} session
    * @param {{ controller: AbortController, child?: any }} slot
-   * @param {{ prompt: string, continuing: boolean, attachments: object[] }} input
+   * @param {{ prompt: string, continuing: boolean, attachments: object[], goalAttempt?: GoalAttempt }} input
    */
-  async function runTurn(session, slot, { prompt, continuing, attachments }) {
+  async function runTurn(session, slot, { prompt, continuing, attachments, goalAttempt }) {
     const project = projectOf(session);
     if (!project) {
+      if (pauseGoal(session, "The project is unavailable.")) {
+        setStatus(session, "blocked");
+        await persist(session);
+      }
       free(session, slot);
       return;
     }
     const agent = state.agents.find((a) => a.id === session.agentId);
     const adapter = adapters[session.agentId];
     if (!agent || !canAttemptAgent(agent) || !adapter) {
+      pauseGoal(session, "The selected agent is unavailable.");
       setStatus(session, "blocked");
       addMessage(
         session,
@@ -435,6 +467,8 @@ export function createSessionTurns({
       texts: /** @type {string[]} */ ([]),
       sawText: false,
       spawned: false,
+      goalResponse: "",
+      sawError: false,
       /** @type {{ id: string, role: string, text: string, at: number } | undefined} the agent message being written */
       reply: undefined,
     };
@@ -451,6 +485,10 @@ export function createSessionTurns({
           } else turn.reply = addMessage(session, "agent", event.text) ?? turn.reply;
           if (turn.reply) messageStream.update(session.id, turn.reply);
           if (event.text.trim()) turn.sawText = true;
+          if (goalAttempt) {
+            const separator = event.continues ? "" : "\n";
+            turn.goalResponse = (turn.goalResponse + separator + event.text).slice(-4096);
+          }
         } else if (event.type === "log") {
           // The adapter already parsed the raw line; what is kept only needs the failure wording,
           // which sits in short lines or in the first 500 characters of a field.
@@ -458,6 +496,7 @@ export function createSessionTurns({
           recordLog(session, line);
           turn.texts.push(line);
         } else if (event.type === "notice" || event.type === "error") {
+          if (event.type === "error") turn.sawError = true;
           addMessage(session, "system", event.text);
           turn.texts.push(event.text);
           persistSoon(session);
@@ -467,6 +506,7 @@ export function createSessionTurns({
       ask(request) {
         return new Promise((resolve) => {
           if (slot.controller.signal.aborted) return resolve({ outcome: "cancelled" });
+          pauseGoal(session, "The agent asked for permission.");
           const entry = { id: randomUUID(), at: now(), ...request };
           session.pendingPermissions = [...(session.pendingPermissions ?? []), entry];
           waiters.set(entry.id, resolve);
@@ -525,6 +565,13 @@ export function createSessionTurns({
       }
       // The turn's context is known now; its log lines alone do not refetch the conversation.
       emit(`session:${session.id}`);
+      // Pause/clear can arrive during async setup, before the adapter has started.
+      if (goalAttempt && session.goal === goalAttempt.goal && now() >= goalAttempt.goal.deadline)
+        pauseGoal(session, "The goal reached its time limit.");
+      if (goalAttempt && session.goal !== goalAttempt.goal) {
+        await afterRun(session, slot, () => setStatus(session, "ready"));
+        return;
+      }
       end = await adapter.runTurn(
         {
           projectPath: project.path,
@@ -566,51 +613,147 @@ export function createSessionTurns({
     }
     slot.child = undefined;
     delete session.pid;
+    const hadPendingPermissions = Boolean(session.pendingPermissions?.length);
     dropPermissions(session);
     // Refresh the live diff on every exit path and flag the user's own files.
     if (turn.spawned) session.changes = flagBaseline(session, (await getDiff(project)).changes);
-    await afterRun(session, slot, () => {
-      if (!end) return;
-      // A CLI can exit 0 after its own settled error, or with no output and
-      // real error wording (OpenCode on a rejected model): never report
-      // "ready to review" for a turn that produced nothing.
-      let failed = !end.ok;
-      if (!failed && !turn.sawText && classifyFailure(turn.texts) !== "process") failed = true;
-      // failureKind describes the current turn only: success and generic
-      // process failures clear an earlier diagnosis.
-      const kind = failed ? classifyFailure(turn.texts) : undefined;
-      if (kind && kind !== "process") session.failureKind = kind;
-      else delete session.failureKind;
-      setStatus(session, failed ? "blocked" : "ready");
-      if (!failed && !turn.sawText)
-        addMessage(
-          session,
-          "system",
-          "The CLI exited successfully but did not emit a parseable response. Review the Logs tab for its raw output.",
-        );
-      // A process that never started has already said why.
-      if (failed && !(!end.ok && end.reason === "spawn"))
-        addMessage(session, "system", failureMessage(session, agent, kind, turn.texts, end));
-      session.summary = session.messages.filter((m) => m.role === "agent").at(-1)?.text;
-      session.updatedAt = now();
-      session.checks = [
-        {
-          name: "Project checks",
-          status: "not_run",
-          detail: "ADE did not run checks automatically.",
-        },
-      ];
-    });
+    await afterRun(
+      session,
+      slot,
+      () => {
+        if (!end) return;
+        // A CLI can exit 0 after its own settled error, or with no output and
+        // real error wording (OpenCode on a rejected model): never report
+        // "ready to review" for a turn that produced nothing.
+        let failed = !end.ok;
+        if (!failed && !turn.sawText && classifyFailure(turn.texts) !== "process") failed = true;
+        // failureKind describes the current turn only: success and generic
+        // process failures clear an earlier diagnosis.
+        const kind = failed ? classifyFailure(turn.texts) : undefined;
+        if (kind && kind !== "process") session.failureKind = kind;
+        else delete session.failureKind;
+        setStatus(session, failed ? "blocked" : "ready");
+        if (!failed && !turn.sawText)
+          addMessage(
+            session,
+            "system",
+            "The CLI exited successfully but did not emit a parseable response. Review the Logs tab for its raw output.",
+          );
+        // A process that never started has already said why.
+        if (failed && !(!end.ok && end.reason === "spawn"))
+          addMessage(session, "system", failureMessage(session, agent, kind, turn.texts, end));
+        session.summary = session.messages.filter((m) => m.role === "agent").at(-1)?.text;
+        session.updatedAt = now();
+        session.checks = [
+          {
+            name: "Project checks",
+            status: "not_run",
+            detail: "ADE did not run checks automatically.",
+          },
+        ];
+      },
+      () => {
+        if (!goalAttempt || session.goal !== goalAttempt.goal) return;
+        if (session.pendingDevCommand || session.pendingQuestion || hadPendingPermissions) {
+          pauseGoal(session, "The agent is waiting for your input or approval.");
+          return;
+        }
+        if (
+          !end?.ok ||
+          session.status !== "ready" ||
+          turn.sawError ||
+          slot.controller.signal.aborted
+        ) {
+          pauseGoal(session, "The agent turn failed or was interrupted.");
+          return;
+        }
+        session.goal = settleGoal(goalAttempt.goal, goalAttempt.marker, turn.goalResponse);
+        if (session.goal.status !== "active") return;
+        if (isAgentUpdating(session.agentId)) {
+          pauseGoal(session, "The selected agent is being updated.");
+          return;
+        }
+        return nextGoalTurn(session, true);
+      },
+    );
   }
 
   return {
     /** Whether a turn or checks run holds the session's slot (including a process still exiting). */
     isBusy: busy,
 
+    /** @param {Session} session @param {import("../shared/goal-command.mjs").GoalCommand} command */
+    async goalCommand(session, command) {
+      if (command.action === "inspect") {
+        const goal = session.goal;
+        addMessage(
+          session,
+          "system",
+          goal
+            ? `Session goal: ${goal.condition} · ${goal.status.replace("-", " ")}.`
+            : "No session goal. Use /goal followed by a completion condition to start one.",
+        );
+      } else if (command.action === "pause") {
+        pauseGoal(session, "Paused by you.");
+      } else if (command.action === "clear") {
+        delete session.goal;
+      } else {
+        refuseIfComplete(session, "starting a goal");
+        refuseDuringAgentUpdate(session.agentId);
+        if (
+          busy(session) ||
+          state.sessions.some(
+            (other) =>
+              other.id !== session.id && other.projectId === session.projectId && busy(other),
+          )
+        )
+          throw new TurnRefused(
+            409,
+            "Wait for the project’s current turn or checks to finish before starting a goal.",
+          );
+        if (
+          session.pendingPermissions?.length ||
+          session.pendingDevCommand ||
+          session.pendingQuestion
+        )
+          throw new TurnRefused(
+            409,
+            "Resolve pending questions or permissions before starting a goal.",
+          );
+        if (session.steerNow || session.queuedMessages?.length)
+          throw new TurnRefused(
+            409,
+            "Send or discard the waiting messages before starting a goal.",
+          );
+        if (command.action === "resume" && session.goal?.status !== "paused")
+          throw new TurnRefused(409, "There is no paused goal to resume.");
+        const condition = command.action === "set" ? command.condition : session.goal?.condition;
+        if (!condition || condition.length > GOAL_CONDITION_LIMIT)
+          throw new TurnRefused(
+            400,
+            `A goal needs a condition of at most ${GOAL_CONDITION_LIMIT} characters.`,
+          );
+        if (!projectOf(session)) throw new TurnRefused(404, "Project not found.");
+        const slot = /** @type {NonNullable<ReturnType<typeof claim>>} */ (claim(session));
+        const continuing = session.agentStartFresh !== true;
+        delete session.agentStartFresh;
+        const previousEvidence = command.action === "resume" ? session.goal?.evidence : undefined;
+        session.goal = {
+          ...startGoal(condition),
+          ...(previousEvidence ? { evidence: previousEvidence } : {}),
+        };
+        await begin(session, slot, nextGoalTurn(session, continuing));
+        return session;
+      }
+      session.updatedAt = now();
+      await persist(session);
+      return session;
+    },
+
     /**
      * Create a session and start its first turn. Refuses (409) while another
      * session in the project is running.
-     * @param {{ project: Project, agentId: string, request: string, criteria: string, text: string, files: ResolvedFile[], presentation?: Message['presentation'], model?: string, options: object, baseline: { changes: any[], files: { path: string }[] } | null }} draft
+     * @param {{ project: Project, agentId: string, request: string, criteria: string, text: string, files: ResolvedFile[], presentation?: Message['presentation'], model?: string, options: object, baseline: { changes: any[], files: { path: string }[] } | null, goal?: string, goalContext?: string }} draft
      */
     async start({
       project,
@@ -623,6 +766,8 @@ export function createSessionTurns({
       model,
       options,
       baseline,
+      goal,
+      goalContext,
     }) {
       refuseDuringAgentUpdate(agentId);
       if (
@@ -635,6 +780,8 @@ export function createSessionTurns({
           409,
           "Another agent task is still running in this project. Wait until it stops before starting another.",
         );
+      if (goal !== undefined && (!goal.trim() || goal.length > GOAL_CONDITION_LIMIT))
+        throw new TurnRefused(400, `Goal conditions must be 1–${GOAL_CONDITION_LIMIT} characters.`);
       /** @type {Session} */
       const session = {
         id: randomUUID(),
@@ -643,6 +790,8 @@ export function createSessionTurns({
         createdBy: agentId,
         request,
         criteria,
+        ...(goal !== undefined ? { goal: startGoal(goal.trim()) } : {}),
+        ...(goalContext ? { goalContext } : {}),
         status: "working",
         messages: [
           {
@@ -667,11 +816,20 @@ export function createSessionTurns({
       state.sessions.unshift(session);
       const slot = /** @type {NonNullable<ReturnType<typeof claim>>} */ (claim(session));
       await persist(session);
-      void runTurn(session, slot, {
-        prompt: `${text}${formatAttachmentPrompt(files)}`,
-        continuing: false,
-        attachments: nativeAttachments(files),
-      });
+      const firstTurn = goal !== undefined ? nextGoalTurn(session, false) : null;
+      if (firstTurn && session.goalContext)
+        firstTurn.prompt += `\nInitial task context: ${session.goalContext}`;
+      void runTurn(
+        session,
+        slot,
+        firstTurn
+          ? { ...firstTurn, attachments: nativeAttachments(files) }
+          : {
+              prompt: `${text}${formatAttachmentPrompt(files)}`,
+              continuing: false,
+              attachments: nativeAttachments(files),
+            },
+      );
       return session;
     },
 
@@ -683,6 +841,7 @@ export function createSessionTurns({
     async send(session, { id, text, files = [], presentation, handoffId, source }, when = "later") {
       refuseIfComplete(session, "sending a message");
       refuseDuringAgentUpdate(session.agentId);
+      pauseGoal(session, "Paused when a follow-up was sent.");
       const fresh = session.agentStartFresh === true;
       const rawPrompt = `${text}${formatAttachmentPrompt(files)}`;
       const prompt = fresh ? agentHandoffPrompt(session, rawPrompt) : rawPrompt;
@@ -763,6 +922,7 @@ export function createSessionTurns({
 
     /** Stop the current run, if any, and keep the session stopped. */
     async stop(session) {
+      pauseGoal(session, "The session was stopped.");
       const alreadyStopped = session.status === "stopped";
       setStatus(session, "stopped");
       // A stop cancels an in-flight "send now" so the exit does not restart work.
@@ -933,6 +1093,7 @@ export function createSessionTurns({
           409,
           "The agent is still running. Wait for it to stop before completing this session.",
         );
+      pauseGoal(session, "The session was marked complete.");
       setStatus(session, "complete");
       session.completedAt = now();
       await persist(session);
@@ -955,6 +1116,10 @@ export function createSessionTurns({
     async recover() {
       let changed = false;
       for (const session of state.sessions) {
+        if (pauseGoal(session, "ADE restarted.")) {
+          session.updatedAt = now();
+          changed = true;
+        }
         const project = projectOf(session);
         if (session.pid && project && (await processRunsIn(session.pid, project.path)))
           stopProcess(session.pid);

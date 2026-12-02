@@ -54,8 +54,8 @@ export function ProjectsMenu({
       <DropdownMenuTrigger
         className={
           showActiveName
-            ? "inline-flex h-7 max-w-[14rem] items-center gap-1.5 rounded-lg px-2 text-ui font-medium text-ink hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-amber"
-            : "inline-flex h-7 max-w-[14rem] items-center gap-1.5 rounded-lg px-2 text-ui text-dim hover:bg-ink/[0.04] hover:text-ink focus-visible:outline-2 focus-visible:outline-amber"
+            ? "inline-flex h-7 max-w-[14rem] items-center gap-1.5 rounded-lg px-2 text-ui leading-[normal] font-medium text-ink hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-amber"
+            : "inline-flex h-7 max-w-[14rem] items-center gap-1.5 rounded-lg px-2 text-ui leading-[normal] text-dim hover:bg-ink/[0.04] hover:text-ink focus-visible:outline-2 focus-visible:outline-amber"
         }
         aria-label="Projects menu"
       >

@@ -10,11 +10,20 @@ import type { Agent, MessagePresentation, Workflow } from "@/lib/ade/types";
 import { workflowsQuery } from "@/lib/ade/queries";
 import { uploadAttachment, useAde, useAdeState } from "@/lib/ade/store";
 import { readLastModel, writeLastModel } from "@/lib/ade/lastModels";
+import type { GoalCommand } from "@/shared/goal-command.mjs";
 
 const NO_WORKFLOWS: Workflow[] = [];
 
 /** Neutral notes above the composer: informational, not a call to action. */
 const noteClass = "rounded-md border border-line bg-surface-muted px-4 py-3 text-ui leading-5";
+
+function initialGoalContext(text: string, condition: string) {
+  const start = text.indexOf("/goal");
+  if (start < 0) return text.trim();
+  let conditionStart = start + "/goal".length;
+  while (/\s/.test(text[conditionStart] ?? "")) conditionStart += 1;
+  return `${text.slice(0, start)}${text.slice(conditionStart + condition.length)}`.trim();
+}
 
 export function NewTaskForm({
   projectId,
@@ -121,6 +130,7 @@ export function NewTaskForm({
     files: File[],
     _delivery?: "now" | "later",
     presentation?: MessagePresentation,
+    goalCommand?: GoalCommand,
   ) => {
     if (!project || busy) return false;
     if (!usable) {
@@ -145,6 +155,16 @@ export function NewTaskForm({
       setError("Describe the change in a bit more detail.");
       return false;
     }
+    if (goalCommand && goalCommand.action !== "set") {
+      setError(
+        "Start a goal here with /goal <condition>. Goal controls are available inside a conversation.",
+      );
+      return false;
+    }
+    if (goalCommand?.action === "set" && goalCommand.condition.length > 2000) {
+      setError("Goal conditions must be 2,000 characters or fewer.");
+      return false;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -160,8 +180,14 @@ export function NewTaskForm({
       const s = await startTask({
         projectId: project.id,
         agentId: selection.agentId,
-        request: text.trim(),
+        request: goalCommand?.action === "set" ? goalCommand.condition : text.trim(),
         criteria: criteria.trim(),
+        ...(goalCommand?.action === "set"
+          ? {
+              goal: goalCommand.condition,
+              goalContext: initialGoalContext(text, goalCommand.condition),
+            }
+          : {}),
         ...(selection.model.trim() ? { model: selection.model.trim() } : {}),
         ...(selection.effort.trim() ? { effort: selection.effort.trim() } : {}),
         ...(selection.speed.trim() ? { speed: selection.speed.trim() } : {}),
@@ -186,10 +212,7 @@ export function NewTaskForm({
     return (
       <main className="min-w-0 flex-1 px-4 py-6 @lg:px-7 @lg:py-8 @container">
         <h1 className="heading-display text-2xl @lg:text-3xl">Add a project first</h1>
-        <Link
-          to="/projects/add"
-          className="btn-amber mt-5 inline-flex items-center gap-1.5 px-4 py-2 text-sm"
-        >
+        <Link to="/projects/add" className="btn-amber btn-md mt-5 px-4">
           <Plus className="size-4" strokeWidth={1.5} aria-hidden />
           Add project
         </Link>
@@ -276,7 +299,7 @@ export function NewTaskForm({
           <button
             type="button"
             onClick={() => setSigning(agent)}
-            className="btn-amber ml-auto px-3 py-1.5 text-xs"
+            className="btn-amber btn-sm ml-auto"
           >
             Set up
           </button>
@@ -291,7 +314,13 @@ export function NewTaskForm({
     <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto @container">
       <div className="flex w-full max-w-3xl flex-col px-4 py-6 @lg:px-7 @lg:py-10">
         <h1 className="heading-display text-2xl @lg:text-3xl">What are you working on?</h1>
-        <p className="mt-3 text-ui text-dim">Describe a change and an agent gets started</p>
+        <p className="mt-3 text-ui text-dim">
+          Describe a change, or use{" "}
+          <code className="rounded-xs border border-line bg-paper px-1.5 py-0.5 font-mono text-xs text-ink">
+            /goal &lt;condition&gt;
+          </code>{" "}
+          to work toward an observable outcome.
+        </p>
         {preview.length > 0 && (
           <div className="mt-8">
             <div className="label-section">Start with a workflow</div>

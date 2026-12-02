@@ -151,7 +151,7 @@ export function AddProjectForm({
         <button
           type="button"
           onClick={() => void browse("parent")}
-          className="btn-quiet shrink-0 px-3 text-(length:--text-xs)"
+          className="btn-quiet btn-sm shrink-0 h-auto"
         >
           Browse…
         </button>
@@ -177,19 +177,19 @@ export function AddProjectForm({
         >
           <TabsTrigger
             value="folder"
-            className="min-h-9 min-w-0 px-2 text-xs focus-visible:ring-amber/60 focus-visible:ring-offset-paper sm:px-3 sm:text-sm"
+            className="min-h-9 min-w-0 px-2 text-xs leading-[normal] focus-visible:ring-amber/60 focus-visible:ring-offset-paper sm:px-3 sm:text-sm"
           >
             Existing folder
           </TabsTrigger>
           <TabsTrigger
             value="clone"
-            className="min-h-9 min-w-0 px-2 text-xs focus-visible:ring-amber/60 focus-visible:ring-offset-paper sm:px-3 sm:text-sm"
+            className="min-h-9 min-w-0 px-2 text-xs leading-[normal] focus-visible:ring-amber/60 focus-visible:ring-offset-paper sm:px-3 sm:text-sm"
           >
             Clone from GitHub
           </TabsTrigger>
           <TabsTrigger
             value="new"
-            className="min-h-9 min-w-0 px-2 text-xs focus-visible:ring-amber/60 focus-visible:ring-offset-paper sm:px-3 sm:text-sm"
+            className="min-h-9 min-w-0 px-2 text-xs leading-[normal] focus-visible:ring-amber/60 focus-visible:ring-offset-paper sm:px-3 sm:text-sm"
           >
             New folder
           </TabsTrigger>
@@ -215,7 +215,7 @@ export function AddProjectForm({
             <button
               type="button"
               onClick={() => void browse("folder")}
-              className="btn-quiet shrink-0 px-3 text-(length:--text-xs)"
+              className="btn-quiet btn-sm shrink-0 h-auto"
             >
               Browse…
             </button>
@@ -312,11 +312,11 @@ export function AddProjectForm({
         <button
           onClick={() => void submit()}
           disabled={!ready || busy}
-          className="btn-amber px-4 py-2 text-ui"
+          className="btn-amber btn-md px-4"
         >
           {submitLabel}
         </button>
-        <button onClick={cancel} disabled={busy} className="btn-quiet px-4 py-2 text-ui">
+        <button onClick={cancel} disabled={busy} className="btn-quiet btn-md px-4">
           Cancel
         </button>
       </div>

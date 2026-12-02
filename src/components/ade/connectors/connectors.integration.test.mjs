@@ -151,7 +151,7 @@ function mockService({ presets, connectors, theme }) {
   };
 }
 
-async function startFixture(t) {
+async function startFixture(t, { zoom } = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), "ade-connectors-ui-"));
   const source = path.resolve("src");
   await symlink(path.resolve("node_modules"), path.join(root, "node_modules"));
@@ -208,14 +208,17 @@ async function startFixture(t) {
     },
   });
   await server.listen();
-  const browser = await chromium.launch({ executablePath, headless: true, args: ["--no-sandbox"] });
+  const args = ["--no-sandbox"];
+  // Playwright's emulated scale keeps 100% font rounding; only the real flag rounds like browser zoom.
+  if (zoom) args.push(`--force-device-scale-factor=${zoom}`);
+  const browser = await chromium.launch({ executablePath, headless: true, args });
   t.after(async () => {
     await browser.close();
     await server.close();
     await rm(root, { recursive: true, force: true });
   });
   const open = async ({ connectors, theme = "light", width = 1280, height = 800 }) => {
-    const page = await browser.newPage({ viewport: { width, height } });
+    const page = await browser.newPage({ viewport: zoom ? null : { width, height } });
     page.on("pageerror", (error) => console.error("Connectors browser error:", error));
     await page.addInitScript(mockService, { presets: PRESETS, connectors, theme });
     await page.goto(server.resolvedUrls.local[0]);
@@ -410,5 +413,45 @@ test(
         });
       }
     }
+  },
+);
+
+test(
+  "Connectors keeps labels centred at 90% zoom, and Test and preset footers in line",
+  { skip: !existsSync(executablePath) },
+  async (t) => {
+    const { open } = await startFixture(t, { zoom: 0.9 });
+    // Firecrawl stays unadded, so its card shows Add beside two that say Added.
+    const page = await open({ connectors: FULL.slice(0, 2) });
+    await page.evaluate(() => document.fonts.ready);
+    await page.getByRole("button", { name: "Test Parallel" }).click();
+    await page.getByText("Connected · 5 tools").waitFor();
+    await page.getByRole("button", { name: "Add Firecrawl" }).waitFor();
+    const offCentre = await page.evaluate(() =>
+      [...document.querySelectorAll("[data-connector] button, main .btn-quiet")].flatMap(
+        (button) => {
+          const text = [...button.childNodes].find((node) => node.nodeType === Node.TEXT_NODE);
+          if (!text) return [];
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          const label = range.getBoundingClientRect();
+          const box = button.getBoundingClientRect();
+          const offset = label.y + label.height / 2 - (box.y + box.height / 2);
+          return Math.abs(offset) > 0.6 ? [`${button.textContent}: ${offset.toFixed(2)}px`] : [];
+        },
+      ),
+    );
+    assert.deepEqual(offCentre, []);
+    const lefts = [];
+    for (const label of ["Parallel", "Exa"]) {
+      const box = await page.getByRole("button", { name: `Test ${label}` }).boundingBox();
+      lefts.push(Math.round(box.x));
+    }
+    assert.equal(new Set(lefts).size, 1, `Test buttons drift: ${lefts}`);
+    const footers = await page
+      .getByText("Key optional")
+      .evaluateAll((notes) => notes.map((note) => Math.round(note.getBoundingClientRect().y)));
+    assert.equal(footers.length, 3);
+    assert.equal(new Set(footers).size, 1, `Preset footers drift: ${footers}`);
   },
 );

@@ -10,3 +10,8 @@ export function replaceComposerTrigger(
   trigger: ComposerTrigger,
   value: string,
 ): { text: string; caret: number };
+export function commandSkills<T extends { scope: string; name: string; description: string }>(
+  skills: T[],
+  query?: string,
+): T[];
+export function goalSuggestionMatches(query?: string): boolean;

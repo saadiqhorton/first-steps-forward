@@ -74,7 +74,7 @@ npm run build
 npm test
 ```
 
-While iterating, `node --test <changed test files>` is fine. Before claiming done, run the full set above. Do not invent a lighter local shortcut that can pass while the full suite fails. If you change these scripts or their selection logic, update this file in the same change.
+`npm test` (`scripts/run-tests.mjs`) gives each run a temp dir in the repo's gitignored `test-tmp/` (cut off from the repo's `.git` and `package.json`) and deletes it. Keep all ADE work, logs and scratch inside this repo; never use the system `/tmp` or `~/.cache`. While iterating, `npm test -- <changed test files>` is fine. Before claiming done, run the full set above. Do not invent a lighter local shortcut that can pass while the full suite fails. If you change these scripts or their selection logic, update this file in the same change.
 
 ## Design tokens (UI)
 

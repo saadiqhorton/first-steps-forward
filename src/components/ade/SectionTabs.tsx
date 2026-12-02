@@ -59,7 +59,7 @@ export function SectionTabs() {
   const needsInput = sessions.filter((s) => s.projectId === projectId && needsAttention(s)).length;
 
   const linkClass = (active: boolean) =>
-    `relative isolate inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-ui transition-colors ${
+    `relative isolate inline-flex shrink-0 items-center gap-1.5 min-h-7 rounded-lg px-2.5 py-1 text-ui leading-[normal] transition-colors ${
       active ? "font-medium text-ink" : "text-dim hover:bg-ink/[0.04] hover:text-ink"
     }`;
   const highlight = (

@@ -134,7 +134,7 @@ export function BrowserChromeRow({
   const { hasFrame, viewport, canvas } = useBrowserPreviewFrame();
   const { steer, state } = useAde();
   const { setPlace } = useBrowserPlacement();
-  const { nav, tabs, control, projectId, send } = preview;
+  const { nav, tabs, control, projectId, send, closeTab, closingTabId, streamStatus } = preview;
   const devServer = state.processes.find(
     (process) =>
       process.projectId === projectId && process.status === "running" && process.port > 0,
@@ -142,6 +142,7 @@ export function BrowserChromeRow({
   const activeTabRef = useRef<string | null>(null);
   activeTabRef.current = tabs?.activeId ?? null;
   const canOperate = control?.controller === "you";
+  const drivenElsewhere = control?.controller === "another-viewer";
   const url = nav?.url === "about:blank" ? "" : (nav?.url ?? "");
   const [draft, setDraft] = useState<string | null>(null);
   const [browserError, setBrowserError] = useState("");
@@ -459,7 +460,7 @@ export function BrowserChromeRow({
                       : "Take over to switch tabs"
                   }
                   onClick={() => send({ type: "tab", action: "select", id: tab.id })}
-                  className="flex min-w-0 items-center gap-1 px-2 py-1.5 text-xs disabled:opacity-60"
+                  className="flex min-h-7 min-w-0 items-center gap-1 px-2 py-1.5 text-xs leading-[normal] disabled:opacity-60"
                 >
                   {tab.favicon ? (
                     <img src={tab.favicon} alt="" className="size-3 shrink-0 object-contain" />
@@ -501,8 +502,11 @@ export function BrowserChromeRow({
                 <button
                   type="button"
                   aria-label={`Close ${title}`}
-                  disabled={!canOperate}
-                  onClick={() => send({ type: "tab", action: "close", id: tab.id })}
+                  title={drivenElsewhere ? "Controlled in another window" : "Close tab"}
+                  disabled={
+                    !control || drivenElsewhere || closingTabId !== null || streamStatus !== "open"
+                  }
+                  onClick={() => void closeTab(tab.id)}
                   className="grid size-6 shrink-0 place-items-center rounded hover:bg-ink/[0.06] disabled:opacity-40"
                 >
                   <X className="size-3" aria-hidden />
@@ -673,7 +677,7 @@ export function BrowserChromeRow({
                 onClick={() =>
                   send({ type: "navigate", url: `http://localhost:${devServer.port}` })
                 }
-                className="rounded px-2 py-1.5 text-left text-xs hover:bg-surface-muted disabled:opacity-40"
+                className="min-h-7 rounded px-2 py-1.5 text-left text-xs leading-[normal] hover:bg-surface-muted disabled:opacity-40"
               >
                 Open local server :{devServer.port}
               </button>
@@ -682,7 +686,7 @@ export function BrowserChromeRow({
               type="button"
               disabled={!hasFrame}
               onClick={openDevtools}
-              className="rounded px-2 py-1.5 text-left text-xs hover:bg-surface-muted disabled:opacity-40"
+              className="min-h-7 rounded px-2 py-1.5 text-left text-xs leading-[normal] hover:bg-surface-muted disabled:opacity-40"
             >
               Open developer tools
             </button>
@@ -690,14 +694,14 @@ export function BrowserChromeRow({
               type="button"
               disabled={!/^https?:\/\//i.test(url)}
               onClick={() => openExternally(url)}
-              className="rounded px-2 py-1.5 text-left text-xs hover:bg-surface-muted disabled:opacity-40"
+              className="min-h-7 rounded px-2 py-1.5 text-left text-xs leading-[normal] hover:bg-surface-muted disabled:opacity-40"
             >
               Open in system browser
             </button>
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="rounded px-2 py-1.5 text-left text-xs hover:bg-surface-muted"
+              className="min-h-7 rounded px-2 py-1.5 text-left text-xs leading-[normal] hover:bg-surface-muted"
             >
               {fullscreen ? "Exit full screen" : "Full screen"}
             </button>
@@ -717,13 +721,13 @@ export function BrowserChromeRow({
                   ),
                 );
               }}
-              className="rounded px-2 py-1.5 text-left text-xs hover:bg-surface-muted disabled:opacity-40"
+              className="min-h-7 rounded px-2 py-1.5 text-left text-xs leading-[normal] hover:bg-surface-muted disabled:opacity-40"
             >
               Pop out window
             </button>
             <button
               type="button"
-              className="rounded px-2 py-1.5 text-left text-xs hover:bg-surface-muted"
+              className="min-h-7 rounded px-2 py-1.5 text-left text-xs leading-[normal] hover:bg-surface-muted"
               disabled={!canOperate || !nav?.loading}
               onClick={() => send({ type: "stop-loading" })}
             >
@@ -731,7 +735,7 @@ export function BrowserChromeRow({
             </button>
             <button
               type="button"
-              className="rounded px-2 py-1.5 text-left text-xs hover:bg-surface-muted"
+              className="min-h-7 rounded px-2 py-1.5 text-left text-xs leading-[normal] hover:bg-surface-muted"
               disabled={!canOperate}
               onClick={() => send({ type: "reload", ignoreCache: true })}
             >
@@ -739,7 +743,7 @@ export function BrowserChromeRow({
             </button>
             <button
               type="button"
-              className="rounded px-2 py-1.5 text-left text-xs hover:bg-surface-muted"
+              className="min-h-7 rounded px-2 py-1.5 text-left text-xs leading-[normal] hover:bg-surface-muted"
               onClick={() => setDeviceToolbar(!deviceToolbar)}
             >
               {deviceToolbar ? "Hide device toolbar" : "Show device toolbar"}
@@ -796,7 +800,7 @@ export function BrowserChromeRow({
                 <option value="60">60 fps</option>
               </select>
             </label>
-            <label className="flex items-center gap-2 rounded px-2 py-1.5 text-xs">
+            <label className="flex min-h-7 items-center gap-2 rounded px-2 py-1.5 text-xs leading-[normal]">
               <input
                 type="checkbox"
                 checked={recordingMousePresses}
@@ -817,7 +821,7 @@ export function BrowserChromeRow({
             </label>
             <label
               title="Typed keys appear in recordings; password fields and uninspectable frames are hidden."
-              className="flex items-center gap-2 rounded px-2 py-1.5 text-xs"
+              className="flex min-h-7 items-center gap-2 rounded px-2 py-1.5 text-xs leading-[normal]"
             >
               <input
                 type="checkbox"
@@ -860,7 +864,7 @@ export function BrowserChromeRow({
                 type="button"
                 aria-label="Zoom out"
                 onClick={() => changeZoom(-1)}
-                className="btn-quiet px-2"
+                className="btn-quiet btn-xs"
               >
                 −
               </button>
@@ -875,28 +879,28 @@ export function BrowserChromeRow({
                 type="button"
                 aria-label="Zoom in"
                 onClick={() => changeZoom(1)}
-                className="btn-quiet px-2"
+                className="btn-quiet btn-xs"
               >
                 +
               </button>
             </div>
             <button
               type="button"
-              className="rounded px-2 py-1.5 text-left text-xs hover:bg-surface-muted"
+              className="min-h-7 rounded px-2 py-1.5 text-left text-xs leading-[normal] hover:bg-surface-muted"
               onClick={() => void adjust({ clear: "cookies" })}
             >
               Clear cookies
             </button>
             <button
               type="button"
-              className="rounded px-2 py-1.5 text-left text-xs hover:bg-surface-muted"
+              className="min-h-7 rounded px-2 py-1.5 text-left text-xs leading-[normal] hover:bg-surface-muted"
               onClick={() => void adjust({ clear: "cache" })}
             >
               Clear cache
             </button>
             <button
               type="button"
-              className="rounded px-2 py-1.5 text-left text-xs hover:bg-surface-muted"
+              className="min-h-7 rounded px-2 py-1.5 text-left text-xs leading-[normal] hover:bg-surface-muted"
               disabled={!url}
               onClick={() => void navigator.clipboard?.writeText(url)}
             >
@@ -988,14 +992,14 @@ export function BrowserChromeRow({
             }}
             className="w-16 rounded border border-line bg-paper p-1"
           />
-          <button type="submit" className="btn-quiet px-2 py-1">
+          <button type="submit" className="btn-quiet btn-xs">
             Apply
           </button>
           <button
             type="button"
             aria-label={aspectRatio === null ? "Lock aspect ratio" : "Unlock aspect ratio"}
             aria-pressed={aspectRatio !== null}
-            className="btn-quiet px-2 py-1"
+            className="btn-quiet btn-xs"
             onClick={() =>
               setAspectRatio(
                 aspectRatio === null ? settings.viewport.width / settings.viewport.height : null,
@@ -1006,7 +1010,7 @@ export function BrowserChromeRow({
           </button>
           <button
             type="button"
-            className="btn-quiet px-2 py-1"
+            className="btn-quiet btn-xs"
             aria-label="Rotate viewport"
             onClick={() => {
               if (aspectRatio !== null) setAspectRatio(1 / aspectRatio);
@@ -1021,7 +1025,7 @@ export function BrowserChromeRow({
           </button>
           <button
             type="button"
-            className="btn-quiet px-2 py-1"
+            className="btn-quiet btn-xs"
             aria-label="Close device toolbar"
             onClick={() => setDeviceToolbar(false)}
           >
@@ -1075,7 +1079,7 @@ export function BrowserChromeRow({
           <div className="mt-2 flex flex-wrap justify-end gap-2">
             <button
               type="button"
-              className="btn-quiet px-2 py-1.5 text-xs"
+              className="btn-quiet btn-sm px-2"
               onClick={() => {
                 const file = captureDraft.files[0]!;
                 const saved = recordingAttachmentUrl(file);
@@ -1092,7 +1096,7 @@ export function BrowserChromeRow({
             {captureDraft.files[0]?.type === "image/png" ? (
               <button
                 type="button"
-                className="btn-quiet px-2 py-1.5 text-xs"
+                className="btn-quiet btn-sm px-2"
                 onClick={() => {
                   const file = captureDraft.files[0]!;
                   if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
@@ -1114,7 +1118,7 @@ export function BrowserChromeRow({
             <button
               type="button"
               disabled={!sessionId || sendingCapture}
-              className="btn-quiet px-2 py-1.5 text-xs"
+              className="btn-quiet btn-sm px-2"
               onClick={async () => {
                 if (!sessionId) return;
                 setSendingCapture(true);
@@ -1138,7 +1142,7 @@ export function BrowserChromeRow({
             <button
               type="button"
               disabled={!sessionId || sendingCapture}
-              className="btn-amber px-3 py-1.5 text-xs disabled:opacity-40"
+              className="btn-amber btn-sm disabled:opacity-40"
               onClick={async () => {
                 setSendingCapture(true);
                 try {
@@ -1216,7 +1220,7 @@ export function BrowserChromeRow({
                   setSendingAnnotation(false);
                 }
               }}
-              className="btn-quiet mr-2 px-3 py-1.5 text-xs"
+              className="btn-quiet btn-sm mr-2"
             >
               Attach to composer
             </button>
@@ -1245,7 +1249,7 @@ export function BrowserChromeRow({
                   setSendingAnnotation(false);
                 }
               }}
-              className="btn-amber px-3 py-1.5 text-xs"
+              className="btn-amber btn-sm"
             >
               Send feedback
             </button>

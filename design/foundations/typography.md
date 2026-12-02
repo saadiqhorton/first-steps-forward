@@ -26,6 +26,7 @@ Rules:
 - Use these utilities, never `text-[Npx]` or `text-[length:…]` literals. `npm run token-audit` flags them.
 - `text-xs` and `text-sm` carry the inherited line-height from the Arc scale. When you need the size without a `leading-*` class, write `text-(length:--text-xs)` or `text-(length:--text-sm)` so the line-height is kept.
 - `text-3xs`, `text-2xs`, `text-caption` and `text-ui` have no line-height companion. Pair them with an explicit `leading-*` class when the line box matters.
+- Single-line controls (buttons, tabs, menu rows, links styled as controls) use `leading-[normal]` and get their height from `h-*`/`min-h-*`, not from line-height and padding. See `design/components/button.md` → Label alignment.
 
 ## Tokens
 

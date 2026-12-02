@@ -1,3 +1,4 @@
+import { parseGoalCommand, type GoalCommand } from "@/shared/goal-command.mjs";
 import {
   useEffect,
   useId,
@@ -104,6 +105,7 @@ export function Composer({
     files: File[],
     delivery?: "now" | "later",
     presentation?: MessagePresentation,
+    goalCommand?: GoalCommand,
   ) => Promise<boolean>;
   initialText?: string;
   extra?: ReactNode;
@@ -164,6 +166,8 @@ export function Composer({
     workflow?.prompt.trim() ??
     contextItems.find((item) => item.kind === "workflow")?.prompt?.trim() ??
     "";
+  const parsedGoalCommand = parseGoalCommand(shownText);
+  const showSuggestions = !parsedGoalCommand || parsedGoalCommand.action === "inspect";
   const selectedItems: ContextItem[] = [
     ...(workflow
       ? [
@@ -522,11 +526,13 @@ export function Composer({
           references: selectedItems.map(({ kind, label, detail }) => ({ kind, label, detail })),
         }
       : undefined;
+    const goalCommand = mode === "new" ? (parsedGoalCommand ?? undefined) : undefined;
     const clear = await onSend(
       outgoing,
       files,
       running ? (delivery ?? "later") : undefined,
       presentation,
+      goalCommand,
     );
     if (clear) {
       setText("");
@@ -549,6 +555,16 @@ export function Composer({
 
   const selectSuggestion = (option: Suggestion) => {
     if (!trigger) return;
+    if (option.kind === "goal") {
+      const replacement = replaceComposerTrigger(text, trigger, "/goal");
+      setText(replacement.text);
+      setTrigger(null);
+      requestAnimationFrame(() => {
+        textareaRef.current?.focus();
+        textareaRef.current?.setSelectionRange(replacement.caret, replacement.caret);
+      });
+      return;
+    }
     if (option.kind === "workflow") {
       if (onWorkflowSelect) {
         onWorkflowSelect(option.workflow);
@@ -612,7 +628,7 @@ export function Composer({
   };
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
-    if (trigger && !event.nativeEvent.isComposing) {
+    if (trigger && showSuggestions && !event.nativeEvent.isComposing) {
       if (event.key === "Escape") {
         event.preventDefault();
         setTrigger(null);
@@ -662,7 +678,7 @@ export function Composer({
       }}
     >
       {extra ? <div className="border-b border-line px-4 py-3">{extra}</div> : null}
-      {trigger && projectId && (
+      {trigger && projectId && showSuggestions && (
         <ComposerSuggestions
           {...suggestions}
           kind={trigger.kind}
@@ -710,9 +726,9 @@ export function Composer({
         onPaste={onPaste}
         disabled={!!disabledReason || !draftReady}
         aria-autocomplete="list"
-        aria-expanded={!!trigger && !!projectId}
+        aria-expanded={!!trigger && !!projectId && showSuggestions}
         aria-activedescendant={
-          trigger && suggestions.options.length
+          trigger && showSuggestions && suggestions.options.length
             ? `composer-suggestion-${Math.min(activeSuggestion, suggestions.options.length - 1)}`
             : undefined
         }
@@ -800,7 +816,7 @@ export function Composer({
                     aria-label="Insert workflow or skill"
                     title="Insert workflow or skill"
                   >
-                    <span className="font-mono text-base leading-none" aria-hidden>
+                    <span className="font-mono text-base leading-[normal]" aria-hidden>
                       /
                     </span>
                   </button>
@@ -835,7 +851,7 @@ export function Composer({
                   type="button"
                   onClick={() => void send("later")}
                   disabled={!canSend}
-                  className="btn-quiet px-3 py-1.5 text-xs disabled:opacity-60"
+                  className="btn-quiet btn-sm disabled:opacity-60"
                 >
                   Send later
                 </button>
@@ -843,7 +859,7 @@ export function Composer({
                   type="button"
                   onClick={() => void send("now")}
                   disabled={!canSend}
-                  className="btn-amber px-3 py-1.5 text-xs disabled:opacity-60"
+                  className="btn-amber btn-sm disabled:opacity-60"
                 >
                   Send now
                 </button>

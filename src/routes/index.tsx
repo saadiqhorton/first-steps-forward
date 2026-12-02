@@ -33,7 +33,7 @@ function ProjectHome() {
           Add a local folder to see its Git status, start a real coding-agent CLI, review the
           working-tree diff, and run its development server.
         </p>
-        <Link to="/projects/add" className="btn-amber mt-6 px-5 py-2.5 text-(length:--text-sm)">
+        <Link to="/projects/add" className="btn-amber btn-md mt-6 px-5">
           + Add your first project
         </Link>
         <p className="mt-4 font-mono text-2xs text-dim">

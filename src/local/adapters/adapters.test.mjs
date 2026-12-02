@@ -1013,7 +1013,7 @@ test("every CLI adapter receives the one-turn workspace capability", () => {
   })[1];
   for (const name of [
     "ade_workspace",
-    "workspace-tools.mjs",
+    "workspace-mcp.mjs",
     "ADE_WORKSPACE_THREAD_ID",
     "turn-token",
   ])
@@ -1032,7 +1032,7 @@ test("every CLI adapter receives the one-turn workspace capability", () => {
   });
   const config = JSON.parse(opencodeEnv.OPENCODE_CONFIG_CONTENT);
   assert.equal(config.mcp.ade_workspace.enabled, true);
-  assert.ok(config.mcp.ade_workspace.command[1].endsWith("workspace-tools.mjs"));
+  assert.ok(config.mcp.ade_workspace.command[1].endsWith("workspace-mcp.mjs"));
   assert.equal(config.mcp.ade_workspace.environment.ADE_WORKSPACE_TOOL_TOKEN, "turn-token");
 
   const piArgs = pi.command({

@@ -75,6 +75,17 @@ export function ConnectorRow({
       </div>
       <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-3 pl-10 @2xl:w-auto @2xl:shrink-0 @2xl:flex-nowrap @2xl:pl-0">
         <TestResult test={test} />
+        {test?.status === "ok" && (
+          <button
+            type="button"
+            onClick={() => setToolsOpen((open) => !open)}
+            className="btn-quiet btn-sm shrink-0"
+            aria-expanded={toolsOpen}
+            aria-controls={`connector-tools-${connector.id}`}
+          >
+            {toolsOpen ? "Hide tools" : "Preview tools"}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => {
@@ -82,23 +93,12 @@ export function ConnectorRow({
             onTest();
           }}
           disabled={test?.status === "pending"}
-          className="btn-quiet h-7 shrink-0 px-3 text-xs"
+          className="btn-quiet btn-sm shrink-0"
           aria-label={`Test ${connector.label}`}
         >
           Test
         </button>
-        {test?.status === "ok" && (
-          <button
-            type="button"
-            onClick={() => setToolsOpen((open) => !open)}
-            className="btn-quiet h-7 shrink-0 px-3 text-xs"
-            aria-expanded={toolsOpen}
-            aria-controls={`connector-tools-${connector.id}`}
-          >
-            {toolsOpen ? "Hide tools" : "Preview tools"}
-          </button>
-        )}
-        <label className="inline-flex w-11 shrink-0 cursor-pointer items-center gap-1.5 text-xs text-(--text-secondary)">
+        <label className="inline-flex w-11 shrink-0 cursor-pointer items-center gap-1.5 text-xs leading-[normal] text-(--text-secondary)">
           <input
             type="checkbox"
             checked={connector.enabled}
@@ -155,14 +155,15 @@ export function ConnectorRow({
 
 function TestResult({ test }: { test?: TestState | undefined }) {
   if (!test) return null;
-  if (test.status === "pending") return <span className="text-xs text-dim">Testing…</span>;
+  if (test.status === "pending")
+    return <span className="text-xs leading-[normal] text-dim">Testing…</span>;
   const tone =
     test.status === "ok" ? "text-teal-deep" : test.status === "error" ? "text-danger" : "text-dim";
   return (
     <span
       role="status"
       title={test.text}
-      className={`inline-flex w-full min-w-0 items-center gap-1.5 text-xs @2xl:w-auto @2xl:max-w-60 ${tone}`}
+      className={`inline-flex w-full min-w-0 items-center gap-1.5 text-xs leading-[normal] @2xl:w-auto @2xl:max-w-60 ${tone}`}
     >
       {test.status !== "info" && (
         <span

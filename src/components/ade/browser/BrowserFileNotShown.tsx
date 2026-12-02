@@ -32,14 +32,14 @@ export function BrowserFileNotShown({
         <div className="mt-auto flex justify-end gap-2 pt-6">
           <button
             type="button"
-            className="btn-quiet px-3 py-1.5 text-xs"
+            className="btn-quiet btn-sm"
             onClick={() => openExternally(file.url)}
           >
             Open in browser
           </button>
           {file.downloadId ? (
             <a
-              className="btn-amber px-3 py-1.5 text-xs"
+              className="btn-amber btn-sm"
               href={withBrowserSession(
                 `/api/projects/${encodeURIComponent(projectId)}/browser/downloads/${encodeURIComponent(file.downloadId)}`,
                 sessionId,

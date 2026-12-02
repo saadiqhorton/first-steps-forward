@@ -36,17 +36,13 @@ export function FileChooserPrompt({
         }}
       />
       <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={() => onAnswer([])}
-          className="btn-quiet px-3 py-1.5 text-xs"
-        >
+        <button type="button" onClick={() => onAnswer([])} className="btn-quiet btn-sm">
           Cancel
         </button>
         <button
           type="button"
           onClick={() => input.current?.click()}
-          className="btn-amber inline-flex items-center gap-2 px-3 py-1.5 text-xs"
+          className="btn-amber btn-sm gap-2"
         >
           <Upload className="size-4" strokeWidth={1.5} aria-hidden />
           {chooser.multiple ? "Choose files" : "Choose file"}

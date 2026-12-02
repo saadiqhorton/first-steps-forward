@@ -447,7 +447,7 @@ export function WorkspaceChat({ threadId }: { threadId?: string }) {
                 <button
                   ref={historyButtonRef}
                   type="button"
-                  className="btn-quiet inline-flex h-7 w-7 shrink-0 items-center justify-center gap-2 whitespace-nowrap text-xs @md:w-auto @md:px-3"
+                  className="btn-quiet btn-sm w-7 shrink-0 gap-2 px-0 @md:w-auto @md:px-3"
                   onClick={() => setHistoryOpen((open) => !open)}
                   aria-expanded={historyOpen}
                   aria-label="Chat history"
@@ -458,7 +458,7 @@ export function WorkspaceChat({ threadId }: { threadId?: string }) {
                 </button>
                 <button
                   type="button"
-                  className="btn-quiet inline-flex h-7 w-7 shrink-0 items-center justify-center gap-2 whitespace-nowrap text-xs @md:w-auto @md:px-3"
+                  className="btn-quiet btn-sm w-7 shrink-0 gap-2 px-0 @md:w-auto @md:px-3"
                   onClick={() => void newChat()}
                   aria-label="New chat"
                   title="New chat"
@@ -469,7 +469,7 @@ export function WorkspaceChat({ threadId }: { threadId?: string }) {
                 {running && (
                   <button
                     type="button"
-                    className="btn-quiet inline-flex h-7 w-7 shrink-0 items-center justify-center gap-2 whitespace-nowrap text-xs @md:w-auto @md:px-3"
+                    className="btn-quiet btn-sm w-7 shrink-0 gap-2 px-0 @md:w-auto @md:px-3"
                     onClick={() => stop.mutate()}
                     aria-label="Stop Luna"
                     title="Stop Luna"
@@ -577,7 +577,7 @@ export function WorkspaceChat({ threadId }: { threadId?: string }) {
                     <button
                       key={prompt}
                       type="button"
-                      className="btn-quiet px-3 py-1.5 text-xs"
+                      className="btn-quiet btn-sm"
                       onClick={() =>
                         setPromptSeed((seed) => ({ text: prompt, nonce: seed.nonce + 1 }))
                       }
@@ -740,12 +740,14 @@ function HistoryRow({
     <div className={`flex items-center gap-1 rounded-md px-1 ${active ? "bg-ink/[0.04]" : ""}`}>
       <button
         type="button"
-        className="flex min-w-0 flex-1 items-center gap-2 px-2 py-2 text-left"
+        className="flex min-h-12 min-w-0 flex-1 items-center gap-2 px-2 py-2 text-left lh-normal"
         onClick={onOpen}
       >
         <span className={`size-1.5 shrink-0 rounded-full ${unread ? "bg-amber" : "bg-line"}`} />
         <span className="min-w-0">
-          <span className="block truncate text-xs font-medium">{thread.title || "New chat"}</span>
+          <span className="block truncate text-xs font-medium lh-normal">
+            {thread.title || "New chat"}
+          </span>
           <span className="block truncate text-caption text-dim">
             {thread.preview || "No reply yet"}
           </span>
@@ -817,7 +819,7 @@ function ApprovalCard({ handoff, onDone }: { handoff: Handoff; onDone: () => voi
       <div className="mt-2 flex flex-wrap gap-2">
         <button
           type="button"
-          className="btn-amber px-3 py-1.5 text-xs disabled:opacity-60"
+          className="btn-amber btn-sm disabled:opacity-60"
           disabled={busy || !draft.trim()}
           onClick={() => void decide("send")}
         >
@@ -826,7 +828,7 @@ function ApprovalCard({ handoff, onDone }: { handoff: Handoff; onDone: () => voi
         </button>
         <button
           type="button"
-          className="btn-quiet px-3 py-1.5 text-xs disabled:opacity-60"
+          className="btn-quiet btn-sm disabled:opacity-60"
           disabled={busy}
           onClick={() => void decide("decline")}
         >

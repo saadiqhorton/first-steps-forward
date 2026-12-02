@@ -51,6 +51,10 @@ export interface BrowserPreviewStateValue {
   readonly send: (message: ClientMessage) => boolean;
   /** Take or hand back control of the shared agent browser. Errors are kept in actionError. */
   readonly changeControl: (action: "take" | "release") => Promise<boolean>;
+  /** Closes a browser tab, borrowing control from the agent for the close if needed. */
+  readonly closeTab: (id: string) => Promise<void>;
+  /** The tab a close is still running for, or null. */
+  readonly closingTabId: string | null;
   /**
    * Uploads `files` and answers the page's open file picker with them, taking control first if
    * needed. No files closes the picker. Errors are kept in actionError.

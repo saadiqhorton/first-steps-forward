@@ -45,6 +45,7 @@ const project = (name, packageJson = { name }) => {
 };
 const projects = [
   project("p-turn"),
+  project("p-goal"),
   project("p-context"),
   project("p-queue"),
   project("p-queue-image"),
@@ -276,6 +277,30 @@ test("a Codex turn runs to ready with the agent's reply", { skip }, async () => 
       `mcp_servers.ade_computer.env={ADE_API="http://127.0.0.1:3000",ADE_PROJECT_ID="p-turn",ADE_SESSION_ID="${id}"}`,
     ),
   );
+});
+
+test("POST /api/sessions starts a goal on the first turn", { skip }, async () => {
+  process.env.FAKE_CLI_SCENARIO = "text";
+  const condition = "The three checkout regression checks pass";
+  const created = await call("/api/sessions", {
+    projectId: "p-goal",
+    agentId: "codex",
+    request: condition,
+    criteria: "All three checks pass",
+    goal: condition,
+  });
+  assert.equal(created.status, 201, JSON.stringify(created.json));
+  assert.equal(created.json.goal.status, "active");
+  assert.equal(created.json.goal.turns, 1);
+
+  const settledGoalSession = await waitFor(() => settled(created.json.id), "the first goal turn");
+  assert.equal(settledGoalSession.goal.status, "paused");
+  const [first] = turns("p-goal");
+  assert.match(
+    promptOf(first),
+    /Session goal condition: "The three checkout regression checks pass"/,
+  );
+  assert.match(promptOf(first), /Acceptance criteria: All three checks pass/);
 });
 
 test(

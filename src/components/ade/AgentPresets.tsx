@@ -178,7 +178,7 @@ export function AgentPresets({
               type="button"
               disabled={!selected || applying}
               onClick={() => void apply(selected)}
-              className="btn-quiet px-2 py-1 text-caption disabled:opacity-40"
+              className="btn-quiet btn-xs disabled:opacity-40"
             >
               {applying ? "Applying…" : "Apply"}
             </button>
@@ -202,7 +202,7 @@ export function AgentPresets({
               setNaming(true);
               setError("");
             }}
-            className="btn-quiet flex items-center gap-1 px-2 py-1 text-caption"
+            className="btn-quiet btn-xs"
           >
             <Plus className="size-3" aria-hidden />
             Save as preset
@@ -225,7 +225,7 @@ export function AgentPresets({
             <button
               type="submit"
               disabled={!name.trim()}
-              className="btn-amber px-2 py-1 text-caption disabled:opacity-40"
+              className="btn-amber btn-xs disabled:opacity-40"
             >
               Save
             </button>
@@ -235,7 +235,7 @@ export function AgentPresets({
                 setNaming(false);
                 setError("");
               }}
-              className="btn-quiet px-2 py-1 text-caption"
+              className="btn-quiet btn-xs"
             >
               Cancel
             </button>

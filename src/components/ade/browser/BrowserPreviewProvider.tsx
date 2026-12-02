@@ -28,6 +28,7 @@ import { BrowserPresentationProvider } from "./BrowserPresentationProvider";
 import { useBrowserCapture } from "./useBrowserCapture";
 import { useHiddenTabRest } from "./useHiddenTabRest";
 import { streamWanted } from "./streamWanted.mjs";
+import { useTabClose } from "./useTabClose";
 import { browserPictureInPictureOpen } from "@/lib/ade/browser/pictureInPicture.mjs";
 import { feedbackScope, usePersistentFeedbackList } from "./usePersistentFeedbackList";
 import {
@@ -288,6 +289,7 @@ function BrowserPreviewStateProvider({
   // The page address when the last stream error arrived. A later navigation clears the error.
   const navUrlRef = useRef<string | null>(null);
   const errorUrlRef = useRef<string | null>(null);
+  const tabCloseFailedRef = useRef<() => void>(() => undefined);
 
   const control =
     controlState?.projectId === projectId && controlState.sessionId === sessionId
@@ -408,6 +410,7 @@ function BrowserPreviewStateProvider({
       onError: (message) => {
         errorUrlRef.current = navUrlRef.current;
         setStreamError(message);
+        tabCloseFailedRef.current();
       },
       onStatus: (next) => {
         streamOpenRef.current = next === "open";
@@ -461,6 +464,17 @@ function BrowserPreviewStateProvider({
     },
     [projectId, sessionId],
   );
+
+  const { closeTab, closingTabId, tabCloseFailed, changeControlByHand, reportedControl } =
+    useTabClose({
+      scope: JSON.stringify([projectId, sessionId]),
+      control,
+      tabs,
+      streamOpen: streamStatus === "open",
+      send,
+      changeControl,
+    });
+  tabCloseFailedRef.current = tabCloseFailed;
 
   const answerFileChooser = useCallback(
     async (chooserId: string, files: readonly File[]) => {
@@ -522,9 +536,11 @@ function BrowserPreviewStateProvider({
       nav,
       tabs,
       downloads,
-      control,
+      control: reportedControl,
       send,
-      changeControl,
+      changeControl: changeControlByHand,
+      closeTab,
+      closingTabId,
       answerFileChooser,
       actionError,
       reconnect,
@@ -559,9 +575,11 @@ function BrowserPreviewStateProvider({
       nav,
       tabs,
       downloads,
-      control,
+      reportedControl,
       send,
-      changeControl,
+      changeControlByHand,
+      closeTab,
+      closingTabId,
       answerFileChooser,
       actionError,
       reconnect,

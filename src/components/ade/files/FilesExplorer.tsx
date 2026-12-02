@@ -310,7 +310,7 @@ export function FilesExplorer({
       <button
         type="button"
         onClick={onGoHome}
-        className={`flex items-center gap-2 border-b border-line px-3 py-2 text-left font-mono text-caption ${
+        className={`flex min-h-8.5 items-center gap-2 border-b border-line px-3 py-2 text-left font-mono text-caption leading-[normal] ${
           homeActive ? "bg-amber/10 text-ink" : "text-dim hover:bg-ink/5 hover:text-ink"
         }`}
       >

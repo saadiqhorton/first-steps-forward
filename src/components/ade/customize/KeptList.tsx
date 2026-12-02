@@ -34,11 +34,11 @@ export function RemoveConfirm({
           type="button"
           onClick={() => remove.mutate(change.id, { onSuccess: () => onDone?.() })}
           disabled={remove.isPending}
-          className="btn-quiet px-3 py-1.5 text-xs font-medium text-danger"
+          className="btn-quiet btn-sm font-medium text-danger"
         >
           {remove.isPending ? "Removing…" : "Remove"}
         </button>
-        <button type="button" onClick={onCancel} className="btn-quiet px-3 py-1.5 text-xs">
+        <button type="button" onClick={onCancel} className="btn-quiet btn-sm">
           Cancel
         </button>
       </div>
@@ -120,7 +120,7 @@ export function KeptList({
                   type="button"
                   onClick={() => setConfirming(change.id)}
                   aria-label={`Remove “${change.title}”`}
-                  className="btn-quiet inline-flex min-h-[var(--control-height-md)] shrink-0 items-center gap-1.5 px-3 text-xs text-dim hover:text-ink lg:min-h-0 lg:py-1.5"
+                  className="btn-quiet btn-sm min-h-[var(--control-height-md)] shrink-0 text-dim hover:text-ink lg:min-h-0"
                 >
                   <Trash2 className="size-3.5" strokeWidth={1.5} aria-hidden />
                   Remove

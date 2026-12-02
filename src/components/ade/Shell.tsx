@@ -100,6 +100,7 @@ function PanelSash({
   collapseLabel,
   expandLabel,
   showCollapseHandle = true,
+  disabled = false,
 }: {
   orientation: "vertical" | "horizontal";
   panelId: string;
@@ -109,10 +110,21 @@ function PanelSash({
   collapseLabel?: string;
   expandLabel?: string;
   showCollapseHandle?: boolean;
+  /**
+   * Full-width pages hide the seam with display:none, but the library still hit-tests it as a
+   * 0×0 box at the page's top-left. Its resize zone then swallowed pointerdown on the top bar, so
+   * the zoomed-in project menu never opened. A disabled seam is left out of hit testing.
+   */
+  disabled?: boolean;
 }) {
   const label = collapsed ? (expandLabel ?? "Expand panel") : (collapseLabel ?? "Collapse panel");
   return (
-    <Separator id={`seam-${panelId}`} className="panel-seam" data-orientation={orientation}>
+    <Separator
+      id={`seam-${panelId}`}
+      className="panel-seam"
+      data-orientation={orientation}
+      disabled={disabled}
+    >
       {showCollapseHandle && onToggleCollapsed && (
         <button
           type="button"
@@ -791,6 +803,7 @@ function ShellInner({
                 side="right"
                 onToggleCollapsed={toggleRight}
                 collapsed={collapsedRight}
+                disabled={fullWidthSection}
                 collapseLabel="Hide right pane"
                 expandLabel="Show right pane"
               />
@@ -841,6 +854,7 @@ function ShellInner({
                 side="bottom"
                 onToggleCollapsed={toggleRight}
                 collapsed={collapsedRight}
+                disabled={fullWidthSection}
                 collapseLabel="Hide bottom panel"
                 expandLabel="Show bottom panel"
               />

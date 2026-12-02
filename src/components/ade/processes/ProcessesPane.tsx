@@ -217,7 +217,7 @@ function ExpandedProcess({
             type="button"
             disabled={!address || proc.status !== "running"}
             onClick={() => address && requestPreviewOpen(address)}
-            className="btn-quiet inline-flex h-6 items-center gap-1 px-2 text-caption disabled:opacity-50"
+            className="btn-quiet btn-xs disabled:opacity-50"
           >
             Open
             <ExternalLink className="size-3" strokeWidth={1.75} aria-hidden />
@@ -226,7 +226,7 @@ function ExpandedProcess({
             type="button"
             onClick={stop}
             disabled={busy === "stop" || proc.status === "stopping"}
-            className="btn-quiet inline-flex h-6 items-center gap-1 px-2 text-caption disabled:opacity-60"
+            className="btn-quiet btn-xs disabled:opacity-60"
           >
             {busy === "stop" || proc.status === "stopping" ? (
               <Loader2 className="size-3 animate-spin" strokeWidth={1.75} aria-hidden />

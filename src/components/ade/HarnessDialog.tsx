@@ -105,7 +105,7 @@ export function HarnessDialog({
             <div className="mt-5 flex gap-2">
               <button
                 type="button"
-                className="btn-amber px-4 py-2 text-ui"
+                className="btn-amber btn-md px-4"
                 disabled={busy || !command || jobQuery.isFetching}
                 onClick={() => void run()}
               >
@@ -113,7 +113,7 @@ export function HarnessDialog({
               </button>
               <button
                 type="button"
-                className="btn-quiet ml-auto px-4 py-2 text-ui"
+                className="btn-quiet btn-md ml-auto px-4"
                 onClick={onClose}
                 disabled={busy}
               >
@@ -137,7 +137,7 @@ export function HarnessDialog({
             <div className="mt-5 flex gap-2">
               <button
                 type="button"
-                className="btn-quiet ml-auto px-4 py-2 text-ui"
+                className="btn-quiet btn-md ml-auto px-4"
                 onClick={onClose}
                 disabled={!finished && job?.status === "running"}
               >

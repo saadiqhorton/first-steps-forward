@@ -331,7 +331,7 @@ export function SkillDrawer({
                   <div className="label-section">Metadata</div>
                   <button
                     type="button"
-                    className="btn-quiet inline-flex items-center gap-1 px-2 py-1 text-caption"
+                    className="btn-quiet btn-xs"
                     onClick={addMetadataRow}
                     data-focus="add-metadata"
                   >
@@ -501,52 +501,36 @@ export function SkillDrawer({
 
       <footer className="flex shrink-0 items-center gap-2 border-t border-line px-4 py-3">
         {view === "files" ? (
-          <button
-            type="button"
-            className="btn-quiet px-3 py-2 text-ui"
-            onClick={() => onView("details")}
-          >
+          <button type="button" className="btn-quiet btn-md" onClick={() => onView("details")}>
             Back to the skill
           </button>
         ) : view === "edit" ? (
           <>
             <button
               type="button"
-              className="btn-amber inline-flex items-center gap-1.5 px-3 py-2 text-ui disabled:opacity-50"
+              className="btn-amber btn-md disabled:opacity-50"
               disabled={!dirty || Boolean(nameError) || Boolean(descriptionError) || save.isPending}
               onClick={() => save.mutate()}
             >
               <Check className="size-3.5" aria-hidden />
               {save.isPending ? "Saving…" : "Save changes"}
             </button>
-            <button
-              type="button"
-              className="btn-quiet px-3 py-2 text-ui"
-              onClick={() => onView("details")}
-            >
+            <button type="button" className="btn-quiet btn-md" onClick={() => onView("details")}>
               Cancel
             </button>
           </>
         ) : skill.editable ? (
           <>
-            <button
-              type="button"
-              className="btn-amber inline-flex items-center gap-1.5 px-3 py-2 text-ui"
-              onClick={() => onView("edit")}
-            >
+            <button type="button" className="btn-amber btn-md" onClick={() => onView("edit")}>
               <Pencil className="size-3.5" aria-hidden />
               Edit
             </button>
-            <button
-              type="button"
-              className="btn-quiet inline-flex items-center gap-1.5 px-3 py-2 text-ui"
-              onClick={() => onView("files")}
-            >
+            <button type="button" className="btn-quiet btn-md" onClick={() => onView("files")}>
               Edit files
             </button>
             <button
               type="button"
-              className="btn-quiet inline-flex items-center gap-1.5 px-3 py-2 text-ui"
+              className="btn-quiet btn-md"
               onClick={() => setTransferring(true)}
             >
               <ArrowLeftRight className="size-3.5" aria-hidden />
@@ -565,17 +549,13 @@ export function SkillDrawer({
           <>
             <button
               type="button"
-              className="btn-amber inline-flex items-center gap-1.5 px-3 py-2 text-ui"
+              className="btn-amber btn-md"
               onClick={() => setTransferring(true)}
             >
               <Copy className="size-3.5" aria-hidden />
               Move or copy
             </button>
-            <button
-              type="button"
-              className="btn-quiet inline-flex items-center gap-1.5 px-3 py-2 text-ui"
-              onClick={() => onView("files")}
-            >
+            <button type="button" className="btn-quiet btn-md" onClick={() => onView("files")}>
               View files
             </button>
             <span className="ml-auto text-caption text-dim">Read-only</span>

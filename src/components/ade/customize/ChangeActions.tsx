@@ -20,8 +20,7 @@ import { StockNotice, SwitchCard } from "./SwitchCard";
 import { NeedsYouCard } from "./UpdateNotice";
 
 /** Phones get thumb-sized, equal buttons; the wide layout keeps them compact. */
-const BUTTON =
-  "inline-flex min-h-[var(--control-height-md)] min-w-0 items-center justify-center gap-1.5 px-3 text-xs @lg:min-h-0 @lg:py-1.5";
+const BUTTON = "btn-sm min-h-[var(--control-height-md)] min-w-0 @lg:min-h-0";
 
 /** The one line that says where the change stands next to its buttons. */
 function StatusLine({ text, tone }: { text: string; tone: "quiet" | "danger" | "attention" }) {

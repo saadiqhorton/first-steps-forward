@@ -4,6 +4,7 @@ import { addMessage } from "../session-turns.mjs";
 import { MODEL_ID } from "../models.mjs";
 import { resolveAttachments } from "../attachments.mjs";
 import { body } from "../http.mjs";
+import { parseGoalCommand } from "../../shared/goal-command.mjs";
 import { readMessagePresentation } from "../message-presentation.mjs";
 
 const MESSAGE_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -43,9 +44,17 @@ export async function sessionActions(ctx) {
   }
   if (req.method === "POST" && parts[0] === "sessions" && parts.length === 3) {
     const s = state.sessions.find((x) => x.id === parts[1]);
+    const runGoalCommand = async (command) => {
+      if (command.action === "set" && UNSUPPORTED_RISK.test(command.condition))
+        return json(res, 403, {
+          error: "ADE cannot mediate this goal’s destructive or external actions.",
+        });
+      return json(res, 200, await turns.goalCommand(s, command));
+    };
     if (!s) {
       const known = [
         "messages",
+        "goal",
         "switch-agent",
         "stop",
         "permission",
@@ -54,11 +63,22 @@ export async function sessionActions(ctx) {
         "checks",
       ];
       if (known.includes(parts[2])) return json(res, 404, { error: "Session not found." });
+    } else if (parts[2] === "goal") {
+      const data = await body(req);
+      const command = typeof data.text === "string" ? parseGoalCommand(data.text) : null;
+      if (!command) return json(res, 400, { error: "Send a valid /goal command." });
+      return runGoalCommand(command);
     } else if (parts[2] === "messages") {
       const data = await body(req);
       if (data.when === "drop") return json(res, 200, await turns.drop(s));
       if (data.when === "release") return json(res, 200, await turns.release(s));
       const text = String(data.text ?? "").trim();
+      const goalCommand = parseGoalCommand(text);
+      if (goalCommand) {
+        if (data.attachmentIds?.length || data.presentation)
+          return json(res, 400, { error: "Send /goal without attachments or selected context." });
+        return runGoalCommand(goalCommand);
+      }
       let presentation;
       try {
         presentation = readMessagePresentation(data.presentation);

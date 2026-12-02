@@ -164,7 +164,7 @@ export function FilesHome({
               onClick={() => openFolder("")}
               aria-current={cwd === "" ? "location" : undefined}
               title={cwd ? `Back to ${projectName}` : projectName}
-              className="flex min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-ui text-ink transition-colors hover:bg-ink/[0.04] focus-visible:ring-2 focus-visible:ring-amber/50 focus-visible:outline-none"
+              className="flex min-h-6 min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-ui leading-[normal] text-ink transition-colors hover:bg-ink/[0.04] focus-visible:ring-2 focus-visible:ring-amber/50 focus-visible:outline-none"
             >
               <span
                 className={`grid size-5 shrink-0 place-items-center rounded-xs font-mono text-xs font-medium ${colors.bg} ${colors.fg}`}

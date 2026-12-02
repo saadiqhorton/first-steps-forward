@@ -51,7 +51,7 @@ export function PermissionRequestCard({
             type="button"
             disabled={busy !== null}
             onClick={() => void answer(option.optionId)}
-            className={`${option.kind === "allow_once" ? "btn-amber" : "btn-quiet"} px-3 py-1.5 text-xs disabled:opacity-60`}
+            className={`${option.kind === "allow_once" ? "btn-amber" : "btn-quiet"} btn-sm disabled:opacity-60`}
           >
             {busy === option.optionId ? "Sending…" : option.name}
           </button>

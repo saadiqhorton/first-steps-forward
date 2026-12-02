@@ -117,7 +117,7 @@ export function FolderBrowser({
           type="button"
           disabled={!parent || loading}
           onClick={() => void load(parent ?? undefined)}
-          className="btn-quiet px-3 py-1.5 text-(length:--text-xs)"
+          className="btn-quiet btn-sm"
         >
           ↑ Up one level
         </button>
@@ -125,7 +125,7 @@ export function FolderBrowser({
           type="button"
           disabled={!current || loading || !!error}
           onClick={() => setNaming(true)}
-          className="btn-quiet px-3 py-1.5 text-(length:--text-xs)"
+          className="btn-quiet btn-sm"
         >
           New folder
         </button>
@@ -163,7 +163,7 @@ export function FolderBrowser({
             <button
               type="submit"
               disabled={!newName.trim() || making}
-              className="btn-amber shrink-0 px-3 py-1.5 text-(length:--text-xs)"
+              className="btn-amber btn-sm shrink-0"
             >
               {making ? "Creating…" : "Create"}
             </button>
@@ -211,11 +211,11 @@ export function FolderBrowser({
           type="button"
           disabled={loading || (!current && !error)}
           onClick={() => onPick(current)}
-          className="btn-amber px-4 py-2 text-ui"
+          className="btn-amber btn-md px-4"
         >
           Use this folder
         </button>
-        <button type="button" onClick={onClose} className="btn-quiet px-4 py-2 text-ui">
+        <button type="button" onClick={onClose} className="btn-quiet btn-md px-4">
           Cancel
         </button>
       </div>

@@ -78,7 +78,7 @@ export function CustomizeGate({
               <button
                 type="button"
                 onClick={() => void query.refetch()}
-                className="btn-quiet mt-3 px-3 py-1.5 text-xs"
+                className="btn-quiet btn-sm mt-3"
               >
                 Try again
               </button>

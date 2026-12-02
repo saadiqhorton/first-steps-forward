@@ -114,12 +114,12 @@ export function SkillTransferDialog({ projectId, skill, onClose, onDone }: Props
         </div>
 
         <div className="flex items-center justify-end gap-2 border-t border-line px-4 py-3">
-          <button type="button" className="btn-quiet px-3 py-2 text-ui" onClick={onClose}>
+          <button type="button" className="btn-quiet btn-md" onClick={onClose}>
             Cancel
           </button>
           <button
             type="button"
-            className="btn-quiet px-3 py-2 text-ui disabled:opacity-50"
+            className="btn-quiet btn-md disabled:opacity-50"
             onClick={() => copy.mutate()}
             disabled={!rootId || busy}
           >
@@ -127,7 +127,7 @@ export function SkillTransferDialog({ projectId, skill, onClose, onDone }: Props
           </button>
           <button
             type="button"
-            className="btn-amber px-3 py-2 text-ui disabled:opacity-50"
+            className="btn-amber btn-md disabled:opacity-50"
             onClick={() => move.mutate()}
             disabled={!rootId || busy || !movable}
             title={movable ? undefined : "ADE will not delete a folder it does not own"}

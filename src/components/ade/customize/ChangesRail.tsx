@@ -26,7 +26,7 @@ const FILTERS: { id: Filter; label: string }[] = [
 
 // Same compact call-site overrides as the conversation list so all four filters fit.
 const FILTER_CONTROL =
-  "w-full [&>div]:gap-0! [&>div]:p-0.5! [&_button]:min-h-7! [&_button]:grow! [&_button]:px-1! [&_button]:text-xs! [&_button>span]:gap-1!";
+  "w-full [&>div]:gap-0! [&>div]:p-0.5! [&_button]:min-h-7! [&_button]:grow! [&_button]:px-1! [&_button]:text-xs! [&_button]:leading-[normal]! [&_button>span]:gap-1!";
 
 function matches(change: Change, filter: Filter, state: CustomizeState | undefined) {
   const status = shownStatus(change, state);
@@ -163,7 +163,7 @@ export function ChangesRail({ state }: { state: CustomizeState | undefined }) {
               <button
                 type="button"
                 onClick={() => setPane("conversation")}
-                className="btn-quiet mt-3 inline-flex min-h-[var(--control-height-md)] items-center px-3 text-xs lg:hidden"
+                className="btn-quiet btn-sm mt-3 min-h-[var(--control-height-md)] lg:hidden"
               >
                 Go to setup
               </button>

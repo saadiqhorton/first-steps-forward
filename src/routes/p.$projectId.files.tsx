@@ -330,7 +330,7 @@ function FilesPage() {
                 role="tab"
                 aria-selected={homeActive}
                 onClick={goHome}
-                className={`shrink-0 border-b-2 px-3 text-sm ${
+                className={`shrink-0 border-b-2 px-3 text-sm leading-[normal] ${
                   homeActive
                     ? "border-amber text-ink"
                     : "border-transparent text-dim hover:text-ink"

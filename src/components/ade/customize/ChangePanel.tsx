@@ -195,7 +195,7 @@ export function ChangePanel({
               type="button"
               onClick={() => onExpand(false)}
               title="Back to the change (Esc)"
-              className="btn-quiet inline-flex min-h-[var(--control-height-md)] shrink-0 items-center gap-1.5 px-3 text-xs lg:min-h-0 lg:py-1"
+              className="btn-quiet btn-sm min-h-[var(--control-height-md)] shrink-0 lg:min-h-0"
             >
               <ArrowLeft className="size-4" strokeWidth={1.5} aria-hidden />
               Back to the change

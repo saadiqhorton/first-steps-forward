@@ -116,7 +116,7 @@ export function CustomizeStart({ state }: { state: CustomizeState }) {
           <button
             type="button"
             onClick={() => setSigning(agent)}
-            className="btn-amber ml-auto px-3 py-1.5 text-xs"
+            className="btn-amber btn-sm ml-auto"
           >
             Set up
           </button>

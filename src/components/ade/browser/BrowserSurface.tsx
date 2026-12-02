@@ -1450,7 +1450,7 @@ export function BrowserSurface({
                     preview.sessionId,
                   )}
                   download={item.fileName}
-                  className="btn-quiet shrink-0 px-2 py-1"
+                  className="btn-quiet btn-xs shrink-0"
                 >
                   Save
                 </a>
@@ -1710,7 +1710,7 @@ export function BrowserSurface({
               disabled={pendingPicks > 0 || styleBusy || capturingAnnotation}
               onClick={() => void finishAnnotation("attach")}
               title="Attach annotation (Enter)"
-              className="btn-quiet px-2 py-1.5 disabled:opacity-40"
+              className="btn-quiet btn-sm px-2 disabled:opacity-40"
             >
               Attach
             </button>
@@ -1719,7 +1719,7 @@ export function BrowserSurface({
               disabled={pendingPicks > 0 || styleBusy || capturingAnnotation}
               onClick={() => void finishAnnotation("send")}
               title="Send annotation (Ctrl/⌘+Enter)"
-              className="btn-amber px-2 py-1.5 disabled:opacity-40"
+              className="btn-amber btn-sm px-2 disabled:opacity-40"
             >
               {capturingAnnotation ? "Preparing…" : "Send"}
             </button>
@@ -1802,11 +1802,7 @@ export function BrowserSurface({
               {streamError && streamStatus === "closed" ? streamError : placeholder}
             </p>
             {streamStatus === "closed" && status?.available ? (
-              <button
-                type="button"
-                onClick={reconnect}
-                className="btn-quiet px-3 py-1.5 text-xs text-ink"
-              >
+              <button type="button" onClick={reconnect} className="btn-quiet btn-sm text-ink">
                 Try again
               </button>
             ) : null}
@@ -1837,7 +1833,7 @@ export function BrowserSurface({
           <button
             type="button"
             onClick={takeOver}
-            className="h-6 shrink-0 rounded-full bg-paper px-3 font-medium text-ink ring-1 ring-line ring-inset"
+            className="h-6 shrink-0 rounded-full bg-paper px-3 leading-[normal] font-medium text-ink ring-1 ring-line ring-inset"
           >
             Take over
           </button>

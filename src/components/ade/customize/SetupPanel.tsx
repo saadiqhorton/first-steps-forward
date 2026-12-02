@@ -51,7 +51,7 @@ export function SetupPanel({ setup }: { setup: CustomizeSetup }) {
             type="button"
             onClick={() => start.mutate(undefined)}
             disabled={start.isPending}
-            className="btn-amber mt-5 inline-flex items-center gap-2 px-4 py-2 text-ui"
+            className="btn-amber btn-md mt-5 gap-2 px-4"
           >
             <Download className="size-4" strokeWidth={1.5} aria-hidden />
             {start.isPending ? "Starting…" : "Set up customization"}
@@ -125,7 +125,7 @@ export function SetupPanel({ setup }: { setup: CustomizeSetup }) {
             type="button"
             onClick={() => start.mutate(undefined)}
             disabled={start.isPending}
-            className="btn-quiet mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+            className="btn-quiet btn-sm mt-3 font-medium"
           >
             <RotateCcw className="size-3.5" strokeWidth={1.5} aria-hidden />
             Retry

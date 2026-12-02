@@ -374,14 +374,14 @@ function ConnectorForm({
         </p>
       )}
       <div className="mt-6 flex gap-2">
-        <button type="submit" disabled={save.isPending} className="btn-amber px-3 py-2 text-ui">
+        <button type="submit" disabled={save.isPending} className="btn-amber btn-md">
           {save.isPending
             ? "Saving…"
             : target.kind === "preset"
               ? "Add connector"
               : "Save connector"}
         </button>
-        <button type="button" onClick={onClose} className="btn-quiet px-3 py-2 text-ui">
+        <button type="button" onClick={onClose} className="btn-quiet btn-md">
           Cancel
         </button>
       </div>

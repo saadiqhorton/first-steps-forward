@@ -43,7 +43,7 @@ test(
       const [workflow, setWorkflow] = useState(null);
       const [message, setMessage] = useState(null);
       const followup = location.search.includes("followup");
-      return <><Composer projectId="p1" draftStorageKey={followup ? "followup" : undefined} mode={followup ? "follow-up" : "new"} selection={{agentId:"codex",model:"",effort:"",speed:"",permission:"build"}} onSelectionChange={()=>{}} branch="main" placeholder="Message" sending={false} workflow={workflow} onWorkflowSelect={followup ? undefined : setWorkflow} onWorkflowRemove={()=>setWorkflow(null)} onSend={async (text,files,delivery,presentation)=>{if(window.rejectSend)return false;window.sent.push({text,presentation});setMessage({role:"user",text,presentation,id:"1",at:1}); return true;}} />{message && <div data-testid="sent-message"><SessionMessage message={message}/></div>}</>;
+      return <><Composer projectId="p1" draftStorageKey={followup ? "followup" : undefined} mode={followup ? "follow-up" : "new"} selection={{agentId:"codex",model:"",effort:"",speed:"",permission:"build"}} onSelectionChange={()=>{}} branch="main" placeholder="Message" sending={false} workflow={workflow} onWorkflowSelect={followup ? undefined : setWorkflow} onWorkflowRemove={()=>setWorkflow(null)} onSend={async (text,files,delivery,presentation,goalCommand)=>{if(window.rejectSend)return false;window.sent.push({text,presentation,goalCommand});setMessage({role:"user",text,presentation,id:"1",at:1}); return true;}} />{message && <div data-testid="sent-message"><SessionMessage message={message}/></div>}</>;
     }
     createRoot(document.getElementById("root")).render(<QueryClientProvider client={new QueryClient()}><App /></QueryClientProvider>);
   `,
@@ -105,6 +105,15 @@ test(
                 description: "Test",
                 location: ".ade/skills/test-skill",
                 path: "/project/.ade/skills/test-skill",
+                scope: "ade",
+              },
+              {
+                id: "s2",
+                name: "test-skill-detected",
+                description: "Found in .claude",
+                location: ".claude/skills/test-skill-detected",
+                path: "/project/.claude/skills/test-skill-detected",
+                scope: "detected",
               },
             ],
           },
@@ -125,6 +134,7 @@ test(
     assert.equal(await page.getByLabel("Remove Review code workflow").count(), 1);
     await input.fill("Use /test-skill");
     await page.getByRole("option", { name: /test-skill/ }).waitFor();
+    assert.equal(await page.getByRole("option", { name: /test-skill-detected/ }).count(), 0);
     await input.press("Enter");
     assert.equal(await page.getByLabel("Remove test-skill skill").count(), 1);
     assert.equal((await input.inputValue()).trim(), "Use");
@@ -181,5 +191,16 @@ test(
     assert.equal((await input.inputValue()).trim(), "");
     await page.getByLabel("Send", { exact: true }).click();
     assert.equal((await page.evaluate(() => window.sent[0])).text, "Inspect carefully.");
+    await page.goto(server.resolvedUrls.local[0]);
+    await input.fill("/goal");
+    await page.getByRole("option", { name: /Start a goal/ }).waitFor();
+    await input.press("Enter");
+    assert.equal(await input.inputValue(), "/goal ");
+    await input.fill("/goal the goal condition");
+    await page.getByLabel("Send", { exact: true }).click();
+    assert.deepEqual((await page.evaluate(() => window.sent.at(-1))).goalCommand, {
+      action: "set",
+      condition: "the goal condition",
+    });
   },
 );

@@ -104,7 +104,7 @@ export function NeedsYouCard({
                 setAsked("retry");
                 if (change) retry.action.mutate(change.id);
               }}
-              className="btn-amber inline-flex min-h-[var(--control-height-md)] items-center gap-1.5 px-3 text-xs @lg:min-h-0 @lg:py-1.5"
+              className="btn-amber btn-sm min-h-[var(--control-height-md)] @lg:min-h-0"
             >
               {asked === "retry" && retry.action.isPending
                 ? "Asking the agent…"
@@ -122,7 +122,7 @@ export function NeedsYouCard({
                 setAsked("skip");
                 if (change) skip.action.mutate(change.id);
               }}
-              className="btn-quiet inline-flex min-h-[var(--control-height-md)] items-center px-3 text-xs @lg:min-h-0 @lg:py-1.5"
+              className="btn-quiet btn-sm min-h-[var(--control-height-md)] @lg:min-h-0"
             >
               Update without it
             </button>
@@ -136,7 +136,7 @@ export function NeedsYouCard({
             setAsked("stay");
             stay.action.mutate(undefined);
           }}
-          className="btn-quiet inline-flex min-h-[var(--control-height-md)] items-center px-3 text-xs @lg:min-h-0 @lg:py-1.5"
+          className="btn-quiet btn-sm min-h-[var(--control-height-md)] @lg:min-h-0"
         >
           Stay on {update.from}
         </button>

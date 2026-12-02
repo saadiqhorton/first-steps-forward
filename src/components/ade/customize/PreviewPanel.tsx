@@ -110,7 +110,7 @@ export function PreviewPanel({
               type="button"
               onClick={stop}
               disabled={action.isPending}
-              className="btn-quiet ml-auto inline-flex min-h-[var(--control-height-md)] items-center gap-1.5 px-3 text-xs lg:min-h-0 lg:py-1.5"
+              className="btn-quiet btn-sm ml-auto min-h-[var(--control-height-md)] lg:min-h-0"
             >
               <Square className="size-3.5" strokeWidth={1.5} aria-hidden />
               Stop preview
@@ -182,7 +182,7 @@ function NotTried({
             type="button"
             onClick={onStart}
             disabled={busy}
-            className="btn-amber inline-flex min-h-[var(--control-height-md)] items-center gap-1.5 px-4 text-ui font-medium lg:min-h-0 lg:py-2"
+            className="btn-amber btn-md min-h-[var(--control-height-md)] px-4 font-medium lg:min-h-0"
           >
             <Eye className="size-4" strokeWidth={1.5} aria-hidden />
             {busy ? "Starting…" : "Try it"}
@@ -244,12 +244,7 @@ function Starting({
           );
         })}
       </ol>
-      <button
-        type="button"
-        onClick={onCancel}
-        disabled={busy}
-        className="btn-quiet mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
-      >
+      <button type="button" onClick={onCancel} disabled={busy} className="btn-quiet btn-sm mt-4">
         <Square className="size-3.5" strokeWidth={1.5} aria-hidden />
         Stop
       </button>
@@ -288,7 +283,7 @@ function Failed({
           type="button"
           onClick={onRetry}
           disabled={busy}
-          className="btn-quiet mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium"
+          className="btn-quiet btn-sm mt-3 font-medium"
         >
           <RotateCcw className="size-3.5" strokeWidth={1.5} aria-hidden />
           Try again
@@ -403,7 +398,7 @@ function PreviewSurface({
         <button
           type="button"
           onClick={() => placement.setPlace("dock")}
-          className="btn-quiet ml-auto px-3 py-1.5 text-xs"
+          className="btn-quiet btn-sm ml-auto"
         >
           Dock here
         </button>

@@ -120,7 +120,7 @@ export function SwitchCard({
               type="button"
               onClick={() => restart.mutate()}
               disabled={restart.isPending}
-              className="btn-amber mt-3 inline-flex min-h-[var(--control-height-md)] items-center gap-1.5 px-4 text-ui @lg:min-h-0 @lg:py-1.5"
+              className="btn-amber btn-md mt-3 min-h-[var(--control-height-md)] px-4 @lg:min-h-0"
             >
               <RotateCw className="size-4" strokeWidth={1.5} aria-hidden />
               {restart.isPending ? "Restarting…" : "Restart ADE"}
@@ -187,7 +187,7 @@ export function SwitchCard({
             type="button"
             onClick={() => restart.mutate()}
             disabled={restart.isPending}
-            className="btn-quiet mt-3 inline-flex min-h-[var(--control-height-md)] items-center gap-1.5 px-4 text-xs font-medium @lg:min-h-0 @lg:py-1.5"
+            className="btn-quiet btn-sm mt-3 min-h-[var(--control-height-md)] px-4 font-medium @lg:min-h-0"
           >
             <RotateCw className="size-3.5" strokeWidth={1.5} aria-hidden />
             {s.step === "build" ? "Try again" : "Restart ADE again"}

@@ -34,3 +34,9 @@ dist-ssr
 .superpowers/
 
 .pack/
+
+# Git worktrees (agent isolation)
+.worktrees/
+
+# npm test temp (scripts/run-tests.mjs)
+test-tmp/

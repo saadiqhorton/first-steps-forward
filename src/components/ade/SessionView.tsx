@@ -30,6 +30,8 @@ import {
   useSessionLogs,
   useAdeState,
 } from "@/lib/ade/store";
+import { parseGoalCommand } from "@/shared/goal-command.mjs";
+import { SessionGoalCard } from "./SessionGoalCard";
 import { isBrowserRecording } from "@/lib/ade/browser/composerFeedback";
 
 function waitingPreview(prompt: string) {
@@ -42,8 +44,7 @@ function waitingPreview(prompt: string) {
   return `${visible.slice(0, 139)}…`;
 }
 
-const stopButtonClass = "btn-quiet shrink-0 px-3 py-1.5 text-xs font-medium";
-
+const stopButtonClass = "btn-quiet btn-sm shrink-0 font-medium";
 function selectionFromSession(session: {
   agentId: AgentSelection["agentId"];
   model?: string;
@@ -181,6 +182,8 @@ export function SessionView({ sessionId }: { sessionId: string }) {
     setSendError(null);
     stickToBottomRef.current = true;
     try {
+      if (parseGoalCommand(presentation?.text ?? outgoing) && (files.length || presentation))
+        throw new Error("Send /goal without attachments or selected context.");
       let attachmentIds: string[] = [];
       if (files.length) {
         attachmentIds = (
@@ -362,7 +365,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                   type="button"
                   onClick={() => void markComplete()}
                   disabled={completing}
-                  className="btn-quiet px-3 py-1.5 text-xs disabled:opacity-60"
+                  className="btn-quiet btn-sm disabled:opacity-60"
                 >
                   {completing ? "Completing…" : "Mark complete"}
                 </button>
@@ -371,7 +374,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                 <button
                   type="button"
                   onClick={() => reopen(session.id)}
-                  className="btn-quiet px-3 py-1.5 text-xs"
+                  className="btn-quiet btn-sm"
                 >
                   Reopen
                 </button>
@@ -483,7 +486,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                   type="button"
                   disabled={checksBusy}
                   onClick={() => void runProjectChecks()}
-                  className="btn-amber px-3 py-1.5 text-xs disabled:opacity-60"
+                  className="btn-amber btn-sm disabled:opacity-60"
                 >
                   {checksBusy ? "Running…" : "Run project checks"}
                 </button>
@@ -510,7 +513,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                 {!running && (
                   <button
                     type="button"
-                    className="btn-amber px-3 py-1.5 text-xs disabled:opacity-60"
+                    className="btn-amber btn-sm disabled:opacity-60"
                     disabled={sending}
                     onClick={() => {
                       setSendError(null);
@@ -526,7 +529,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                 )}
                 <button
                   type="button"
-                  className="btn-quiet px-3 py-1.5 text-xs"
+                  className="btn-quiet btn-sm"
                   disabled={sending}
                   onClick={() => {
                     setSendError(null);
@@ -541,6 +544,15 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                 </button>
               </div>
             </div>
+          )}
+          {session.goal && (
+            <SessionGoalCard
+              goal={session.goal}
+              running={running}
+              sending={sending}
+              canResume={session.status !== "complete"}
+              onCommand={(command) => void send(command, [])}
+            />
           )}
           <Composer
             projectId={project.id}
@@ -560,7 +572,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                 ? "Write a message"
                 : session.agentStartFresh
                   ? "Send a message to start with this agent"
-                  : "Send a follow-up"
+                  : "Send a follow-up or set a /goal"
             }
             sending={sending}
             error={sendError}

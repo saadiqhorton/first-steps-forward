@@ -47,7 +47,7 @@ function CustomizeLayout() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setPane(tab.id)}
-                className={`relative inline-flex min-h-[var(--control-height-md)] min-w-0 items-center px-3 text-ui transition-colors focus-visible:outline-2 focus-visible:outline-amber ${active ? "text-ink" : "text-dim hover:text-ink"}`}
+                className={`relative inline-flex min-h-[var(--control-height-md)] min-w-0 items-center px-3 text-ui leading-[normal] transition-colors focus-visible:outline-2 focus-visible:outline-amber ${active ? "text-ink" : "text-dim hover:text-ink"}`}
               >
                 <span className="truncate">{tab.label}</span>
                 {active && (

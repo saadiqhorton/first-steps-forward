@@ -433,7 +433,7 @@ export function AgentComputerPane({
               type="button"
               onClick={() => void run("start")}
               disabled={busy}
-              className="btn-amber mt-5 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs disabled:opacity-50 @max-[20rem]/computer:w-full"
+              className="btn-amber btn-sm mt-5 gap-2 px-4 disabled:opacity-50 @max-[20rem]/computer:w-full"
             >
               {busy ? (
                 <LoaderCircle className="size-4 animate-spin" strokeWidth={1.5} aria-hidden />
@@ -448,7 +448,7 @@ export function AgentComputerPane({
               type="button"
               onClick={() => void refresh()}
               disabled={busy}
-              className="btn-quiet mt-5 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs disabled:opacity-50 @max-[20rem]/computer:w-full"
+              className="btn-quiet btn-sm mt-5 gap-2 px-4 disabled:opacity-50 @max-[20rem]/computer:w-full"
             >
               <RotateCw className="size-4" strokeWidth={1.5} aria-hidden />
               Check again
@@ -476,7 +476,7 @@ export function AgentComputerPane({
         <button
           type="button"
           onClick={() => placement.setPlace("dock")}
-          className="btn-quiet px-3 py-1.5 text-xs"
+          className="btn-quiet btn-sm"
         >
           Dock here
         </button>
@@ -507,7 +507,7 @@ export function AgentComputerPane({
               {devServer ? (
                 <button
                   type="button"
-                  className="btn-quiet px-3 py-1.5 text-xs"
+                  className="btn-quiet btn-sm"
                   onClick={() => void openPreviewUrl(`http://localhost:${devServer.port}`)}
                 >
                   Open local server · localhost:{devServer.port}
@@ -526,7 +526,7 @@ export function AgentComputerPane({
                       type="button"
                       onClick={() => void openPreviewUrl(server.url)}
                       title={server.url}
-                      className="flex min-w-0 items-center gap-2 rounded-lg border border-line px-2 py-1.5 text-left text-xs text-ink hover:bg-surface-muted"
+                      className="flex min-h-7.5 min-w-0 items-center gap-2 rounded-lg border border-line px-2 py-1.5 text-left text-xs leading-[normal] text-ink hover:bg-surface-muted"
                     >
                       <Globe className="size-4 shrink-0 text-dim" aria-hidden />
                       <span className="truncate">{server.title || `localhost:${server.port}`}</span>
@@ -626,7 +626,7 @@ export function AgentComputerPane({
               type="button"
               onClick={() => void browser.changeControl(control ? "release" : "take")}
               aria-pressed={control}
-              className={`${control ? "btn-amber" : "btn-quiet"} px-3 py-1.5 text-xs`}
+              className={`${control ? "btn-amber" : "btn-quiet"} btn-sm`}
             >
               {control ? "Hand back" : "Take control"}
             </button>
@@ -634,7 +634,7 @@ export function AgentComputerPane({
               type="button"
               onClick={() => void run("stop")}
               disabled={busy}
-              className="btn-quiet px-3 py-1.5 text-xs disabled:opacity-50"
+              className="btn-quiet btn-sm disabled:opacity-50"
             >
               Turn off
             </button>
@@ -676,7 +676,7 @@ export function AgentComputerPane({
                 <button
                   type="button"
                   disabled={busy}
-                  className="btn-quiet px-2 py-1"
+                  className="btn-quiet btn-xs"
                   onClick={() => {
                     setProfileName("");
                     setProfileEditor("create");
@@ -687,7 +687,7 @@ export function AgentComputerPane({
                 <button
                   type="button"
                   disabled={busy}
-                  className="btn-quiet px-2 py-1"
+                  className="btn-quiet btn-xs"
                   onClick={async () => {
                     setProfileEditor("import");
                     setImportMessage("");
@@ -714,7 +714,7 @@ export function AgentComputerPane({
                     <button
                       type="button"
                       disabled={busy}
-                      className="btn-quiet px-2 py-1"
+                      className="btn-quiet btn-xs"
                       onClick={() => {
                         setProfileName(
                           computer.profiles.find((profile) => profile.id === computer.profile)
@@ -728,7 +728,7 @@ export function AgentComputerPane({
                     <button
                       type="button"
                       disabled={busy}
-                      className="btn-quiet px-2 py-1 text-danger"
+                      className="btn-quiet btn-xs text-danger"
                       onClick={async () => {
                         const name =
                           computer.profiles.find((profile) => profile.id === computer.profile)
@@ -755,7 +755,7 @@ export function AgentComputerPane({
                     type="button"
                     disabled={busy}
                     onClick={() => void run("clear")}
-                    className="btn-quiet px-2 py-1"
+                    className="btn-quiet btn-xs"
                     title="Clear the default profile's cookies, storage and cache"
                   >
                     Clear default data
@@ -839,14 +839,14 @@ export function AgentComputerPane({
                     <button
                       type="submit"
                       disabled={busy || !importSource}
-                      className="btn-amber px-2 py-1 text-xs disabled:opacity-50"
+                      className="btn-amber btn-xs disabled:opacity-50"
                     >
                       Import cookies
                     </button>
                     <button
                       type="button"
                       disabled={busy}
-                      className="btn-quiet px-2 py-1 text-xs"
+                      className="btn-quiet btn-xs"
                       onClick={() => setProfileEditor(null)}
                     >
                       Close
@@ -881,13 +881,13 @@ export function AgentComputerPane({
                   <button
                     type="submit"
                     disabled={busy || !profileName.trim()}
-                    className="btn-amber px-2 py-1 text-xs disabled:opacity-50"
+                    className="btn-amber btn-xs disabled:opacity-50"
                   >
                     Save
                   </button>
                   <button
                     type="button"
-                    className="btn-quiet px-2 py-1 text-xs"
+                    className="btn-quiet btn-xs"
                     onClick={() => setProfileEditor(null)}
                   >
                     Cancel

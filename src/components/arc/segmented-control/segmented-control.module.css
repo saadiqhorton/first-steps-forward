@@ -7,11 +7,11 @@
 .track[data-fade-start] { --fade-start: 20px; }
 .track[data-fade-end] { --fade-end: 20px; }
 /* Items never scale or change weight; only the highlight travels and the label color follows it. */
-.button { position: relative; flex: 0 0 auto; min-height: var(--control-height-sm); border: 0; border-radius: var(--radius-segment); padding: 0 var(--space-segment-pad-x); background: transparent; color: var(--text-muted); font: inherit; font-size: var(--text-sm); font-weight: var(--font-weight-medium); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color var(--duration-fast) var(--ease-standard); }
+.button { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-height: var(--control-height-sm); border: 0; border-radius: var(--radius-segment); padding: 0 var(--space-segment-pad-x); background: transparent; color: var(--text-muted); font: inherit; font-size: var(--text-sm); font-weight: var(--font-weight-medium); line-height: normal; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color var(--duration-fast) var(--ease-standard); }
 @media (hover: hover) and (pointer: fine) { .button:hover { color: var(--foreground); } }
 .button:active, .button[aria-pressed="true"] { color: var(--foreground); }
 .button:focus-visible { outline: var(--border-width-thick) solid var(--focus-ring); outline-offset: calc(var(--border-width-thick) * -1); }
 .selection { position: absolute; z-index: var(--z-recessed); inset: 0; border: var(--border-width-hairline) solid var(--border); border-radius: inherit; background: var(--surface); box-shadow: var(--shadow-resting); }
-.label { position: relative; z-index: var(--z-raised); display: inline-flex; align-items: center; gap: var(--space-segment-label-gap); }
+.label { position: relative; z-index: var(--z-raised); display: inline-flex; align-items: center; gap: var(--space-segment-label-gap); line-height: normal; }
 @media (max-width: 380px) { .button { padding: 0 var(--space-segment-pad-x-sm); } }
 @media (prefers-reduced-motion: reduce) { .button { transition: none; } }

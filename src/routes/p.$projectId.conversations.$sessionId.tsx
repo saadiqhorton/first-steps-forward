@@ -11,7 +11,7 @@ export const Route = createFileRoute("/p/$projectId/conversations/$sessionId")({
     <main className="grid flex-1 place-items-center">
       <div className="text-center">
         <h1 className="text-xl font-medium">Session not found</h1>
-        <Link to="/" className="btn-quiet mt-3 inline-block px-3 py-1.5 text-(length:--text-xs)">
+        <Link to="/" className="btn-quiet btn-sm mt-3">
           Back home
         </Link>
       </div>

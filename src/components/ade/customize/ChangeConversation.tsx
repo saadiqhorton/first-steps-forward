@@ -247,7 +247,7 @@ export function ChangeConversation({ change }: { change: Change }) {
               <button
                 type="button"
                 onClick={() => stop(change.sessionId)}
-                className="btn-quiet shrink-0 px-3 py-1.5 text-xs font-medium"
+                className="btn-quiet btn-sm shrink-0 font-medium"
               >
                 Stop
               </button>

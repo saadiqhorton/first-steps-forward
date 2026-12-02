@@ -18,6 +18,11 @@ export function computerMcpScript() {
   return path.join(LOCAL, "computer-mcp.mjs");
 }
 
+/** Absolute path to the stdio MCP server for workspace tools (`ade_workspace`). */
+export function workspaceMcpScript() {
+  return path.join(LOCAL, "workspace-mcp.mjs");
+}
+
 /** Absolute path to the Pi extension that registers computer_* tools. */
 export function computerPiExtension() {
   return path.join(LOCAL, "computer-pi-extension.mjs");
@@ -35,7 +40,7 @@ export function codexComputerArgs(computer, workspaceAssistant) {
     entries.push([
       "ade_workspace",
       workspaceAssistant.node ?? process.execPath,
-      path.join(LOCAL, "workspace-tools.mjs"),
+      workspaceMcpScript(),
       {
         ADE_WORKSPACE_TOOL_URL: workspaceAssistant.url,
         ADE_WORKSPACE_TOOL_TOKEN: workspaceAssistant.token,
@@ -109,10 +114,7 @@ export function opencodeComputerEnv(
         ? {
             ade_workspace: {
               type: "local",
-              command: [
-                workspaceAssistant.node ?? process.execPath,
-                path.join(LOCAL, "workspace-tools.mjs"),
-              ],
+              command: [workspaceAssistant.node ?? process.execPath, workspaceMcpScript()],
               environment: {
                 ADE_WORKSPACE_TOOL_URL: workspaceAssistant.url,
                 ADE_WORKSPACE_TOOL_TOKEN: workspaceAssistant.token,
