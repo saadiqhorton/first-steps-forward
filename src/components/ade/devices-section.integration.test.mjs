@@ -156,6 +156,22 @@ test(
     await page.getByRole("button", { name: "Copy full fingerprint" }).click();
     await page.getByRole("button", { name: "Copied" }).waitFor();
     assert.deepEqual(await page.evaluate(() => window.__copied), [FINGERPRINT]);
+    // Announced to screen readers, and it is a moment: the button reads "Copy" again afterwards.
+    assert.equal(await page.getByTestId("copy-status").getAttribute("aria-live"), "polite");
+    assert.equal(await page.getByTestId("copy-status").textContent(), "Fingerprint copied");
+    await page.getByRole("button", { name: "Copy full fingerprint" }).waitFor({ timeout: 5000 });
+    assert.equal(await page.getByTestId("copy-status").textContent(), "");
+
+    // Removing the device in use says it will be disconnected.
+    await page.getByRole("button", { name: "Remove Studio Mac" }).click();
+    const own = page.getByRole("alertdialog");
+    await own
+      .getByText(
+        "This is the device you're using. It will be disconnected and need the ADE password again.",
+      )
+      .waitFor();
+    await own.getByRole("button", { name: "Cancel" }).click();
+    await own.waitFor({ state: "detached" });
 
     // Cancel does not delete.
     await page.getByRole("button", { name: "Remove Work laptop" }).click();

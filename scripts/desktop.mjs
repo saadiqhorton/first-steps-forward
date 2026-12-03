@@ -1,33 +1,25 @@
 // `npm run desktop` / `npm run desktop:dist`: one command for ADE Desktop from a fresh clone.
 // Installs desktop/ dependencies only when missing (npm ci), then runs the chosen desktop script.
 // Downloads stay in desktop/.cache (desktop/scripts/run.mjs sets that), never ~/.cache.
-import { spawnSync } from "node:child_process";
+import crossSpawn from "cross-spawn";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { desktopInstallArgs, desktopRunArgs, desktopTarget } from "../src/local/desktop-launch.mjs";
 
 const desktop = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "desktop");
 const [mode = "dev", ...extra] = process.argv.slice(2);
-const target = {
-  dev: "dev",
-  dist: `dist:${{ linux: "linux", win32: "win", darwin: "mac" }[process.platform]}`,
-}[mode];
-if (!target || target.endsWith(":undefined")) {
-  console.error(
-    `Usage: node scripts/desktop.mjs [dev|dist] (dist is not supported on ${process.platform})`,
-  );
+const picked = desktopTarget(mode);
+if (!picked.ok) {
+  console.error(picked.usage);
   process.exit(2);
 }
-const npm = process.platform === "win32" ? "npm.cmd" : "npm";
-const run = (args) =>
-  spawnSync(npm, ["--prefix", desktop, ...args], {
-    stdio: "inherit",
-    shell: process.platform === "win32",
-  }).status ?? 1;
+// cross-spawn runs npm (a .cmd shim on Windows) with every argument escaped; no shell is used.
+const run = (args) => crossSpawn.sync("npm", args, { stdio: "inherit", shell: false }).status ?? 1;
 
 if (!existsSync(path.join(desktop, "node_modules", "electron"))) {
   console.log("Installing ADE Desktop's dependencies (first run only)...");
-  const code = run(["ci"]);
+  const code = run(desktopInstallArgs(desktop));
   if (code) process.exit(code);
 }
-process.exit(run(["run", target, ...(extra.length ? ["--", "--", ...extra] : [])]));
+process.exit(run(desktopRunArgs(desktop, picked.target, extra)));

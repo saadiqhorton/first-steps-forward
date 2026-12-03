@@ -23,6 +23,7 @@ export const CH = {
   setViewHidden: "shell:set-view-hidden",
   setAutoUpdate: "shell:set-auto-update",
   checkUpdate: "shell:check-update",
+  confirmUpdateSource: "shell:confirm-update-source",
   downloadUpdate: "shell:download-update",
   installUpdate: "shell:install-update",
   checkServerUpdates: "shell:check-server-updates",

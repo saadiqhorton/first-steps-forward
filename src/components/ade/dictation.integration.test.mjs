@@ -121,7 +121,9 @@ async function startFixture(t, extraArgs = []) {
     import "@/styles.css";
     window.sent = [];
     const client = new QueryClient({defaultOptions:{queries:{retry:false}}});
-    createRoot(document.getElementById("root")).render(
+    const reactRoot = createRoot(document.getElementById("root"));
+    window.__unmount = () => reactRoot.unmount();
+    reactRoot.render(
       <QueryClientProvider client={client}>
         <Composer projectId="p1" compact mode="new" selection={{agentId:"codex",model:"",effort:"",speed:"",permission:"build"}} onSelectionChange={()=>{}} branch="main" placeholder="Describe a change" sending={false} onSend={async (text)=>{window.sent.push(text); return true;}} />
       </QueryClientProvider>,
@@ -346,5 +348,87 @@ test(
     t.diagnostic(`heard: ${heard}`);
     assert.ok(heard.trim().split(/\s+/).length >= 5, heard);
     await page.getByRole("button", { name: "Stop dictation" }).click();
+  },
+);
+
+/** Runs in the page before the app: a scriptable ADE Desktop speech bridge. */
+function desktopBridge() {
+  window.__bridge = { begins: 0, downloads: 0, status: null, statusCalls: 0 };
+  const absent = {
+    state: "absent",
+    sizeBytes: 73_000_000,
+    languages: ["en-US"],
+    modelName: "Speech model",
+    license: "MIT",
+  };
+  window.adeDesktop = {
+    speech: {
+      status: () => {
+        window.__bridge.statusCalls++;
+        return new Promise((resolve) => {
+          window.__bridge.status = resolve;
+          if (window.__bridgeImmediate) resolve(absent);
+        });
+      },
+      onStatus: () => () => {},
+      onEvent: () => () => {},
+      download: () => {
+        window.__bridge.downloads++;
+        return Promise.reject(new Error("the shell said no"));
+      },
+      cancelDownload: () => {},
+      begin: () => {
+        window.__bridge.begins++;
+        return Promise.resolve({ ok: false, code: "speech-engine-failed", message: "no" });
+      },
+      push: () => {},
+      end: () => {},
+      abort: () => {},
+    },
+  };
+}
+
+test(
+  "ADE Desktop: a first click cancelled by unmount never opens the microphone",
+  { skip: !existsSync(executablePath) || !!realSpeechWav },
+  async (t) => {
+    const { page, url } = await startFixture(t);
+    await page.addInitScript(instrument);
+    await page.addInitScript(desktopBridge);
+    await page.goto(url);
+    await page.getByRole("button", { name: "Start dictation" }).click();
+    await page.waitForFunction(() => window.__bridge.statusCalls >= 2);
+    await page.evaluate(() => window.__unmount());
+    // The status answers after the page is gone; the click must not carry on.
+    await page.evaluate(() =>
+      window.__bridge.status({ state: "ready", languages: ["en-US"], modelName: "Speech model" }),
+    );
+    await page.waitForTimeout(400);
+    const seen = await page.evaluate(() => ({
+      begins: window.__bridge.begins,
+      gum: window.__gum.length,
+    }));
+    assert.deepEqual(seen, { begins: 0, gum: 0 });
+  },
+);
+
+test(
+  "ADE Desktop: a download the shell refuses shows its error and raises no unhandled rejection",
+  { skip: !existsSync(executablePath) || !!realSpeechWav },
+  async (t) => {
+    const { page, url } = await startFixture(t);
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.addInitScript(() => {
+      window.__bridgeImmediate = true;
+    });
+    await page.addInitScript(instrument);
+    await page.addInitScript(desktopBridge);
+    await page.goto(url);
+    await page.getByRole("button", { name: "Start dictation" }).click();
+    await page.getByRole("button", { name: /^Download/ }).click();
+    await page.getByText("the shell said no").waitFor();
+    await page.waitForTimeout(200);
+    assert.deepEqual(errors, []);
   },
 );

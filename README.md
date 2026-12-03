@@ -45,8 +45,8 @@ ADE prints a sign-in link next to its usual address:
 ADE is running.
   This computer:  http://127.0.0.1:3100
   Your devices:   http://192.168.1.135:3100/?token=…  (same Wi-Fi)
-                  https://<your-machine>.<tailnet>.ts.net/?token=…  (Tailscale, only if connected)
-Open a link once on each phone or laptop; it stays signed in. Ctrl+C stops ADE.
+                  https://<your-machine>.<tailnet>.ts.net/?token=…  (Tailscale)
+The Tailscale line appears only when Tailscale is connected. Open a link once on each phone or laptop; it stays signed in. Ctrl+C stops ADE.
 Wi-Fi links are plain HTTP: fine at home, not on public Wi-Fi.
 ```
 
@@ -57,7 +57,7 @@ Open the link on a phone or laptop connected to the same Wi-Fi. It signs that br
 - **Tailscale is optional.** If [Tailscale](https://tailscale.com) is already connected, ADE adds a second link that works from your Tailscale devices wherever they are: HTTPS through `tailscale serve` while ADE runs (when your tailnet has HTTPS certificates turned on), otherwise the plain tailnet address. Nothing is left in your Tailscale settings when ADE stops.
 - **Some tools stay on this computer.** The built-in terminal, the file editor, skills, connectors and installing or updating agent CLIs work only on the computer running ADE, and on devices paired with an ADE password (below). The link alone never unlocks them.
 - **ADE password and paired devices (for ADE Desktop).** Run `ade password` on the computer running ADE to set one password (8+ characters, typed twice without echo; it needs a terminal). ADE Desktop proves it once over an encrypted connection, then holds its own device key, so the terminal and editor work from that device. ADE keeps only an OPAQUE registration record in `~/.ade/pairing.json`, never the password. Under `--remote` (or a non-loopback `--host`) ADE's port also speaks TLS, with a self-signed certificate made once in `~/.ade/tls/`; plain HTTP on the same port works as before, and browsers that open the TLS port directly see a certificate warning. Pairing is limited to 5 attempts per address, then waits of 1, 2, 4 ... minutes. Paired devices are listed in `~/.ade/devices.json` (only a hash of each key) and in **Settings, Devices**, where one can be removed and is refused on its next request. `ade password` again changes the password and keeps paired devices; `ade password --off` turns pairing off; deleting `~/.ade/devices.json` signs every device out; deleting `~/.ade/tls/` makes a new certificate, so run `ade password` again and re-pair.
-- **Discovery:** ADE Desktop finds ADE started with `ade --remote` on your network (it announces `_ade._tcp` over mDNS and answers `GET /api/hello` with its name and version only). A loopback-only ADE announces nothing.
+- **Discovery:** ADE Desktop finds ADE started with `ade --remote` on your network (it announces `_ade._tcp` over mDNS and answers `GET /api/hello` with only its name, version, whether pairing and TLS are on, and the certificate fingerprint; no projects, sessions or paths). A loopback-only ADE announces nothing.
 - **Another port:** `ade --remote --port 3200`. Ctrl+C stops ADE, and the links stop working until you run `ade --remote` again.
 
 If the link does not open on the other device, check that both are on the same network (guest and office networks often keep devices apart), that this computer's firewall allows incoming connections on ADE's port, and that this computer's address has not changed since ADE started.

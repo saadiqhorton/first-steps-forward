@@ -64,6 +64,18 @@ test("loopback, origin and web-url helpers", () => {
   assert.equal(sameOrigin("http://a:1/x?y", "http://a:1"), true);
   assert.equal(sameOrigin("http://a:2/x", "http://a:1"), false);
   assert.equal(sameOrigin("https://a:1/", "http://a:1"), false);
+  // Opaque origins: URL.origin is "null" for all of these, which must never count as a match.
+  const shell = "ade-shell://app/index.html";
+  assert.equal(sameOrigin(shell, "ade-shell://app"), true);
+  assert.equal(sameOrigin("ade-shell://app/x/y?z", shell), true);
+  assert.equal(sameOrigin("ade-shell://evil/index.html", shell), false);
+  assert.equal(sameOrigin("file:///etc/passwd", shell), false);
+  assert.equal(sameOrigin("data:text/html,hi", shell), false);
+  assert.equal(sameOrigin("file:///a", "file:///a"), false);
+  assert.equal(sameOrigin("data:text/html,x", "data:text/html,x"), false);
+  assert.equal(sameOrigin("http://app/", shell), false);
+  assert.equal(sameOrigin(shell, "http://app"), false);
+  assert.equal(sameOrigin("http://127.0.0.1:5173/", "http://127.0.0.1:5173/index.html"), true);
   assert.equal(isWebUrl("https://x"), true);
   assert.equal(isWebUrl("file:///x"), false);
   assert.equal(isWebUrl("mailto:a@b"), false);

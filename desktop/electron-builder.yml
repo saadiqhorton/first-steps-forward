@@ -82,7 +82,9 @@ mac:
 # embedded in the app. It stays inert until someone publishes a release: no script here
 # publishes (dist:* pass --publish never). To publish one on purpose, with GH_TOKEN set:
 #   npm --prefix desktop run build && node scripts/run.mjs --test-tmp electron-builder --linux --x64 --publish always
-# A runtime override (an https generic feed or github:owner/repo) is described in README.md.
+# win.publisherName is deliberately NOT set: it makes electron-updater require a valid Authenticode
+# signature from that publisher, and today's builds are unsigned, so every update would be refused.
+# Set it together with real signing. A runtime override (an https generic feed or github:owner/repo) is described in README.md.
 publish:
   provider: github
   owner: saadiqhorton

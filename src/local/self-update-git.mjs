@@ -145,6 +145,14 @@ export async function gitUpdate({
   const fail = async (what, result) => {
     const reason = `${what} failed: ${capLog(result.stderr || result.stdout)}`;
     if (!moved) return { ok: false, error: reason };
+    // Re-check just before the only reset: it may discard nothing but our own fast-forward.
+    const head = await git(["rev-parse", "HEAD"]);
+    const tree = await git(["status", "--porcelain"]);
+    if (head.code !== 0 || head.stdout.trim() !== to || tree.code !== 0 || tree.stdout.trim())
+      return {
+        ok: false,
+        error: `${reason}\nThe checkout changed during the update, so it was left as is (now at ${short(head.stdout.trim())}${tree.stdout.trim() ? ", with uncommitted changes" : ""}; ADE was at ${short(from)} before).`,
+      };
     const back = await git(["reset", "--hard", from]);
     const notes = [];
     if (back.code !== 0)

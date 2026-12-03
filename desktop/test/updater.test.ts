@@ -14,7 +14,9 @@ import {
   parseBundledSource,
   parseCodesign,
   parseOverride,
+  foreignFeedHost,
   saveAutoUpdate,
+  saveConfirmedFeed,
   sourceLabel,
   Updater,
   type UpdateSource,
@@ -22,9 +24,10 @@ import {
 
 const GITHUB: UpdateSource = { kind: "github", owner: "saadiqhorton", repo: "first-steps-forward" };
 
-function make(opts: { enabled?: boolean; offer?: string | null; ok?: boolean; source?: UpdateSource; overrideFeed?: boolean } = {}) {
+function make(opts: { enabled?: boolean; offer?: string | null; ok?: boolean; source?: UpdateSource; overrideFeed?: boolean; feedHost?: string; confirmedFeeds?: string[] } = {}) {
   const fake = new FakeUpdater(opts.offer === undefined ? "2.0.0" : opts.offer);
   const saved: boolean[] = [];
+  const confirmed: string[] = [];
   let changes = 0;
   const ticks: { fn: () => void; ms: number; stopped: boolean }[] = [];
   const u = new Updater({
@@ -32,6 +35,7 @@ function make(opts: { enabled?: boolean; offer?: string | null; ok?: boolean; so
     support: opts.ok === false ? { ok: false, reason: "nope" } : { ok: true },
     source: opts.source ?? GITHUB,
     ...(opts.overrideFeed ? { overrideFeed: true } : {}),
+    ...(opts.feedHost ? { feedHost: opts.feedHost, confirmedFeeds: opts.confirmedFeeds ?? [], confirmFeed: (h: string) => void confirmed.push(h) } : {}),
     version: "1.0.0",
     enabled: opts.enabled ?? true,
     save: (e) => saved.push(e),
@@ -43,7 +47,7 @@ function make(opts: { enabled?: boolean; offer?: string | null; ok?: boolean; so
     },
     now: () => new Date("2026-12-03T10:00:00Z"),
   });
-  return { fake, u, saved, ticks, changes: () => changes };
+  return { fake, u, saved, confirmed, ticks, changes: () => changes };
 }
 
 test("automatic checks are on by default: start() looks once and schedules every 6 hours", async () => {
@@ -246,6 +250,52 @@ test("the settings file: missing or garbage means on, off round-trips, and the s
     assert.equal(JSON.parse(readFileSync(path.join(dir, "settings.json"), "utf8")).autoUpdate, false);
     saveAutoUpdate(dir, true);
     assert.equal(loadAutoUpdate(dir), true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a feed that isn't the built-in one is never contacted until its host is confirmed, once", async () => {
+  const generic: UpdateSource = { kind: "generic", url: "https://updates.example.test/ade/" };
+  const a = make({ source: generic, overrideFeed: true, feedHost: foreignFeedHost(generic, true) as string });
+  await a.u.start();
+  await a.u.check();
+  assert.deepEqual(a.fake.calls, []);
+  assert.equal(a.u.state.status, "confirm");
+  assert.equal(a.u.state.feedHost, "updates.example.test");
+  assert.equal(a.ticks.length, 0);
+  await a.u.confirmSource("other.example.test");
+  assert.deepEqual(a.fake.calls, [], "a different host confirms nothing");
+  await a.u.confirmSource("updates.example.test");
+  assert.deepEqual(a.confirmed, ["updates.example.test"]);
+  assert.deepEqual(a.fake.calls, ["check"]);
+  assert.equal(a.u.state.status, "available");
+  await a.u.download();
+  assert.deepEqual(a.fake.calls, ["check", "download"]);
+  // Already confirmed on an earlier run: checks straight away.
+  const b = make({ source: generic, overrideFeed: true, feedHost: "updates.example.test", confirmedFeeds: ["updates.example.test"] });
+  await b.u.start();
+  assert.deepEqual(b.fake.calls, ["check"]);
+});
+
+test("download is refused while the feed is unconfirmed; a github override is confirmed too; the built-in feed is not", async () => {
+  assert.equal(foreignFeedHost(GITHUB, false), null);
+  assert.equal(foreignFeedHost(GITHUB, true), "github.com/saadiqhorton/first-steps-forward");
+  assert.equal(foreignFeedHost({ kind: "generic", url: "https://u.example.test:8443/x" }, true), "u.example.test:8443");
+  assert.equal(foreignFeedHost({ kind: "none" }, true), null);
+  const a = make({ source: GITHUB, overrideFeed: true, feedHost: "github.com/saadiqhorton/first-steps-forward" });
+  await a.u.download();
+  assert.deepEqual(a.fake.calls, []);
+});
+
+test("confirmed feed hosts are saved beside the other settings and survive toggling auto-update", () => {
+  const dir = mkdtempSync(path.join(process.env["ADE_DESKTOP_TEST_TMP"] ?? process.cwd(), "u"));
+  try {
+    saveConfirmedFeed(dir, "updates.example.test");
+    saveConfirmedFeed(dir, "updates.example.test");
+    saveAutoUpdate(dir, false);
+    assert.deepEqual(loadSettings(dir).confirmedFeeds, ["updates.example.test"]);
+    assert.equal(loadAutoUpdate(dir), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

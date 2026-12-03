@@ -13,7 +13,11 @@ import { HarnessDialog } from "@/components/ade/HarnessDialog";
 import { AgentLogo } from "@/components/ade/AgentLogo";
 import { AgentPresets } from "@/components/ade/AgentPresets";
 import { agentModels, optionCapabilities, useAdeState } from "@/lib/ade/store";
-import { readLastModel, resolveModelForAgent, writeLastModel } from "@/lib/ade/lastModels";
+import {
+  readLastModel,
+  resolveModelForAgent,
+  writeLastModel as writeLastModelGlobal,
+} from "@/lib/ade/lastModels";
 import { permissionShort } from "@/lib/ade/permissions";
 import { request } from "@/lib/ade/api";
 import type {
@@ -137,17 +141,23 @@ function RowButton({
  * Multi-column agent / model / effort / speed / permission picker. Parent
  * owns selection state; this panel calls onChange / onClose.
  */
+function noRemember(): void {}
+
 export function AgentPicker({
   value,
   onChange,
   onClose,
   agentLocked,
+  rememberModel = true,
 }: {
   value: AgentSelection;
   onChange: (next: AgentSelection) => void;
   onClose: () => void;
   agentLocked?: string;
+  /** False for a one-off choice (a retry): picking a model there must not become the last-used one. */
+  rememberModel?: boolean;
 }) {
+  const writeLastModel = rememberModel ? writeLastModelGlobal : noRemember;
   const agents = useAdeState((state) => state.agents);
   const agentVersion = agents.find((agent) => agent.id === value.agentId)?.version;
   const panelRef = useRef<HTMLDivElement>(null);

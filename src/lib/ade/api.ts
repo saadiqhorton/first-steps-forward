@@ -15,6 +15,8 @@ export async function request<T>(
     requestInit.body = JSON.stringify(data);
   }
   const response = await fetch(url, requestInit);
+  // 204 (a DELETE, for one) has no body to parse.
+  if (response.status === 204) return undefined as T;
   const value = (await response.json()) as {
     error?: string;
     authRequired?: boolean;

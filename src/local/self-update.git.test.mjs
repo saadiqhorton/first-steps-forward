@@ -5,6 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { runCommand } from "./spawn.mjs";
 import { tempDir, git } from "./customize/fixture.test-helper.mjs";
 
 const home = tempDir("ade-selfgit-home-");
@@ -253,4 +254,41 @@ test("a failed pull moves nothing and resets nothing", async () => {
   assert.equal(s.state, "failed");
   assert.match(s.error, /git (pull|fetch) .*failed/);
   assert.equal(r.head(), old);
+});
+
+/** A failing build during which the person touches the checkout (injected through `run`). */
+async function failedBuildWith(during) {
+  const r = repos();
+  const old = r.head();
+  const pushed = r.push((d) => write(d, "FAIL_BUILD", "yes\n"));
+  const run = async (bin, args, opts = {}) => {
+    if (args[0] === "run" && args[1] === "build") during(r);
+    return runCommand(bin, args, { killGroup: true, ...opts });
+  };
+  const u = r.make({ run });
+  await u.refresh({ force: true });
+  await u.start();
+  await u.settled();
+  return { r, old, pushed, s: await u.status() };
+}
+
+test("a commit made during the build is never reset away", async () => {
+  const { r, pushed, s } = await failedBuildWith((r) => {
+    write(r.ade, "mine.txt", "mine\n");
+    git(r.ade, "add", "-A");
+    git(r.ade, "commit", "-q", "-m", "mine");
+  });
+  assert.equal(s.state, "failed");
+  assert.match(s.error, /The checkout changed during the update, so it was left as is/);
+  assert.notEqual(r.head(), pushed);
+  assert.equal(readFileSync(path.join(r.ade, "mine.txt"), "utf8"), "mine\n");
+  assert.equal(git(r.ade, "log", "-1", "--format=%s"), "mine");
+});
+
+test("an edit made during the build is never reset away", async () => {
+  const { r, pushed, s } = await failedBuildWith((r) => write(r.ade, "src/a.txt", "my edit\n"));
+  assert.equal(s.state, "failed");
+  assert.match(s.error, /The checkout changed during the update, so it was left as is/);
+  assert.equal(r.head(), pushed);
+  assert.equal(readFileSync(path.join(r.ade, "src/a.txt"), "utf8"), "my edit\n");
 });

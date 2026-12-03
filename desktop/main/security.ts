@@ -5,8 +5,10 @@
 //   anything else goes to the OS browser (http/https only); no in-app windows;
 // - permissions are denied unless ADE needs them (see SERVER_PERMISSIONS), and the microphone
 //   (audio only, never camera or screen) is allowed only for the view's own server origin.
-import { shell, systemPreferences, type Session, type WebContents, type WebPreferences } from "electron";
+import { app, shell, systemPreferences, type Session, type WebContents, type WebPreferences } from "electron";
 import { isWebUrl, sameOrigin } from "../shared/address.ts";
+import { RateLimiter } from "../shared/rate-limit.ts";
+import { e2eEnabled } from "../shared/e2e-gate.ts";
 import { installPermissionRules, type HardenOptions, type PermissionSession } from "./permissions.ts";
 
 export { mediaAllowed } from "./permissions.ts";
@@ -34,11 +36,21 @@ export const SECURE_PREFERENCES = {
 
 const externalLog: string[] = [];
 
-/** Open an http(s) URL in the OS browser; anything else is dropped. */
-export function openExternal(url: string): boolean {
+/** A server page can't flood the person's browser: at most 3 opens per 10 seconds per view. */
+export const externalLimiter = new RateLimiter(3, 10_000);
+
+/**
+ * Open an http(s) URL in the OS browser; anything else is dropped. `viewKey` is the view the
+ * request came from; past the limit the open is dropped and logged.
+ */
+export function openExternal(url: string, viewKey: string | number = "app"): boolean {
   if (!isWebUrl(url)) return false;
+  if (!externalLimiter.allow(viewKey)) {
+    console.warn(`ade-desktop: dropped an external open from view ${viewKey} (more than 3 in 10 seconds)`);
+    return false;
+  }
   // E2E runs record instead of opening the tester's real browser.
-  if (process.env["ADE_DESKTOP_E2E"] === "1") {
+  if (e2eEnabled(process.env, app.isPackaged)) {
     externalLog.push(url);
     return true;
   }
@@ -74,14 +86,15 @@ export function hardenServerContents(contents: WebContents, origin: string): voi
   const guard = (event: { preventDefault(): void }, url: string) => {
     if (sameOrigin(url, origin)) return;
     event.preventDefault();
-    openExternal(url);
+    openExternal(url, contents.id);
   };
   contents.on("will-navigate", (event) => guard(event, event.url));
   contents.on("will-redirect", (event) => {
     if (event.isMainFrame) guard(event, event.url);
   });
+  contents.once("destroyed", () => externalLimiter.forget(contents.id));
   contents.setWindowOpenHandler(({ url }) => {
-    if (url !== "about:blank") openExternal(url);
+    if (url !== "about:blank") openExternal(url, contents.id);
     return { action: "deny" };
   });
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown, LoaderCircle, Minus } from "lucide-react";
 import {
   AMBER_TEXT,
@@ -74,9 +74,31 @@ export function NeedsYouCard({
   const stay = useUpdateAction(stayOnVersion);
   const [asked, setAsked] = useState<"retry" | "skip" | "stay" | null>(null);
   const agents = useAdeState((state) => state.agents);
-  const { selection, setSelection, unusableReason } = useAgentSelection(change?.agentId);
+  // A retry is a one-off choice: it must not become the last-used model everywhere else.
+  const { selection, setSelection, unusableReason } = useAgentSelection(change?.agentId, {
+    remember: false,
+  });
   const [choosing, setChoosing] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const chooserId = useId();
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const chooserRef = useRef<HTMLDivElement>(null);
+  const changeId = change?.id;
+  const changeAgent = change?.agentId;
+  // A different change (or agent) is a different question: start it fresh and closed.
+  useEffect(() => {
+    setSelection((prev) => ({ ...prev, agentId: changeAgent ?? prev.agentId, model: "" }));
+    setChoosing(false);
+    setPickerOpen(false);
+  }, [changeId, changeAgent, setSelection]);
+  useEffect(() => {
+    if (choosing) chooserRef.current?.querySelector<HTMLElement>("button")?.focus();
+  }, [choosing]);
+  const closeChooser = () => {
+    setChoosing(false);
+    setPickerOpen(false);
+    toggleRef.current?.focus();
+  };
   const chip = agentChipLabel(selection, agents);
   const confirmRetry = () => {
     if (!change) return;
@@ -117,8 +139,10 @@ export function NeedsYouCard({
           <>
             <button
               type="button"
+              ref={toggleRef}
               disabled={busy || missing}
               aria-expanded={choosing}
+              aria-controls={chooserId}
               title={
                 missing ? NOT_HERE : "Choose which agent re-applies this change to ADE " + update.to
               }
@@ -170,7 +194,13 @@ export function NeedsYouCard({
         </button>
       </div>
       {change && choosing && (
-        <div className="mt-3 flex flex-col gap-2" role="group" aria-label="Try again with">
+        <div
+          ref={chooserRef}
+          id={chooserId}
+          className="mt-3 flex flex-col gap-2"
+          role="group"
+          aria-label="Try again with"
+        >
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -196,10 +226,7 @@ export function NeedsYouCard({
             </button>
             <button
               type="button"
-              onClick={() => {
-                setChoosing(false);
-                setPickerOpen(false);
-              }}
+              onClick={closeChooser}
               className="btn-quiet btn-sm min-h-[var(--control-height-md)] @lg:min-h-0"
             >
               Cancel
@@ -209,6 +236,7 @@ export function NeedsYouCard({
           {pickerOpen && (
             <AgentPicker
               value={selection}
+              rememberModel={false}
               onChange={setSelection}
               onClose={() => setPickerOpen(false)}
             />

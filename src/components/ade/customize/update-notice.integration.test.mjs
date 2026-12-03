@@ -66,9 +66,14 @@ test(
           {id: "c1", title: "Copy log", status: "needs-you", agentId: "codex", reason: "Conflicts."},
         ]},
       };
-      createRoot(document.getElementById("root")).render(
-        <QueryClientProvider client={new QueryClient()}><UpdateNotice state={state}/></QueryClientProvider>
+      const reactRoot = createRoot(document.getElementById("root"));
+      const client = new QueryClient();
+      window.__show = (changeId, title) => reactRoot.render(
+        <QueryClientProvider client={client}><UpdateNotice state={{...state, update: {...state.update, changes: [
+          {id: changeId, title, status: "needs-you", agentId: "codex", reason: "Conflicts."},
+        ]}}}/></QueryClientProvider>
       );
+      window.__show("c1", "Copy log");
     `,
     );
     const server = await createServer({
@@ -128,6 +133,8 @@ test(
     await page.getByRole("dialog", { name: "Agent picker" }).getByText("Claude Code").click();
     await page.getByRole("dialog", { name: "Agent picker" }).getByText("opus").click();
     await group.getByText("Claude Code", { exact: true }).waitFor();
+    // A retry choice is one-off: it never becomes the last-used model for that agent.
+    assert.equal(await page.evaluate(() => localStorage.getItem("ade-last-model-by-agent")), null);
     await group.getByRole("button", { name: "Try again" }).click();
     await page.waitForFunction(() => window.bodies.length === 1);
     assert.deepEqual(await page.evaluate(() => window.bodies), [
@@ -137,10 +144,38 @@ test(
       },
     ]);
 
-    // Cancel closes the chooser without asking anything.
+    // Cancel closes the chooser without asking anything, and focus goes back to the toggle.
     await open();
+    const toggle = page.getByRole("button", { name: "Let the agent try again" });
+    const controls = await toggle.getAttribute("aria-controls");
+    assert.equal(await group.getAttribute("id"), controls);
+    assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+    // Opening moved focus into the chooser.
+    assert.equal(
+      await page.evaluate(() =>
+        document.activeElement?.closest("[role=group]")?.getAttribute("aria-label"),
+      ),
+      "Try again with",
+    );
     await group.getByRole("button", { name: "Cancel" }).click();
     assert.equal(await group.count(), 0);
+    assert.equal(
+      await page.evaluate(() => document.activeElement?.textContent),
+      "Let the agent try again",
+    );
+
+    // Another change starts fresh: closed, and back on that change's own agent.
+    await toggle.click();
+    await group.locator("button[aria-haspopup=dialog]").click();
+    await page.getByRole("dialog", { name: "Agent picker" }).getByText("Claude Code").click();
+    await group.locator(".agent-chip").getByText("Claude Code").waitFor();
+    await page.evaluate(() => window.__show("c2", "Other change"));
+    await page.getByText("“Other change”", { exact: false }).waitFor();
+    assert.equal(await group.count(), 0);
+    await toggle.click();
+    await group.locator(".agent-chip").getByText("Codex").waitFor();
+    await group.getByRole("button", { name: "Cancel" }).click();
+    assert.deepEqual(await page.evaluate(() => window.bodies), []);
     assert.deepEqual(await page.evaluate(() => window.bodies), []);
     assert.deepEqual(errors, []);
   },

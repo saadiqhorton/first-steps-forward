@@ -30,6 +30,8 @@ function statusLine(u: UpdateState): string {
       return u.error ?? "The update check failed.";
     case "no-source":
       return "No update source configured.";
+    case "confirm":
+      return u.feedHost ? `Updates will come from ${u.feedHost}.` : "";
     default:
       return "";
   }
@@ -294,7 +296,7 @@ export function AboutPanel({
 }) {
   const line = statusLine(u);
   const withInfo = servers.filter((s) => s.connected && s.update);
-  const desktopCanCheck = u.supported && u.status !== "no-source";
+  const desktopCanCheck = u.supported && u.status !== "no-source" && u.status !== "confirm";
   const busy = u.status === "checking" || u.status === "downloading" || u.status === "ready";
   const canCheck =
     (desktopCanCheck && !busy && u.status !== "available") ||
@@ -333,6 +335,18 @@ export function AboutPanel({
           >
             {line}
           </p>
+        )}
+        {u.supported && u.status === "confirm" && u.feedHost && (
+          <div className="about-row">
+            <button
+              type="button"
+              className="btn-sm btn-amber"
+              data-role="updates-confirm-source"
+              onClick={() => void api.confirmUpdateSource(u.feedHost ?? "")}
+            >
+              Allow updates from {u.feedHost}
+            </button>
+          </div>
         )}
         {u.status === "available" && u.notes && (
           <pre

@@ -107,7 +107,11 @@ Nothing downloads or installs without a click.
   environment variable `ADE_DESKTOP_UPDATE_URL` (it wins). Either is an **https generic feed**
   (`latest.yml`, `latest-linux.yml`, `latest-mac.yml` and the installers on any static host,
   exactly what `electron-builder --publish never` writes into `release/`), or `github:owner/repo`
-  for another public repository. Plain http is refused. If the build carries no source at all the
+  for another public repository. Plain http is refused. Any source other than the built-in
+  GitHub one is confirmed once per host in the About panel ("Updates will come from <host>"), and
+  nothing is checked or downloaded before that; the answer is kept in `settings.json`
+  (`confirmedFeeds`). Test switches (`ADE_DESKTOP_E2E=1` and friends) do nothing in a packaged
+  app. If the build carries no source at all the
   panel says "No update source configured."
 - *Install types.* The Linux AppImage, the Windows installer and a **signed** macOS app update
   themselves (macOS builds a `zip` next to the `dmg` for this). An unsigned macOS app can't (macOS

@@ -87,10 +87,23 @@ export function displayOf(origin: string): string {
   }
 }
 
-/** True when `url` is on exactly `origin` (scheme, host and port). */
+/** The shell renderer's custom scheme, as `URL.protocol` reports it. */
+const SHELL_PROTOCOL = "ade-shell:";
+
+/**
+ * True when `url` is on exactly `origin` (scheme, host and port). Compared field by field:
+ * `URL.origin` is the string "null" for opaque origins (file:, data:, and custom schemes such as
+ * ade-shell:), so two different opaque URLs would otherwise look equal. Only the app's own
+ * shell scheme with a non-empty host is compared that way (`protocol` + `host`).
+ */
 export function sameOrigin(url: string, origin: string): boolean {
   try {
-    return new URL(url).origin === new URL(origin).origin;
+    const a = new URL(url);
+    const b = new URL(origin);
+    if (a.protocol !== b.protocol) return false;
+    if (a.protocol === "http:" || a.protocol === "https:") return a.origin !== "null" && a.origin === b.origin;
+    if (a.protocol === SHELL_PROTOCOL) return a.host !== "" && a.host === b.host && a.username === "" && a.password === "";
+    return false;
   } catch {
     return false;
   }

@@ -16,7 +16,8 @@ import { fileURLToPath } from "node:url";
 import { compareVersions } from "./customize/update.mjs";
 import { backupWorkspace, busySessions } from "./customize/switch.mjs";
 import { selfPaths } from "./customize/paths.mjs";
-import { runCommand } from "./spawn.mjs";
+import { runCommand, spawnCommand, stopProcess } from "./spawn.mjs";
+import { ephemeralPort } from "./ports.mjs";
 import { gitFetch, gitStatus, gitUpdate, shortSha } from "./self-update-git.mjs";
 
 export const PACKAGE = "@dezignerdrugz/ade";
@@ -31,6 +32,15 @@ const tail = (text, n = 8) =>
     .slice(-n)
     .join("\n");
 
+/** The line that says what went wrong (first "Error"), else the last lines. */
+const why = (text, n = 4) => {
+  const lines = String(text ?? "")
+    .trim()
+    .split(/\r?\n/);
+  const at = lines.findIndex((l) => /\b\w*Error\b/.test(l));
+  return at >= 0 ? lines.slice(at, at + n).join("\n") : tail(text, n);
+};
+
 const real = (p) => fs.realpath(p).catch(() => path.resolve(p));
 const exists = (p) =>
   fs.stat(p).then(
@@ -43,6 +53,16 @@ const readVersion = async (dir) => {
     return typeof v === "string" ? v : "";
   } catch {
     return "";
+  }
+};
+
+/** Whether `dir`'s package.json lists ADE as a dependency: only then is it ADE's project. */
+const listsAde = async (dir) => {
+  try {
+    const pkg = JSON.parse(await fs.readFile(path.join(dir, "package.json"), "utf8"));
+    return !!(pkg?.dependencies?.[PACKAGE] || pkg?.devDependencies?.[PACKAGE]);
+  } catch {
+    return false;
   }
 };
 
@@ -68,13 +88,13 @@ export async function detectInstall({ root, npm, run, env }) {
   const at = parts.lastIndexOf("node_modules");
   if (at > 0) {
     const projectDir = parts.slice(0, at).join(path.sep) || path.sep;
-    if (await exists(path.join(projectDir, "package.json")))
+    if (await listsAde(projectDir))
       return { kind: "project", canUpdate: true, message: null, projectDir };
   }
   return {
     kind: "unknown",
     canUpdate: false,
-    message: "ADE can't tell how it was installed, so it can't update itself.",
+    message: "ADE can't tell how it was installed. Update ADE the way you installed it.",
   };
 }
 
@@ -93,7 +113,8 @@ export async function detectInstall({ root, npm, run, env }) {
  *   now?: () => number,
  *   poll?: number,
  *   installTimeout?: number,
- *   smoke?: (root: string) => Promise<{ ok: boolean, output?: string }>,
+ *   smoke?: (root: string, target?: string) => Promise<{ ok: boolean, output?: string }>,
+ *   smokeTimeout?: number,
  * }} options
  */
 export function createSelfUpdate({
@@ -111,17 +132,79 @@ export function createSelfUpdate({
   poll = 1000,
   installTimeout = 600_000,
   smoke,
+  smokeTimeout = 30_000,
 }) {
   const npm = env.ADE_UPDATE_NPM || "npm";
   const registry = (env.ADE_UPDATE_REGISTRY || DEFAULT_REGISTRY).replace(/\/+$/, "");
+  // Really start the new install's server on an ephemeral loopback port (never 3100) with a
+  // throwaway HOME, wait for /api/hello to name the target version, then stop it.
   const checkSmoke =
     smoke ??
-    (async (dir) => {
-      const result = await run(process.execPath, [path.join(dir, "bin", "ade.mjs"), "--help"], {
-        timeout: 30_000,
-        env,
-      });
-      return { ok: result.code === 0, output: tail(result.stderr || result.stdout, 4) };
+    (async (dir, target) => {
+      let scratch = null;
+      let child = null;
+      try {
+        await fs.mkdir(dataDir, { recursive: true });
+        scratch = await fs.mkdtemp(path.join(dataDir, "update-smoke-"));
+        const port = await ephemeralPort();
+        let output = "";
+        let exited = null;
+        child = spawnCommand(
+          process.execPath,
+          [
+            path.join(dir, "bin", "ade.mjs"),
+            "--stock",
+            "--port",
+            String(port),
+            "--host",
+            "127.0.0.1",
+          ],
+          {
+            cwd: dir,
+            env: {
+              ...env,
+              HOME: scratch,
+              USERPROFILE: scratch,
+              PORT: String(port),
+              ADE_LAUNCH_QUIET: "1",
+              ADE_SUPERVISED: "",
+              ADE_HOST: "",
+              ADE_TOKEN: "",
+            },
+            stdio: ["ignore", "pipe", "pipe"],
+            shell: false,
+            detached: process.platform !== "win32",
+          },
+        );
+        for (const stream of [child.stdout, child.stderr]) stream?.on("data", (d) => (output += d));
+        child.on("error", (e) => (exited = `could not start: ${e.message}`));
+        child.on("close", (code) => (exited ??= `exited with code ${code}`));
+        const deadline = Date.now() + smokeTimeout;
+        let seen = "";
+        while (Date.now() < deadline) {
+          if (exited) return { ok: false, output: `${exited}: ${why(output)}` };
+          try {
+            const res = await fetchImpl(`http://127.0.0.1:${port}/api/hello`, {
+              signal: AbortSignal.timeout(1500),
+            });
+            const hello = res.ok ? await res.json() : null;
+            if (hello?.ade) {
+              seen = hello.version;
+              if (!target || hello.version === target) return { ok: true };
+              return { ok: false, output: `its server reports ${seen}, not ${target}` };
+            }
+          } catch {
+            /* not listening yet */
+          }
+          await delay(100);
+        }
+        return { ok: false, output: tail(`its server did not answer in time\n${output}`, 4) };
+      } catch (error) {
+        return { ok: false, output: error?.message ?? String(error) };
+      } finally {
+        if (child) stopProcess(child);
+        if (scratch) await fs.rm(scratch, { recursive: true, force: true }).catch(() => {});
+      }
     });
   /** @type {Awaited<ReturnType<typeof detectInstall>> | null} */
   let install = null;
@@ -130,6 +213,7 @@ export function createSelfUpdate({
   let checkError = null;
   let checking = null;
   let job = null;
+  let starting = false;
   let work = { state: "idle", target: null, error: null, waitingFor: 0, outcome: null };
   const set = (patch) => (work = { ...work, ...patch });
 
@@ -351,12 +435,17 @@ export function createSelfUpdate({
         ...(info.projectDir ? { cwd: info.projectDir } : {}),
       });
     const done = await installTo(target);
-    if (done.code !== 0)
-      return failed(`npm could not install ADE ${target}.\n${tail(done.stderr || done.stdout)}`);
+    if (done.code !== 0) {
+      // A half-finished install may have changed the folder: put the previous version back, and say so.
+      const back = await installTo(previous);
+      return failed(
+        `npm ${done.timedOut ? "timed out installing" : "could not install"} ADE ${target}.\n${tail(done.stderr || done.stdout)}\nADE ${previous} was ${back.code === 0 ? "put back" : "NOT put back: " + tail(back.stderr || back.stdout, 3)}.`,
+      );
+    }
     const after = await readVersion(root);
     const probe =
       after === target
-        ? await checkSmoke(root)
+        ? await checkSmoke(root, target)
         : { ok: false, output: `It installed ${after || "nothing readable"}.` };
     if (!probe.ok) {
       const back = await installTo(previous);
@@ -393,10 +482,32 @@ export function createSelfUpdate({
     },
     /** @returns {Promise<{ ok: boolean, code?: number, error?: string, status: any }>} */
     async start() {
+      // Claim the slot before the first await, so a second request in the same tick sees it.
+      if (job || starting)
+        return {
+          ok: false,
+          code: 409,
+          error: "An update is already in progress.",
+          status: await status(),
+        };
+      starting = true;
+      try {
+        return await begin();
+      } finally {
+        starting = false;
+      }
+    },
+    /** Wait for an install in flight (tests). */
+    async settled() {
+      await job;
+    },
+  };
+
+  async function begin() {
+    {
       const info = await kind();
       if (!info.canUpdate)
         return { ok: false, code: 409, error: info.message, status: await status() };
-      if (job) return { ok: true, status: await status() };
       await check({ force: true });
       const now = await status();
       if (!now.canUpdate) return { ok: false, code: 409, error: now.message, status: now };
@@ -413,15 +524,14 @@ export function createSelfUpdate({
           status: now,
         };
       const run1 = info.kind === "checkout" ? runGitJob : runNpmJob;
-      job = run1(info, now.latest, now.installedVersion)
+      const mine = run1(info, now.latest, now.installedVersion)
         .catch((error) => set({ state: "failed", error: error?.message ?? String(error) }))
-        .finally(() => (job = null));
+        .finally(() => {
+          if (job === mine) job = null;
+        });
+      job = mine;
       await delay(0);
       return { ok: true, status: await status() };
-    },
-    /** Wait for an install in flight (tests). */
-    async settled() {
-      await job;
-    },
-  };
+    }
+  }
 }

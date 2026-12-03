@@ -347,8 +347,12 @@ export function useDictation() {
       // first status arrived has to ask.
       let status = speechStatusRef.current;
       if (!status) {
+        // cancel() (send, unmount) bumps the token: a click that was cancelled while the status
+        // was still pending must never go on to open the microphone.
+        const startToken = tokenRef.current;
         setPhase("starting");
         status = await bridge.status().catch(() => null);
+        if (tokenRef.current !== startToken) return;
         if (status) setSpeechStatus(status);
         setPhase("idle");
       }
@@ -499,8 +503,16 @@ export function useDictation() {
         /** Needs a real click on the page: ADE Desktop refuses a download no one asked for. */
         download: async () => {
           setDownloadNote("");
-          const result = await desktopBridge()?.download();
-          if (result && !result.ok) setDownloadNote(result.message);
+          try {
+            const result = await desktopBridge()?.download();
+            if (result && !result.ok) setDownloadNote(result.message);
+          } catch (cause) {
+            setDownloadNote(
+              cause instanceof Error && cause.message
+                ? `The download couldn't start: ${cause.message}`
+                : "The download couldn't start. Try again.",
+            );
+          }
         },
         cancel: () => desktopBridge()?.cancelDownload(),
         dismiss: () => {

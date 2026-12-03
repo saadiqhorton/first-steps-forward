@@ -1,4 +1,4 @@
-import { request, type RequestError } from "./api";
+import { request } from "./api";
 
 export type PairedDevice = {
   id: string;
@@ -29,18 +29,7 @@ export async function getDevices(): Promise<PairedDevice[]> {
   return data.devices;
 }
 
-/** DELETE answers 204 with no body, so it cannot go through `request`, which always parses JSON. */
+/** DELETE answers 204 with no body; `request` returns without parsing one. */
 export async function removeDevice(id: string): Promise<void> {
-  const response = await fetch(`/api/devices/${encodeURIComponent(id)}`, { method: "DELETE" });
-  if (response.ok) return;
-  let message = `Local API returned ${response.status}`;
-  try {
-    const value = (await response.json()) as { error?: string };
-    if (value.error) message = value.error;
-  } catch {
-    // Keep the status message.
-  }
-  const error: RequestError = new Error(message);
-  error.status = response.status;
-  throw error;
+  await request<void>(`/api/devices/${encodeURIComponent(id)}`, "DELETE");
 }

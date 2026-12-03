@@ -35,3 +35,21 @@ test("server views get the speech preload; the shell's preload stays with the sh
   assert.doesNotMatch(views, /this\.opts\.preload\b/);
   assert.match(desktop, /webPreferences: \{ \.\.\.SECURE_PREFERENCES, preload: this\.opts\.preload \}/);
 });
+
+test("the bridge sends a fresh copy of each audio chunk, never the page's own buffer", async () => {
+  const { createSpeechBridge } = await import("../shared/speech-bridge.ts");
+  const sent: unknown[][] = [];
+  const bridge = createSpeechBridge(
+    { invoke: async () => undefined, send: (_c, ...args) => void sent.push(args), on: () => undefined, removeListener: () => undefined },
+    () => true,
+  );
+  const id = 1;
+  const samples = new Float32Array([0.1, 0.2, 0.3]);
+  bridge.push(id, samples);
+  assert.equal(sent.length, 1);
+  const copy = sent[0]?.[1] as Float32Array;
+  assert.notEqual(copy, samples);
+  assert.notEqual(copy.buffer, samples.buffer);
+  samples[0] = 9;
+  assert.equal(copy[0]?.toFixed(1), "0.1");
+});

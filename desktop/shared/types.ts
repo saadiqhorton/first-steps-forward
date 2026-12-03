@@ -112,7 +112,7 @@ export type LocalState = {
   error: string | null;
 };
 
-export type UpdateStatus = "idle" | "checking" | "uptodate" | "available" | "downloading" | "ready" | "error" | "no-source";
+export type UpdateStatus = "idle" | "checking" | "uptodate" | "available" | "downloading" | "ready" | "error" | "no-source" | "confirm";
 
 /** ADE Desktop's own update. `supported: false` means this install can't update itself (see `reason`). */
 export type UpdateState = {
@@ -130,6 +130,8 @@ export type UpdateState = {
   error: string | null;
   /** Where updates come from, for display; null when no source is configured. */
   source: string | null;
+  /** Set when updates would come from a feed that isn't the built-in one: the host to confirm (once) before any check or download. */
+  feedHost: string | null;
   /** When the last check finished (ISO), or null. */
   lastChecked: string | null;
 };
@@ -189,6 +191,8 @@ export type ShellApi = {
   setViewHidden(hidden: boolean): void;
   setAutoUpdate(enabled: boolean): Promise<void>;
   checkUpdate(): Promise<void>;
+  /** The person agreed to updates from `host` (the one shown in the panel); it is remembered. */
+  confirmUpdateSource(host: string): Promise<void>;
   downloadUpdate(): Promise<void>;
   installUpdate(): Promise<void>;
   /** Check every connected server for a newer ADE (asks the npm registry now). */

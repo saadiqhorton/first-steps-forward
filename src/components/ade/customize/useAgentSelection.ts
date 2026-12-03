@@ -5,7 +5,8 @@ import { useAdeState } from "@/lib/ade/store";
 import { canAttemptAgent } from "@/shared/agent-availability.mjs";
 
 /** The agent that builds a change: first ready agent by default, like a new project task. */
-export function useAgentSelection(initialAgentId?: string) {
+export function useAgentSelection(initialAgentId?: string, options: { remember?: boolean } = {}) {
+  const remember = options.remember ?? true;
   const agents = useAdeState((state) => state.agents);
   const [selection, setSelection] = useState<AgentSelection>(() => {
     const agentId =
@@ -24,8 +25,8 @@ export function useAgentSelection(initialAgentId?: string) {
   });
 
   useEffect(() => {
-    if (selection.model.trim()) writeLastModel(selection.agentId, selection.model);
-  }, [selection.agentId, selection.model]);
+    if (remember && selection.model.trim()) writeLastModel(selection.agentId, selection.model);
+  }, [remember, selection.agentId, selection.model]);
 
   // Agents can still be loading at mount; fall back once they arrive, never over a user pick.
   useEffect(() => {

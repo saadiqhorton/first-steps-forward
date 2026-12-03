@@ -61,7 +61,8 @@ export function createSpeechBridge(ipc: RendererIpc, userActivated: () => boolea
       }
     },
     push(id, samples) {
-      if (isSessionId(id) && isChunk(samples)) ipc.send(SPEECH_CH.audio, id, samples);
+      // A fresh copy: the page keeps the buffer it handed in and could mutate it while it is in flight.
+      if (isSessionId(id) && isChunk(samples)) ipc.send(SPEECH_CH.audio, id, new Float32Array(samples));
     },
     end(id) {
       if (isSessionId(id)) ipc.send(SPEECH_CH.end, id);

@@ -182,6 +182,23 @@ test("dictation end to end: the page's microphone audio reaches the recognizer a
   expect(heard[0]!.aborted).toBe(false);
 });
 
+test("hiding the server's view ends its dictation session, so it can't hold the engine", async () => {
+  const page = await open();
+  await page.locator("#download").click();
+  await expect.poll(async () => (await lastStatus(page))?.state).toBe("ready");
+  await page.locator("#dictate").click();
+  await expect.poll(async () => (await speech(page)).events.includes("start"), { timeout: 15_000 }).toBe(true);
+  await l!.shell.evaluate(() => (window as unknown as { adeDesktop: { home(): Promise<void> } }).adeDesktop.home());
+  await expect
+    .poll(() =>
+      l!.app.evaluate(() => {
+        const api = (globalThis as unknown as { __adeDesktop: { speechSessions(): { aborted: boolean }[] } }).__adeDesktop;
+        return api.speechSessions().map((x) => x.aborted);
+      }),
+    )
+    .toEqual([true]);
+});
+
 test("a language the model doesn't know is an honest error, not silence", async () => {
   const page = await open();
   await page.locator("#download").click();

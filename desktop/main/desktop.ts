@@ -12,7 +12,7 @@ import {
 import { networkInterfaces } from "node:os";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
-import { displayOf, isLoopbackHost, parseAddress, type ParsedAddress } from "../shared/address.ts";
+import { displayOf, isLoopbackHost, parseAddress, sameOrigin, type ParsedAddress } from "../shared/address.ts";
 import { CH, isAddressText, isBoolean, isUpdateChoice, isPassword, isPromptId, isRect, isRgbColor, isServerId } from "../shared/ipc.ts";
 import { shortFingerprint } from "./pairing/fingerprint.ts";
 import { dedupeDiscovered, monogramOf, parseHello } from "../shared/discovery.ts";
@@ -394,6 +394,7 @@ export class Desktop {
       const st = this.#status.get(id)?.status;
       const show = id === this.#active && !this.#shellHidesView && live.painted && st !== "offline";
       live.view.setVisible(show);
+      if (!show) this.opts.speech.hidden(live.view.webContents);
     }
   }
 
@@ -836,11 +837,7 @@ export class Desktop {
     if (!wc || event.sender !== wc) return false;
     const frame = event.senderFrame;
     if (!frame || frame !== wc.mainFrame) return false;
-    try {
-      return new URL(frame.url).origin === new URL(this.opts.shellUrl).origin;
-    } catch {
-      return false;
-    }
+    return sameOrigin(frame.url, this.opts.shellUrl);
   }
 
   #registerIpc() {
@@ -889,6 +886,7 @@ export class Desktop {
       return this.opts.updater.setEnabled(enabled);
     });
     handle(CH.checkUpdate, () => this.opts.updater.check());
+    handle(CH.confirmUpdateSource, (host) => (typeof host === "string" ? this.opts.updater.confirmSource(host) : undefined));
     handle(CH.downloadUpdate, () => this.opts.updater.download());
     handle(CH.installUpdate, () => this.opts.updater.install());
     handle(CH.checkServerUpdates, async () => {

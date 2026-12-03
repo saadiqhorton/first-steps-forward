@@ -44,7 +44,12 @@ test("check, version available with notes, download with progress, restart to up
   await l.shell.getByRole("button", { name: "About and updates" }).click();
   const panel = l.shell.locator("[data-role=about]");
   const status = panel.locator("[data-role=updates-status]");
-  // Automatic check at start found it; nothing was downloaded.
+  // A feed that isn't the built-in one is asked about first: nothing is fetched until then.
+  await expect(status).toHaveText(`Updates will come from ${new URL(feed.url).host}.`);
+  expect(feed.hits).toEqual([]);
+  await expect(panel.locator("[data-role=updates-check]")).toHaveCount(0);
+  await panel.getByRole("button", { name: `Allow updates from ${new URL(feed.url).host}` }).click();
+  // The check that follows found it; nothing was downloaded.
   await expect(status).toHaveText("Version 9.9.9 is available.");
   await expect(panel.locator("[data-role=updates-notes]")).toContainText("Faster start.");
   await expect(panel.locator("[data-role=updates-notes]")).toContainText("Fixes & polish");
@@ -66,7 +71,7 @@ test("check, version available with notes, download with progress, restart to up
   await expect.poll(() => main(l!.app, (api) => api.installCalls())).toBe(1);
 });
 
-test("Check now finds an update with automatic checks off, and the choice is saved", async () => {
+test("with automatic checks off, nothing is fetched until the feed host is confirmed; the choice is saved", async () => {
   feed = await startUpdateFeed();
   const root = tmpRoot();
   mkdirSync(path.join(root, "u"), { recursive: true });
@@ -77,8 +82,10 @@ test("Check now finds an update with automatic checks off, and the choice is sav
   const toggle = panel.getByRole("checkbox", { name: /Check for updates automatically/ });
   await expect(toggle).not.toBeChecked();
   expect(feed.hits).toEqual([]);
-  await panel.getByRole("button", { name: "Check now" }).click();
+  await panel.getByRole("button", { name: `Allow updates from ${new URL(feed.url).host}` }).click();
   await expect(panel.locator("[data-role=updates-status]")).toHaveText("Version 9.9.9 is available.");
+  // Confirmed once per host: it is remembered, and automatic checks stay off.
+  expect(JSON.parse(readFileSync(path.join(root, "u", "settings.json"), "utf8"))).toMatchObject({ autoUpdate: false, confirmedFeeds: [new URL(feed.url).host] });
   // Switching it on checks right away and is written to settings.json.
   await toggle.click();
   await expect(toggle).toBeChecked();

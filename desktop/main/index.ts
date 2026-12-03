@@ -4,6 +4,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { ADE_PORT } from "../shared/address.ts";
+import { e2eEnabled } from "../shared/e2e-gate.ts";
 import { ATTENTION_MS } from "./attention.ts";
 import { Desktop } from "./desktop.ts";
 import { BonjourLan, FakeLan } from "./lan.ts";
@@ -14,7 +15,7 @@ import { safeStorageEncryptor, type Encryptor } from "./pairing/credentials.ts";
 import { denyCertificateError } from "./pairing/pin.ts";
 import electronUpdater from "electron-updater";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { detectSupport, isMacSigned, loadSettings, parseOverride, readBundledSource, saveAutoUpdate, Updater, type UpdaterLike } from "./updater.ts";
+import { detectSupport, isMacSigned, loadSettings, parseOverride, readBundledSource, saveAutoUpdate, saveConfirmedFeed, foreignFeedHost, Updater, type UpdaterLike } from "./updater.ts";
 
 const here = import.meta.dirname;
 const SHELL_SCHEME = "ade-shell";
@@ -139,9 +140,9 @@ app.whenReady().then(() => {
   }
   setMenu();
   const backend = process.platform === "linux" ? safeStorage.getSelectedStorageBackend() : "os";
-  // Test-only switches (honored only under ADE_DESKTOP_E2E=1): a fake mDNS browser, another
+  // Test-only switches (honored only under ADE_DESKTOP_E2E=1 in an unpackaged app): a fake mDNS browser, another
   // Tailscale probe port, no Tailscale CLI at all, and a fast attention poll.
-  const e2e = process.env["ADE_DESKTOP_E2E"] === "1";
+  const e2e = e2eEnabled(process.env, app.isPackaged);
   const tailscalePort = e2e ? intEnv("ADE_DESKTOP_TAILSCALE_PORT", TAILSCALE_PORT, 1, 65535) : TAILSCALE_PORT;
   const encryptor =
     e2e && process.env["ADE_DESKTOP_TEST_KEYRING"]
@@ -190,6 +191,9 @@ app.whenReady().then(() => {
     support,
     source,
     overrideFeed: override !== null,
+    feedHost: foreignFeedHost(source, override !== null),
+    confirmedFeeds: settings.confirmedFeeds,
+    confirmFeed: (host) => saveConfirmedFeed(userData, host),
     version: app.getVersion(),
     enabled: settings.autoUpdate,
     save: (enabled) => saveAutoUpdate(userData, enabled),
@@ -213,7 +217,7 @@ app.whenReady().then(() => {
   });
   desktop.createWindow();
   void updater.start();
-  if (process.env["ADE_DESKTOP_E2E"] === "1") (globalThis as Record<string, unknown>)["__adeDesktop"] = desktop.testApi();
+  if (e2e) (globalThis as Record<string, unknown>)["__adeDesktop"] = desktop.testApi();
 });
 
 // ADE started from here keeps running after quit: an agent may be mid-turn.

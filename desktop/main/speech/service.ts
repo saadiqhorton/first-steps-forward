@@ -100,6 +100,11 @@ export class SpeechService {
     });
     contents.once("destroyed", () => this.ipc.unregister(id));
   }
+
+  /** The view was hidden: its dictation session ends, so a hidden page can't hold the microphone or the engine. */
+  hidden(contents: WebContents): void {
+    if (!contents.isDestroyed()) this.ipc.navigated(contents.id);
+  }
 }
 
 function forkWorker(workerPath: string, lib: string | undefined): ProcessLike {

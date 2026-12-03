@@ -88,6 +88,17 @@ export function sourceLabel(s: UpdateSource): string | null {
   return null;
 }
 
+/**
+ * The name to ask about when updates would come from somewhere other than the built-in GitHub
+ * Releases feed: the feed's host, or `github.com/owner/repo` for a GitHub override. null for
+ * the built-in source (nothing to confirm).
+ */
+export function foreignFeedHost(source: UpdateSource, overridden: boolean): string | null {
+  if (source.kind === "generic") return new URL(source.url).host;
+  if (source.kind === "github" && overridden) return `github.com/${source.owner}/${source.repo}`;
+  return null;
+}
+
 export function feedOf(s: UpdateSource): FeedOptions | null {
   if (s.kind === "github") return { provider: "github", owner: s.owner, repo: s.repo };
   if (s.kind === "generic") return { provider: "generic", url: s.url };
@@ -175,16 +186,33 @@ export function notesText(raw: unknown): string | null {
 
 const SETTINGS_FILE = "settings.json";
 
-type Settings = { autoUpdate: boolean; updateSource: string | null };
+type Settings = { autoUpdate: boolean; updateSource: string | null; /** Feed hosts the person agreed to get updates from. */ confirmedFeeds: string[] };
 
 export function loadSettings(userData: string): Settings {
   try {
     const parsed: unknown = JSON.parse(readFileSync(path.join(userData, SETTINGS_FILE), "utf8"));
     const o = typeof parsed === "object" && parsed !== null ? (parsed as Record<string, unknown>) : {};
-    return { autoUpdate: o["autoUpdate"] !== false, updateSource: typeof o["updateSource"] === "string" ? o["updateSource"] : null };
+    const feeds = Array.isArray(o["confirmedFeeds"]) ? o["confirmedFeeds"].filter((h): h is string => typeof h === "string") : [];
+    return { autoUpdate: o["autoUpdate"] !== false, updateSource: typeof o["updateSource"] === "string" ? o["updateSource"] : null, confirmedFeeds: feeds };
   } catch {
-    return { autoUpdate: true, updateSource: null };
+    return { autoUpdate: true, updateSource: null, confirmedFeeds: [] };
   }
+}
+
+function writeSettings(userData: string, next: Settings): void {
+  mkdirSync(userData, { recursive: true });
+  const { autoUpdate, updateSource, confirmedFeeds } = next;
+  writeFileSync(
+    path.join(userData, SETTINGS_FILE),
+    JSON.stringify({ autoUpdate, ...(updateSource ? { updateSource } : {}), ...(confirmedFeeds.length ? { confirmedFeeds } : {}) }) + "\n",
+    { mode: 0o600 },
+  );
+}
+
+/** Remember that the person agreed to updates from this feed host. */
+export function saveConfirmedFeed(userData: string, host: string): void {
+  const s = loadSettings(userData);
+  if (!s.confirmedFeeds.includes(host)) writeSettings(userData, { ...s, confirmedFeeds: [...s.confirmedFeeds, host] });
 }
 
 /** On unless the person switched it off. */
@@ -193,9 +221,7 @@ export function loadAutoUpdate(userData: string): boolean {
 }
 
 export function saveAutoUpdate(userData: string, enabled: boolean): void {
-  mkdirSync(userData, { recursive: true });
-  const { updateSource } = loadSettings(userData);
-  writeFileSync(path.join(userData, SETTINGS_FILE), JSON.stringify({ autoUpdate: enabled, ...(updateSource ? { updateSource } : {}) }) + "\n", { mode: 0o600 });
+  writeSettings(userData, { ...loadSettings(userData), autoUpdate: enabled });
 }
 
 /* ---------------- the state machine ---------------- */
@@ -207,6 +233,14 @@ export type UpdaterOptions = {
   source: UpdateSource;
   /** Tell electron-updater to use `source` instead of its bundled app-update.yml. */
   overrideFeed?: boolean;
+  /**
+   * Set when updates would come from somewhere other than the built-in GitHub feed (see
+   * `foreignFeedHost`). Nothing is checked or downloaded until the person confirms that host once.
+   */
+  feedHost?: string | null;
+  /** Hosts already confirmed on this computer. */
+  confirmedFeeds?: readonly string[];
+  confirmFeed?(host: string): void;
   version: string;
   enabled: boolean;
   save(enabled: boolean): void;
@@ -240,6 +274,7 @@ export class Updater {
       progress: 0,
       error: null,
       source: sourceLabel(o.source),
+      feedHost: o.feedHost ?? null,
       lastChecked: null,
     };
     const u = o.updater;
@@ -277,9 +312,25 @@ export class Updater {
     this.#o.onChange();
   }
 
+  /** A non-built-in feed the person hasn't agreed to yet: nothing is checked or downloaded. */
+  get #unconfirmed(): boolean {
+    const host = this.#o.feedHost;
+    return Boolean(host) && !(this.#o.confirmedFeeds ?? []).includes(host as string);
+  }
+
+  /** "Updates will come from <host>": the person agrees once, per host; then the first check runs. */
+  async confirmSource(host: string): Promise<void> {
+    if (!this.#unconfirmed || host !== this.#o.feedHost) return;
+    this.#o.confirmedFeeds = [...(this.#o.confirmedFeeds ?? []), host];
+    this.#o.confirmFeed?.(host);
+    this.#set({ status: "idle" });
+    this.#schedule();
+    await this.check();
+  }
+
   /** Can it look for updates at all: a supported install with an update source. */
   get #canCheck(): boolean {
-    return Boolean(this.#o.updater) && this.#s.supported && this.#o.source.kind !== "none";
+    return Boolean(this.#o.updater) && this.#s.supported && this.#o.source.kind !== "none" && !this.#unconfirmed;
   }
 
   #schedule() {
@@ -299,6 +350,7 @@ export class Updater {
   async start(): Promise<void> {
     this.#schedule();
     if (this.#s.supported && this.#o.source.kind === "none") this.#set({ status: "no-source" });
+    else if (this.#s.supported && this.#unconfirmed) this.#set({ status: "confirm" });
     if (this.#s.enabled) await this.#auto();
   }
 
@@ -320,6 +372,7 @@ export class Updater {
     const u = this.#o.updater;
     if (!this.#s.supported) return;
     if (this.#o.source.kind === "none") return this.#set({ status: "no-source", error: null });
+    if (this.#unconfirmed) return this.#set({ status: "confirm", error: null });
     if (!u || this.#s.status === "checking" || this.#s.status === "downloading" || this.#s.status === "ready") return;
     this.#set({ status: "checking", error: null });
     try {
@@ -331,7 +384,7 @@ export class Updater {
 
   async download(): Promise<void> {
     const u = this.#o.updater;
-    if (!u || this.#s.status !== "available") return;
+    if (!u || this.#s.status !== "available" || this.#unconfirmed) return;
     this.#set({ status: "downloading", progress: 0, error: null });
     try {
       await u.downloadUpdate();

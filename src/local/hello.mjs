@@ -8,7 +8,8 @@ const { version } = JSON.parse(
 
 /**
  * `GET /api/hello`: the one public answer, so ADE Desktop can confirm that an address is ADE.
- * It names the machine and version and nothing else: no projects, sessions or paths.
+ * It names the machine, the version, whether pairing and TLS are on and (with TLS) the certificate
+ * fingerprint, and nothing else: no projects, sessions or paths.
  * `pairing`: an ADE password is set. `tls`: this ADE also answers TLS on its port, and then
  * `fingerprint` (SHA-256 of the certificate, hex) says which certificate to expect.
  * @param {import("node:http").IncomingMessage} req

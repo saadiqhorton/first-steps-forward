@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { copyText } from "@/lib/ade/clipboard";
 import {
@@ -11,6 +11,8 @@ import {
 } from "@/lib/ade/devicesApi";
 import type { RequestError } from "@/lib/ade/api";
 import { askConfirm } from "@/lib/ade/userNotices";
+
+const COPIED_MS = 2000;
 
 const GHOST_BUTTON =
   "btn-xs rounded-[var(--radius-control)] text-dim hover:bg-surface-muted hover:text-ink";
@@ -77,11 +79,20 @@ export function DevicesSection() {
   const confirmRemove = async (device: PairedDevice) => {
     const confirmed = await askConfirm({
       title: `Remove ${device.name}?`,
-      description: "It will need the ADE password to connect again.",
+      description: device.current
+        ? "This is the device you're using. It will be disconnected and need the ADE password again."
+        : "It will need the ADE password to connect again.",
       confirmLabel: "Remove",
     });
     if (confirmed) remove.mutate(device.id);
   };
+
+  // "Copied" is a moment, not a state: it clears itself so the button reads "Copy" again.
+  useEffect(() => {
+    if (copied !== "fingerprint" && copied !== "command") return;
+    const timer = window.setTimeout(() => setCopied(""), COPIED_MS);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
 
   const copy = async (text: string, kind: "fingerprint" | "command") => {
     setCopied((await copyText(text)) ? kind : "failed");
@@ -135,6 +146,13 @@ export function DevicesSection() {
               </button>
             </div>
           ) : null}
+          <span className="sr-only" role="status" aria-live="polite" data-testid="copy-status">
+            {copied === "fingerprint"
+              ? "Fingerprint copied"
+              : copied === "command"
+                ? "Command copied"
+                : ""}
+          </span>
           {copied === "failed" ? (
             <p role="alert" className="mt-2 text-xs leading-5 text-danger">
               Your browser did not allow copying. Select the text and copy it by hand.

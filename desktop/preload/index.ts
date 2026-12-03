@@ -32,6 +32,7 @@ const api: ShellApi = {
   setViewHidden: (hidden) => ipcRenderer.send(CH.setViewHidden, hidden === true),
   setAutoUpdate: (enabled) => ipcRenderer.invoke(CH.setAutoUpdate, enabled === true),
   checkUpdate: () => ipcRenderer.invoke(CH.checkUpdate),
+  confirmUpdateSource: (host) => ipcRenderer.invoke(CH.confirmUpdateSource, String(host)),
   downloadUpdate: () => ipcRenderer.invoke(CH.downloadUpdate),
   installUpdate: () => ipcRenderer.invoke(CH.installUpdate),
   checkServerUpdates: () => ipcRenderer.invoke(CH.checkServerUpdates),

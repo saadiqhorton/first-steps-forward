@@ -21,18 +21,31 @@ process.env.HOME = home;
 process.env.USERPROFILE = home;
 const { createSelfUpdate, detectInstall } = await import("./self-update.mjs");
 
+/** A fake `bin/ade.mjs`: serves /api/hello on --port with its package's version; or throws, or never listens. */
+const fakeBin = (mode = "ok") => `import http from "node:http";
+import fs from "node:fs";
+${mode === "throw" ? 'throw new Error("cannot load the server");' : ""}
+const port = Number(process.argv[process.argv.indexOf("--port") + 1]);
+const version = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+fs.appendFileSync(new URL("../smoke.log", import.meta.url), JSON.stringify({ port, home: process.env.HOME }) + "\\n");
+${mode === "hang" ? "setInterval(() => {}, 1000);" : 'http.createServer((q, r) => { r.setHeader("content-type", "application/json"); r.end(JSON.stringify({ ade: true, version })); }).listen(port, "127.0.0.1");'}
+`;
+
 /** A registry answering `latest`, and a global npm folder with ADE 0.1.17 installed. */
-async function fixture({ latest = "0.1.18", failInstall = false, brokenStart = false } = {}) {
+async function fixture({
+  latest = "0.1.18",
+  failInstall = false,
+  brokenStart = false,
+  hangStart = false,
+  hangInstall = false,
+} = {}) {
   const dir = mkdtempSync(path.join(home, "f-"));
   const globalRoot = path.join(dir, "lib", "node_modules");
   const root = path.join(globalRoot, "@dezignerdrugz", "ade");
-  const writeVersion = (v, broken = false) => {
+  const writeVersion = (v) => {
     mkdirSync(path.join(root, "bin"), { recursive: true });
     writeFileSync(path.join(root, "package.json"), JSON.stringify({ version: v }));
-    writeFileSync(
-      path.join(root, "bin", "ade.mjs"),
-      broken ? "process.exit(3)\n" : "process.exit(0)\n",
-    );
+    writeFileSync(path.join(root, "bin", "ade.mjs"), fakeBin());
   };
   writeVersion("0.1.17");
   const log = path.join(dir, "npm.log");
@@ -41,16 +54,18 @@ async function fixture({ latest = "0.1.18", failInstall = false, brokenStart = f
     npm,
     `#!${process.execPath}
 import fs from "node:fs";
+const FAKE = ${JSON.stringify({ ok: fakeBin("ok"), throw: fakeBin("throw"), hang: fakeBin("hang") })};
 const a = process.argv.slice(2);
 fs.appendFileSync(${JSON.stringify(log)}, a.join(" ") + "\\n");
 if (a[0] === "root") { console.log(${JSON.stringify(globalRoot)}); process.exit(0); }
 if (a[0] === "install") {
-  if (${failInstall}) { console.error("npm ERR! EACCES: permission denied"); process.exit(243); }
+  if (${hangInstall} && a[2].endsWith(${JSON.stringify(latest)})) { setInterval(() => {}, 1000); await new Promise(() => {}); }
+  if (${failInstall} && a[2].endsWith(${JSON.stringify(latest)})) { console.error("npm ERR! EACCES: permission denied"); process.exit(243); }
   const v = a[2].split("@").pop();
-  const broken = ${brokenStart} && v === ${JSON.stringify(latest)};
+  const mode = v !== ${JSON.stringify(latest)} ? "ok" : ${brokenStart} ? "throw" : ${hangStart} ? "hang" : "ok";
   fs.mkdirSync(${JSON.stringify(path.join(root, "bin"))}, { recursive: true });
   fs.writeFileSync(${JSON.stringify(path.join(root, "package.json"))}, JSON.stringify({ version: v }));
-  fs.writeFileSync(${JSON.stringify(path.join(root, "bin", "ade.mjs"))}, broken ? "process.exit(3)" : "process.exit(0)");
+  fs.writeFileSync(${JSON.stringify(path.join(root, "bin", "ade.mjs"))}, FAKE[mode]);
 }
 `,
   );
@@ -88,6 +103,7 @@ const make = (f, extra = {}) =>
     version: "0.1.17",
     env: f.env,
     poll: 10,
+    smokeTimeout: 1500,
     ...extra,
   });
 
@@ -143,7 +159,10 @@ test("a project-local install is updated inside its project, without -g", async 
   const project = path.join(f.dir, "project");
   const root = path.join(project, "node_modules", "@dezignerdrugz", "ade");
   mkdirSync(root, { recursive: true });
-  writeFileSync(path.join(project, "package.json"), "{}");
+  writeFileSync(
+    path.join(project, "package.json"),
+    JSON.stringify({ dependencies: { "@dezignerdrugz/ade": "^0.1.0" } }),
+  );
   writeFileSync(path.join(root, "package.json"), JSON.stringify({ version: "0.1.17" }));
   const u = make({ ...f, root });
   const s = await u.refresh();
@@ -215,6 +234,55 @@ test("npm failing is shown with npm's own words", async () => {
   assert.equal(s.state, "failed");
   assert.match(s.error, /could not install ADE 0\.1\.18/);
   assert.match(s.error, /EACCES/);
+  assert.match(s.error, /ADE 0\.1\.17 was put back/);
+  assert.equal(f.installs().length, 2, "the previous version is reinstalled");
+});
+
+test("an install that times out is stopped, reported, and the previous version reinstalled", async () => {
+  const f = await fixture({ hangInstall: true });
+  const u = make(f, { installTimeout: 400 });
+  await u.refresh();
+  await u.start();
+  await u.settled();
+  const s = await u.status();
+  assert.equal(s.state, "failed");
+  assert.match(s.error, /timed out installing ADE 0\.1\.18/);
+  assert.match(s.error, /ADE 0\.1\.17 was put back/);
+  assert.equal(f.installs().length, 2);
+});
+
+test("two concurrent starts give one job; the second is told it is busy", async () => {
+  const f = await fixture();
+  const u = make(f);
+  await u.refresh();
+  const [a, b] = await Promise.all([u.start(), u.start()]);
+  await u.settled();
+  const results = [a, b];
+  assert.equal(results.filter((r) => r.ok).length, 1);
+  const busy = results.find((r) => !r.ok);
+  assert.equal(busy.code, 409);
+  assert.match(busy.error, /already in progress/);
+  assert.equal(f.installs().length, 1, "only one npm install ran");
+});
+
+test("a yarn-style or unlisted project folder is not an install ADE can update", async () => {
+  const f = await fixture();
+  const project = path.join(f.dir, "yarnproj");
+  const root = path.join(project, "node_modules", "@dezignerdrugz", "ade");
+  mkdirSync(root, { recursive: true });
+  const run = async () => ({ code: 0, stdout: path.join(f.dir, "elsewhere") + "\n", stderr: "" });
+  for (const pkg of [{}, { dependencies: { other: "1" } }, null]) {
+    if (pkg) writeFileSync(path.join(project, "package.json"), JSON.stringify(pkg));
+    const info = await detectInstall({ root, npm: "npm", run, env: {} });
+    assert.equal(info.kind, "unknown");
+    assert.equal(info.canUpdate, false);
+    assert.match(info.message, /the way you installed it/);
+  }
+  writeFileSync(
+    path.join(project, "package.json"),
+    JSON.stringify({ devDependencies: { "@dezignerdrugz/ade": "1" } }),
+  );
+  assert.equal((await detectInstall({ root, npm: "npm", run, env: {} })).kind, "project");
 });
 
 test("a new version that does not start is rolled back to the old one", async () => {
@@ -227,7 +295,34 @@ test("a new version that does not start is rolled back to the old one", async ()
   const s = await u.status();
   assert.equal(s.state, "failed");
   assert.match(s.error, /did not start.*ADE 0\.1\.17 was put back/s);
+  assert.match(s.error, /cannot load the server/);
   assert.equal(s.installedVersion, "0.1.17");
   assert.deepEqual(restarts, []);
   assert.equal(f.installs().length, 2);
+});
+
+test("a new version whose server never answers times out and is rolled back", async () => {
+  const f = await fixture({ hangStart: true });
+  const u = make(f, { smokeTimeout: 600 });
+  await u.refresh();
+  await u.start();
+  await u.settled();
+  const s = await u.status();
+  assert.equal(s.state, "failed");
+  assert.match(s.error, /did not answer in time.*ADE 0\.1\.17 was put back/s);
+  assert.equal(s.installedVersion, "0.1.17");
+});
+
+test("the smoke test runs the real server on a loopback port other than 3100, with a throwaway HOME", async () => {
+  const f = await fixture();
+  const u = make(f);
+  await u.refresh();
+  await u.start();
+  await u.settled();
+  const seen = JSON.parse(
+    readFileSync(path.join(f.root, "smoke.log"), "utf8").trim().split("\n")[0],
+  );
+  assert.ok(seen.port > 0 && seen.port !== 3100);
+  assert.notEqual(seen.home, process.env.HOME);
+  assert.equal(existsSync(seen.home), false, "the throwaway HOME is removed");
 });
