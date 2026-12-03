@@ -11,7 +11,10 @@ import {
   type CustomizeUpdate,
   type UpdateChangeStatus,
 } from "@/lib/ade/customizeApi";
+import { AgentPicker, agentChipLabel } from "@/components/ade/AgentPicker";
+import { useAdeState } from "@/lib/ade/store";
 import { SwitchCard } from "./SwitchCard";
+import { useAgentSelection } from "./useAgentSelection";
 
 type UpdateChange = CustomizeUpdate["changes"][number];
 
@@ -70,6 +73,22 @@ export function NeedsYouCard({
   const skip = useUpdateAction(skipUpdateChange);
   const stay = useUpdateAction(stayOnVersion);
   const [asked, setAsked] = useState<"retry" | "skip" | "stay" | null>(null);
+  const agents = useAdeState((state) => state.agents);
+  const { selection, setSelection, unusableReason } = useAgentSelection(change?.agentId);
+  const [choosing, setChoosing] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const chip = agentChipLabel(selection, agents);
+  const confirmRetry = () => {
+    if (!change) return;
+    const model = selection.model.trim();
+    const other = selection.agentId !== change.agentId;
+    setAsked("retry");
+    retry.action.mutate({
+      changeId: change.id,
+      ...(other || model ? { agentId: selection.agentId } : {}),
+      ...(model ? { model } : {}),
+    });
+  };
   const busy = retry.action.isPending || skip.action.isPending || stay.action.isPending;
   const error = retry.error ?? skip.error ?? stay.error;
   const missing = retry.missing || skip.missing || stay.missing;
@@ -99,10 +118,19 @@ export function NeedsYouCard({
             <button
               type="button"
               disabled={busy || missing}
-              title={missing ? NOT_HERE : "The agent re-applies this change to ADE " + update.to}
+              aria-expanded={choosing}
+              title={
+                missing ? NOT_HERE : "Choose which agent re-applies this change to ADE " + update.to
+              }
               onClick={() => {
-                setAsked("retry");
-                if (change) retry.action.mutate(change.id);
+                if (!choosing)
+                  setSelection({
+                    ...selection,
+                    agentId: change.agentId ?? selection.agentId,
+                    model: "",
+                  });
+                setChoosing((open) => !open);
+                setPickerOpen(false);
               }}
               className="btn-amber btn-sm min-h-[var(--control-height-md)] @lg:min-h-0"
             >
@@ -141,6 +169,52 @@ export function NeedsYouCard({
           Stay on {update.from}
         </button>
       </div>
+      {change && choosing && (
+        <div className="mt-3 flex flex-col gap-2" role="group" aria-label="Try again with">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-expanded={pickerOpen}
+              aria-haspopup="dialog"
+              onClick={() => setPickerOpen((open) => !open)}
+              className="agent-chip btn-quiet flex min-w-0 max-w-full items-center gap-2 px-3 py-1.5 text-left"
+            >
+              <span className="min-w-0 truncate">
+                <span className="block truncate text-xs leading-4 font-medium">{chip.title}</span>
+                <span className="block truncate font-mono text-xs leading-4 text-dim">
+                  {chip.subtitle}
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              disabled={busy || missing || Boolean(unusableReason)}
+              onClick={confirmRetry}
+              className="btn-amber btn-sm min-h-[var(--control-height-md)] @lg:min-h-0"
+            >
+              Try again
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setChoosing(false);
+                setPickerOpen(false);
+              }}
+              className="btn-quiet btn-sm min-h-[var(--control-height-md)] @lg:min-h-0"
+            >
+              Cancel
+            </button>
+          </div>
+          {unusableReason && <p className="text-xs text-dim">{unusableReason}</p>}
+          {pickerOpen && (
+            <AgentPicker
+              value={selection}
+              onChange={setSelection}
+              onClose={() => setPickerOpen(false)}
+            />
+          )}
+        </div>
+      )}
       {missing && <p className="mt-2 text-xs text-dim">{NOT_HERE}</p>}
       {error && (
         <p className="mt-2 text-xs text-danger" role="alert">
@@ -164,6 +238,7 @@ function overallMark(update: CustomizeUpdate): UpdateChangeStatus {
  */
 export function UpdateNotice({ state }: { state: CustomizeState }) {
   const [open, setOpen] = useState(false);
+  const agents = useAdeState((all) => all.agents);
   const update = state.update;
   if (!update) return null;
   const done = update.status === "done";
@@ -217,12 +292,21 @@ export function UpdateNotice({ state }: { state: CustomizeState }) {
           {total > 0 && (
             <ul className="mt-1 divide-y divide-line">
               {update.changes.map((change) => (
-                <li key={change.id} className="flex items-center gap-3 py-1.5">
-                  <RowMark status={change.status} />
-                  <span className="min-w-0 flex-1 truncate text-xs text-ink">{change.title}</span>
-                  <span className={`shrink-0 text-xs ${ROW[change.status].text}`}>
-                    {ROW[change.status].label}
-                  </span>
+                <li key={change.id} className="py-1.5">
+                  <div className="flex items-center gap-3">
+                    <RowMark status={change.status} />
+                    <span className="min-w-0 flex-1 truncate text-xs text-ink">{change.title}</span>
+                    <span className={`shrink-0 text-xs ${ROW[change.status].text}`}>
+                      {ROW[change.status].label}
+                    </span>
+                  </div>
+                  {change.chosen && change.status === "applying" && (
+                    <p className="mt-0.5 pl-7 text-xs break-words text-dim">
+                      Trying again with{" "}
+                      {agents.find((agent) => agent.id === change.agentId)?.name ?? change.agentId}
+                      {change.model ? ` · ${change.model}` : ""}
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>

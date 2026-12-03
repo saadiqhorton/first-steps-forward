@@ -1,11 +1,11 @@
 {
   "name": "tanstack_start_ts",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "private": true,
   "sideEffects": false,
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12.0"
   },
   "scripts": {
     "dev": "vite dev",
@@ -20,7 +20,10 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "token-audit": "node scripts/token-audit.js"
+    "token-audit": "node scripts/token-audit.js",
+    "desktop": "node scripts/desktop.mjs dev",
+    "desktop:dist": "node scripts/desktop.mjs dist",
+    "desktop:check": "npm --prefix desktop run check"
   },
   "overrides": {
     "rolldown": "1.2.1"
@@ -32,13 +35,16 @@
     "@codemirror/language-data": "^6.5.2",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.43.13",
+    "@homebridge/ciao": "1.4.1",
     "@lezer/highlight": "^1.2.5",
+    "@peculiar/x509": "3.1.0",
     "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-collapsible": "^1.1.12",
     "@radix-ui/react-dialog": "^1.1.15",
     "@radix-ui/react-dropdown-menu": "^2.1.16",
     "@radix-ui/react-slot": "^1.2.4",
     "@radix-ui/react-tabs": "^1.1.13",
+    "@serenity-kit/opaque": "1.1.0",
     "@tailwindcss/vite": "^4.2.1",
     "@tanstack/react-query": "^5.101.1",
     "@tanstack/react-router": "1.170.18",
@@ -58,6 +64,7 @@
     "react-markdown": "^10.1.0",
     "react-resizable-panels": "^4.6.5",
     "react-xtermjs": "^1.0.12",
+    "reflect-metadata": "0.2.2",
     "remark-gfm": "^4.0.1",
     "tailwind-merge": "^3.5.0",
     "tailwindcss": "^4.2.1",

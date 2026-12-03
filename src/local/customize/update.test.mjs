@@ -42,7 +42,7 @@ function release(root, version, edit) {
 }
 
 /** A ready service with one kept change (a fourth line in src/feature.txt). */
-async function keptHarness({ scripts, launcher, keepLine = "four", dataDir } = {}) {
+async function keptHarness({ scripts, launcher, keepLine = "four", dataDir, depsExtra } = {}) {
   dataDir ??= tempDir("ade-update-data-");
   const root = makeStockRepo({ scripts });
   const env = {};
@@ -84,6 +84,7 @@ async function keptHarness({ scripts, launcher, keepLine = "four", dataDir } = {
     getSession: (id) => sessions.get(id),
     isBusy: (session) => session.status === "working",
   };
+  Object.assign(deps, typeof depsExtra === "function" ? depsExtra({ ...deps }) : depsExtra);
   let ids = 0;
   const appState = { projects: [], sessions: [] };
   const make = (extra = {}) =>
@@ -244,6 +245,101 @@ test("a conflict goes to the agent with the change's request; its resolution is 
     readFileSync(path.join(h.service.paths.source, "src", "feature.txt"), "utf8"),
     "one\ntwo\nthree\nfour but different\nfour\n",
   );
+});
+
+/** A conflicting update whose first agent turns leave markers behind, until the change needs you. */
+async function stuckOnConflict(h) {
+  h.env.ADE_SELF_STOCK_SOURCE = release(
+    h.root,
+    "1.3.0",
+    write("src/feature.txt", "one\ntwo\nthree\nfour but different\n"),
+  );
+  await h.service.checkForUpdate();
+  await h.finishUpdateTurn();
+  await waitFor(() => h.sent.length === 1, "the second attempt");
+  const live = [...h.sessions.values()].find((s) => s.projectId === "ade-self-update");
+  live.status = "ready";
+  h.service.onTurnEnd(live);
+  return (await h.reach("needs-you")).changes[0].id;
+}
+
+const ready = (id, name) => ({ id, name, installed: true, signedIn: true });
+const choices = {
+  listAgents: () => [
+    ready("codex", "Codex"),
+    ready("claude", "Claude Code"),
+    { id: "pi", name: "Pi", installed: false, signedIn: false },
+  ],
+  listModels: async (agentId) =>
+    agentId === "claude"
+      ? { available: true, completeCatalog: true, models: [{ id: "opus" }, { id: "sonnet" }] }
+      : { available: true, models: [{ id: "gpt-x" }] },
+};
+
+test("Retry without a choice uses the change's own agent and its default model", async () => {
+  const h = await keptHarness({ depsExtra: choices });
+  const changeId = await stuckOnConflict(h);
+  const view = await h.service.retryUpdate(changeId, {});
+  assert.equal(view.changes[0].chosen, undefined);
+  const second = await waitFor(() => h.upStarted()[1], "a new session");
+  assert.equal(second.agentId, "codex");
+  assert.equal("model" in second, false);
+});
+
+test("Retry with an agent and model starts a fresh session on them and records the choice", async () => {
+  const h = await keptHarness({ depsExtra: choices });
+  const changeId = await stuckOnConflict(h);
+  const view = await h.service.retryUpdate(changeId, { agentId: "claude", model: "opus" });
+  assert.deepEqual(
+    [view.changes[0].agentId, view.changes[0].model, view.changes[0].chosen],
+    ["claude", "opus", true],
+  );
+  const second = await waitFor(() => h.upStarted()[1], "a new session");
+  assert.equal(second.agentId, "claude");
+  assert.equal(second.model, "opus");
+  // The attempt counter starts over, so the new agent gets all of its attempts.
+  assert.equal((await h.update()).changes[0].status, "applying");
+  const live = [...h.sessions.values()].filter((s) => s.projectId === "ade-self-update").at(-1);
+  assert.equal(live.agentId, "claude");
+});
+
+test("Retry refuses an agent or model ADE cannot run, and changes nothing", async () => {
+  const h = await keptHarness({ depsExtra: choices });
+  const changeId = await stuckOnConflict(h);
+  for (const [choice, message] of [
+    [{ agentId: "nope" }, /no agent called "nope"/],
+    [{ agentId: "pi" }, /Pi is not ready: it is not installed/],
+    [{ agentId: "claude", model: "gpt-x" }, /no model called "gpt-x"/],
+    [{ model: "bad model!" }, /not valid/],
+    [{ agentId: 7 }, /by its id/],
+  ]) {
+    await assert.rejects(
+      () => h.service.retryUpdate(changeId, choice),
+      (error) => error.status === 400 && message.test(error.message),
+    );
+  }
+  assert.equal((await h.update()).changes[0].status, "needs-you");
+  assert.equal(h.upStarted().length, 1);
+});
+
+test("Retry shows the real error when the chosen agent cannot start", async () => {
+  const h = await keptHarness({
+    depsExtra: (base) => ({
+      ...choices,
+      startSession: async (input) => {
+        if (input.agentId === "claude") throw new Error("claude must be authenticated first.");
+        return base.startSession(input);
+      },
+    }),
+  });
+  const changeId = await stuckOnConflict(h);
+  await h.service.retryUpdate(changeId, { agentId: "claude" });
+  const failed = await waitFor(async () => {
+    const view = await h.update();
+    return view?.status === "needs-you" && view.changes[0].status === "needs-you" && view;
+  }, "the real error");
+  assert.equal(failed.changes[0].reason, "claude must be authenticated first.");
+  assert.equal(h.upStarted().length, 1);
 });
 
 test("two failed attempts need you; Retry starts the agent again, Update without it drops the change", async () => {

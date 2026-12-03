@@ -14,13 +14,16 @@ import { DEFAULT_PORT, MIN_NODE_MAJOR } from "../src/shared/runtime-contract.mjs
 const USAGE = `Usage: ade [--port N] [--host H | --remote] [--open] [--stock]
        ade doctor
        ade browser-setup
+       ade password [--off]
 
   --port N   listen on port N (default ${DEFAULT_PORT}, like npm run dev; PORT also works)
   --host H   listen on H (default 127.0.0.1; non-loopback needs ADE_TOKEN)
   --remote   use ADE from your phone or other computers on the same Wi-Fi:
              prints a link to open on them (plus one for Tailscale, if connected)
   --open     open ADE in the default browser once it is listening
-  --stock    run ADE without the changes you kept in Customize ADE`;
+  --stock    run ADE without the changes you kept in Customize ADE
+  password   set the ADE password that pairs ADE Desktop with this ADE; run it, then
+             \`ade --remote\` (--off turns pairing off)`;
 
 if (Number(process.versions.node.split(".")[0]) < MIN_NODE_MAJOR) {
   console.error(
@@ -107,6 +110,7 @@ async function main() {
         remote: { type: "boolean" },
         open: { type: "boolean" },
         stock: { type: "boolean" },
+        off: { type: "boolean" },
         help: { type: "boolean", short: "h" },
       },
     });
@@ -120,9 +124,28 @@ async function main() {
     return 0;
   }
   const [command, ...extra] = positionals;
-  if (extra.length > 0 || (command && command !== "doctor" && command !== "browser-setup")) {
+  if (extra.length > 0 || (command && !["doctor", "browser-setup", "password"].includes(command))) {
     console.error(`Unknown command: ${positionals.join(" ")}\n\n${USAGE}`);
     return 1;
+  }
+
+  if (values.off && command !== "password") {
+    console.error(`--off belongs to \`ade password\`.\n\n${USAGE}`);
+    return 1;
+  }
+
+  if (command === "password") {
+    const { runPasswordCommand } = await import("../src/local/password-cli.mjs");
+    const { networkAddresses } = await import("../src/local/remote.mjs");
+    const { lan, tailnet } = networkAddresses();
+    const host = lan[0] ?? tailnet[0];
+    const port = Number(values.port ?? process.env.PORT ?? DEFAULT_PORT);
+    return runPasswordCommand({
+      connectTo: host ? `${host}:${port}` : undefined,
+      dataDir: path.join(os.homedir(), ".ade"),
+      off: values.off,
+      interactive: !!process.stdin.isTTY,
+    });
   }
 
   if (command === "doctor") {
@@ -158,6 +181,12 @@ async function main() {
   const supervised = process.env.ADE_SUPERVISED === "1" && typeof process.send === "function";
   const quiet = process.env.ADE_LAUNCH_QUIET === "1";
   const flags = { port, host: values.host, remote: values.remote };
+  // A tip, never a prompt: only the outermost ADE, only in a terminal, until a password is set.
+  if (values.remote && !supervised && !quiet && process.stdin.isTTY) {
+    const { needsPasswordTip } = await import("../src/local/password-cli.mjs");
+    if (needsPasswordTip(dataDir))
+      console.log("To pair ADE Desktop with this ADE, run `ade password` in another terminal.");
+  }
   if (!supervised && !values.stock) {
     const { keptTarget } = await import("../src/local/supervisor.mjs");
     if (await keptTarget(dataDir))
@@ -172,7 +201,7 @@ async function main() {
       process.exit(0);
     });
   const { setLauncher } = await import("../src/local/launcher.mjs");
-  /** @type {{ server?: import("node:http").Server, stopRemote?: () => void, handlers: [string, () => void][] }} */
+  /** @type {{ server?: import("node:http").Server, stopRemote?: () => Promise<void> | void, handlers: [string, () => void][] }} */
   const live = { handlers: [] };
   if (!supervised)
     setLauncher({
@@ -194,8 +223,10 @@ async function main() {
       // A terminal's Ctrl+C reaches `tailscale serve` too, but a plain `kill` of ADE would not.
       for (const signal of ["SIGINT", "SIGTERM"]) {
         const handler = () => {
-          remote.stop();
-          process.exit(0);
+          // Goodbye packets for the mDNS announcement take a moment; never hang on them.
+          const done = () => process.exit(0);
+          setTimeout(done, 1500).unref();
+          Promise.resolve(remote.stop()).then(done, done);
         };
         live.handlers.push([signal, handler]);
         process.once(signal, handler);

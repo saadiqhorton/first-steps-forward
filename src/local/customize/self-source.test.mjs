@@ -38,6 +38,7 @@ test("self-source keeps tracked source and drops build output, notes and secret-
     "node_modules/x/index.js",
     ".output/public/a.js",
     "artifacts/a.png",
+    "desktop/main/index.ts",
     "cook/BRIEF.md",
     "cook-archive/a",
     "tmp/a",

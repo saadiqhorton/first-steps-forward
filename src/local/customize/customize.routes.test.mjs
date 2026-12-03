@@ -250,6 +250,8 @@ test(
     assert.equal((await call("/api/customize/update/retry", {})).status, 400);
     assert.equal((await call("/api/customize/update/skip", { changeId: "nope" })).status, 409);
     assert.equal((await call("/api/customize/update/retry", { changeId: "nope" })).status, 409);
+    const typed = await call("/api/customize/update/retry", { changeId: "nope", agentId: 5 });
+    assert.deepEqual([typed.status, typed.json], [400, { error: "agentId must be text." }]);
     const stay = await call("/api/customize/update/stay", {});
     assert.deepEqual([stay.status, stay.json], [200, { update: null }]);
   },

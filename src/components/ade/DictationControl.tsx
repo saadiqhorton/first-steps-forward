@@ -1,4 +1,5 @@
 import { ChevronDown, Mic } from "lucide-react";
+import type { ReactNode } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { downloadPercent, formatMegabytes } from "@/lib/ade/dictation/desktopRecognition.mjs";
 import type { Dictation } from "@/lib/ade/dictation/useDictation";
 
 const DEFAULT_MIC = "default";
@@ -122,6 +124,134 @@ export function DictationControl({
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * ADE Desktop only: asks before downloading the on-device speech model the first time dictation
+ * is used, shows its size and progress, and says plainly when it can't run. Renders nothing in a
+ * browser, where the browser's own speech service does the work.
+ */
+export function DictationSpeechPrompt({
+  dictation,
+  onStart,
+}: {
+  dictation: Dictation;
+  onStart: () => void;
+}) {
+  const speech = dictation.speech;
+  const status = speech?.status;
+  if (!speech || !speech.promptOpen || !status) return null;
+  const close = (
+    <button type="button" onClick={speech.dismiss} className="btn-quiet btn-sm">
+      {status.state === "absent" ? "Not now" : "Close"}
+    </button>
+  );
+  let body: ReactNode;
+  let actions: ReactNode;
+  switch (status.state) {
+    case "checking":
+      body = <p>Checking for the speech model…</p>;
+      actions = close;
+      break;
+    case "unavailable":
+      body = <p className="text-danger">{status.message}</p>;
+      actions = close;
+      break;
+    case "absent":
+      body = (
+        <>
+          <p className="font-medium text-ink">Dictation needs a speech model</p>
+          <p>
+            ADE Desktop turns your voice into text on this computer, so audio never leaves it. It
+            needs a one-time download of the {status.modelName.toLowerCase()} (
+            {formatMegabytes(status.sizeBytes)}, {status.license} licence).
+          </p>
+        </>
+      );
+      actions = (
+        <>
+          <button type="button" onClick={() => void speech.download()} className="btn-amber btn-sm">
+            Download {formatMegabytes(status.sizeBytes)}
+          </button>
+          {close}
+        </>
+      );
+      break;
+    case "downloading": {
+      const percent = downloadPercent(status.receivedBytes, status.sizeBytes);
+      body = (
+        <>
+          <p>
+            Downloading the {status.modelName.toLowerCase()}…{" "}
+            {formatMegabytes(status.receivedBytes)} of {formatMegabytes(status.sizeBytes)}
+          </p>
+          <div
+            role="progressbar"
+            aria-label="Speech model download"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            className="mt-2 h-1 w-full overflow-hidden rounded-full bg-ink/10"
+          >
+            <div className="h-full bg-amber" style={{ width: `${percent}%` }} />
+          </div>
+        </>
+      );
+      actions = (
+        <button type="button" onClick={speech.cancel} className="btn-quiet btn-sm">
+          Cancel
+        </button>
+      );
+      break;
+    }
+    case "error":
+      body = (
+        <>
+          <p className="font-medium text-ink">The speech model didn't download</p>
+          <p className="text-danger">{status.message}</p>
+        </>
+      );
+      actions = (
+        <>
+          <button type="button" onClick={() => void speech.download()} className="btn-amber btn-sm">
+            Try again
+          </button>
+          {close}
+        </>
+      );
+      break;
+    case "ready":
+      body = <p>The speech model is ready.</p>;
+      actions = (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              speech.dismiss();
+              onStart();
+            }}
+            className="btn-amber btn-sm"
+          >
+            Start dictation
+          </button>
+          {close}
+        </>
+      );
+      break;
+  }
+  return (
+    <div
+      role="group"
+      aria-label="Dictation speech model"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-4 py-2 text-xs leading-5 text-dim"
+    >
+      <div role="status" className="min-w-0 flex-1 basis-64">
+        {body}
+        {speech.note ? <p className="text-danger">{speech.note}</p> : null}
+      </div>
+      <div className="flex shrink-0 items-center gap-2">{actions}</div>
     </div>
   );
 }

@@ -14,6 +14,8 @@ import { depsHash, provideDeps } from "./builds.mjs";
 import { SELF_UPDATE_PROJECT_ID } from "./paths.mjs";
 import { selfProjectRecord } from "./setup.mjs";
 import { CustomizeError, MAX_FIX_ATTEMPTS, SCOPE_RULES, hasChangeInProgress } from "./changes.mjs";
+import { canAttemptAgent } from "../../shared/agent-availability.mjs";
+import { MODEL_ID } from "../models.mjs";
 
 const BRANCH = "update-work";
 const IMPORT_BRANCH = "update-import";
@@ -42,7 +44,7 @@ const tail = (text, n = 60) =>
     .join("\n");
 
 /** What the API shows of an update: no commit ids or retry counters. */
-export const updateView = (update) =>
+export const updateView = (update, agentOf = () => undefined) =>
   update
     ? {
         from: update.from,
@@ -50,15 +52,23 @@ export const updateView = (update) =>
         status: update.status,
         ...(update.reason ? { reason: update.reason } : {}),
         ...(update.checks ? { checks: update.checks } : {}),
-        changes: update.changes.map(({ id, title, status, reason, sessionId }) => ({
-          id,
-          title,
-          status,
-          ...(reason ? { reason } : {}),
-          ...(sessionId ? { sessionId } : {}),
-        })),
+        changes: update.changes.map(
+          ({ id, title, status, reason, sessionId, agentId, model, chosen }) => ({
+            id,
+            title,
+            status,
+            ...(reason ? { reason } : {}),
+            ...(sessionId ? { sessionId } : {}),
+            ...((agentId ?? agentOf(id)) ? { agentId: agentId ?? agentOf(id) } : {}),
+            ...(model ? { model } : {}),
+            ...(chosen ? { chosen: true } : {}),
+          }),
+        ),
       }
     : null;
+
+/** The agent could not start a fix session (CLI missing, signed out, bad model): say so as it is. */
+class AgentStartError extends Error {}
 
 /** @param {any} ctx the customize context */
 export function createUpdater(ctx) {
@@ -76,6 +86,39 @@ export function createUpdater(ctx) {
   };
   const entryOf = (id) => update()?.changes.find((item) => item.id === id);
   const changeOf = (id) => ctx.data.changes.find((item) => item.id === id);
+  const agentOf = (id) => changeOf(id)?.agentId;
+
+  /** Agent and model the user picked for a retry, checked against what ADE can run; null for none. */
+  async function validateChoice(entry, { agentId, model } = {}) {
+    if (agentId !== undefined && (typeof agentId !== "string" || !agentId.trim()))
+      throw new CustomizeError(400, "Choose an agent by its id.");
+    if (model !== undefined && typeof model !== "string")
+      throw new CustomizeError(400, "Choose a model by its id.");
+    const wantedModel = model?.trim() || "";
+    if (agentId === undefined && !wantedModel) return null;
+    const id = agentId?.trim() || agentOf(entry.id);
+    const { listAgents, listModels } = ctx.deps;
+    if (listAgents) {
+      const agent = listAgents().find((item) => item.id === id);
+      if (!agent) throw new CustomizeError(400, `ADE has no agent called "${id}".`);
+      if (!canAttemptAgent(agent))
+        throw new CustomizeError(
+          400,
+          `${agent.name ?? id} is not ready: ${agent.installed ? "sign in to it first." : "it is not installed."}`,
+        );
+    }
+    if (wantedModel) {
+      if (!MODEL_ID.test(wantedModel)) throw new CustomizeError(400, "That model id is not valid.");
+      const listed = listModels ? await listModels(id) : null;
+      if (
+        listed?.available &&
+        listed.completeCatalog &&
+        !listed.models?.some((m) => m.id === wantedModel)
+      )
+        throw new CustomizeError(400, `${id} has no model called "${wantedModel}".`);
+    }
+    return { agentId: id, ...(wantedModel ? { model: wantedModel } : {}) };
+  }
 
   async function recordedVersion() {
     if (ctx.data.stockVersion) return ctx.data.stockVersion;
@@ -181,9 +224,10 @@ export function createUpdater(ctx) {
       });
       await done;
     } else {
-      session = await ctx.deps.startSession({
+      const started = {
         projectId: SELF_UPDATE_PROJECT_ID,
-        agentId: change.agentId,
+        agentId: entry.agentId ?? change.agentId,
+        ...(entry.model ? { model: entry.model } : {}),
         permission: "build",
         criteria: "",
         request: `${SCOPE_RULES}\n${text}`,
@@ -191,7 +235,12 @@ export function createUpdater(ctx) {
           text: `Re-apply this change to ADE ${to}: ${change.title}`,
           references: [],
         },
-      });
+      };
+      try {
+        session = await ctx.deps.startSession(started);
+      } catch (error) {
+        throw new AgentStartError(error?.message ?? String(error));
+      }
       entry.sessionId = session.id;
       ctx.changed();
       if (!ctx.orphans.delete(session.id)) await wait(session.id);
@@ -222,7 +271,15 @@ export function createUpdater(ctx) {
     while (entry.attempts < MAX_FIX_ATTEMPTS) {
       entry.attempts += 1;
       const text = `${intro(entry, change)}\n\nThe change was kept on the previous ADE version as commit ${sha}. Applying it to ADE ${update().to} stopped with conflicts in:\n${files.map((f) => `- ${f}`).join("\n")}\n\nResolve the conflicts so the change works on the new version and keep its intent. Remove every conflict marker. Do not commit.${note}`;
-      const ok = await agentTurn(entry, change, text, entry.attempts);
+      let ok;
+      try {
+        ok = await agentTurn(entry, change, text, entry.attempts);
+      } catch (error) {
+        if (!(error instanceof AgentStartError)) throw error;
+        await wgit(["cherry-pick", "--abort"]);
+        entry.reason = error.message;
+        return false;
+      }
       if (cancelled(mine)) return false;
       if (!ok) {
         note = "\n\nThe last turn did not finish. Try again.";
@@ -323,7 +380,15 @@ export function createUpdater(ctx) {
         )
         .join("\n\n");
       const text = `${intro(entry, change)}\n\nThe change is applied to ADE ${update().to}, but ADE's checks failed after it. Fix the change so they pass, without touching protected design files.\n\n${report}`;
-      const ok = await agentTurn(entry, change, text, entry.attempts);
+      let ok;
+      try {
+        ok = await agentTurn(entry, change, text, entry.attempts);
+      } catch (error) {
+        if (!(error instanceof AgentStartError)) throw error;
+        entry.status = "needs-you";
+        entry.reason = error.message;
+        return false;
+      }
       if (cancelled(mine)) return false;
       if (ok) {
         await wgit(["add", "-A"]);
@@ -499,16 +564,26 @@ export function createUpdater(ctx) {
       return { started: true };
     },
 
-    /** The agent tries again on a change that needs you. */
-    async retry(changeId) {
+    /**
+     * The agent tries again on a change that needs you. With `agentId` and/or `model` a fresh
+     * session starts on that agent (the old agent's conversation is not continued); without
+     * them the change's original agent and its default model are used. The attempt counter
+     * always starts over: every retry is the user's decision and gets the full MAX_FIX_ATTEMPTS.
+     */
+    async retry(changeId, choice = {}) {
       const entry = entryOf(changeId);
       if (!entry || entry.status !== "needs-you")
         throw new CustomizeError(409, "That change is not waiting for you.");
+      const chosen = await validateChoice(entry, choice);
       Object.assign(entry, { status: "applying", attempts: 0 });
       delete entry.reason;
       delete entry.sessionId;
+      delete entry.agentId;
+      delete entry.model;
+      delete entry.chosen;
+      if (chosen) Object.assign(entry, chosen, { chosen: true });
       if (!running) void kick();
-      return updateView(update());
+      return updateView(update(), agentOf);
     },
 
     /** Update without this change: it is dropped from your version. */
@@ -520,7 +595,7 @@ export function createUpdater(ctx) {
       Object.assign(entry, { status: "dropped", parts: [], files: [] });
       entry.reason = `Left out of the update to ADE ${update().to}.`;
       void kick();
-      return updateView(update());
+      return updateView(update(), agentOf);
     },
 
     /** Stay on the current version: forget this attempt and do not offer it again. */

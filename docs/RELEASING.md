@@ -6,6 +6,8 @@ manifest), and contains only what the Node server needs at runtime.
 
 1. Bump `version` in the root `package.json` (and the matching root entries in
    `package-lock.json`). npm never accepts the same version twice.
+   Bump `desktop/package.json` and its lock to the same version: ADE and ADE Desktop release
+   together, and the installer names and `latest*.yml` take the version from there.
 2. Build and pack:
 
    ```sh
@@ -16,6 +18,9 @@ manifest), and contains only what the Node server needs at runtime.
    The package also ships ADE's own tracked source as `self-source/` (about +0.9 MB packed), which
    Customize ADE copies and later re-applies kept changes onto; packaging fails if it holds a
    `.env*`, `.pem`, `.key`, `settings.local.json` or `remote-token` file (`scripts/self-source.mjs`).
+   `self-source/` is built from `git ls-files`, so **commit everything that belongs in the release
+   before running `npm run package`**: untracked files are left out silently, and the packaged ADE
+   would be missing them.
 
 3. Optionally try the tarball the way users will run it:
 
@@ -36,3 +41,44 @@ manifest), and contains only what the Node server needs at runtime.
 
 The `README.md` in the package is the package's page on npmjs.com, so keep it about using ADE.
 That page only changes when a new version is published.
+
+## Desktop app
+
+ADE Desktop (`desktop/`) is released with the same version number as ADE. It is built per OS, on
+that OS (the DMG needs macOS, NSIS from Linux needs Wine), and is unsigned for now.
+
+1. Make sure `desktop/package.json` has the release version and the change is committed.
+2. Build on each system:
+
+   ```sh
+   npm run desktop:dist      # Linux: AppImage + pacman, in desktop/release/
+   ```
+
+   On Windows and macOS, run `npm run desktop:dist` there (or `npm run dist:win` /
+   `npm run dist:mac` inside `desktop/`). Each build writes the installers and its update file:
+   `latest-linux.yml`, `latest.yml` (Windows) and `latest-mac.yml`. The dist scripts pass
+   `--publish never`, so nothing is uploaded.
+   On Arch, the pacman target needs `libxcrypt-compat`; without it that target fails and
+   `latest-linux.yml` is not written (build the AppImage alone with
+   `node scripts/run.mjs --test-tmp electron-builder --linux AppImage --x64 --publish never`).
+   Delete older versions from `desktop/release/` first, so the upload below picks up only this one.
+3. Publish to GitHub Releases of `saadiqhorton/first-steps-forward` (the `publish` block in
+   `desktop/electron-builder.yml`; the app's updater reads it). Either let electron-builder
+   upload, with `GH_TOKEN` set to a token that can write releases, from `desktop/`:
+
+   ```sh
+   npm run build && node scripts/run.mjs --test-tmp electron-builder --linux --x64 --publish always
+   ```
+
+   (likewise `--win` or `--mac --universal` on those systems), or create the release by hand and
+   attach every installer plus every `latest*.yml` from `desktop/release/`:
+
+   ```sh
+   gh release create v<version> --repo saadiqhorton/first-steps-forward --title "ADE <version>" \
+     desktop/release/ADE-Desktop-* desktop/release/ade-desktop-*.pacman desktop/release/latest*.yml
+   ```
+
+   The updater needs the `latest*.yml` for each OS next to its installers, in a published
+   (non-draft, non-prerelease) release, or in-app updates will not find it.
+4. Order: commit, `npm run package`, `npm publish` (above), then the GitHub Release, so the
+   `@dezignerdrugz/ade` version that desktop users are told about is already installable.

@@ -103,6 +103,12 @@ export interface CustomizeUpdate {
     reason?: string;
     /** The agent's conversation while it carries this change over. */
     sessionId?: string;
+    /** The agent that carries this change over (the change's own unless the user chose another). */
+    agentId?: string;
+    /** The model the user chose for a retry; absent means the agent's default. */
+    model?: string;
+    /** True when the user picked the agent or model for a retry. */
+    chosen?: true;
   }[];
 }
 
@@ -185,8 +191,12 @@ export const previewChange = (id: string, action: "start" | "stop") =>
   });
 
 /** ADE updated and a kept change did not carry over: ask the agent again for that change. */
-export const retryUpdateChange = (changeId: string) =>
-  call<unknown>("/api/customize/update/retry", "POST", { changeId });
+export const retryUpdateChange = (input: { changeId: string; agentId?: string; model?: string }) =>
+  call<unknown>("/api/customize/update/retry", "POST", {
+    changeId: input.changeId,
+    ...(input.agentId ? { agentId: input.agentId } : {}),
+    ...(input.model ? { model: input.model } : {}),
+  });
 /** Carry on with the update and leave that change out. */
 export const skipUpdateChange = (changeId: string) =>
   call<unknown>("/api/customize/update/skip", "POST", { changeId });

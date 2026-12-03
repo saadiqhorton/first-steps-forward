@@ -65,16 +65,18 @@ If you need to change this file or any agent instruction, keep the net size down
 
 ## 4. Make local checks match CI
 
-There is no in-repo GitHub Actions workflow today. The enforced local contract is:
+No CI workflow exists in the repo. The enforced local contract is:
 
 ```sh
 npm run typecheck
 npm run lint
 npm run build
+npm run token-audit
 npm test
+npm run desktop:check
 ```
 
-`npm test` (`scripts/run-tests.mjs`) gives each run a temp dir in the repo's gitignored `test-tmp/` (cut off from the repo's `.git` and `package.json`) and deletes it. Keep all ADE work, logs and scratch inside this repo; never use the system `/tmp` or `~/.cache`. While iterating, `npm test -- <changed test files>` is fine. Before claiming done, run the full set above. Do not invent a lighter local shortcut that can pass while the full suite fails. If you change these scripts or their selection logic, update this file in the same change.
+`npm test` (`scripts/run-tests.mjs`) gives each run a temp dir in the repo's gitignored `test-tmp/` (cut off from the repo's `.git` and `package.json`) and deletes it. Keep all ADE work, logs and scratch inside this repo; never use the system `/tmp` or `~/.cache`. While iterating, `npm test -- <changed test files>` is fine. Before claiming done, run the full set above. `npm run desktop` and `desktop:dist` (`scripts/desktop.mjs`) are for people, not checks. No lighter shortcut that can pass while the full suite fails. If you change these scripts or their selection logic, update this file in the same change.
 
 ## Design tokens (UI)
 
@@ -100,7 +102,7 @@ Use sandbox, fixture, or generated copies of data. Never point an agent, a test,
 
 ## Before you finish
 
-- You ran `npm run typecheck`, `npm run lint`, `npm run build`, and `npm test`, and they passed (or you ran focused `node --test` while iterating and finished with the full set).
+- You ran the section 4 contract and it passed (focused `node --test` while iterating is fine).
 - You did not touch live data or other items in the never-list.
 - New or changed behavior has a test, and any agent mistake you hit now has a check.
 - This file and other agent instructions did not grow without reason.

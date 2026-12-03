@@ -28,12 +28,26 @@ export async function customize(ctx) {
         return json(res, 200, { update: null });
       }
       if (action === "retry" || action === "skip") {
-        const { changeId } = await body(req);
+        const { changeId, agentId, model } = await body(req);
         if (typeof changeId !== "string" || !changeId)
           return json(res, 400, { error: "Say which change." });
+        for (const [name, value] of [
+          ["agentId", agentId],
+          ["model", model],
+        ])
+          if (
+            action === "retry" &&
+            value !== undefined &&
+            value !== null &&
+            typeof value !== "string"
+          )
+            return json(res, 400, { error: `${name} must be text.` });
         const update =
           action === "retry"
-            ? await service.retryUpdate(changeId)
+            ? await service.retryUpdate(changeId, {
+                ...(agentId ? { agentId } : {}),
+                ...(model ? { model } : {}),
+              })
             : await service.skipUpdate(changeId);
         return json(res, 202, { update });
       }

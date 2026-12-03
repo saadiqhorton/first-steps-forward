@@ -30,6 +30,7 @@ import {
 } from "@/lib/ade/workspaceApi";
 import { useAdeState } from "@/lib/ade/store";
 import { useShell } from "@/components/ade/shellContext";
+import { DevicesSection } from "@/components/ade/DevicesSection";
 
 const card = "card-panel";
 const quietButton = "btn-quiet btn-sm gap-2 disabled:cursor-not-allowed disabled:opacity-50";
@@ -905,6 +906,7 @@ export function WorkspaceSettings() {
             />
           </label>
         </section>
+        <DevicesSection />
         {(error || loadError) && (
           <p role="alert" className="mt-2 text-xs text-danger">
             {error ||

@@ -143,6 +143,8 @@ async function remote({
     run,
     spawn: tailscale.spawn,
     interfaces: nics,
+    // Never touch the real network's mDNS from a test.
+    advertise: async () => ({ advertised: false, stop: async () => {} }),
     launch:
       launch ??
       (async (options) => {

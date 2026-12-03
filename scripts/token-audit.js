@@ -13,12 +13,19 @@ const SKIP_PREFIXES = [
   ".pack/",
   ".claude/worktrees/",
   "artifacts/shell-regression/static/assets/",
+  // ADE Desktop build and test output (its source under desktop/renderer/ is audited).
+  "desktop/out/",
+  "desktop/dist/",
+  "desktop/.cache/",
+  "desktop/test-results/",
 ];
 
 const DEFINITION_ALLOWLIST_FILES = new Set([
   "src/components/arc/foundation.css",
   "src/tokens.css",
   "src/styles.css",
+  // Generated from src/styles.css by desktop/scripts/ade-colors.mjs (definitions only).
+  "desktop/renderer/generated/ade-colors.css",
 ]);
 
 const CUSTOM_PROP_DEF = /^\s*--[\w-]+\s*:/;
@@ -234,6 +241,7 @@ export function isEnforcePath(relPath) {
   if (normalized.startsWith("src/") && normalized.endsWith(".css")) return true;
   if (/^artifacts\/[^/]+-workshop\//.test(normalized) && normalized.endsWith(".css")) return true;
   if (normalized.startsWith("cook-archive/") && normalized.endsWith(".css")) return true;
+  if (normalized.startsWith("desktop/renderer/") && normalized.endsWith(".css")) return true;
   return false;
 }
 
@@ -795,12 +803,13 @@ function scanFile(abs, rel, errors, warnings) {
 }
 
 /**
- * TSX/TS source under src/, excluding tests and declaration files.
+ * TSX/TS source under src/ and desktop/renderer/, excluding tests and declaration files.
  * @param {string} relPath
  */
 export function isTsxSourceFile(relPath) {
   const normalized = relPath.replaceAll("\\", "/");
-  if (isSkippedPath(normalized) || !normalized.startsWith("src/")) return false;
+  if (isSkippedPath(normalized)) return false;
+  if (!normalized.startsWith("src/") && !normalized.startsWith("desktop/renderer/")) return false;
   const base = path.posix.basename(normalized);
   if (base.includes(".test.") || base.endsWith(".d.ts")) return false;
   return base.endsWith(".tsx") || base.endsWith(".ts");

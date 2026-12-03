@@ -8,6 +8,7 @@ import path from "node:path";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 import { createControlRegistry } from "../../../local/browser-control.mjs";
 import { browserScope } from "../../../local/browser-scope.mjs";
 import { createBrowserStreamServer } from "../../../local/browser-stream-server.mjs";
@@ -68,7 +69,7 @@ function fakeSession() {
 }
 
 test(
-  "a browser tab closes while the agent drives, and the agent keeps the browser",
+  "Agent Browser toolbar adapts to a resized pane and tab close hands control back to the agent",
   { skip: !existsSync(executablePath), timeout: 90_000 },
   async (t) => {
     const session = fakeSession();
@@ -110,12 +111,14 @@ test(
       import React, {useRef} from "react";
       import {createRoot} from "react-dom/client";
       import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
+      import {Group, Panel, Separator} from "react-resizable-panels";
+      import "@/styles.css";
       import {BrowserPreviewProvider} from "@/components/ade/browser/BrowserPreviewProvider";
       import {BrowserChromeRow} from "@/components/ade/browser/BrowserChromeRow";
       import {BrowserSurface} from "@/components/ade/browser/BrowserSurface";
       function Dock() {
         const frameRef = useRef(null);
-        return <div ref={frameRef}><BrowserChromeRow frameRef={frameRef} sessionId="session" /><div style={{position:"relative",width:800,height:400}}><BrowserSurface mode="dock" controlBanner /></div></div>;
+        return <Group orientation="horizontal" style={{width:"100vw",height:"100vh"}}><Panel defaultSize="25%"><div aria-label="Main work area" style={{width:"100%",height:"100%"}} /></Panel><Separator aria-label="Resize browser pane" style={{width:8,cursor:"col-resize"}} /><Panel defaultSize="75%" minSize="20%"><div ref={frameRef} style={{width:"100%"}}><BrowserChromeRow frameRef={frameRef} sessionId="session" /><div style={{position:"relative",width:"100%",height:400}}><BrowserSurface mode="dock" controlBanner /></div></div></Panel></Group>;
       }
       createRoot(document.getElementById("root")).render(<QueryClientProvider client={new QueryClient()}><BrowserPreviewProvider projectId="project" sessionId="session"><Dock /></BrowserPreviewProvider></QueryClientProvider>);
       `,
@@ -125,7 +128,7 @@ test(
       root,
       cacheDir: path.join(root, ".vite-cache"),
       logLevel: "silent",
-      plugins: [react()],
+      plugins: [react(), tailwindcss()],
       resolve: {
         alias: [
           { find: "@/lib/ade/store", replacement: path.join(root, "store.js") },
@@ -180,6 +183,80 @@ test(
     const tab = (name) => page.getByRole("tab", { name, exact: true });
     const close = (name) => page.getByRole("button", { name: `Close ${name}`, exact: true });
     await tab("One").waitFor({ timeout: 30_000 });
+    const seam = page.getByRole("separator", { name: "Resize browser pane" });
+    const address = page.getByRole("textbox", { name: /address|url/i });
+    const visibleWidth = async (locator) =>
+      locator
+        .isVisible()
+        .then(async (visible) => (visible ? ((await locator.boundingBox())?.width ?? 0) : 0));
+
+    // Fixed 1000px viewport; the real resizable-panels separator narrows the dock, which
+    // exercises the container queries independently of browser viewport breakpoints.
+    assert.ok((await visibleWidth(address)) > 100, "wide dock keeps a usable address field");
+    assert.ok(
+      await page.getByRole("button", { name: "Float preview over chat" }).last().isVisible(),
+    );
+    assert.ok(await page.getByRole("button", { name: "Annotate preview" }).last().isVisible());
+    assert.ok(await page.getByRole("button", { name: "Capture screenshot" }).last().isVisible());
+    const seamBox = await seam.boundingBox();
+    assert.ok(seamBox, "browser pane has a draggable separator");
+    await page.mouse.move(seamBox.x + seamBox.width / 2, seamBox.y + 120);
+    await page.mouse.down();
+    await page.mouse.move(430, seamBox.y + 120, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForFunction(() => {
+      const row = document.querySelector('[aria-label="Browser toolbar"]');
+      const width = row?.getBoundingClientRect().width ?? 0;
+      return width > 500 && width < 640;
+    });
+    assert.ok((await visibleWidth(address)) > 100, "medium dock keeps a usable address field");
+    assert.equal(
+      await page.getByRole("button", { name: "Float preview over chat" }).isVisible(),
+      false,
+    );
+    assert.ok(await page.getByRole("button", { name: "Annotate preview" }).isVisible());
+    assert.ok(await page.getByRole("button", { name: "Capture screenshot" }).isVisible());
+    const mediumSeamBox = await seam.boundingBox();
+    await page.mouse.move(mediumSeamBox.x + mediumSeamBox.width / 2, mediumSeamBox.y + 120);
+    await page.mouse.down();
+    await page.mouse.move(650, mediumSeamBox.y + 120, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForFunction(() => {
+      const row = document.querySelector('[aria-label="Browser toolbar"]');
+      return row && row.getBoundingClientRect().width < 400;
+    });
+    assert.ok((await visibleWidth(address)) > 60, "narrow dock keeps the address field reachable");
+    assert.ok(await page.getByRole("button", { name: "Back" }).isVisible());
+    assert.ok(await page.getByRole("button", { name: "Forward" }).isVisible());
+    assert.ok(await page.getByRole("button", { name: "Reload" }).isVisible());
+    assert.equal(
+      await page.getByRole("button", { name: "Float preview over chat" }).isVisible(),
+      false,
+    );
+    assert.equal(await page.getByRole("button", { name: "Annotate preview" }).isVisible(), false);
+    assert.equal(await page.getByRole("button", { name: "Capture screenshot" }).isVisible(), false);
+    await page.locator('summary[aria-label="More browser actions"]').click();
+    // The menu content appears after the click's toggle and container-query layout, so wait for it.
+    for (const name of [
+      "Float preview over chat",
+      "Annotate preview",
+      "Capture screenshot",
+      "Start recording",
+    ]) {
+      await page.getByRole("button", { name }).last().waitFor({ state: "visible", timeout: 5000 });
+    }
+    await page.locator('summary[aria-label="More browser actions"]').click();
+
+    // Restore a wide dock before continuing the existing tab-close regression.
+    const narrowSeamBox = await seam.boundingBox();
+    await page.mouse.move(narrowSeamBox.x + narrowSeamBox.width / 2, narrowSeamBox.y + 120);
+    await page.mouse.down();
+    await page.mouse.move(250, narrowSeamBox.y + 120, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForFunction(() => {
+      const row = document.querySelector('[aria-label="Browser toolbar"]');
+      return row && row.getBoundingClientRect().width > 500;
+    });
     const handedBack = async (label) => {
       const deadline = Date.now() + 5000;
       while (control.state().owner !== null || owners.at(-1) !== "agent") {
@@ -215,7 +292,9 @@ test(
     await handedBack("after a retry");
 
     // Someone who is driving keeps control after closing a tab.
-    await page.getByRole("button", { name: "Take over", exact: true }).click({ force: true });
+    const takeOver = page.getByRole("button", { name: "Take over", exact: true });
+    await takeOver.focus();
+    await takeOver.press("Enter");
     await page.getByText("You're driving").waitFor();
     await close("Three").click();
     await tab("Three").waitFor({ state: "detached" });

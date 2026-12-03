@@ -2,6 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getVoiceSettings } from "@/lib/ade/workspaceApi";
 import {
+  desktopRecognitionConstructor,
+  type DesktopSpeechBridge,
+  type DesktopSpeechStatus,
+} from "./desktopRecognition.mjs";
+import {
   MIC_FALLBACK_NOTICE,
   dictationSupport,
   errorMessage,
@@ -21,7 +26,7 @@ type Recognition = {
   onstart: (() => void) | null;
   onaudiostart: (() => void) | null;
   onresult: ((event: { results: RecognitionResultList }) => void) | null;
-  onerror: ((event: { error: string }) => void) | null;
+  onerror: ((event: { error: string; message?: string }) => void) | null;
   onend: (() => void) | null;
   start: (track?: MediaStreamTrack) => void;
   stop: () => void;
@@ -37,8 +42,18 @@ const STOP_GRACE_MS = 2000;
 const QUICK_END_MS = 1000;
 const MAX_QUICK_ENDS = 3;
 
+/** ADE Desktop's on-device recognizer (Electron has no browser speech service); undefined in a browser. */
+function desktopBridge(): DesktopSpeechBridge | undefined {
+  if (typeof window === "undefined") return undefined;
+  const bridge = (window as unknown as { adeDesktop?: { speech?: DesktopSpeechBridge } }).adeDesktop
+    ?.speech;
+  return bridge && typeof bridge.begin === "function" ? bridge : undefined;
+}
+
 function recognitionConstructor(): RecognitionConstructor | undefined {
   if (typeof window === "undefined") return undefined;
+  const desktop = desktopRecognitionConstructor(desktopBridge());
+  if (desktop) return desktop as unknown as RecognitionConstructor;
   const scope = window as unknown as {
     SpeechRecognition?: RecognitionConstructor;
     webkitSpeechRecognition?: RecognitionConstructor;
@@ -125,6 +140,12 @@ export function useDictation() {
   const [labelsHidden, setLabelsHidden] = useState(true);
   const [savedMic, setSavedMic] = useState("");
   const [activeMicLabel, setActiveMicLabel] = useState("");
+  // ADE Desktop only: the on-device speech model's state, and the prompt that offers to download it.
+  const [speechStatus, setSpeechStatus] = useState<DesktopSpeechStatus | null>(null);
+  const speechStatusRef = useRef<DesktopSpeechStatus | null>(null);
+  speechStatusRef.current = speechStatus;
+  const [promptOpen, setPromptOpen] = useState(false);
+  const [downloadNote, setDownloadNote] = useState("");
 
   const recognitionRef = useRef<Recognition | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -163,6 +184,23 @@ export function useDictation() {
     return () => devices.removeEventListener("devicechange", onChange);
   }, [refreshMics]);
 
+  useEffect(() => {
+    const bridge = desktopBridge();
+    if (!bridge) return;
+    let live = true;
+    void bridge
+      .status()
+      .then((status) => {
+        if (live) setSpeechStatus((current) => current ?? status);
+      })
+      .catch(() => {});
+    const off = bridge.onStatus((status) => setSpeechStatus(status));
+    return () => {
+      live = false;
+      off();
+    };
+  }, []);
+
   const finish = useCallback(() => {
     if (stopTimerRef.current !== null) window.clearTimeout(stopTimerRef.current);
     stopTimerRef.current = null;
@@ -184,9 +222,9 @@ export function useDictation() {
   }, []);
 
   const fail = useCallback(
-    (code: string) => {
+    (code: string, detail = "") => {
       fatalRef.current = true;
-      const message = errorMessage(code);
+      const message = errorMessage(code, detail, !!desktopBridge());
       if (message) setStatus({ kind: "error", message });
       const recognition = recognitionRef.current;
       try {
@@ -252,7 +290,15 @@ export function useDictation() {
     recognition.onerror = (event) => {
       if (errorMessage(event.error) === null) return;
       settleSession();
-      fail(event.error);
+      if (event.error === "speech-model-missing") {
+        // The model was removed or never finished: offer the download again instead of a dead end.
+        setPromptOpen(true);
+        void desktopBridge()
+          ?.status()
+          .then(setSpeechStatus)
+          .catch(() => {});
+      }
+      fail(event.error, event.message);
     };
     recognition.onend = () => {
       if (recognitionRef.current !== recognition) return;
@@ -270,8 +316,9 @@ export function useDictation() {
       if (quickEndsRef.current >= MAX_QUICK_ENDS) {
         setStatus({
           kind: "error",
-          message:
-            "The browser's speech service keeps stopping right away. Try again, or pick another microphone.",
+          message: desktopBridge()
+            ? "ADE Desktop's speech recognition keeps stopping right away. Try again, or pick another microphone."
+            : "The browser's speech service keeps stopping right away. Try again, or pick another microphone.",
         });
         fatalRef.current = true;
         finish();
@@ -292,6 +339,26 @@ export function useDictation() {
 
   const start = useCallback(async () => {
     if (recognitionRef.current || streamRef.current || phase !== "idle") return;
+    const bridge = desktopBridge();
+    if (bridge) {
+      // The first dictation needs the speech model: say so, with its size, and ask before downloading.
+      // The known state decides at once, so a ready model starts exactly like a browser does (no
+      // await before the phase changes; the composer relies on that). Only a click before the
+      // first status arrived has to ask.
+      let status = speechStatusRef.current;
+      if (!status) {
+        setPhase("starting");
+        status = await bridge.status().catch(() => null);
+        if (status) setSpeechStatus(status);
+        setPhase("idle");
+      }
+      if (!status || status.state !== "ready") {
+        setStatus(null);
+        setPromptOpen(true);
+        return;
+      }
+      setPromptOpen(false);
+    }
     const current = detectSupport();
     setSupport(current);
     if (!current.ok) {
@@ -416,7 +483,7 @@ export function useDictation() {
       stopStream(await navigator.mediaDevices.getUserMedia({ audio: true }));
       setStatus(null);
     } catch (cause) {
-      const message = errorMessage(cause instanceof Error ? cause.name : "");
+      const message = errorMessage(cause instanceof Error ? cause.name : "", "", !!desktopBridge());
       if (message) setStatus({ kind: "error", message });
     }
     await refreshMics();
@@ -424,9 +491,30 @@ export function useDictation() {
 
   const clearStatus = useCallback(() => setStatus(null), []);
 
+  const speech = desktopBridge()
+    ? {
+        status: speechStatus,
+        promptOpen,
+        note: downloadNote,
+        /** Needs a real click on the page: ADE Desktop refuses a download no one asked for. */
+        download: async () => {
+          setDownloadNote("");
+          const result = await desktopBridge()?.download();
+          if (result && !result.ok) setDownloadNote(result.message);
+        },
+        cancel: () => desktopBridge()?.cancelDownload(),
+        dismiss: () => {
+          setPromptOpen(false);
+          setDownloadNote("");
+        },
+      }
+    : null;
+
   const choice = resolveMic(mics, savedMic, !labelsHidden);
   return {
     support,
+    /** ADE Desktop's speech model and download prompt; null in a browser. */
+    speech,
     /** Whether the chosen mic is honored (Chrome/Edge 135+); other browsers use their default. */
     canPickMic: !!support?.ok && support.canPickMic && routing,
     phase,

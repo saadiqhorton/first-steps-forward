@@ -1,0 +1,431 @@
+@import url("../../src/components/arc/foundation.css");
+@import url("../../src/tokens.css");
+/* Mock ADE Desktop window. Semantic colour names and values copied from the
+ * :root blocks in src/styles.css; spacing, type, radius, shadow, motion tokens
+ * come from foundation.css and tokens.css. Inside .mock: tokens only, no raw
+ * colours, no px spacing. The mock has its own light/dark theme. */
+
+.mock {
+  --ink: oklch(0.18 0.006 70);
+  --paper: oklch(0.945 0.02 90);
+  --panel: oklch(0.977 0.01 90);
+  --amber: oklch(0.69 0.15 65);
+  --amber-deep: oklch(0.55 0.13 65);
+  --teal: oklch(0.47 0.07 190);
+  --teal-deep: oklch(0.38 0.06 190);
+  --line: oklch(0.86 0.03 85);
+  --dim: oklch(0.51 0.03 85);
+  --danger: oklch(0.55 0.18 28);
+  --danger-foreground: oklch(0.985 0.008 90);
+  --deck: oklch(0.18 0.006 70);
+  --deck-foreground: oklch(0.945 0.02 90);
+  --scrim: oklch(0.18 0.006 70 / 0.45);
+  --background: var(--paper);
+  --surface: var(--panel);
+  --surface-raised: var(--panel);
+  --surface-muted: oklch(0.92 0.02 88);
+  --foreground: var(--ink);
+  --text-secondary: oklch(0.43 0.025 80);
+  --text-muted: var(--dim);
+  --border: var(--line);
+  --border-subtle: oklch(0.9 0.025 87);
+  --border-strong: oklch(0.78 0.035 82);
+  --accent: var(--amber);
+  --accent-strong: var(--amber-deep);
+  --accent-subtle: color-mix(in oklab, var(--amber) 14%, transparent);
+  --accent-foreground: oklch(0.18 0.006 70);
+  --success: var(--teal);
+  --warning: var(--amber-deep);
+
+  --radius-control: 0.625rem;
+  --radius-panel: 1rem;
+  --radius-surface: 1.25rem;
+  --text-caption: 0.6875rem;
+  --text-ui: 0.8125rem;
+  --font-display: "Geist", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --tracking-body: 0;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  font-size: var(--text-ui);
+  line-height: 1.45;
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+  text-align: left;
+}
+.mock[data-mock-theme="dark"] {
+  color-scheme: dark;
+  --ink: oklch(0.95 0.012 90);
+  --paper: oklch(0.19 0.006 75);
+  --panel: oklch(0.215 0.007 75);
+  --amber: oklch(0.77 0.15 70);
+  --amber-deep: oklch(0.85 0.11 78);
+  --teal: oklch(0.75 0.09 185);
+  --teal-deep: oklch(0.84 0.07 185);
+  --line: oklch(0.3 0.012 80);
+  --dim: oklch(0.65 0.022 85);
+  --danger: oklch(0.72 0.17 28);
+  --danger-foreground: oklch(0.18 0.006 70);
+  --deck: oklch(0.155 0.005 75);
+  --deck-foreground: oklch(0.93 0.014 90);
+  --scrim: oklch(0.1 0.004 75 / 0.6);
+  --surface-raised: oklch(0.24 0.008 75);
+  --surface-muted: oklch(0.26 0.009 75);
+  --text-secondary: oklch(0.78 0.016 85);
+  --border-subtle: oklch(0.255 0.01 80);
+  --border-strong: oklch(0.4 0.015 80);
+  --accent-subtle: color-mix(in oklab, var(--amber) 18%, transparent);
+}
+.mock *, .mock *::before, .mock *::after { box-sizing: border-box; border-color: var(--border); }
+.mock h1, .mock h2, .mock h3, .mock p { margin: 0; }
+.mock ul { margin: 0; padding: 0; list-style: none; }
+:where(.mock button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+.mock input { font: inherit; color: inherit; }
+.mock code { font-family: var(--font-mono); font-size: var(--text-xs); }
+.mock svg.i { width: 1rem; height: 1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+/* Foundation turns outlines off everywhere (product decision). The mock draws
+ * a ring with box-shadow so keyboard focus is visible on the workshop page. */
+.mock :focus-visible { outline: var(--border-width-thick) solid var(--accent) !important; outline-offset: 0 !important; }
+.mock input:focus-visible { outline: var(--border-width-thick) solid var(--accent) !important; outline-offset: 0 !important; }
+.mock [hidden] { display: none !important; }
+
+/* ---- buttons: skin + one size ---- */
+.mock .btn-xs, .mock .btn-sm, .mock .btn-md {
+  display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; flex: none;
+  line-height: normal; border-radius: var(--radius-control);
+  transition: background-color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard), transform var(--duration-spring) var(--ease-spring);
+}
+.mock .btn-xs { height: var(--space-6); gap: var(--space-1); padding-inline: var(--space-2); font-size: var(--text-caption); }
+.mock .btn-sm { height: 1.75rem; gap: calc(var(--space-1) * 1.5); padding-inline: var(--space-3); font-size: var(--text-xs); }
+.mock .btn-md { height: 2.25rem; gap: calc(var(--space-1) * 1.5); padding-inline: var(--space-3); font-size: var(--text-ui); }
+.mock .btn-amber { background: var(--accent); color: var(--accent-foreground); font-weight: var(--font-weight-medium); }
+.mock .btn-amber:hover { opacity: var(--opacity-hover); }
+.mock .btn-amber:active { opacity: var(--opacity-pressed); transform: scale(0.97); }
+.mock .btn-quiet { background: var(--surface); color: var(--foreground); box-shadow: var(--shadow-inset-hairline); }
+.mock .btn-quiet:hover, .mock .btn-quiet:active { background: var(--surface-muted); }
+.mock .btn-quiet:active { transform: scale(0.97); }
+/* ADE Button variant="ghost" (src/components/arc/button/button.module.css): text at rest, highlight on hover/press. */
+.mock .btn-ghost { color: var(--text-secondary); background: transparent; cursor: pointer; }
+.mock .btn-ghost:hover, .mock .btn-ghost:active { color: var(--foreground); background: var(--surface-muted); }
+.mock .btn-ghost:active { transform: scale(0.97); }
+/* Inside a row that is already highlighted, the button's own highlight must still show. */
+.mock .m-mi:hover .btn-ghost:hover, .mock .m-mi.is-hl .btn-ghost:hover, .mock .ab-tilewrap:hover .btn-ghost:hover { background: color-mix(in oklab, var(--foreground) 8%, transparent); }
+.mock .m-mi[data-act] { cursor: pointer; }
+.mock .btn-xs:disabled, .mock .btn-sm:disabled, .mock .btn-md:disabled { opacity: var(--opacity-disabled); pointer-events: none; }
+/* ADE TopBar ICON_BUTTON: grid size-7 place-items-center rounded-lg text-dim hover:bg-ink/4 hover:text-ink */
+.mock .icon-btn { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; flex: none; border-radius: var(--radius-lg); color: var(--text-muted); transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
+.mock .icon-btn:hover { background: color-mix(in oklab, var(--foreground) 4%, transparent); color: var(--foreground); }
+.mock .icon-btn.is-sm { width: var(--space-6); height: var(--space-6); }
+.mock .spin { animation: m-spin calc(var(--duration-considered) * 2) linear infinite; }
+@keyframes m-spin { to { transform: rotate(360deg); } }
+@keyframes m-pulse { 50% { opacity: 0.35; } }
+@keyframes m-rise { from { opacity: 0; transform: translateY(0.5rem); } }
+@keyframes m-arrive { 0% { transform: scale(0.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+/* ---- text atoms ---- */
+.mock .mono { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); }
+.mock .muted { color: var(--text-muted); }
+.mock .sec { color: var(--text-secondary); }
+.mock .label { font-size: var(--text-xs); color: var(--text-muted); }
+.mock .trunc { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mock .err { color: var(--danger); font-size: var(--text-xs); }
+.mock .note { color: var(--text-muted); font-size: var(--text-xs); }
+
+/* ---- status dot, attention, badge ---- */
+/* SectionTabs.tsx needs-count: rounded bg-amber/20 px-1.5 py-0.5 font-mono text-2xs text-amber-deep */
+.mock .m-badge { display: inline-grid; place-items: center; flex: none; border-radius: var(--radius-xs); background: color-mix(in oklab, var(--amber) 20%, transparent); color: var(--amber-deep); padding: calc(var(--space-1) * 0.5) calc(var(--space-1) * 1.5); font-family: var(--font-mono); font-size: var(--text-2xs); line-height: normal; }
+
+/* ---- window title bar (Electron draws it) ---- */
+.mock .tb { display: flex; align-items: center; flex: none; gap: var(--space-2); height: var(--control-height-sm); background: var(--surface); border-bottom: var(--border-width-hairline) solid var(--border); padding-inline: var(--space-3); user-select: none; position: relative; }
+.mock .tb-start, .mock .tb-end { display: flex; align-items: center; gap: var(--space-2); flex: none; }
+.mock .tb-mid { display: flex; align-items: center; gap: var(--space-2); flex: 1; min-width: 0; height: 100%; }
+.mock .tb-mid.is-center { justify-content: center; }
+.mock .tb-title { font-size: var(--text-xs); color: var(--text-secondary); line-height: normal; }
+.mock .wc-mac { display: flex; align-items: center; gap: var(--space-2); flex: none; padding-right: var(--space-2); }
+.mock .wc-mac button { width: var(--space-3); height: var(--space-3); border-radius: var(--radius-pill); }
+.mock .wc-mac [data-w="close"] { background: var(--danger); }
+.mock .wc-mac [data-w="min"] { background: var(--warning); }
+.mock .wc-mac [data-w="max"] { background: var(--success); }
+.mock .wc-mac.is-idle button { background: var(--border-strong); }
+.mock .wc-win { display: flex; align-self: stretch; flex: none; margin-right: calc(var(--space-3) * -1); }
+.mock .wc-win button { display: grid; place-items: center; width: var(--space-12); color: var(--text-secondary); }
+.mock .wc-win button:hover { background: var(--surface-muted); color: var(--foreground); }
+.mock .wc-win [data-w="close"]:hover { background: var(--danger); color: var(--danger-foreground); }
+.mock[data-chrome="linux"]::after { content: ""; position: absolute; inset: 0; border: var(--border-width-thick) solid var(--border-strong); border-radius: inherit; pointer-events: none; z-index: var(--z-dropdown); }
+.mock .win-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* ---- server rows, dots, version notes ---- */
+.mock .srv { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--space-3); min-height: 3rem; padding: var(--space-2) var(--space-3); }
+.mock .srv-name { font-weight: var(--font-weight-medium); font-size: var(--text-ui); line-height: normal; display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.mock .srv-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); font-size: var(--text-xs); color: var(--text-muted); line-height: 1.4; margin-top: calc(var(--space-1) * 0.5); }
+.mock .srv-sub .addr { font-family: var(--font-mono); }
+.mock .srv-act { display: flex; align-items: center; gap: var(--space-2); flex: none; }
+.mock .srv-ver { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); }
+
+/* ---- password step ---- */
+.mock .pw { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-4); }
+.mock .pw h3 { font-family: var(--font-display); font-size: var(--text-sm); font-weight: var(--font-weight-medium); }
+.mock .pw .field { display: grid; gap: var(--space-1); }
+.mock .pw label.f { font-size: var(--text-xs); color: var(--text-secondary); }
+.mock .check { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-xs); color: var(--foreground); }
+.mock .check input { accent-color: var(--accent); margin: calc(var(--space-1) * 0.75) 0 0; width: 0.875rem; height: 0.875rem; }
+.mock .check small { display: block; font-size: var(--text-caption); color: var(--text-muted); }
+.mock .pw-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.mock .input { width: 100%; height: 2rem; padding-inline: var(--space-3); border-radius: var(--radius-control); border: var(--border-width-hairline) solid var(--border); background: var(--background); color: var(--foreground); font-size: var(--text-ui); line-height: normal; }
+.mock .input::placeholder { color: var(--text-muted); }
+.mock .input.is-lg { height: var(--control-height-lg); font-size: var(--text-base); padding-inline: var(--space-4); }
+.mock .input.is-mono { font-family: var(--font-mono); font-size: var(--text-xs); }
+.mock .input[aria-invalid="true"] { border-color: var(--danger); }
+.mock .addr-row { display: flex; gap: var(--space-2); align-items: center; }
+.mock .addr-msg { min-height: 1.25rem; margin-top: var(--space-2); font-size: var(--text-xs); color: var(--text-muted); display: flex; align-items: center; gap: var(--space-2); }
+.mock .addr-msg.is-err { color: var(--danger); }
+
+/* ---- panels, menus, dialog ---- */
+.mock .panel { background: var(--surface); border: var(--border-width-hairline) solid var(--border); border-radius: var(--radius-panel); }
+.mock .panel > .srv + .srv, .mock .panel > .rowwrap + .rowwrap { border-top: var(--border-width-hairline) solid var(--border-subtle); }
+.mock .rowwrap.is-open { background: var(--surface-muted); }
+.mock .rowwrap.is-open .srv { background: transparent; }
+.mock .group-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-2); }
+.mock .group-head h2 { font-family: var(--font-display); font-size: var(--text-ui); font-weight: var(--font-weight-medium); color: var(--text-secondary); }
+.mock .group-head span { font-size: var(--text-xs); color: var(--text-muted); }
+/* DropdownMenuContent: rounded-lg border bg-popover p-1 shadow-md; items min-h-8 rounded-sm px-2 py-1.5 text-sm lh-normal */
+.mock .m-menu { position: absolute; z-index: var(--z-dropdown); min-width: 8rem; background: var(--surface-raised); border: var(--border-width-hairline) solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-floating); padding: var(--space-1); animation: m-rise var(--duration-fast) var(--ease-enter); }
+.mock .m-mi { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--space-8); padding: calc(var(--space-1) * 1.5) var(--space-2); border-radius: var(--radius-sm); font-size: var(--text-sm); line-height: normal; transition: background-color var(--duration-fast) var(--ease-standard); }
+.mock .m-mi:hover, .mock .m-mi[aria-selected="true"], .mock .m-mi.is-hl { background: var(--surface-muted); }
+.mock .m-mi .grow { flex: 1; min-width: 0; }
+.mock .m-sep { height: var(--border-width-hairline); background: var(--surface-muted); margin: var(--space-1) calc(var(--space-1) * -1); }
+.mock .m-mh { padding: var(--space-2) var(--space-2) var(--space-1); font-size: var(--text-caption); color: var(--text-muted); }
+.mock kbd { font-family: var(--font-mono); font-size: var(--text-caption); color: var(--text-muted); border: var(--border-width-hairline) solid var(--border-strong); border-radius: var(--radius-xs); padding: 0 var(--space-1); line-height: 1.4; }
+.mock .m-scrim { position: absolute; inset: 0; z-index: var(--z-raised); display: grid; place-items: center; padding: var(--space-6); background: var(--scrim); }
+.mock .toast { position: absolute; right: var(--space-4); bottom: var(--space-4); z-index: var(--z-dropdown); display: flex; align-items: center; gap: var(--space-2); max-width: 22rem; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); border: var(--border-width-hairline) solid var(--border); background: var(--surface-raised); box-shadow: var(--shadow-floating); font-size: var(--text-xs); pointer-events: none; animation: m-rise var(--duration-fast) var(--ease-enter); }
+.mock .deck { background: var(--deck); color: var(--deck-foreground); border-radius: var(--radius-control); padding: var(--space-3); font-family: var(--font-mono); font-size: var(--text-xs); line-height: 1.6; }
+.mock .deck div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- the server's own ADE web UI, simplified ---- */
+.mock .reconn { position: absolute; inset: 0; z-index: var(--z-raised); display: grid; place-items: center; background: var(--scrim); padding: var(--space-6); }
+.mock .reconn-card { display: grid; gap: var(--space-2); justify-items: start; width: min(22rem, 100%); padding: var(--space-4); border-radius: var(--radius-panel); border: var(--border-width-hairline) solid var(--border); background: var(--background); box-shadow: var(--shadow-floating); }
+.mock .reconn-card h3 { font-family: var(--font-display); font-size: var(--text-sm); font-weight: var(--font-weight-medium); display: flex; align-items: center; gap: var(--space-2); }
+.mock .reconn-card .row { display: flex; gap: var(--space-2); align-items: center; margin-top: var(--space-1); }
+.mock .ver-note { font-size: var(--text-xs); color: var(--text-muted); padding: var(--space-1) var(--space-3); border-bottom: var(--border-width-hairline) solid var(--border-subtle); background: var(--surface); }
+
+/* Connect-screen scaffolding shared by Part A options */
+.mock .screen { flex: 1; min-height: 0; overflow-y: auto; }
+.mock .lede-block { display: grid; gap: var(--space-1); }
+.mock .lede-block h1 { font-family: var(--font-display); font-size: var(--text-xl); font-weight: var(--font-weight-medium); letter-spacing: -0.02em; line-height: 1.15; }
+.mock .lede-block p { font-size: var(--text-ui); color: var(--text-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mock *, .mock *::before, .mock *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---- shared pieces used by several options ---- */
+.mock[data-desktop]::after { display: none; }
+.mock .launch { width: min(100%, 38rem); margin: 0 auto; padding: var(--space-10) var(--space-4) var(--space-12); display: grid; gap: var(--space-6); align-content: start; }
+.mock .launch.is-compact { padding-top: var(--space-4); gap: var(--space-4); }
+.mock .group { display: grid; }
+.mock .scard { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-4); border-radius: var(--radius-panel); background: var(--surface); border: var(--border-width-hairline) solid var(--border); transition: box-shadow var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard); }
+.mock .scard:hover { box-shadow: var(--shadow-raised); border-color: var(--border-strong); }
+.mock .scard-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+.mock .scard-head h3 { font-family: var(--font-display); font-size: var(--text-sm); font-weight: var(--font-weight-medium); display: flex; align-items: center; gap: var(--space-2); }
+.mock .facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-4); margin: 0; font-size: var(--text-xs); }
+.mock .facts dt { color: var(--text-muted); }
+.mock .facts dd { margin: 0; color: var(--foreground); min-width: 0; }
+.mock .scard-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 1.75rem; }
+.mock .mg { position: relative; display: grid; place-items: center; flex: none; width: var(--space-10); height: var(--space-10); border-radius: var(--radius-lg); background: var(--surface-muted); color: var(--text-secondary); font-family: var(--font-display); font-size: var(--text-sm); font-weight: var(--font-weight-medium); line-height: normal; }
+.mock .mg.is-active { background: var(--background); color: var(--foreground); outline: var(--border-width-thick) solid var(--accent); outline-offset: calc(var(--border-width-thick) * -1); }
+.mock .mg .m-dot, .mock .mg .m-badge { position: absolute; }
+.mock .mg .m-dot.st { right: calc(var(--space-1) * -0.5); bottom: calc(var(--space-1) * -0.5); outline: var(--border-width-thick) solid var(--surface); }
+.mock .mg .m-badge { top: calc(var(--space-2) * -1); right: calc(var(--space-2) * -1); background: var(--surface-raised); box-shadow: inset 0 0 0 var(--border-width-hairline) color-mix(in oklab, var(--amber) 45%, transparent); }
+.mock .qmenu { width: 22rem; max-width: calc(100% - var(--space-4)); }
+.mock .qmenu .input { height: 2rem; font-size: var(--text-xs); margin-bottom: var(--space-1); }
+.mock .qmenu .m-mi .sub { font-family: var(--font-mono); font-size: var(--text-caption); color: var(--text-muted); }
+
+/* ===================================================================
+ * Recipes copied from the app (source named in the comment of each).
+ * =================================================================== */
+.mock .card-panel { border-radius: var(--radius-panel); background: var(--surface); border: var(--border-width-hairline) solid var(--border); }
+.mock .heading-display { font-family: var(--font-display); font-weight: var(--font-weight-medium); letter-spacing: var(--tracking-display); line-height: var(--leading-display); }
+.mock .label-mono { font-family: var(--font-mono); font-size: var(--text-xs); line-height: var(--leading-body); color: var(--text-muted); }
+.mock .label-section { font-size: var(--text-xs); line-height: 1rem; font-weight: var(--font-weight-medium); color: var(--text-secondary); }
+
+/* status dot: size-1.5; running/online teal, stopped/offline dim, working teal pulse, attention amber (StatusPill colours) */
+.mock .m-dot { display: inline-block; flex: none; width: var(--space-segment-label-gap); height: var(--space-segment-label-gap); border-radius: var(--radius-pill); background: var(--text-muted); }
+.mock .m-dot[data-s="running"], .mock .m-dot[data-s="online"] { background: var(--teal); }
+.mock .m-dot[data-s="starting"], .mock .m-dot[data-s="checking"] { background: var(--teal); animation: m-soft calc(var(--duration-considered) * 3) ease-in-out infinite; }
+.mock .m-dot[data-s="reconnecting"] { background: var(--amber); animation: m-soft calc(var(--duration-considered) * 3) ease-in-out infinite; }
+.mock .m-dot[data-s="stopped"], .mock .m-dot[data-s="offline"] { background: var(--dim); }
+.mock .m-dot[data-s="attention"] { background: var(--amber); }
+.mock .m-dot.is-new, .mock .m-badge.is-new { animation: m-arrive var(--duration-considered) var(--ease-enter); }
+@keyframes m-soft { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+.mock .busy-dot { width: var(--space-segment-label-gap); height: var(--space-segment-label-gap); flex: none; border-radius: var(--radius-pill); background: var(--teal); animation: m-soft calc(var(--duration-considered) * 3) ease-in-out infinite; }
+
+/* StatusPill.tsx: inline-flex gap-1.5 font-medium text-xs; dot size-1.5 */
+.mock .sp { display: inline-flex; align-items: center; gap: var(--space-segment-label-gap); font-size: var(--text-xs); font-weight: var(--font-weight-medium); line-height: normal; white-space: nowrap; }
+.mock .sp.is-md { font-size: var(--text-ui); }
+.mock .sp i { width: var(--space-segment-label-gap); height: var(--space-segment-label-gap); border-radius: var(--radius-pill); flex: none; }
+.mock .sp i.pulse { animation: m-soft calc(var(--duration-considered) * 3) ease-in-out infinite; }
+.mock .sp .bg-teal { background: var(--teal); } .mock .sp .bg-amber { background: var(--amber); } .mock .sp .bg-dim { background: var(--dim); } .mock .sp .bg-danger { background: var(--danger); }
+.mock .sp.c-teal { color: var(--teal); } .mock .sp.c-teal-deep { color: var(--teal-deep); } .mock .sp.c-dim { color: var(--dim); } .mock .sp.c-amber { color: var(--amber-deep); } .mock .sp.c-danger { color: var(--danger); }
+.mock .srv-st { display: flex; align-items: center; }
+.mock .srv-sub .strong { color: var(--text-secondary); font-weight: var(--font-weight-medium); }
+
+/* TopBar.tsx project tabs: relative flex min-h-7 gap-1.5 rounded-lg px-2 py-1 text-ui leading-[normal] */
+.mock .ptab { position: relative; display: flex; align-items: center; flex: none; gap: calc(var(--space-1) * 1.5); min-height: 1.75rem; max-width: calc(18ch + 2.5rem); padding: var(--space-1) var(--space-2); border-radius: var(--radius-lg); font-size: var(--text-ui); line-height: normal; color: var(--text-muted); transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
+.mock button.ptab:hover { background: color-mix(in oklab, var(--foreground) 4%, transparent); color: var(--foreground); }
+.mock .ptab.is-active { font-weight: var(--font-weight-medium); color: var(--foreground); background: color-mix(in oklab, var(--foreground) 6%, transparent); }
+.mock .pmono { display: grid; place-items: center; flex: none; width: var(--space-5); height: var(--space-5); border-radius: var(--radius-xs); font-family: var(--font-mono); font-size: var(--text-xs); font-weight: var(--font-weight-medium); background: color-mix(in oklab, var(--amber) 20%, transparent); color: var(--amber-deep); }
+.mock .pmono.pal-teal { background: color-mix(in oklab, var(--teal) 20%, transparent); color: var(--teal-deep); }
+.mock .pmono.pal-ink { background: color-mix(in oklab, var(--foreground) 10%, transparent); color: var(--foreground); }
+.mock .pmono.pal-amber-deep { background: color-mix(in oklab, var(--amber-deep) 15%, transparent); color: var(--amber-deep); }
+.mock .pmono.pal-teal-deep { background: color-mix(in oklab, var(--teal-deep) 15%, transparent); color: var(--teal-deep); }
+.mock .pmono.pal-danger { background: color-mix(in oklab, var(--danger) 15%, transparent); color: var(--danger); }
+/* ProjectsMenu trigger: inline-flex h-7 rounded-lg px-2 text-ui leading-[normal] font-medium text-ink */
+.mock .pillbtn { display: inline-flex; align-items: center; gap: calc(var(--space-1) * 1.5); height: 1.75rem; max-width: 14rem; padding-inline: var(--space-2); border-radius: var(--radius-lg); font-size: var(--text-ui); line-height: normal; font-weight: var(--font-weight-medium); color: var(--foreground); }
+.mock .pillbtn:hover, .mock .pillbtn[aria-expanded="true"] { background: color-mix(in oklab, var(--foreground) 4%, transparent); }
+.mock .pillbtn b { font-weight: var(--font-weight-medium); }
+.mock .pmenu { display: inline-flex; align-items: center; gap: calc(var(--space-1) * 1.5); height: 1.75rem; padding-inline: var(--space-2); font-size: var(--text-ui); line-height: normal; color: var(--text-muted); }
+.mock svg.i.sm { width: 0.875rem; height: 0.875rem; }
+
+/* SegmentedControl (arc) with the ConversationList FILTER_CONTROL overrides */
+.mock .seg { display: flex; width: 100%; border: var(--border-width-hairline) solid var(--border); border-radius: var(--radius-control); background: var(--surface-muted); }
+.mock .seg-track { display: flex; width: 100%; gap: 0; padding: calc(var(--space-1) / 2); border-radius: inherit; }
+.mock .seg-b { display: inline-flex; align-items: center; justify-content: center; flex: 1 0 auto; gap: var(--space-segment-label-gap); min-height: 1.75rem; padding-inline: var(--space-1); border-radius: var(--radius-segment); font-size: var(--text-xs); font-weight: var(--font-weight-medium); line-height: normal; white-space: nowrap; color: var(--text-muted); }
+.mock .seg-b[aria-pressed="true"] { color: var(--foreground); background: var(--surface); box-shadow: var(--shadow-resting); outline: var(--border-width-hairline) solid var(--border); outline-offset: calc(var(--border-width-hairline) * -1); }
+.mock .tnum { font-variant-numeric: tabular-nums; opacity: 0.7; }
+
+/* Dialog (ui/dialog.tsx): bg-scrim overlay; content gap-4 border bg-background p-6 shadow-lg rounded-md; title text-lg font-medium leading-none; description text-sm muted */
+.mock .dlg { position: relative; display: grid; gap: var(--space-4); width: min(32rem, 100%); padding: var(--space-6); border: var(--border-width-hairline) solid var(--border); border-radius: var(--radius-control); background: var(--background); box-shadow: var(--shadow-floating); animation: m-rise var(--duration-fast) var(--ease-enter); }
+.mock .dlg-head { display: grid; gap: calc(var(--space-1) * 1.5); }
+.mock .dlg-title { font-size: var(--text-lg); font-weight: var(--font-weight-medium); line-height: 1; }
+.mock .dlg-desc { font-size: var(--text-sm); color: var(--text-muted); }
+.mock .dlg-foot { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.mock .dlg-x { position: absolute; right: var(--space-4); top: var(--space-4); display: grid; place-items: center; border-radius: var(--radius-sm); opacity: 0.7; transition: opacity var(--duration-fast) var(--ease-standard); }
+.mock .dlg-x:hover { opacity: 1; }
+
+/* ===== the server's ADE web UI: TopBar.tsx, SectionTabs.tsx, ConversationList.tsx, SessionView.tsx, Composer.tsx, RightPaneTabs.tsx ===== */
+.mock .ade { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--background); container-type: inline-size; }
+.mock .topbar { display: flex; align-items: center; flex: none; gap: var(--space-2); height: var(--space-10); padding-inline: var(--space-4); border-bottom: var(--border-width-hairline) solid var(--border); background: var(--surface); }
+.mock .ade-word { flex: none; font-size: var(--text-xl); color: var(--foreground); }
+.mock .topbar-nav { display: flex; align-items: center; gap: var(--space-1); }
+.mock .topbar-workspace-link { display: inline-flex; align-items: center; gap: var(--space-1); min-height: calc(var(--space-1) * 7); border-radius: var(--radius-workspace-6); padding: var(--space-px-5) var(--space-2); color: var(--text-secondary); font-size: var(--text-xs); line-height: normal; }
+.mock .topbar-assistant-dot { width: var(--space-segment-label-gap); height: var(--space-segment-label-gap); flex: 0 0 auto; border-radius: 50%; background: var(--amber); }
+.mock .topbar-assistant-dot.working { background: var(--teal); animation: m-soft var(--duration-considered) ease-in-out infinite; }
+.mock .ptabs { display: flex; align-items: center; flex: 1; min-width: 0; gap: var(--space-1); overflow: hidden; }
+.mock .topbar-right { display: flex; align-items: center; flex: none; gap: var(--space-2); margin-left: auto; }
+.mock .sectabs { display: flex; align-items: center; flex: none; gap: var(--space-1); height: var(--control-height-sm); padding-inline: var(--space-4); border-bottom: var(--border-width-hairline) solid var(--border); background: var(--background); overflow: hidden; }
+.mock .sectab { display: inline-flex; align-items: center; flex: none; gap: calc(var(--space-1) * 1.5); min-height: 1.75rem; padding: var(--space-1) calc(var(--space-1) * 2.5); border-radius: var(--radius-lg); font-size: var(--text-ui); line-height: normal; color: var(--text-muted); }
+.mock .sectab.is-active { font-weight: var(--font-weight-medium); color: var(--foreground); background: color-mix(in oklab, var(--foreground) 6%, transparent); }
+.mock .sectab-n { border-radius: var(--radius-xs); background: color-mix(in oklab, var(--amber) 20%, transparent); padding: calc(var(--space-1) * 0.5) calc(var(--space-1) * 1.5); font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--amber-deep); }
+.mock .ade-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) minmax(0, 36%); }
+.mock .crail { display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-right: var(--border-width-hairline) solid var(--border); }
+.mock .crail-h { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-5) var(--space-4) var(--space-2); }
+.mock .crail-h h2 { font-size: var(--text-lg); font-weight: var(--font-weight-medium); line-height: 1; }
+.mock .crail-h .icon-btn { margin-left: auto; }
+.mock .crail-s { padding: 0 var(--space-2) var(--space-2); }
+.mock .input.is-sm { height: 2rem; }
+.mock .crail-f { padding: 0 var(--space-2) var(--space-3); display: flex; }
+.mock .crail-l { flex: 1; min-height: 0; overflow: hidden; padding: 0 var(--space-2) var(--space-2); display: grid; gap: var(--space-1); align-content: start; }
+.mock .crow { padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); }
+.mock .crow.is-active { background: var(--surface-muted); box-shadow: inset 0 0 0 var(--border-width-hairline) color-mix(in oklab, var(--foreground) 8%, transparent); }
+.mock .crow-t { margin: 0; font-size: var(--text-ui); line-height: 1.25rem; color: var(--foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mock .crow-m { display: flex; align-items: center; gap: var(--space-2); height: var(--space-4); margin-top: var(--space-1); white-space: nowrap; overflow: hidden; }
+.mock .crow-a { font-size: var(--text-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.mock .crail-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-3); border-top: var(--border-width-hairline) solid var(--border); font-size: var(--text-xs); color: var(--text-muted); white-space: nowrap; }
+.mock .crail-foot label { margin-left: auto; display: flex; align-items: center; gap: calc(var(--space-1) * 1.5); }
+.mock .crail-foot input { width: 0.875rem; height: 0.875rem; accent-color: var(--text-secondary); margin: 0; }
+.mock .sess { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.mock .sess-h { flex: none; padding: var(--space-5) calc(var(--space-1) * 7) var(--space-4); border-bottom: var(--border-width-hairline) solid var(--border); }
+.mock .sess-h1 { display: flex; align-items: center; gap: var(--space-2); }
+.mock .sess-when { margin-left: auto; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); }
+.mock .sess-title { margin: var(--space-2) 0 0; font-size: var(--text-lg); font-weight: var(--font-weight-medium); line-height: 1.375; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mock .sess-crit { margin: var(--space-1) 0 0; font-size: var(--text-xs); color: var(--text-muted); }
+.mock .sess-crit strong { font-weight: var(--font-weight-medium); color: color-mix(in oklab, var(--foreground) 70%, transparent); }
+.mock .sess-h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-3); }
+.mock .sess-agent { font-size: var(--text-xs); color: var(--text-muted); }
+.mock .sess-btns { margin-left: auto; display: flex; gap: var(--space-2); }
+.mock .sess-thread { flex: 1; min-height: 0; overflow: hidden; display: grid; gap: var(--space-3); align-content: start; padding: var(--space-5) calc(var(--space-1) * 7); }
+.mock .msg { max-width: min(85%, 100%); padding: var(--space-3) var(--space-4); font-size: var(--text-sm); line-height: 1.375rem; overflow-wrap: anywhere; }
+.mock .msg .label-section { margin-bottom: var(--space-1); }
+.mock .ask { display: grid; gap: var(--space-2); max-width: min(85%, 100%); padding: var(--space-3) var(--space-4); font-size: var(--text-sm); line-height: 1.375rem; }
+.mock .ask .label-section { margin-bottom: calc(var(--space-1) * -1); }
+.mock .ask-row { display: flex; gap: var(--space-2); }
+.mock .sess-run { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-ui); color: var(--text-muted); }
+.mock .sess-comp { flex: none; padding: 0 calc(var(--space-1) * 7) var(--space-5); }
+.mock .comp { position: relative; }
+.mock .comp-in { padding: var(--space-3) var(--space-4) var(--space-2); min-height: 3.5rem; font-size: var(--text-sm); line-height: 1.375rem; color: color-mix(in oklab, var(--text-muted) 70%, transparent); }
+.mock .comp-f { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) var(--space-3); }
+.mock .comp-chip { display: flex; align-items: center; min-width: 0; max-width: 55%; padding: calc(var(--space-1) * 1.5) var(--space-3); flex-direction: column; align-items: flex-start; }
+.mock .comp-t { font-size: var(--text-xs); font-weight: var(--font-weight-medium); line-height: 1rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mock .comp-m { font-family: var(--font-mono); font-size: var(--text-xs); line-height: 1rem; color: var(--text-muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mock .comp-br { display: flex; align-items: center; gap: calc(var(--space-1) * 1.5); min-width: 0; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); }
+.mock .comp-sp { flex: 1; }
+.mock .comp-tool { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; flex: none; border-radius: var(--radius-control); color: var(--text-muted); }
+.mock .mono-slash { font-family: var(--font-mono); font-size: var(--text-base); line-height: normal; }
+.mock .comp-send { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; flex: none; }
+.mock .rpane { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: var(--border-width-hairline) solid var(--border); background: var(--background); }
+.mock .rp-tabs { display: flex; align-items: center; flex: none; gap: calc(var(--space-1) / 2); height: 2.25rem; padding-right: var(--space-2); border-bottom: var(--border-width-hairline) solid var(--border); background: var(--surface); overflow: hidden; container-type: inline-size; }
+.mock .rp-tab { position: relative; display: inline-flex; align-items: center; flex: none; gap: calc(var(--space-1) * 1.5); height: 2.25rem; padding-inline: var(--space-3); font-size: var(--text-sm); line-height: normal; color: var(--text-muted); }
+.mock .rp-tab.is-active { color: var(--foreground); }
+.mock .rp-u { position: absolute; left: var(--space-2); right: var(--space-2); bottom: calc(var(--border-width-hairline) * -1); height: var(--border-width-thick); border-radius: var(--radius-pill); background: var(--foreground); }
+.mock .rp-head { padding: var(--space-3) var(--space-4); border-bottom: var(--border-width-hairline) solid var(--border); }
+.mock .rp-head h2 { font-size: var(--text-sm); font-weight: var(--font-weight-medium); line-height: 1.25rem; }
+.mock .rp-head p { font-size: var(--text-xs); color: var(--text-muted); }
+.mock .rp-list { padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-3); }
+.mock .rp-list li { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.mock .rp-list .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mock .rp-dot { width: var(--space-segment-label-gap); height: var(--space-segment-label-gap); flex: none; border-radius: var(--radius-pill); background: var(--border-strong); }
+@container (max-width: 62rem) { .mock .ade-body { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); } .mock .rpane { display: none; } }
+@container (max-width: 40rem) { .mock .ade-body { grid-template-columns: minmax(0, 1fr); } .mock .crail { display: none; } }
+@media (prefers-reduced-motion: reduce) { .mock .topbar-assistant-dot.working { animation: none !important; } }
+
+/* ---- interactive mock ADE additions ---- */
+.mock .btn-danger { background: var(--danger); color: var(--danger-foreground); font-weight: var(--font-weight-medium); }
+.mock .btn-danger:hover { opacity: var(--opacity-hover); }
+.mock .btn-danger:active { opacity: var(--opacity-pressed); transform: scale(0.97); }
+.mock .pw-wrap { position: relative; }
+.mock .pw-wrap .input { padding-right: var(--space-10); }
+.mock .pw-eye { position: absolute; right: var(--space-1); top: 50%; transform: translateY(-50%); }
+.mock .topbar-workspace-link:hover, .mock .topbar-workspace-link.active { background: color-mix(in oklab, var(--foreground) 6%, transparent); color: var(--foreground); }
+.mock .ade-word { display: inline-block; }
+.mock .sectab:hover { background: color-mix(in oklab, var(--foreground) 4%, transparent); color: var(--foreground); }
+.mock .pmenu:hover { background: color-mix(in oklab, var(--foreground) 4%, transparent); color: var(--foreground); border-radius: var(--radius-lg); }
+.mock .pmenu[aria-expanded="true"] { color: var(--foreground); }
+.mock .ptab:hover:not(.is-active) { background: color-mix(in oklab, var(--foreground) 4%, transparent); color: var(--foreground); }
+.mock .crow { display: block; width: 100%; text-align: left; }
+.mock .crow:hover:not(.is-active) { background: color-mix(in oklab, var(--foreground) 4%, transparent); }
+.mock .unread-dot { display: inline-block; width: var(--space-segment-label-gap); height: var(--space-segment-label-gap); margin-right: var(--space-2); border-radius: var(--radius-pill); background: var(--amber); vertical-align: middle; }
+.mock .seg-b { cursor: pointer; }
+.mock .seg-b:hover { color: var(--foreground); }
+.mock .rp-tab { cursor: pointer; }
+.mock .rp-tab:hover { color: var(--foreground); }
+.mock .comp-tool:hover:not(:disabled) { background: color-mix(in oklab, var(--foreground) 6%, transparent); color: var(--foreground); }
+.mock .comp-tool[aria-pressed="true"] { color: var(--foreground); background: color-mix(in oklab, var(--foreground) 6%, transparent); }
+.mock .comp-tool:disabled, .mock .comp-send:disabled { opacity: var(--opacity-disabled); }
+.mock .comp-in { display: block; width: 100%; min-height: 3.5rem; padding: var(--space-3) var(--space-4) var(--space-2); background: transparent; border: 0; border-radius: var(--radius-panel); font-size: var(--text-sm); line-height: 1.375rem; color: var(--foreground); }
+.mock .comp-in::placeholder { color: color-mix(in oklab, var(--text-muted) 70%, transparent); }
+.mock .comp-att { padding: var(--space-3) var(--space-4) 0; }
+.mock .att { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 14rem; padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); border: var(--border-width-hairline) solid var(--border); background: var(--surface); font-size: var(--text-xs); }
+.mock .att-x { display: grid; place-items: center; width: var(--space-5); height: var(--space-5); border-radius: var(--radius-xs); color: var(--text-muted); }
+.mock .att-x:hover { background: color-mix(in oklab, var(--foreground) 4%, transparent); color: var(--foreground); }
+.mock .att-x svg { width: 0.875rem; height: 0.875rem; }
+.mock .msg-row { display: flex; justify-content: flex-end; min-width: 0; }
+.mock .msg-user { max-width: min(85%, 100%); padding: var(--space-3) var(--space-4); border-radius: var(--radius-xl); background: var(--surface-muted); font-size: var(--text-sm); line-height: 1.375rem; overflow-wrap: anywhere; }
+.mock .ade-body.no-rp { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); }
+.mock .ade-page { flex: 1; min-height: 0; overflow: auto; }
+.mock .ade-page-in { width: min(100%, 44rem); margin: 0 auto; padding: var(--space-8) var(--space-6); display: grid; gap: var(--space-4); align-content: start; }
+.mock .ade-item { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) var(--space-4); font-size: var(--text-sm); }
+.mock .ade-rows { display: grid; gap: var(--space-2); }
+.mock .ade-rows li { padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--surface); border: var(--border-width-hairline) solid var(--border); }
+.mock .rp-row { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--text-sm); }
+.mock .rp-deck { min-height: 8rem; }
+.mock .rp-list .deck { white-space: normal; }
+@container (max-width: 62rem) { .mock .ade-body.no-rp { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); } }

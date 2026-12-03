@@ -5,8 +5,20 @@ import { createReadStream, promises as fs } from "node:fs";
 import { promisify } from "node:util";
 import { constants, brotliCompress, gzip } from "node:zlib";
 import http from "node:http";
+import https from "node:https";
+import os from "node:os";
 import path from "node:path";
-import { handle, handleUpgrade, setListenAddress, signInFromLink, start } from "./ade-local.mjs";
+import {
+  handle,
+  handleUpgrade,
+  setListenAddress,
+  setTlsFingerprint,
+  signInFromLink,
+  start,
+} from "./ade-local.mjs";
+import { isLoopbackHost } from "./bind-host.mjs";
+import { ensureCertificate } from "./tls-cert.mjs";
+import { createTlsPortServer } from "./tls-port.mjs";
 import { DEFAULT_PORT } from "../shared/runtime-contract.mjs";
 
 // TanStack Start's SPA build writes the app shell here (spa.prerender.outputPath).
@@ -33,14 +45,22 @@ const TYPES = {
 
 /**
  * Starts ADE: loads the workspace, then listens. Resolves once listening.
- * @param {{ host?: string, port?: number, staticDir: string }} options
+ * Bound to anything but loopback (`ade --remote`, `--host`), the same port also answers TLS with
+ * ADE's own certificate (ADR 0006); a loopback-only ADE stays plain HTTP. `tls` forces either.
+ * @param {{ host?: string, port?: number, staticDir: string, tls?: boolean }} options
  *   `staticDir` is the SPA build's client directory (assets plus the shell HTML).
- * @returns {Promise<http.Server>}
+ * @returns {Promise<import("node:net").Server & { closeAllConnections: () => void }>}
+ *   plain `http.Server` when loopback-only
  */
-export async function startAdeServer({ host = "127.0.0.1", port = DEFAULT_PORT, staticDir }) {
+export async function startAdeServer({
+  host = "127.0.0.1",
+  port = DEFAULT_PORT,
+  staticDir,
+  tls = !isLoopbackHost(host),
+}) {
   await start();
   const root = path.resolve(staticDir);
-  const server = http.createServer((req, res) => {
+  const listener = (req, res) => {
     const pathname = requestPath(req.url);
     if (pathname === null) return send(res, 400, "Bad request");
     if (pathname === "/api" || pathname.startsWith("/api/")) {
@@ -57,12 +77,27 @@ export async function startAdeServer({ host = "127.0.0.1", port = DEFAULT_PORT, 
       if (res.headersSent) res.destroy();
       else send(res, 500, "Internal server error");
     });
-  });
-  server.on("upgrade", (req, socket, head) => {
+  };
+  const upgrade = (req, socket, head) => {
     if (handleUpgrade(req, socket, head)) return;
     socket.write("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n");
     socket.destroy();
-  });
+  };
+  const plain = http.createServer(listener);
+  plain.on("upgrade", upgrade);
+  let server = plain;
+  let fingerprint = null;
+  if (tls) {
+    const made = await ensureCertificate(path.join(os.homedir(), ".ade"));
+    fingerprint = made.fingerprint;
+    const secure = https.createServer(
+      { key: made.key, cert: made.cert, minVersion: "TLSv1.2" },
+      listener,
+    );
+    secure.on("upgrade", upgrade);
+    server = createTlsPortServer({ http: plain, https: secure });
+    server.once("close", () => setTlsFingerprint(null));
+  }
   await new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(port, host, () => {
@@ -71,6 +106,7 @@ export async function startAdeServer({ host = "127.0.0.1", port = DEFAULT_PORT, 
     });
   });
   setListenAddress(server.address());
+  setTlsFingerprint(fingerprint);
   return server;
 }
 

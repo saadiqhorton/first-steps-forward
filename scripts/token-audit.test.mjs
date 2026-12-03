@@ -39,6 +39,8 @@ function findingsFor(ruleId, text) {
 test("skips generated paths", () => {
   assert.equal(isSkippedPath("artifacts/shell-regression/static/assets/styles-Y0YZqQE6.css"), true);
   assert.equal(isSkippedPath("src/styles.css"), false);
+  assert.equal(isSkippedPath("desktop/out/renderer/assets/index.css"), true);
+  assert.equal(isSkippedPath("desktop/renderer/src/styles/app.css"), false);
 });
 
 test("skips node_modules, .output, .pack, worktrees", () => {
@@ -53,6 +55,8 @@ test("enforce paths include src, workshops, cook-archive", () => {
   assert.equal(isEnforcePath("artifacts/shell-workshop/shared.css"), true);
   assert.equal(isEnforcePath("cook-archive/foo.css"), true);
   assert.equal(isEnforcePath("docs/notes.css"), false);
+  assert.equal(isEnforcePath("desktop/renderer/src/styles/app.css"), true);
+  assert.equal(isEnforcePath("desktop/out/renderer/assets/index.css"), false);
 });
 
 test("hardcoded hex in Layer 3 is error", () => {
@@ -101,6 +105,17 @@ test("definition allowlist for foundation, tokens, styles", () => {
   );
   assert.equal(isDefinitionAllowlisted("src/styles.css", "  --ink: oklch(0.18 0.006 70);"), true);
   assert.equal(isDefinitionAllowlisted("src/components/ade/x.css", "  --local: #ff00aa;"), false);
+  assert.equal(
+    isDefinitionAllowlisted(
+      "desktop/renderer/generated/ade-colors.css",
+      "  --ink: oklch(0.18 0.006 70);",
+    ),
+    true,
+  );
+  assert.equal(
+    isDefinitionAllowlisted("desktop/renderer/src/styles/app.css", "  --local: #ff00aa;"),
+    false,
+  );
   assert.equal(isDefinitionAllowlisted("src/styles.css", "  color: #ff00aa;"), false);
 });
 
@@ -414,6 +429,9 @@ test("isTsxSourceFile covers src .ts/.tsx and skips tests and declarations", () 
   assert.equal(isTsxSourceFile("src/components/ade/Shell.test.tsx"), false);
   assert.equal(isTsxSourceFile("src/types.d.ts"), false);
   assert.equal(isTsxSourceFile("scripts/token-audit.js"), false);
+  assert.equal(isTsxSourceFile("desktop/renderer/src/App.tsx"), true);
+  assert.equal(isTsxSourceFile("desktop/main/index.ts"), false);
+  assert.equal(isTsxSourceFile("desktop/renderer/src/App.test.tsx"), false);
 });
 
 test("countTsxByRule reports zero for rules with no findings", () => {

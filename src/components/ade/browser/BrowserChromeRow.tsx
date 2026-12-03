@@ -236,6 +236,7 @@ export function BrowserChromeRow({
     if (captureDraft) capture.dismissDraft(captureDraft.id);
   };
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const moreMenuRef = useRef<HTMLDetailsElement | null>(null);
   useEffect(() => {
     const update = () => setFullscreen(document.fullscreenElement === frameRef.current);
     document.addEventListener("fullscreenchange", update);
@@ -426,129 +427,157 @@ export function BrowserChromeRow({
     if (recording) capture.stopRecording();
     else if (hasFrame) capture.startRecording(sessionId ?? "", url);
   };
+  const toggleAnnotation = () => {
+    if (annotationMode === "off" && projectId && sessionId) {
+      setAnnotationOrigin({
+        projectId,
+        sessionId,
+        tabId: tabs?.activeId ?? null,
+        pageUrl: url,
+      });
+      setAnnotationMode("element");
+    } else setAnnotationMode("off");
+  };
+  const closeMoreMenu = () => {
+    if (moreMenuRef.current) {
+      moreMenuRef.current.open = false;
+      moreMenuRef.current.querySelector("summary")?.focus();
+    }
+  };
 
   return (
     <>
       {tabs ? (
-        <div
-          role="tablist"
-          aria-label="Browser tabs"
-          className="flex min-w-0 items-center gap-1 overflow-x-auto border-b border-line bg-panel px-2 pt-1"
-        >
-          {tabs.tabs.map((tab) => {
-            let title = tab.title || "New tab";
-            if (!tab.title && tab.url && tab.url !== "about:blank") {
-              try {
-                title = new URL(tab.url).hostname || tab.url;
-              } catch {
-                title = tab.url;
+        <div className="flex min-w-0 items-center gap-1 border-b border-line bg-panel px-2 pt-1">
+          <div
+            role="tablist"
+            aria-label="Browser tabs"
+            className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
+          >
+            {tabs.tabs.map((tab) => {
+              let title = tab.title || "New tab";
+              if (!tab.title && tab.url && tab.url !== "about:blank") {
+                try {
+                  title = new URL(tab.url).hostname || tab.url;
+                } catch {
+                  title = tab.url;
+                }
               }
-            }
-            return (
-              <div
-                key={tab.id}
-                className={`flex min-w-0 max-w-44 items-center rounded-t-lg ${tabs.activeId === tab.id ? "bg-paper text-ink" : "text-dim"}`}
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={tabs.activeId === tab.id}
-                  disabled={!canOperate}
-                  title={
-                    canOperate
-                      ? `${title}${tab.profileId ? ` · ${profiles.find((profile) => profile.id === tab.profileId)?.name ?? tab.profileId}` : ""}`
-                      : "Take over to switch tabs"
-                  }
-                  onClick={() => send({ type: "tab", action: "select", id: tab.id })}
-                  className="flex min-h-7 min-w-0 items-center gap-1 px-2 py-1.5 text-xs leading-[normal] disabled:opacity-60"
+              return (
+                <div
+                  key={tab.id}
+                  className={`flex min-w-0 max-w-44 items-center rounded-t-lg ${tabs.activeId === tab.id ? "bg-paper text-ink" : "text-dim"}`}
                 >
-                  {tab.favicon ? (
-                    <img src={tab.favicon} alt="" className="size-3 shrink-0 object-contain" />
-                  ) : (
-                    <Globe className="size-3 shrink-0" aria-hidden />
-                  )}
-                  <span className="truncate">{title}</span>
-                  {tab.profileId && tab.profileId !== "default" ? (
-                    <span className="max-w-16 truncate text-2xs text-dim">
-                      {profiles.find((profile) => profile.id === tab.profileId)?.name ??
-                        tab.profileId}
-                    </span>
-                  ) : null}
-                  {capture.recordingTabs.includes(tab.id) ? (
-                    <span
-                      aria-label="Recording"
-                      className="size-1.5 shrink-0 rounded-full bg-danger"
-                    />
-                  ) : null}
-                </button>
-                {tab.audio ? (
                   <button
                     type="button"
-                    aria-label={`${tab.audio.muted ? "Unmute" : "Mute"} ${title}`}
-                    title={`${tab.audio.muted ? "Unmute" : "Mute"} tab${tab.audio.audible ? " · playing audio" : ""}`}
+                    role="tab"
+                    aria-selected={tabs.activeId === tab.id}
                     disabled={!canOperate}
-                    onClick={() =>
-                      send({ type: "tab-audio", id: tab.id, muted: !tab.audio!.muted })
+                    title={
+                      canOperate
+                        ? `${title}${tab.profileId ? ` · ${profiles.find((profile) => profile.id === tab.profileId)?.name ?? tab.profileId}` : ""}`
+                        : "Take over to switch tabs"
                     }
+                    onClick={() => send({ type: "tab", action: "select", id: tab.id })}
+                    className="flex min-h-7 min-w-0 items-center gap-1 px-2 py-1.5 text-xs leading-[normal] disabled:opacity-60"
+                  >
+                    {tab.favicon ? (
+                      <img src={tab.favicon} alt="" className="size-3 shrink-0 object-contain" />
+                    ) : (
+                      <Globe className="size-3 shrink-0" aria-hidden />
+                    )}
+                    <span className="truncate">{title}</span>
+                    {tab.profileId && tab.profileId !== "default" ? (
+                      <span className="max-w-16 truncate text-2xs text-dim">
+                        {profiles.find((profile) => profile.id === tab.profileId)?.name ??
+                          tab.profileId}
+                      </span>
+                    ) : null}
+                    {capture.recordingTabs.includes(tab.id) ? (
+                      <span
+                        aria-label="Recording"
+                        className="size-1.5 shrink-0 rounded-full bg-danger"
+                      />
+                    ) : null}
+                  </button>
+                  {tab.audio ? (
+                    <button
+                      type="button"
+                      aria-label={`${tab.audio.muted ? "Unmute" : "Mute"} ${title}`}
+                      title={`${tab.audio.muted ? "Unmute" : "Mute"} tab${tab.audio.audible ? " · playing audio" : ""}`}
+                      disabled={!canOperate}
+                      onClick={() =>
+                        send({ type: "tab-audio", id: tab.id, muted: !tab.audio!.muted })
+                      }
+                      className="grid size-6 shrink-0 place-items-center rounded hover:bg-ink/[0.06] disabled:opacity-40"
+                    >
+                      {tab.audio.muted ? (
+                        <VolumeX className="size-3" aria-hidden />
+                      ) : (
+                        <Volume2 className="size-3" aria-hidden />
+                      )}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    aria-label={`Close ${title}`}
+                    title={drivenElsewhere ? "Controlled in another window" : "Close tab"}
+                    disabled={
+                      !control ||
+                      drivenElsewhere ||
+                      closingTabId !== null ||
+                      streamStatus !== "open"
+                    }
+                    onClick={() => void closeTab(tab.id)}
                     className="grid size-6 shrink-0 place-items-center rounded hover:bg-ink/[0.06] disabled:opacity-40"
                   >
-                    {tab.audio.muted ? (
-                      <VolumeX className="size-3" aria-hidden />
-                    ) : (
-                      <Volume2 className="size-3" aria-hidden />
-                    )}
+                    <X className="size-3" aria-hidden />
                   </button>
-                ) : null}
-                <button
-                  type="button"
-                  aria-label={`Close ${title}`}
-                  title={drivenElsewhere ? "Controlled in another window" : "Close tab"}
-                  disabled={
-                    !control || drivenElsewhere || closingTabId !== null || streamStatus !== "open"
-                  }
-                  onClick={() => void closeTab(tab.id)}
-                  className="grid size-6 shrink-0 place-items-center rounded hover:bg-ink/[0.06] disabled:opacity-40"
-                >
-                  <X className="size-3" aria-hidden />
-                </button>
-              </div>
-            );
-          })}
-          <button
-            type="button"
-            aria-label="New browser tab"
-            title={canOperate ? "New browser tab" : "Take over to open a tab"}
-            disabled={!canOperate}
-            onClick={() => send({ type: "tab", action: "new" })}
-            className={ICON_BUTTON}
-          >
-            <Plus className="size-4" aria-hidden />
-          </button>
-          {profiles.length > 1 ? (
-            <select
-              aria-label="Open browser tab in a profile"
-              title="Open browser tab in a profile"
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              aria-label="New browser tab"
+              title={canOperate ? "New browser tab" : "Take over to open a tab"}
               disabled={!canOperate}
-              value=""
-              onChange={(event) => {
-                if (event.target.value)
-                  send({ type: "tab", action: "new", profileId: event.target.value });
-              }}
-              className="w-5 shrink-0 bg-transparent text-xs text-dim disabled:opacity-40"
+              onClick={() => send({ type: "tab", action: "new" })}
+              className={ICON_BUTTON}
             >
-              <option value="" disabled>
-                Profile
-              </option>
-              {profiles.map((profile) => (
-                <option key={profile.id} value={profile.id}>
-                  {profile.name}
+              <Plus className="size-4" aria-hidden />
+            </button>
+            {profiles.length > 1 ? (
+              <select
+                aria-label="Open browser tab in a profile"
+                title="Open browser tab in a profile"
+                disabled={!canOperate}
+                value=""
+                onChange={(event) => {
+                  if (event.target.value)
+                    send({ type: "tab", action: "new", profileId: event.target.value });
+                }}
+                className="w-5 shrink-0 bg-transparent text-xs text-dim disabled:opacity-40"
+              >
+                <option value="" disabled>
+                  Profile
                 </option>
-              ))}
-            </select>
-          ) : null}
+                {profiles.map((profile) => (
+                  <option key={profile.id} value={profile.id}>
+                    {profile.name}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+          </div>
         </div>
       ) : null}
-      <div className="relative flex h-10 min-h-10 shrink-0 items-center gap-1 border-b border-line bg-panel px-2">
+      <div
+        role="group"
+        aria-label="Browser toolbar"
+        className="@container/browser-chrome relative flex h-10 min-h-10 shrink-0 items-center gap-1 border-b border-line bg-panel px-2"
+      >
         <button
           type="button"
           aria-label="Back"
@@ -593,7 +622,7 @@ export function BrowserChromeRow({
             onFocus={(event) => event.currentTarget.select()}
             onBlur={() => setDraft(null)}
             onKeyDown={handleKey}
-            className="h-7 w-full min-w-0 rounded-lg bg-paper pr-9 pl-3 font-mono text-xs text-ink ring-1 ring-line ring-inset outline-none placeholder:text-dim read-only:text-dim focus-visible:outline-2 focus-visible:outline-amber"
+            className="h-7 w-full min-w-0 rounded-lg bg-paper pr-9 pl-3 font-mono text-xs text-ink ring-1 ring-line ring-inset outline-none placeholder:text-dim read-only:text-dim focus-visible:outline-2 focus-visible:outline-amber @max-[32rem]/browser-chrome:pr-2"
           />
           {/^https?:\/\//i.test(url) ? (
             <button
@@ -601,7 +630,7 @@ export function BrowserChromeRow({
               aria-label="Open in system browser"
               title="Open in system browser"
               onClick={() => openExternally(url)}
-              className="absolute top-0 right-0 grid size-7 place-items-center rounded text-dim opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover:opacity-100"
+              className="absolute top-0 right-0 grid size-7 place-items-center rounded text-dim opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 @max-[32rem]/browser-chrome:not-focus-visible:hidden"
             >
               <ExternalLink className="size-3.5" aria-hidden />
             </button>
@@ -620,18 +649,8 @@ export function BrowserChromeRow({
           }
           aria-pressed={annotationMode !== "off"}
           disabled={!hasFrame || !sessionId}
-          onClick={() => {
-            if (annotationMode === "off" && projectId && sessionId) {
-              setAnnotationOrigin({
-                projectId,
-                sessionId,
-                tabId: tabs?.activeId ?? null,
-                pageUrl: url,
-              });
-              setAnnotationMode("element");
-            } else setAnnotationMode("off");
-          }}
-          className={`${ICON_BUTTON} ${annotationMode !== "off" ? "bg-surface-muted text-ink ring-1 ring-line ring-inset" : ""}`}
+          onClick={toggleAnnotation}
+          className={`${ICON_BUTTON} ${annotationMode !== "off" ? "bg-surface-muted text-ink ring-1 ring-line ring-inset" : "@max-[32rem]/browser-chrome:not-focus-visible:hidden"}`}
         >
           <MousePointer2 className="size-4" strokeWidth={1.5} aria-hidden />
         </button>
@@ -641,7 +660,7 @@ export function BrowserChromeRow({
           title={recording ? "Stop recording" : "Screenshot · Shift-click to record"}
           disabled={!hasFrame && !recording}
           onClick={(event) => (recording || event.shiftKey ? toggleRecording() : screenshot())}
-          className={`${ICON_BUTTON} ${recording ? "text-danger" : ""}`}
+          className={`${ICON_BUTTON} ${recording ? "text-danger" : "@max-[32rem]/browser-chrome:not-focus-visible:hidden"}`}
         >
           <span className="relative">
             <Camera className="size-4" strokeWidth={1.5} aria-hidden />
@@ -655,11 +674,11 @@ export function BrowserChromeRow({
           aria-label="Float preview over chat"
           title="Float preview over chat"
           onClick={() => setPlace("float")}
-          className={ICON_BUTTON}
+          className={`${ICON_BUTTON} @max-[40rem]/browser-chrome:not-focus-visible:hidden`}
         >
           <PictureInPicture2 className="size-4" strokeWidth={1.5} aria-hidden />
         </button>
-        <details className="relative">
+        <details ref={moreMenuRef} className="relative">
           <summary
             aria-label="More browser actions"
             title="More"
@@ -669,6 +688,50 @@ export function BrowserChromeRow({
           </summary>
           <div className="absolute right-0 top-8 z-20 grid max-h-[min(32rem,80vh)] min-w-44 gap-1 overflow-y-auto rounded-md border border-line bg-panel p-1.5 shadow-xl">
             <p className="px-2 py-1 text-xs text-dim">Page audio plays on the ADE host computer.</p>
+            <button
+              type="button"
+              aria-pressed={annotationMode !== "off"}
+              disabled={!hasFrame || !sessionId}
+              onClick={() => {
+                closeMoreMenu();
+                toggleAnnotation();
+              }}
+              className="min-h-7 rounded px-2 py-1.5 text-left text-xs leading-[normal] hover:bg-surface-muted disabled:opacity-40 @min-[32rem]/browser-chrome:not-focus-visible:hidden"
+            >
+              {annotationMode === "off" ? "Annotate preview" : "Cancel annotation (Esc)"}
+            </button>
+            <button
+              type="button"
+              disabled={!hasFrame}
+              onClick={() => {
+                closeMoreMenu();
+                screenshot();
+              }}
+              className="min-h-7 rounded px-2 py-1.5 text-left text-xs leading-[normal] hover:bg-surface-muted disabled:opacity-40 @min-[32rem]/browser-chrome:not-focus-visible:hidden"
+            >
+              Capture screenshot
+            </button>
+            <button
+              type="button"
+              disabled={!hasFrame && !recording}
+              onClick={() => {
+                closeMoreMenu();
+                toggleRecording();
+              }}
+              className="min-h-7 rounded px-2 py-1.5 text-left text-xs leading-[normal] hover:bg-surface-muted disabled:opacity-40 @min-[32rem]/browser-chrome:not-focus-visible:hidden"
+            >
+              {recording ? "Stop recording" : "Start recording"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                closeMoreMenu();
+                setPlace("float");
+              }}
+              className="min-h-7 rounded px-2 py-1.5 text-left text-xs leading-[normal] hover:bg-surface-muted @min-[40rem]/browser-chrome:not-focus-visible:hidden"
+            >
+              Float preview over chat
+            </button>
             {devServer ? (
               <button
                 type="button"

@@ -42,6 +42,8 @@ const DEFAULT_ROOT =
  *     stopSession: (session: any) => Promise<any>,
  *     getSession: (id: string) => any,
  *     isBusy: (session: any) => boolean,
+ *     listAgents?: () => { id: string, name?: string, installed?: boolean, signedIn?: boolean }[],
+ *     listModels?: (agentId: string) => Promise<{ available?: boolean, completeCatalog?: boolean, models?: { id: string }[] }>,
  *   },
  *   sourceRoot?: string,
  *   env?: NodeJS.ProcessEnv,
@@ -183,7 +185,9 @@ export function createCustomize({
         changes: data.changes.filter((c) => c.status !== "undone").map((c) => viewOf(ctx, c)),
         current: data.current,
         switch: switcher.view(),
-        update: updateView(data.update),
+        update: updateView(data.update, (id) => data.changes.find((c) => c.id === id)?.agentId),
+        /** The version the person chose to stay below ("Stay on the current version"), or null. */
+        stayedOn: data.stayedOn ?? null,
       };
     },
 
@@ -208,7 +212,7 @@ export function createCustomize({
     remove: (changeId) => removeChange(ctx, changeId),
     /** Is a newer ADE than the copy's installed? Starts re-applying kept changes when it is. */
     checkForUpdate: () => updater.check(),
-    retryUpdate: (changeId) => updater.retry(changeId),
+    retryUpdate: (changeId, choice) => updater.retry(changeId, choice),
     skipUpdate: (changeId) => updater.skip(changeId),
     stayOnCurrent: () => updater.stay(),
     /** "Restart ADE": wait for agents, back up the workspace, restart on the kept version. */

@@ -1,0 +1,8 @@
+node_modules/
+out/
+dist/
+release/
+.cache/
+test-results/
+playwright-report/
+renderer/generated/

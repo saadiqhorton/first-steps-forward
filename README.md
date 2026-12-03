@@ -20,6 +20,19 @@ Open the printed address (by default `http://127.0.0.1:3100`). To choose a port 
 npx @dezignerdrugz/ade --port 3200 --open
 ```
 
+Options and commands (installed globally, use `ade` instead of `npx @dezignerdrugz/ade`):
+
+| | |
+| --- | --- |
+| `--port N`, `-p N` | Listen on port N (default 3100). The `PORT` environment variable does the same. |
+| `--open` | Open ADE in your default browser once it is listening. |
+| `--remote` | Use ADE from your phone or other computers; see below. |
+| `--host H` | Listen on address H (default `127.0.0.1`; `ADE_HOST` does the same). Anything other than loopback needs `ADE_TOKEN` set to a secret, or ADE refuses to start. `--remote` makes the token for you. |
+| `--stock` | Run ADE without the changes you kept in Customize ADE. |
+| `doctor` | Check this machine's setup (Node, Git, agent CLIs). |
+| `browser-setup` | Explain or install the host packages Chrome needs for the agent browser (Linux). |
+| `password` | Set the ADE password that pairs ADE Desktop (below). `password --off` turns pairing off. |
+
 ### Use it from your phone or another computer
 
 ```sh
@@ -32,6 +45,7 @@ ADE prints a sign-in link next to its usual address:
 ADE is running.
   This computer:  http://127.0.0.1:3100
   Your devices:   http://192.168.1.135:3100/?token=…  (same Wi-Fi)
+                  https://<your-machine>.<tailnet>.ts.net/?token=…  (Tailscale, only if connected)
 Open a link once on each phone or laptop; it stays signed in. Ctrl+C stops ADE.
 Wi-Fi links are plain HTTP: fine at home, not on public Wi-Fi.
 ```
@@ -41,12 +55,28 @@ Open the link on a phone or laptop connected to the same Wi-Fi. It signs that br
 - **The link stays the same.** ADE makes its access token once and keeps it in `~/.ade/remote-token`. Delete that file to sign every device out; the next `ade --remote` makes a new link.
 - **Home networks only.** The Wi-Fi link is plain HTTP, so anyone on the same network could read it in transit. Use it at home, not on public or shared Wi-Fi.
 - **Tailscale is optional.** If [Tailscale](https://tailscale.com) is already connected, ADE adds a second link that works from your Tailscale devices wherever they are: HTTPS through `tailscale serve` while ADE runs (when your tailnet has HTTPS certificates turned on), otherwise the plain tailnet address. Nothing is left in your Tailscale settings when ADE stops.
-- **Some tools stay on this computer.** The built-in terminal, the file editor, and installing or updating agent CLIs work only on the computer running ADE.
+- **Some tools stay on this computer.** The built-in terminal, the file editor, skills, connectors and installing or updating agent CLIs work only on the computer running ADE, and on devices paired with an ADE password (below). The link alone never unlocks them.
+- **ADE password and paired devices (for ADE Desktop).** Run `ade password` on the computer running ADE to set one password (8+ characters, typed twice without echo; it needs a terminal). ADE Desktop proves it once over an encrypted connection, then holds its own device key, so the terminal and editor work from that device. ADE keeps only an OPAQUE registration record in `~/.ade/pairing.json`, never the password. Under `--remote` (or a non-loopback `--host`) ADE's port also speaks TLS, with a self-signed certificate made once in `~/.ade/tls/`; plain HTTP on the same port works as before, and browsers that open the TLS port directly see a certificate warning. Pairing is limited to 5 attempts per address, then waits of 1, 2, 4 ... minutes. Paired devices are listed in `~/.ade/devices.json` (only a hash of each key) and in **Settings, Devices**, where one can be removed and is refused on its next request. `ade password` again changes the password and keeps paired devices; `ade password --off` turns pairing off; deleting `~/.ade/devices.json` signs every device out; deleting `~/.ade/tls/` makes a new certificate, so run `ade password` again and re-pair.
+- **Discovery:** ADE Desktop finds ADE started with `ade --remote` on your network (it announces `_ade._tcp` over mDNS and answers `GET /api/hello` with its name and version only). A loopback-only ADE announces nothing.
 - **Another port:** `ade --remote --port 3200`. Ctrl+C stops ADE, and the links stop working until you run `ade --remote` again.
 
 If the link does not open on the other device, check that both are on the same network (guest and office networks often keep devices apart), that this computer's firewall allows incoming connections on ADE's port, and that this computer's address has not changed since ADE started.
 
-**Dictation.** The mic button in every chat box types what you say, using the browser's own speech recognition (Chrome, Edge or Safari; Firefox and browsers embedded in other apps don't have it). ADE loads no speech model and sends no audio to its own server; the browser's speech service does the listening. The arrow next to the mic picks which connected microphone to use (Chrome and Edge 135+; other browsers use their default mic) and remembers it per device. Dictation needs a secure page, so it works on this computer and through the HTTPS (Tailscale) link, not through the plain-HTTP Wi-Fi link. Turn the start sound on or off with **Dictation chime** in Luna's settings.
+### ADE Desktop
+
+ADE Desktop is an app that connects to any ADE and shows that ADE's own interface. Servers sit on a left rail, so one window can hold your laptop's ADE and a desktop at home. It finds ADE on your network by itself, and over Tailscale if you use it.
+
+- **Install:** download the installer for your system from this repository's GitHub Releases (Linux AppImage or pacman, Windows installer, macOS DMG; builds are unsigned, so the first launch shows an OS warning). [`desktop/README.md`](desktop/README.md) has the steps for each system. To build one yourself, run `npm run desktop:dist` in a checkout. On Omarchy and other Arch systems the AppImage needs `./ADE-Desktop-<version>-linux-x86_64.AppImage --appimage-extract-and-run` (they ship no FUSE 2); the pacman package is simpler.
+- **From source:** `npm run desktop` (installs what it needs on the first run, then opens the app).
+- **Pair it with another computer, in 3 steps:**
+  1. On that computer, run `ade password` and choose a password.
+  2. On that computer, run `ade --remote`.
+  3. In ADE Desktop, pick it from "On your network" (or type the address `ade password` printed), check the certificate matches, and enter the password.
+
+  Once paired, the terminal and editor work from the app. Manage and remove devices in **Settings, Devices** on that computer; `ade password --off` turns pairing off.
+- **Updates:** ADE Desktop updates itself from this repository's GitHub Releases (Info button, About / Updates: Check, Download, Restart to update; automatic checks at start and every 6 hours, switch off there). It can also update the ADE on a server it's connected to (**Update ADE on <server>**): a global npm install or project-local install gets the newer `@dezignerdrugz/ade`; a git checkout is fast-forwarded (`git pull --ff-only`, `npm ci` if the lockfile changed, `npm run build`) only when its tree is clean, it has an upstream and no local commits, and is otherwise refused with the reason, never stashed, rebased or reset; ADE then restarts once no agent is working (a checkout started with `node scripts/start-local.mjs` can't restart itself, so it says to). With kept Customize changes, Customize re-applies them onto the new version first and asks you when it can't. It needs this computer or a paired device (the link alone gets 403). A desktop release is published on purpose, never by a script here: from `desktop/`, with `GH_TOKEN` set, `npm run build && node scripts/run.mjs --test-tmp electron-builder --linux --x64 --publish always`.
+
+**Dictation.** The mic button in every chat box types what you say, using the browser's own speech recognition (Chrome, Edge or Safari; Firefox and browsers embedded in other apps don't have it). ADE loads no speech model and sends no audio to its own server; the browser's speech service does the listening. The arrow next to the mic picks which connected microphone to use (Chrome and Edge 135+; other browsers use their default mic) and remembers it per device. Dictation needs a secure page, so it works on this computer and through the HTTPS (Tailscale) link, not through the plain-HTTP Wi-Fi link. In ADE Desktop, dictation runs on this computer with its own offline English speech model (a one-time download of about 73 MB, only after you agree) instead; see `desktop/README.md`. Turn the start sound on or off with **Dictation chime** in Luna's settings.
 
 Check this machine's setup with `npx @dezignerdrugz/ade doctor`. The built-in terminal is optional; when its platform binary is unavailable, the rest of ADE still works. `ade browser-setup` explains or installs host packages needed by Chrome on supported Linux systems.
 
@@ -100,8 +130,10 @@ Each project's right pane has a **Browser** tab: a headless Chrome on your machi
 **Passkeys and native browser dialogs:** the default headless shell cannot show operating system passkey dialogs. To use a local full Chrome or Chromium build instead, exit ADE and start it with `ADE_BROWSER_HEADED=1` and `ADE_BROWSER_EXECUTABLE` set to the absolute executable path. For example, on Linux:
 
 ```sh
-ADE_BROWSER_HEADED=1 ADE_BROWSER_EXECUTABLE=/usr/bin/chromium npm run start
+ADE_BROWSER_HEADED=1 ADE_BROWSER_EXECUTABLE=/usr/bin/chromium ade
 ```
+
+(From a source checkout, use `npm start` instead of `ade`.)
 
 On macOS, the executable may be `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`; quote the path when setting the variable. On Windows PowerShell, set `$env:ADE_BROWSER_HEADED = "1"` and `$env:ADE_BROWSER_EXECUTABLE` to the full path of `chrome.exe` before starting ADE. Use a browser build that supports the passkey provider or security key on your system. A graphical desktop must be available where ADE runs. The full browser opens a separate local window for its own dialogs; continue working in that window when prompted. Its page is also streamed into ADE, with the same agent tools and project and tab isolation. Close ADE and restart without these variables to return to headless mode.
 
@@ -257,5 +289,7 @@ ADE is released under the [MIT License](LICENSE). Third-party components and bun
 npm run typecheck
 npm run lint
 npm run build
+npm run token-audit
 npm test
+npm run desktop:check
 ```

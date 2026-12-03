@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADE Desktop Workshop — ADE</title>
+<link rel="stylesheet" href="workshop.css">
+<style>
+  @font-face { font-family: "Geist"; src: url("./geist-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: "Inter"; src: url("./inter-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: "IBM Plex Mono"; src: url("./ibm-plex-mono-latin.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+</style>
+<link rel="stylesheet" href="shared.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="eyebrow">Design workshop · ADE</div>
+    <h1>ADE Desktop</h1>
+    <p class="lede">
+      A proposed Electron app that connects to any ADE, local or remote, and shows that server's own ADE web UI in
+      its window. It offers to start ADE on this computer when it isn't running. Eight directions in two parts:
+      the <b>connect screen</b> (the home screen) and <b>working with several servers</b>. Same sample servers, same
+      controls, same behavior; only the shape, the hierarchy and the interaction change.
+    </p>
+    <div class="meta">
+      <span>Mock only: no network, no real actions</span>
+      <span>Sample data in every option</span>
+      <span>Electron draws a custom title bar</span>
+    </div>
+  </header>
+
+  <section class="brief" aria-label="Brief">
+    <div>
+      <h3>What the app must do</h3>
+      <ul>
+        <li>Connect to ADE on this computer, on the local network, on Tailscale, from a saved list, or from a typed address (IP, host:port or an https URL).</li>
+        <li>Offer <b>Start ADE</b> when nothing is running on this computer: Not running, Starting…, Running.</li>
+        <li>Ask for the <b>ADE password</b> once per remote server, then <b>Remember this device</b> (a device key, never the password). The same machine needs none.</li>
+        <li>Show a quiet note when a server runs an older version. Never block on it.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Part B: several servers</h3>
+      <ul>
+        <li>Three servers connected: This computer, home-server, FLEXTOP. home-server has an agent waiting for you.</li>
+        <li>Each option switches servers, opens the connect screen to add one, shows the attention signal, and handles <b>Reconnecting…</b> when a server goes offline.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Mock rules</h3>
+      <ul>
+        <li>Password for every remote server: <code>harbor</code>.</li>
+        <li>An address containing <code>99</code> fails; any other address connects.</li>
+        <li><b>work-vm</b> is offline: Retry stays offline. <b>FLEXTOP</b> is one version behind.</li>
+        <li>Inside the mock only ADE tokens are used; the page around it is workshop chrome.</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="rec">
+    <div class="eyebrow">Decision, 2026-12-02</div>
+    <p>
+      <strong>The user chose Option 2 (Address bar) and Option 6 (Server rail).</strong> Option 6 hosts Option 2's
+      connect screen: Home and + open it inside the window, and connecting adds the server to the rail. Every control
+      in those two is wired. The other six directions stay below for comparison.
+    </p>
+  </div>
+
+  <section id="view-overview">
+    <div class="section-head" style="align-items:center">
+      <h2>Eight directions</h2>
+      <div class="ctl" style="display:flex;gap:var(--space-3);align-items:center">
+        <span class="hint mono">Theme</span>
+        <div class="seg" data-ctl="theme"><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div>
+        <span class="hint mono">Window chrome</span>
+        <div class="seg" data-ctl="chrome"><button type="button" data-v="mac">macOS</button><button type="button" data-v="win">Windows</button><button type="button" data-v="linux">Linux</button></div>
+      </div>
+    </div>
+    <div class="part-head"><h2>Part A · Connect screen</h2><p>The home screen. Each option runs the full flow: start ADE on this computer, connect to a discovered server with the password, type an address, retry an offline server.</p></div>
+    <div class="ov-grid" id="grid-A"></div>
+    <div class="part-head"><h2>Part B · Working with several servers</h2><p>Three servers are connected and home-server has an agent waiting. Each option switches, adds, signals attention and handles a server going offline.</p></div>
+    <div class="ov-grid" id="grid-B"></div>
+
+    <div class="section-head">
+      <h2>Close up</h2>
+      <p class="hint">Small controls, in context</p>
+    </div>
+    <div id="closeups"></div>
+  </section>
+
+  <section id="view-option" hidden>
+    <nav class="optnav" aria-label="Options">
+      <a class="back" href="#">&larr; All options</a>
+      <div id="opt-jump"></div>
+    </nav>
+
+    <header class="opt-head">
+      <div class="eyebrow" id="opt-eyebrow">Option 1</div>
+      <h2 id="opt-title"></h2>
+      <p id="opt-tradeoff"></p>
+    </header>
+
+    <div class="controls" role="group" aria-label="Workshop controls">
+      <div class="ctl" id="ctl-scenario" data-ctl-wrap hidden>
+        <span>Scenario</span>
+        <div class="seg" data-ctl="scenario">
+          <button type="button" data-v="normal">Normal</button>
+          <button type="button" data-v="elsewhere">Agent waiting elsewhere</button>
+          <button type="button" data-v="offline">Server went offline</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <span>Theme</span>
+        <div class="seg" data-ctl="theme"><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div>
+      </div>
+      <div class="ctl">
+        <span>Window chrome</span>
+        <div class="seg" data-ctl="chrome"><button type="button" data-v="mac">macOS traffic lights</button><button type="button" data-v="win">Windows buttons</button><button type="button" data-v="linux">Linux, no decorations</button></div>
+      </div>
+      <div class="ctl">
+        <span>Size</span>
+        <div class="seg" data-ctl="fit"><button type="button" data-v="100">100%</button><button type="button" data-v="fit">Fit</button></div>
+      </div>
+      <button type="button" id="ctl-reset">Reset</button>
+      <p class="ctl-hint" id="hint-A" hidden>
+        <b>Try:</b> Start ADE on this computer and wait about 2 seconds, then Connect (no password). Connect to
+        home-server with the password <span class="pwnote">harbor</span> and leave Remember this device on; a wrong
+        password shows an inline error. Type <span class="pwnote">10.0.0.99</span> to see the failure, or any other
+        address to connect. Retry work-vm (it stays offline). <b>Reset</b> clears drafts, timers and animations.
+      </p>
+      <p class="ctl-hint" id="hint-B" hidden>
+        <b>Try:</b> switch between the three servers, add one from the connect screen (password
+        <span class="pwnote">harbor</span>; a server you've already remembered won't ask again), and approve the waiting
+        agent on home-server. <b>Agent waiting elsewhere</b> raises a second signal on FLEXTOP after 2.5 seconds.
+        <b>Server went offline</b> starts on home-server, drops it after 1.5 seconds, and recovers by itself after
+        about 12 seconds or on Retry now. <b>Reset</b> clears timers and drafts.
+      </p>
+    </div>
+
+    <div class="stage-meta">
+      <span id="scale-note">Shown at 100%</span>
+      <span id="readout" role="status" aria-live="polite"></span>
+      <span class="mock-label" id="mock-size">Mock ADE Desktop · sample data only</span>
+    </div>
+    <div id="stage"><div id="stage-frame"></div></div>
+
+    <div class="split">
+      <div>
+        <h3>How this one behaves</h3>
+        <div class="notes-card"><ul id="opt-notes"></ul></div>
+      </div>
+    </div>
+
+    <div class="optfoot">
+      <a id="opt-prev" href="#"></a>
+      <a id="opt-next" href="#"></a>
+    </div>
+  </section>
+
+  <footer class="page">
+    <span>ADE · ADE Desktop workshop · built from the ADE shell, tokens and design files</span>
+    <span>Local simulation only: nothing here connects, starts or stores anything</span>
+  </footer>
+</div>
+
+<script src="icons.js"></script>
+<script src="workshop.js"></script>
+<script src="options/option-1.js"></script>
+<script src="options/option-2.js"></script>
+<script src="options/option-3.js"></script>
+<script src="options/option-4.js"></script>
+<script src="options/option-5.js"></script>
+<script src="options/option-6.js"></script>
+<script src="options/option-7.js"></script>
+<script src="options/option-8.js"></script>
+<script>WS.start();</script>
+</body>
+</html>

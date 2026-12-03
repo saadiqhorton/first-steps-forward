@@ -9,6 +9,8 @@ const EXCLUDED_TOP = new Set([
   "node_modules",
   ".output",
   "artifacts",
+  // ADE Desktop is its own app (its own package and checks); Customize changes ADE, not it.
+  "desktop",
   "cook",
   "cook-archive",
   "tmp",

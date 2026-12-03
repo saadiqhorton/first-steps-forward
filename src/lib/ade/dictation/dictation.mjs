@@ -34,12 +34,25 @@ const MESSAGES = {
   "track-ended": "The microphone was disconnected, so dictation stopped.",
 };
 
+const DESKTOP_BLOCKED =
+  "Microphone access is blocked. Allow ADE Desktop to use the microphone in your system's privacy settings, then try again.";
+
 /**
  * User-facing message for a SpeechRecognition error code or getUserMedia DOMException name.
  * Returns null for codes that are not failures worth showing (aborted, no-speech).
+ * `detail` is the error event's own message, used only for ADE Desktop's `speech-*` codes (a
+ * browser's codes keep their fixed wording); `desktop` swaps the browser-settings advice, which
+ * ADE Desktop doesn't have, for its own.
  */
-export function errorMessage(code) {
+export function errorMessage(code, detail = "", desktop = false) {
   if (code === "aborted" || code === "no-speech") return null;
+  if (typeof code === "string" && code.startsWith("speech-")) {
+    if (code === "speech-model-missing")
+      return "Speech model not downloaded. Download it to dictate.";
+    return detail || "ADE Desktop's speech recognition stopped.";
+  }
+  if (desktop && (code === "not-allowed" || code === "NotAllowedError" || code === "SecurityError"))
+    return DESKTOP_BLOCKED;
   if (typeof code === "string" && Object.hasOwn(MESSAGES, code)) return MESSAGES[code];
   return `Dictation stopped: ${code || "unknown error"}.`;
 }

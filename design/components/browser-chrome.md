@@ -11,8 +11,9 @@
 - When not to use: App TopBar or process list rows.
 
 ## 3. Anatomy
-- Optional tablist (tab select/mute/close, new tab, profile select)
+- Optional tab strip with scrollable tabs and a fixed region for New tab and profile controls
 - Nav row: back / forward / reload, address form, annotate, capture, float, more `<details>` menu with a separate stop-loading action
+- Back, Forward, Reload, the address field, and More stay visible at every width. Below 40rem of toolbar content width, Float moves into More. Below 32rem, annotating, capturing, and starting a recording are available through More.
 - Optional device toolbar form (presets, size, lock, rotate)
 - Error / capture-error alerts
 - Capture and annotation review dialogs (fixed bottom sheets)
@@ -37,6 +38,7 @@
 - device toolbar open; fullscreen; menu open
 - capture/annotation dialogs; sending feedback; `browserError` / `capture.error`
 - disabled buttons when frame missing or not operating
+- Active annotation and recording controls stay in the toolbar at every width. An action with visible keyboard focus stays in place until focus moves.
 
 ## 7. Code example
 ```tsx

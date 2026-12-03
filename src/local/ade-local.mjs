@@ -1,5 +1,5 @@
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
-import { promises as fs } from "node:fs";
+import { promises as fs, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { processRunsIn as processMatches } from "./spawn.mjs";
@@ -31,6 +31,10 @@ import { createSessionLogs } from "./session-logs.mjs";
 import { SourceError } from "./project-sources.mjs";
 import { expandUserPath } from "./project-sources.mjs";
 import { body, json, PayloadTooLarge } from "./http.mjs";
+import { serveHello } from "./hello.mjs";
+import { createDeviceStore } from "./devices.mjs";
+import { createPairing, servePair } from "./pairing.mjs";
+import { devices as devicesRoute } from "./routes/devices.mjs";
 import { createDevServers } from "./dev-server.mjs";
 import { createDevCommandApprovals, DevCommandError } from "./dev-command.mjs";
 import { createAgentStatus } from "./agent-status.mjs";
@@ -59,6 +63,8 @@ import { workspaceOrganization } from "./routes/workspaceOrganization.mjs";
 import { startProjectSession } from "./routes/sessionReads.mjs";
 import { createCustomize } from "./customize/index.mjs";
 import { customize as customizeRoute } from "./routes/customize.mjs";
+import { createSelfUpdate } from "./self-update.mjs";
+import { update as updateRoute } from "./routes/update.mjs";
 import { isHiddenProject, isHiddenSession } from "./customize/paths.mjs";
 import { currentLauncher } from "./launcher.mjs";
 
@@ -423,7 +429,18 @@ const customize = createCustomize({
     stopSession: (session) => turns.stop(session),
     getSession: (sessionId) => state.sessions.find((item) => item.id === sessionId),
     isBusy: (session) => turns.isBusy(session),
+    listAgents: () => state.agents,
+    listModels: (agentId) => listAgentModels(agentId),
   },
+});
+// Updating ADE itself from npm (ADE Desktop's "Update ADE on <server>"); host tools only.
+const selfUpdate = createSelfUpdate({
+  dataDir: DATA_DIR,
+  sessions: () => state.sessions,
+  flush: () => save(),
+  launcher: () => currentLauncher(),
+  customize,
+  version: JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version,
 });
 // A preview of a change is a detached ADE; it must not outlive this one.
 const stopPreviews = () => customize.shutdown();
@@ -458,6 +475,65 @@ const loopbackBind = () => {
   return !host || ["localhost", "::1"].includes(host.toLowerCase()) || isLoopbackAddress(host);
 };
 const sha256 = (value) => createHash("sha256").update(value).digest();
+// ADE password and paired devices (ADR 0006). The certificate fingerprint is set by the server
+// that terminates TLS on ADE's port (src/local/server.mjs); null means no TLS listener.
+let tlsFingerprint = null;
+const devices = createDeviceStore(DATA_DIR);
+const pairing = createPairing({ dataDir: DATA_DIR, devices, getFingerprint: () => tlsFingerprint });
+/**
+ * Records the certificate the TLS listener presents, or null when it stops.
+ * @param {string | null} fingerprint SHA-256 of the certificate's DER, hex
+ */
+export function setTlsFingerprint(fingerprint) {
+  tlsFingerprint = fingerprint;
+}
+const isTlsRequest = (req) => /** @type {any} */ (req.socket)?.encrypted === true;
+const deviceByRequest = new WeakMap();
+/** Sockets a paired device has used, so removing the device can end them (SSE, WebSockets). */
+const deviceSockets = new Map();
+function trackDeviceSocket(deviceId, socket) {
+  if (!socket) return;
+  let sockets = deviceSockets.get(deviceId);
+  if (!sockets) deviceSockets.set(deviceId, (sockets = new Set()));
+  if (sockets.has(socket)) return;
+  sockets.add(socket);
+  socket.once("close", () => {
+    sockets.delete(socket);
+    if (!sockets.size && deviceSockets.get(deviceId) === sockets) deviceSockets.delete(deviceId);
+  });
+}
+/**
+ * Ends every connection a removed device holds. `keep` (the socket carrying the DELETE itself)
+ * is spared so its response is delivered; the caller marks that response `connection: close`.
+ * @param {string} deviceId
+ * @param {import("node:net").Socket} [keep]
+ */
+function closeDeviceConnections(deviceId, keep) {
+  for (const socket of [...(deviceSockets.get(deviceId) ?? [])])
+    if (socket !== keep) socket.destroy();
+}
+/**
+ * The paired device that sent this request: its key (cookie `ade_device` or header
+ * `x-ade-device`, as `<deviceId>.<key>`) must be valid, and the request must be encrypted.
+ * Over plain HTTP a device credential is ignored.
+ */
+function deviceOf(req) {
+  if (!isTlsRequest(req)) return null;
+  if (deviceByRequest.has(req)) return deviceByRequest.get(req);
+  const header = req.headers["x-ade-device"];
+  const cookie = /(?:^|;\s*)ade_device=([^;]*)/.exec(String(req.headers.cookie ?? ""))?.[1] ?? "";
+  let device = null;
+  for (const candidate of [Array.isArray(header) ? header[0] : header, cookie]) {
+    if (!candidate) continue;
+    device = devices.authenticate(candidate);
+    if (device) break;
+  }
+  if (device) trackDeviceSocket(device.id, req.socket);
+  deviceByRequest.set(req, device);
+  return device;
+}
+/** A valid paired device over TLS, from an allowed Origin. */
+const tlsDeviceAccepted = (req) => !!deviceOf(req) && originAllowed(req);
 function safeTokenEqual(a, b) {
   try {
     return timingSafeEqual(sha256(String(a ?? "")), sha256(String(b ?? "")));
@@ -830,7 +906,8 @@ function originAllowed(req) {
   const forwardProto = String(req.headers["x-forwarded-proto"] ?? "")
     .split(",")[0]
     .trim();
-  if (!forwardProto) return origin === `http://${req.headers.host}`;
+  if (!forwardProto)
+    return origin === `${isTlsRequest(req) ? "https" : "http"}://${req.headers.host}`;
   if (forwardProto !== "https" || parsed.protocol !== "https:") return false;
   const forwardHost = String(req.headers["x-forwarded-host"] ?? "")
     .split(",")[0]
@@ -858,6 +935,8 @@ function localRequest(req) {
   // Loopback peers (the UI on this machine, agent CLIs, dev-control curls)
   // keep same-origin Origin checks. No other peer is trusted without the token.
   if (isLoopbackPeer(req)) return true;
+  // A paired device over TLS (ADR 0006); the Origin fence above still applied via originAllowed.
+  if (tlsDeviceAccepted(req)) return true;
   // A proxied client was admitted by the proxy. With a token set it must also
   // prove it: `tailscale serve` admits everyone on the tailnet, not just its owner.
   if (proxiedRequest(req) && originAllowed(req)) return !EXPOSE_TOKEN() || tokenAccepted(req);
@@ -891,6 +970,8 @@ const routes = [
   skills,
   connectorsRoute,
   customizeRoute,
+  updateRoute,
+  devicesRoute,
 ];
 // This browser's proof of the token: HttpOnly, sent on same-site navigations, kept for a year.
 function setAuthCookie(res) {
@@ -938,6 +1019,13 @@ export async function handle(req, res) {
   // The token exchange must be reachable by not-yet-authorized peers —
   // proving the token here is exactly how a LAN/Tailscale client becomes
   // authorized (the route itself validates it).
+  // Discovery: the one route any peer may call, and it answers with no user data.
+  if (parts[0] === "hello" && parts.length === 1)
+    return serveHello(req, res, { pairing: pairing.enabled(), fingerprint: tlsFingerprint });
+  // Pairing: reachable without credentials, since proving the ADE password is how a device
+  // gets them. The route itself refuses anything not on TLS and rate-limits every address.
+  if (parts[0] === "pair" && (parts[1] === "start" || parts[1] === "finish") && parts.length === 2)
+    return servePair(pairing, req, res, parts[1]);
   const isAuthExchange = req.method === "POST" && parts[0] === "auth" && parts.length === 1;
   const isLocalOwner = localRequest(req);
   if (!isLocalOwner && !isAuthExchange) {
@@ -967,9 +1055,18 @@ export async function handle(req, res) {
     (["terminal", "editor", "skills", "connectors"].includes(parts[0]) ||
       harnessRoute ||
       browserImportRoute) &&
-    !isLoopbackPeer(req)
+    !(isLoopbackPeer(req) || tlsDeviceAccepted(req))
   )
     return json(res, 403, { error: "Host tools are available only on this machine." });
+  // Listing and removing paired devices decides who may run host tools, so it needs the same.
+  if (parts[0] === "update" && !(isLoopbackPeer(req) || tlsDeviceAccepted(req)))
+    return json(res, 403, {
+      error: "ADE can be updated only from this machine or from a paired device.",
+    });
+  if (parts[0] === "devices" && !(isLoopbackPeer(req) || tlsDeviceAccepted(req)))
+    return json(res, 403, {
+      error: "Devices can be managed only from this machine or from a paired device.",
+    });
   try {
     if (parts[0] === "devtools" && (await browserDevtools.serve(req, res, parts))) return;
     if (isAuthExchange) {
@@ -1017,9 +1114,13 @@ export async function handle(req, res) {
       sessionLogs,
       turns,
       customize,
+      selfUpdate,
       workspaceAssistant,
       handoffs,
       organization: workspaceOrganizationService,
+      devices,
+      closeDeviceConnections,
+      currentDevice: deviceOf(req),
       deviceContext: { owner: true, deviceId: "host", access: "full", authenticated: true },
       UNSUPPORTED_RISK,
       resolveSessionOptions,

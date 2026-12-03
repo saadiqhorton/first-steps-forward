@@ -4,11 +4,17 @@
 // serve` when the tailnet allows it). The access token gates every remote request and rides in
 // each printed link.
 import { randomBytes } from "node:crypto";
-import { promises as fs } from "node:fs";
+import { promises as fs, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { launchAde } from "./launch.mjs";
+import { advertiseAde } from "./mdns.mjs";
 import { runCommand, spawnCommand } from "./spawn.mjs";
+
+/** The version in the root package.json (this file sits in src/local/). */
+export function packageVersion() {
+  return JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version;
+}
 
 /**
  * The access token `ade --remote` signs devices in with. Made once and kept in `dataDir`, so links
@@ -134,9 +140,12 @@ export function networkAddresses(interfaces = os.networkInterfaces()) {
  *   spawn?: typeof spawnCommand,
  *   interfaces?: ReturnType<typeof os.networkInterfaces>,
  *   launch?: typeof launchAde,
+ *   advertise?: typeof advertiseAde,
+ *   version?: string,
  * }} options
- * @returns {Promise<{ server: import("node:http").Server, url: string, links: string[], stop: () => void }>}
- *   `url` is this computer's own address; `stop` ends the Tailscale share.
+ * @returns {Promise<{ server: import("node:http").Server, url: string, links: string[], stop: () => Promise<void> | void }>}
+ *   `url` is this computer's own address; `stop` ends the Tailscale share and the mDNS
+ *   announcement (the promise settles once goodbye packets are sent).
  */
 export async function launchRemote({
   staticDir,
@@ -148,6 +157,8 @@ export async function launchRemote({
   spawn = spawnCommand,
   interfaces = os.networkInterfaces(),
   launch = launchAde,
+  advertise = advertiseAde,
+  version = packageVersion(),
 }) {
   // `tailscale serve` must know the port before ADE binds it.
   if (!port) throw new Error("ade --remote needs a fixed port; pick one with --port.");
@@ -192,5 +203,15 @@ export async function launchRemote({
     lines.push("Open a link once on each phone or laptop; it stays signed in. Ctrl+C stops ADE.");
   if (lan.length) lines.push("Wi-Fi links are plain HTTP: fine at home, not on public Wi-Fi.");
   for (const line of lines) log(line);
-  return { server, url: local, links, stop: () => share?.stop() };
+  // Only here, never for a loopback-only ADE. Failures are logged once inside and never thrown.
+  const announced = await advertise({ port, version, log: console.error });
+  return {
+    server,
+    url: local,
+    links,
+    stop: () => {
+      share?.stop();
+      return announced.stop();
+    },
+  };
 }

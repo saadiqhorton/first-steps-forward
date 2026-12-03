@@ -30,7 +30,9 @@ async function sourceFiles(dir) {
  * both branches of `${cond ? "a" : "b"}`.
  */
 // Not text buttons: icon-only squares, and the composer's two-line agent chip whose lines set leading-4.
-const NOT_TEXT_BUTTON = /(^|\s)(size-\d+|p-1\.5|max-w-\[55%\])(\s|$)/;
+// `agent-chip`: the two-line agent/model picker chip (Composer, Customize update notice), not a
+// single-line text button.
+const NOT_TEXT_BUTTON = /(^|\s)(size-\d+|p-1\.5|agent-chip)(\s|$)/;
 
 export async function buttonClassStrings(root = "src") {
   const found = new Map();

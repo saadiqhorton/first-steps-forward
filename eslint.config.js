@@ -22,6 +22,8 @@ export default tseslint.config(
       "artifacts/**",
       "unslop/**",
       "src/components/arc",
+      // ADE Desktop is its own npm project with its own lint (npm run desktop:check).
+      "desktop/**",
     ],
   },
   {

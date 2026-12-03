@@ -10,7 +10,7 @@ export function dictationSupport(env: {
   hasMediaDevices: boolean;
 }): DictationSupport;
 
-export function errorMessage(code: string | undefined | null): string | null;
+export function errorMessage(code: string | undefined | null, detail?: string, desktop?: boolean): string | null;
 
 export function composeDictation(input: {
   before: string;

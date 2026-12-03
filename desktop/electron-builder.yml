@@ -1,0 +1,90 @@
+# ADE Desktop packaging (electron-builder 26). Everything is unsigned for now.
+# Run it through scripts/run.mjs (npm run dist:linux|win|mac) so downloads land in .cache/,
+# not ~/.cache. Output goes to release/ (gitignored).
+appId: dev.ade.desktop
+productName: ADE Desktop
+copyright: ADE Desktop
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+asar: true
+# Native speech engine (sherpa-onnx, loaded by the speech utility process): a .node file and its
+# shared libraries can't load from inside app.asar, so the platform packages are unpacked.
+asarUnpack:
+  - node_modules/sherpa-onnx-*/**
+# Electron's zip is cached here, never in ~/.cache (also set through ELECTRON_CACHE in scripts/run.mjs).
+electronDownload:
+  cache: .cache/electron
+# Fuses are flipped on the packaged binary before any signing (desktop-security-electron).
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+linux:
+  target:
+    - target: AppImage
+      arch: x64
+    - target: pacman
+      arch: x64
+  category: Development
+  executableName: ade-desktop
+  syncDesktopName: true
+  icon: icon.png
+  maintainer: ADE Desktop
+  synopsis: Connect to any ADE and use its own UI
+  description: ADE Desktop connects to any ADE server and shows that server's own web UI.
+  desktop:
+    entry:
+      Name: ADE Desktop
+      Comment: Connect to any ADE
+      Categories: Development;
+      Keywords: ADE;agents;
+appImage:
+  artifactName: ADE-Desktop-${version}-linux-${arch}.AppImage
+pacman:
+  artifactName: ade-desktop-${version}-${arch}.pacman
+win:
+  target:
+    - target: nsis
+      arch: x64
+  icon: icon.png
+  artifactName: ADE-Desktop-Setup-${version}-win-${arch}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+mac:
+  target:
+    - target: dmg
+      arch: universal
+    # The zip is what electron-updater downloads on macOS; the dmg is for first installs.
+    - target: zip
+      arch: universal
+  category: public.app-category.developer-tools
+  icon: icon.png
+  identity: null
+  # Dictation uses the microphone: the system asks once, with this text, on first use (the app
+  # calls systemPreferences.askForMediaAccess). The audio-input entitlement is for the hardened
+  # runtime a signed build gets; both are inert in today's unsigned builds.
+  extendInfo:
+    NSMicrophoneUsageDescription: ADE Desktop uses the microphone only when you dictate a message. Speech is turned into text on this computer.
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  artifactName: ADE-Desktop-${version}-mac-${arch}.${ext}
+# Where desktop updates come from: GitHub Releases of this (public) repository, so no token is
+# embedded in the app. It stays inert until someone publishes a release: no script here
+# publishes (dist:* pass --publish never). To publish one on purpose, with GH_TOKEN set:
+#   npm --prefix desktop run build && node scripts/run.mjs --test-tmp electron-builder --linux --x64 --publish always
+# A runtime override (an https generic feed or github:owner/repo) is described in README.md.
+publish:
+  provider: github
+  owner: saadiqhorton
+  repo: first-steps-forward
+  releaseType: release
