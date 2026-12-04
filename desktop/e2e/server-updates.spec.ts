@@ -175,3 +175,12 @@ test("Update without it sends the change id to Customize's skip route", async ()
   await shell.locator("[data-role=about]").getByRole("button", { name: "Update without it" }).click();
   await expect.poll(() => s.updateRequests.find((r) => r.path === "/api/customize/update/skip")?.body ?? null).toEqual({ changeId: "c1" });
 });
+
+test("connecting asks the server to check the registry now, not from its last answer", async () => {
+  const s = await startFixture({ name: "fresh", hello: true, update: { version: "0.1.20", latest: "0.1.21" } });
+  fixtures.push(s);
+  l = await launch();
+  await connect(s.origin);
+  await expect.poll(() => s.updateRequests.some((r) => r.method === "POST" && r.path === "/api/update/check")).toBe(true);
+  await expect(l.shell.locator("[data-rail-id]").first()).toHaveAttribute("aria-label", /Update available: 0\.1\.21/);
+});

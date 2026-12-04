@@ -257,3 +257,50 @@ test("agents come from ADE's bootstrap list with the reason one isn't ready; mod
   assert.ok(paths.includes("/api/agents/codex/models"));
   assert.deepEqual(agentReadiness({ id: "opencode", installed: true, signedIn: false }), { ready: true, reason: null });
 });
+
+const npxStatus: ServerUpdateStatus = {
+  ...base,
+  canUpdate: false,
+  updateBy: "restart-npx",
+  message: "This ADE runs through npx: it updates when it starts again with `npx @dezignerdrugz/ade@latest` on its computer.",
+  latest: "0.1.21",
+  updateAvailable: true,
+};
+
+test("an npx ADE: on this computer it offers the update; elsewhere it says where to do it", () => {
+  assert.deepEqual(infoFromStatus(npxStatus, true), { available: "0.1.21", note: null, phase: "idle", target: null, message: null, needsYou: null, npx: true });
+  const remote = infoFromStatus(npxStatus, false);
+  assert.equal(remote.available, null, "no button for a server on another computer");
+  assert.equal(remote.note, `ADE 0.1.21 is available. ${npxStatus.message}`);
+  assert.equal(infoFromStatus({ ...npxStatus, updateAvailable: false }, true).available, null);
+});
+
+test("an npx ADE here is updated by restarting it: Updated to X, the real error, or asked first while agents work", async () => {
+  const u = new ServerUpdates({ followMs: 1, doneMs: 5, onChange: () => {}, isLocal: (id) => id === "local", get: async () => json(200, npxStatus) });
+  await u.check("local");
+  assert.equal(u.info("local")?.npx, true);
+  const busy = await u.restartNpx("local", async () => ({ ok: false, working: 2, error: "2 agents are working." }));
+  assert.deepEqual(busy, { ok: false, kind: "busy", working: 2, message: "2 agents are working." });
+  assert.equal(u.info("local")?.phase, "idle", "nothing changed");
+  const failed = await u.restartNpx("local", async () => ({ ok: false, error: "npx isn't on PATH." }));
+  assert.equal(failed.ok, false);
+  assert.equal(u.info("local")?.phase, "failed");
+  assert.equal(u.info("local")?.message, "npx isn't on PATH.");
+  await u.check("local");
+  const stale = await u.restartNpx("local", async () => ({ ok: true, version: "0.1.20" }));
+  assert.deepEqual(stale, { ok: true });
+  assert.equal(u.info("local")?.message, "ADE restarted but is still on 0.1.20.");
+  await u.check("local");
+  assert.deepEqual(await u.restartNpx("local", async () => ({ ok: true, version: "0.1.21" })), { ok: true });
+  assert.equal(u.info("local")?.message, "Updated to 0.1.21");
+  u.dispose();
+});
+
+test("a check while 'Updated to X' shows (the page reloading after a restart) leaves it", async () => {
+  const u = new ServerUpdates({ followMs: 1, doneMs: 60_000, onChange: () => {}, isLocal: () => true, get: async () => json(200, npxStatus) });
+  await u.check("local");
+  await u.restartNpx("local", async () => ({ ok: true, version: "0.1.21" }));
+  await u.check("local", true);
+  assert.equal(u.info("local")?.message, "Updated to 0.1.21");
+  u.dispose();
+});

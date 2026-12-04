@@ -267,16 +267,56 @@ export function App() {
       case "npx":
         return {
           title: "Run ADE with npx?",
-          body: `\`ade\` isn't installed on this computer. ADE Desktop can run \`npx -y @dezignerdrugz/ade --port ${st.local.port}\`, which downloads ADE from npm first. It keeps running when you quit ADE Desktop, so agents can finish.`,
+          body: `\`ade\` isn't installed on this computer. ADE Desktop can run \`npx -y @dezignerdrugz/ade@latest --port ${st.local.port}\`, which downloads ADE from npm first. It keeps running when you quit ADE Desktop, so agents can finish.`,
           ok: "Run with npx",
           danger: false,
         };
+      case "stop-local":
+      case "update-local": {
+        const [verb, doing] = c.kind === "update-local" ? ["Update", "Updating"] : c.then === "start" ? ["Restart", "Restarting"] : ["Stop", "Stopping"];
+        if (c.working !== undefined)
+          return {
+            title: `${c.working} agent${c.working === 1 ? " is" : "s are"} working`,
+            body: `${doing} ADE on this computer now stops ${c.working === 1 ? "it" : "them"} mid-task.`,
+            ok: `${verb} anyway`,
+            danger: true,
+          };
+        return {
+          title: `${verb} ADE on this computer?`,
+          body: "Agents that are working will stop.",
+          ok: `${verb} ADE`,
+          danger: true,
+        };
+      }
     }
+  };
+  /** Stop on "This computer" (and Restart ADE): agents working asks again before forcing. */
+  const stopLocal = async ({ force = false, then }: { force?: boolean; then?: "start" } = {}) => {
+    const via = st.local.via;
+    const res = await api.stopLocal(force);
+    if (res.ok) {
+      if (then === "start") void api.startLocal(via === "npx");
+      return;
+    }
+    if (res.kind === "busy") return setConfirm({ kind: "stop-local", id: "local", working: res.working, ...(then ? { then } : {}) });
+    setToast(res.message.replace(/`/g, ""));
+  };
+  /** Update ADE on a server; an npx ADE on this computer is restarted, so working agents ask first. */
+  const updateServer = async (id: string, force = false) => {
+    const res = await api.updateServer(id, force);
+    if (res && !res.ok && res.kind === "busy") setConfirm({ kind: "update-local", id, working: res.working });
+  };
+  /** The Stop button and Restart ADE: one started here stops at once; any other asks first. */
+  const requestStopLocal = (then?: "start") => {
+    if (st.local.owned) return void stopLocal(then ? { then } : {});
+    setConfirm({ kind: "stop-local", id: "local", ...(then ? { then } : {}) });
   };
   const runConfirm = async (c: ConfirmRequest) => {
     setConfirm(null);
     const name = byId(c.id)?.name ?? "the server";
     if (c.kind === "npx") return void api.startLocal(true);
+    if (c.kind === "stop-local") return void stopLocal({ force: c.working !== undefined, ...(c.then ? { then: c.then } : {}) });
+    if (c.kind === "update-local") return void updateServer(c.id, true);
     if (c.kind === "repair") {
       setAddMode(true);
       const res = await api.forgetAndPair(c.id);
@@ -314,7 +354,7 @@ export function App() {
         onUpdate={() => {
           setSmenu(null);
           setAbout(true);
-          void api.updateServer(v.id);
+          void updateServer(v.id);
         }}
         onConfirm={(kind) => {
           setSmenu(null);
@@ -423,7 +463,15 @@ export function App() {
               >
                 <Info {...ICON} />
               </button>
-              {about && <AboutPanel update={st.update} servers={st.servers} local={st.local} />}
+              {about && (
+                <AboutPanel
+                  update={st.update}
+                  servers={st.servers}
+                  local={st.local}
+                  onUpdate={(id) => void updateServer(id)}
+                  onRestartLocal={() => requestStopLocal("start")}
+                />
+              )}
             </span>
             {active && (
               <span className="bar-more">
@@ -545,6 +593,7 @@ export function App() {
                 }
                 openSignal={openSignal}
                 autoOpen={addMode}
+                onStopLocal={() => requestStopLocal()}
                 onConfirm={(c) => setConfirm(c)}
               />
             ) : (

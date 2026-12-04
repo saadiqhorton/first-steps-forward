@@ -10,7 +10,12 @@ import { api } from "./api.ts";
 import { Dot, lastUsedLabel, localPill, Rich } from "./parts.tsx";
 import { NO_KEYRING_LINE, PasswordStep } from "./PasswordStep.tsx";
 
-export type ConfirmRequest = { kind: "forget" | "remove-rail" | "remove-saved" | "npx" | "repair"; id: string };
+export type ConfirmRequest =
+  | { kind: "forget" | "remove-rail" | "remove-saved" | "npx" | "repair"; id: string }
+  /** Stop ADE on this computer (`then: "start"`: Restart ADE); `working`: the server said agents are. */
+  | { kind: "stop-local"; id: string; working?: number; then?: "start" }
+  /** Update an npx ADE on this computer by restarting it; asked only when agents are working. */
+  | { kind: "update-local"; id: string; working: number };
 
 type Props = {
   st: ShellState;
@@ -22,6 +27,8 @@ type Props = {
   /** Mounted by +: start with the suggestions open and the field focused. */
   autoOpen: boolean;
   onConfirm: (c: ConfirmRequest) => void;
+  /** Stop on "This computer": whoever started it (App asks first when this app didn't). */
+  onStopLocal: () => void;
 };
 
 type Item =
@@ -48,7 +55,7 @@ function serverAction(v: ServerInfo): { label: string; retry: boolean } {
   return { label: v.connected ? "Open" : "Connect", retry: false };
 }
 
-export function AddressBar({ st, compact, title, sub, openSignal, autoOpen, onConfirm }: Props) {
+export function AddressBar({ st, compact, title, sub, openSignal, autoOpen, onConfirm, onStopLocal }: Props) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -421,8 +428,8 @@ export function AddressBar({ st, compact, title, sub, openSignal, autoOpen, onCo
               </div>
               <div className="srv-st">{localPill(local)}</div>
               <div className="srv-act">
-                {local.status === "running" && local.owned && !localConnected && (
-                  <button type="button" className="btn-sm btn-ghost" onClick={() => void api.stopLocal()}>
+                {local.status === "running" && (
+                  <button type="button" className="btn-sm btn-ghost" data-role="local-stop" onClick={onStopLocal}>
                     Stop
                   </button>
                 )}

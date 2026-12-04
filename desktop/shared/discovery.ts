@@ -9,6 +9,8 @@ export type Hello = {
   tls: boolean;
   /** The certificate fingerprint the server announces. A hint for wording errors; never trusted. */
   fingerprint?: string;
+  /** It has POST /api/shutdown; older ADE leaves this out. */
+  canShutdown?: true;
 };
 
 const isFingerprint = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
@@ -27,6 +29,7 @@ export function parseHello(body: unknown): Hello | null {
     pairing: b["pairing"] === true,
     tls: b["tls"] === true,
     ...(isFingerprint(b["fingerprint"]) ? { fingerprint: b["fingerprint"] } : {}),
+    ...(b["canShutdown"] === true ? { canShutdown: true as const } : {}),
   };
 }
 

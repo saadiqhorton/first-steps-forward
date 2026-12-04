@@ -34,6 +34,7 @@ test("/api/hello returns exactly the discovery shape, with no token, from anothe
     version,
     pairing: false,
     tls: false,
+    canShutdown: true,
   });
 });
 

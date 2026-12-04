@@ -193,12 +193,15 @@ function ChangeChoice({ v, change }: { v: ServerInfo; change: ServerUpdateChange
   );
 }
 
-function ServerRow({ v, local }: { v: ServerInfo; local: LocalState }) {
+type ServerActions = { onUpdate: (id: string) => void; onRestartLocal: () => void };
+
+function ServerRow({ v, local, onUpdate, onRestartLocal }: { v: ServerInfo; local: LocalState } & ServerActions) {
   const u = v.update;
   const [stayError, setStayError] = useState<string | null>(null);
   if (!u) return null;
   const busy = u.phase === "updating" || u.phase === "reconnecting";
-  const restartable = u.phase === "installed" && v.isLocal && local.owned;
+  // Any ADE on this computer can be restarted from here now, not only one started here.
+  const restartable = u.phase === "installed" && v.isLocal && local.status === "running";
   return (
     <div className="about-server" data-role="server-update" data-server={v.id} data-phase={u.phase}>
       {u.phase === "needs-you" && u.needsYou ? (
@@ -261,7 +264,7 @@ function ServerRow({ v, local }: { v: ServerInfo; local: LocalState }) {
                 type="button"
                 className="btn-sm btn-amber"
                 data-role="server-update-start"
-                onClick={() => void api.updateServer(v.id)}
+                onClick={() => onUpdate(v.id)}
               >
                 Update ADE on {v.name}
               </button>
@@ -273,7 +276,7 @@ function ServerRow({ v, local }: { v: ServerInfo; local: LocalState }) {
                 type="button"
                 className="btn-sm btn-amber"
                 data-role="server-restart-local"
-                onClick={() => void api.stopLocal().then(() => api.startLocal(local.via === "npx"))}
+                onClick={onRestartLocal}
               >
                 Restart ADE
               </button>
@@ -289,11 +292,13 @@ export function AboutPanel({
   update: u,
   servers,
   local,
+  onUpdate,
+  onRestartLocal,
 }: {
   update: UpdateState;
   servers: ServerInfo[];
   local: LocalState;
-}) {
+} & ServerActions) {
   const line = statusLine(u);
   const withInfo = servers.filter((s) => s.connected && s.update);
   const desktopCanCheck = u.supported && u.status !== "no-source" && u.status !== "confirm";
@@ -421,7 +426,7 @@ export function AboutPanel({
         <div className="about-sec" data-role="server-updates">
           <span className="about-label">ADE servers</span>
           {withInfo.map((v) => (
-            <ServerRow key={v.id} v={v} local={local} />
+            <ServerRow key={v.id} v={v} local={local} onUpdate={onUpdate} onRestartLocal={onRestartLocal} />
           ))}
         </div>
       )}

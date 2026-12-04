@@ -1,6 +1,6 @@
 // The `ade` supervisor with fixture builds: each kept version's bin/ade.mjs is
 // a tiny HTTP server that starts a grandchild (to prove the whole process
-// group stops) and asks for a restart over IPC on GET /restart.
+// group stops) and asks for a restart over IPC on GET /restart (GET /stop: stop for good).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -29,6 +29,7 @@ const sleeper = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], {
 http
   .createServer((req, res) => {
     if (req.url === "/restart") process.send?.({ type: "ade:restart" });
+    if (req.url === "/stop") process.send?.({ type: "ade:stop" });
     res.setHeader("content-type", "application/json");
     res.end(JSON.stringify({
       who, pid: process.pid, grandchild: sleeper.pid,
@@ -149,6 +150,31 @@ test(
     await sup.stop();
     await waitFor(() => !alive(second.pid) && !alive(second.grandchild), "the group to stop");
     assert.equal(await sup.done, 0);
+  },
+);
+
+test(
+  "a kept build asking to stop for good stops its group and the supervisor (POST /api/shutdown)",
+  { skip },
+  async () => {
+    const f = fixture();
+    f.build(SHA1);
+    f.current({ sha: SHA1, version: "1", previous: { sha: null } });
+    const port = await ephemeralPort();
+    const sup = superviseAde({
+      ...quiet,
+      dataDir: f.dataDir,
+      stockBin: f.stockBin,
+      port,
+      timeout: 8000,
+    });
+    started.push(sup);
+    const first = await waitFor(() => ask(port), "the kept build");
+    await waitFor(() => sup.pid() === first.pid, "the supervisor to take the build");
+    await ask(port, "/stop");
+    assert.equal(await sup.done, 0);
+    await waitFor(() => !alive(first.pid) && !alive(first.grandchild), "the group to stop");
+    assert.equal(await ask(port), null, "nothing answers on the port");
   },
 );
 

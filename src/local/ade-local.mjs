@@ -65,8 +65,9 @@ import { createCustomize } from "./customize/index.mjs";
 import { customize as customizeRoute } from "./routes/customize.mjs";
 import { createSelfUpdate } from "./self-update.mjs";
 import { update as updateRoute } from "./routes/update.mjs";
+import { shutdown as shutdownRoute } from "./routes/shutdown.mjs";
 import { isHiddenProject, isHiddenSession } from "./customize/paths.mjs";
-import { currentLauncher } from "./launcher.mjs";
+import { currentLauncher, currentStopper } from "./launcher.mjs";
 
 const DATA_DIR = path.join(os.homedir(), ".ade");
 const DATA_FILE = path.join(DATA_DIR, "workspace.json");
@@ -971,6 +972,7 @@ const routes = [
   connectorsRoute,
   customizeRoute,
   updateRoute,
+  shutdownRoute,
   devicesRoute,
 ];
 // This browser's proof of the token: HttpOnly, sent on same-site navigations, kept for a year.
@@ -1063,6 +1065,10 @@ export async function handle(req, res) {
     return json(res, 403, {
       error: "ADE can be updated only from this machine or from a paired device.",
     });
+  if (parts[0] === "shutdown" && !(isLoopbackPeer(req) || tlsDeviceAccepted(req)))
+    return json(res, 403, {
+      error: "ADE can be stopped only from this machine or from a paired device.",
+    });
   if (parts[0] === "devices" && !(isLoopbackPeer(req) || tlsDeviceAccepted(req)))
     return json(res, 403, {
       error: "Devices can be managed only from this machine or from a paired device.",
@@ -1115,6 +1121,7 @@ export async function handle(req, res) {
       turns,
       customize,
       selfUpdate,
+      shutdown: shutdownAde,
       workspaceAssistant,
       handoffs,
       organization: workspaceOrganizationService,
@@ -1234,6 +1241,16 @@ export async function stop() {
   await browserStream.close();
   await browserHub.closeAll();
   await browserContexts.close();
+}
+/**
+ * Stops ADE for good (POST /api/shutdown): the way bin/ade.mjs registered (port freed, services
+ * stopped, process gone; under the supervisor, the whole group), or else stop() and exit.
+ */
+async function shutdownAde() {
+  const stopper = currentStopper();
+  if (stopper) return stopper();
+  await stop().catch(() => {});
+  process.exit(0);
 }
 /**
  * Hands a `/preview-stream` WebSocket upgrade to the agent-browser stream,

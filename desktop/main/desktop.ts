@@ -16,7 +16,7 @@ import { displayOf, isLoopbackHost, parseAddress, sameOrigin, type ParsedAddress
 import { CH, isAddressText, isBoolean, isUpdateChoice, isPassword, isPromptId, isRect, isRgbColor, isServerId } from "../shared/ipc.ts";
 import { shortFingerprint } from "./pairing/fingerprint.ts";
 import { dedupeDiscovered, monogramOf, parseHello } from "../shared/discovery.ts";
-import type { ConnectResult, DiscoveredServer, ForgetResult, PairResult, PairingPrompt, Rect, ServerInfo, ServerViewStatus, ShellState } from "../shared/types.ts";
+import type { ConnectResult, DiscoveredServer, ForgetResult, PairResult, PairingPrompt, Rect, ServerInfo, ServerViewStatus, ShellState, StopLocalResult } from "../shared/types.ts";
 import type { Hello } from "../shared/discovery.ts";
 import { fetchAttention } from "./attention.ts";
 import { Discovery } from "./discovery.ts";
@@ -126,6 +126,7 @@ export class Desktop {
     this.creds.retainOnly(this.store.list().map((s) => s.id));
     this.serverUpdates = new ServerUpdates({
       onChange: () => this.push(),
+      isLocal: (id) => id === LOCAL_ID,
       get: (id, path, init) => {
         const server = this.store.get(id);
         if (!server) return Promise.reject(new Error("Unknown server."));
@@ -297,11 +298,15 @@ export class Desktop {
     if (changed) this.push();
   }
 
-  /** Ask connected servers whether a newer ADE exists: on connect and every 6 hours while automatic checks are on, or now. */
-  async #checkServerUpdates(force: boolean, only?: string): Promise<void> {
+  /**
+   * Ask connected servers whether a newer ADE exists: on connect and every 6 hours while automatic
+   * checks are on, or now (`force`). `fresh`: the server asks the npm registry now instead of
+   * answering from its last check; connecting does that, so a new release shows up right away.
+   */
+  async #checkServerUpdates(force: boolean, only?: string, fresh = force): Promise<void> {
     if (!force && !this.opts.updater.autoEnabled) return;
     const ids = only ? [only] : [...this.#connected];
-    await Promise.all(ids.map((id) => this.serverUpdates.check(id, force)));
+    await Promise.all(ids.map((id) => this.serverUpdates.check(id, fresh)));
   }
 
   push(): void {
@@ -339,7 +344,7 @@ export class Desktop {
       live.painted = true;
       this.#setStatus(server.id, "online");
       // Ask for a newer ADE only once the page loaded: never while the pin and sign-in are being set up.
-      void this.#checkServerUpdates(false, server.id);
+      void this.#checkServerUpdates(false, server.id, true);
     });
     wc.on("did-fail-load", (_e, code, description, _url, isMainFrame) => {
       if (!isMainFrame || code === -3) return; // -3: aborted by a newer navigation
@@ -819,8 +824,22 @@ export class Desktop {
     }
   }
 
-  async stopLocal(): Promise<void> {
-    await this.local.stop();
+  /** Stop on "This computer": whoever started ADE (local-ade.ts stopAny). */
+  async stopLocal(force = false): Promise<StopLocalResult> {
+    return this.local.stopAny({ force });
+  }
+
+  /** "Update ADE on This computer" for an npx ADE: stop it, start `npx …@latest`, reload its view. */
+  async #updateLocalNpx(force: boolean): Promise<StopLocalResult> {
+    return this.serverUpdates.restartNpx(LOCAL_ID, async () => {
+      const stopped = await this.local.stopAny({ force });
+      if (!stopped.ok) return stopped.kind === "busy" ? { ok: false, working: stopped.working, error: stopped.message } : { ok: false, error: stopped.message };
+      const st = await this.local.start({ useNpx: true });
+      if (st.status !== "running") return { ok: false, error: st.error ?? "ADE didn't start again." };
+      const found = await probeAde(this.local.origin);
+      if (this.#views.has(LOCAL_ID)) this.retry(LOCAL_ID);
+      return { ok: true, version: found.kind === "ade" ? (found.hello?.version ?? null) : null };
+    });
   }
 
   async snapshot(): Promise<string | null> {
@@ -879,7 +898,10 @@ export class Desktop {
       if (!isBoolean(useNpx)) throw new Error("Invalid flag.");
       return this.startLocal(useNpx);
     });
-    handle(CH.stopLocal, () => this.stopLocal());
+    handle(CH.stopLocal, (force) => {
+      if (!isBoolean(force)) throw new Error("Invalid flag.");
+      return this.stopLocal(force);
+    });
     handle(CH.snapshot, () => this.snapshot());
     handle(CH.setAutoUpdate, (enabled) => {
       if (!isBoolean(enabled)) throw new Error("Invalid flag.");
@@ -903,10 +925,12 @@ export class Desktop {
         ? this.serverUpdates.models(id, agentId)
         : { ok: false, error: "Invalid request." },
     );
-    handle(CH.updateServer, withId((id) => {
+    handle(CH.updateServer, (id, force) => {
+      if (!isServerId(id) || !isBoolean(force)) throw new Error("Invalid request.");
       if (!this.#connected.has(id)) return;
+      if (id === LOCAL_ID && this.serverUpdates.info(id)?.npx) return this.#updateLocalNpx(force);
       return this.serverUpdates.start(id);
-    }));
+    });
     on(CH.setViewport, (rect) => {
       if (!isRect(rect)) return;
       this.#viewport = rect;

@@ -345,7 +345,7 @@ test("no `ade` on PATH: npx runs only after an in-app confirm", async () => {
   await expect(row.locator('[data-role="local-error"]')).toHaveText("ade isn't installed on this computer (not found on PATH).");
   await row.getByRole("button", { name: "Run with npx…" }).click();
   const dialog = l.shell.getByRole("alertdialog", { name: "Run ADE with npx?" });
-  await expect(dialog).toContainText(`npx -y @dezignerdrugz/ade --port ${l.localPort}`);
+  await expect(dialog).toContainText(`npx -y @dezignerdrugz/ade@latest --port ${l.localPort}`);
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(row).toContainText("Not installed");
   await row.getByRole("button", { name: "Run with npx…" }).click();
@@ -369,7 +369,8 @@ test("ADE already answering on the local port: connect, don't start a second one
   l = await launch({ pathFirst: [fake], isolatedPath: true, localPort: running.port });
   const row = l.shell.locator('[data-srv="local"]');
   await expect(row).toContainText("Already running");
-  await expect(row.getByRole("button", { name: "Stop" })).toHaveCount(0);
+  // Any ADE on this computer can be stopped from here (local-stop.spec.ts stops one).
+  await expect(row.getByRole("button", { name: "Stop" })).toBeVisible();
   await row.getByRole("button", { name: "Connect" }).click();
   const page = await serverPage(l.app, running.origin);
   await expect(page.locator("#name")).toHaveText("already running");

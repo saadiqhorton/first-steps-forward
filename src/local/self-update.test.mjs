@@ -19,7 +19,8 @@ const home = mkdtempSync(path.join(os.tmpdir(), "ade-selfupdate-"));
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
-const { createSelfUpdate, detectInstall } = await import("./self-update.mjs");
+const { createSelfUpdate, detectInstall, REGISTRY_CHECK_EVERY_MS } =
+  await import("./self-update.mjs");
 
 /** A fake `bin/ade.mjs`: serves /api/hello on --port with its package's version; or throws, or never listens. */
 const fakeBin = (mode = "ok") => `import http from "node:http";
@@ -117,9 +118,30 @@ test("a global npm install sees the newer version and caches the registry answer
   assert.equal(s.updateAvailable, true);
   assert.deepEqual(f.hits, ["/@dezignerdrugz%2fade/latest"]);
   await u.refresh();
-  assert.equal(f.hits.length, 1, "within 6 hours the last answer is reused");
+  assert.equal(f.hits.length, 1, "a fresh answer is reused");
   await u.refresh({ force: true });
   assert.equal(f.hits.length, 2);
+});
+
+test("the registry answer is trusted for at most 30 minutes, so a new release shows up", async () => {
+  const f = await fixture();
+  let clock = 1_000_000;
+  const u = make(f, { now: () => clock });
+  assert.equal(REGISTRY_CHECK_EVERY_MS, 30 * 60 * 1000);
+  await u.refresh();
+  clock += REGISTRY_CHECK_EVERY_MS - 1;
+  await u.refresh();
+  assert.equal(f.hits.length, 1, "within 30 minutes the last answer is reused");
+  clock += 2;
+  await u.refresh();
+  assert.equal(f.hits.length, 2, "after 30 minutes a plain status asks again");
+  // One request in flight, however many ask at once.
+  await Promise.all([
+    u.refresh({ force: true }),
+    u.refresh({ force: true }),
+    u.refresh({ force: true }),
+  ]);
+  assert.equal(f.hits.length, 3);
 });
 
 test("up to date: no update offered, and starting says so", async () => {
@@ -140,7 +162,7 @@ test("registry failure is reported, not hidden", async () => {
   assert.equal(s.updateAvailable, false);
 });
 
-test("npx is not updated in place; the next launch fetches the latest", async () => {
+test("npx is not updated in place; starting it again with @latest is the update", async () => {
   const f = await fixture();
   const run = async () => ({ code: 0, stdout: path.join(f.dir, "elsewhere") + "\n", stderr: "" });
   const npx = await detectInstall({
@@ -151,7 +173,26 @@ test("npx is not updated in place; the next launch fetches the latest", async ()
   });
   assert.equal(npx.kind, "npx");
   assert.equal(npx.canUpdate, false);
-  assert.match(npx.message, /next launch fetches the latest.*npx @dezignerdrugz\/ade@latest/);
+  assert.match(npx.message, /starts again with `npx @dezignerdrugz\/ade@latest`/);
+});
+
+test("an npx ADE still asks the registry and reports the newer version, to restart into", async () => {
+  const f = await fixture();
+  const root = path.join(f.dir, "_npx", "abc", "node_modules", "@dezignerdrugz", "ade");
+  mkdirSync(root, { recursive: true });
+  writeFileSync(path.join(root, "package.json"), JSON.stringify({ version: "0.1.17" }));
+  const u = make({ ...f, root });
+  const s = await u.refresh();
+  assert.equal(s.kind, "npx");
+  assert.equal(s.canUpdate, false, "nothing is installed in place");
+  assert.equal(s.updateBy, "restart-npx");
+  assert.equal(s.latest, "0.1.18");
+  assert.equal(s.updateAvailable, true);
+  assert.deepEqual(f.hits, ["/@dezignerdrugz%2fade/latest"]);
+  const r = await u.start();
+  assert.equal(r.ok, false);
+  assert.equal(r.code, 409);
+  assert.deepEqual(f.installs(), []);
 });
 
 test("a project-local install is updated inside its project, without -g", async () => {

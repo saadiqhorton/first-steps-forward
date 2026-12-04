@@ -25,7 +25,7 @@ const api: ShellApi = {
   removeFromRail: (id) => ipcRenderer.invoke(CH.removeFromRail, String(id)),
   removeSaved: (id) => ipcRenderer.invoke(CH.removeSaved, String(id)),
   startLocal: (useNpx) => ipcRenderer.invoke(CH.startLocal, useNpx === true),
-  stopLocal: () => ipcRenderer.invoke(CH.stopLocal),
+  stopLocal: (force) => ipcRenderer.invoke(CH.stopLocal, force === true),
   setViewport: (rect) =>
     ipcRenderer.send(CH.setViewport, { x: rect.x, y: rect.y, width: rect.width, height: rect.height }),
   snapshot: () => ipcRenderer.invoke(CH.snapshot),
@@ -36,7 +36,7 @@ const api: ShellApi = {
   downloadUpdate: () => ipcRenderer.invoke(CH.downloadUpdate),
   installUpdate: () => ipcRenderer.invoke(CH.installUpdate),
   checkServerUpdates: () => ipcRenderer.invoke(CH.checkServerUpdates),
-  updateServer: (id) => ipcRenderer.invoke(CH.updateServer, String(id)),
+  updateServer: (id, force) => ipcRenderer.invoke(CH.updateServer, String(id), force === true),
   updateChoice: (id, choice) => ipcRenderer.invoke(CH.updateChoice, String(id), choice),
   serverAgents: (id) => ipcRenderer.invoke(CH.serverAgents, String(id)),
   serverModels: (id, agentId) => ipcRenderer.invoke(CH.serverModels, String(id), String(agentId)),

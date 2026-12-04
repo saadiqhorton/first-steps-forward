@@ -3,13 +3,14 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { LocalAde } from "../main/local-ade.ts";
+import { LocalAde, type LocalAdeOptions } from "../main/local-ade.ts";
+import type { StopOwnerResult } from "../main/port-owner.ts";
 import { deadPort, startFixture } from "./fixtures/ade-fixture.ts";
 import { writeFakeBin } from "./fixtures/fake-ade.ts";
 
 const posix = { skip: process.platform === "win32" };
 
-async function setup(names?: string[], extraEnv: Record<string, string> = {}) {
+async function setup(names?: string[], extraEnv: Record<string, string> = {}, extra: Partial<LocalAdeOptions> = {}) {
   const root = mkdtempSync(path.join(os.tmpdir(), "local-"));
   const bin = writeFakeBin(path.join(root, "bin"), names);
   const port = await deadPort();
@@ -21,6 +22,7 @@ async function setup(names?: string[], extraEnv: Record<string, string> = {}) {
     pollMs: 100,
     readyTimeoutMs: 15_000,
     onChange: (s) => states.push(s.status),
+    ...extra,
   });
   return { root, port, local, states, done: () => rmSync(root, { recursive: true, force: true }) };
 }
@@ -69,7 +71,8 @@ test("no ade on PATH is reported as missing; npx runs only when asked", posix, a
     const viaNpx = await t.local.start({ useNpx: true });
     assert.equal(viaNpx.status, "running");
     assert.equal(viaNpx.via, "npx");
-    assert.ok(viaNpx.log.some((l) => l.includes(`npx -y @dezignerdrugz/ade --port ${t.port}`)), viaNpx.log.join("\n"));
+    // Always @latest: without a tag npx may start the old copy it cached.
+    assert.ok(viaNpx.log.some((l) => l.includes(`npx -y @dezignerdrugz/ade@latest --port ${t.port}`)), viaNpx.log.join("\n"));
   } finally {
     await t.local.stop();
     t.done();
@@ -84,6 +87,83 @@ test("a failing ade surfaces its exit code and output", posix, async () => {
     assert.equal(st.owned, false);
     assert.match(st.error ?? "", /exited with code 3/);
     assert.ok(st.log.some((l) => l.includes("boom: the fake ADE could not start")), st.log.join("\n"));
+  } finally {
+    t.done();
+  }
+});
+
+test("an ADE started elsewhere is asked to stop (POST /api/shutdown); agents working asks first", async () => {
+  const t = await setup([], {}, { stopTimeoutMs: 5000 });
+  const fx = await startFixture({ port: t.port, name: "elsewhere", hello: true, shutdown: { working: 2 } });
+  try {
+    assert.equal((await t.local.refresh()).status, "running");
+    assert.equal(t.local.state.owned, false);
+    const busy = await t.local.stopAny();
+    assert.deepEqual(busy, { ok: false, kind: "busy", working: 2, message: "2 agents are working. Stopping ADE stops them." });
+    assert.equal((await t.local.refresh()).status, "running", "nothing stopped without the person's yes");
+    const forced = await t.local.stopAny({ force: true });
+    assert.deepEqual(forced, { ok: true });
+    assert.deepEqual(fx.shutdownRequests, [{ force: false }, { force: true }]);
+    assert.equal(t.local.state.status, "stopped");
+    assert.equal(t.local.state.error, null);
+  } finally {
+    await fx.close().catch(() => undefined);
+    t.done();
+  }
+});
+
+test("an ADE too old for the route is stopped through its verified process; a refusal is shown, not hidden", async () => {
+  const calls: number[] = [];
+  let answer: (fx: { close(): Promise<void> }) => Promise<StopOwnerResult> = async () => ({ ok: false, message: "Port is used by `vite`, which isn't ADE, so ADE Desktop left it alone." });
+  let fx = null as Awaited<ReturnType<typeof startFixture>> | null;
+  const t = await setup([], {}, {
+    stopTimeoutMs: 3000,
+    stopPortOwner: async (port) => {
+      calls.push(port);
+      return answer(fx!);
+    },
+  });
+  fx = await startFixture({ port: t.port, name: "old", hello: true });
+  try {
+    await t.local.refresh();
+    const refused = await t.local.stopAny();
+    assert.equal(refused.ok, false);
+    assert.match((refused as { message: string }).message, /isn't ADE/);
+    assert.match(t.local.state.error ?? "", /isn't ADE/);
+    assert.equal((await t.local.refresh()).status, "running");
+    answer = async (f) => {
+      await f.close();
+      return { ok: true, pid: 1 };
+    };
+    assert.deepEqual(await t.local.stopAny(), { ok: true });
+    assert.deepEqual(calls, [t.port, t.port]);
+    assert.equal(t.local.state.status, "stopped");
+    assert.equal(t.local.state.error, null);
+  } finally {
+    await fx.close().catch(() => undefined);
+    t.done();
+  }
+});
+
+test("a stop that the server accepts but never carries out is reported after the timeout", async () => {
+  const t = await setup([], {}, { stopTimeoutMs: 600, stopPortOwner: async () => ({ ok: true, pid: 1 }) });
+  const fx = await startFixture({ port: t.port, name: "stubborn", hello: true });
+  try {
+    await t.local.refresh();
+    const r = await t.local.stopAny();
+    assert.equal(r.ok, false);
+    assert.match((r as { message: string }).message, /still answers on localhost:\d+ 1 seconds after/);
+  } finally {
+    await fx.close();
+    t.done();
+  }
+});
+
+test("Stop with nothing running is fine and changes nothing", async () => {
+  const t = await setup([]);
+  try {
+    assert.deepEqual(await t.local.stopAny(), { ok: true });
+    assert.equal(t.local.state.status, "stopped");
   } finally {
     t.done();
   }

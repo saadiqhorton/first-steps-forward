@@ -5,7 +5,9 @@
 //   - project-local npm install: the same, `npm install` inside that project;
 //   - git checkout (self-update-git.mjs): `git pull --ff-only` only when clean and not ahead,
 //     `npm ci` when the lockfile changed, `npm run build`, put back on failure;
-//   - npx: nothing to install, the next launch fetches the latest.
+//   - npx: nothing to install. The registry is still asked, and the status says the update is
+//     a restart through `npx @dezignerdrugz/ade@latest` (`updateBy: "restart-npx"`), which ADE
+//     Desktop does for an npx ADE on its own computer.
 // Then, with kept Customize changes, Customize's own updater re-applies them onto the new base
 // (its agent, its checks) and its switch restarts ADE into the result; with none, ADE restarts
 // through the same launcher "Restart ADE" uses. Both wait until no agent is working.
@@ -22,7 +24,10 @@ import { gitFetch, gitStatus, gitUpdate, shortSha } from "./self-update-git.mjs"
 
 export const PACKAGE = "@dezignerdrugz/ade";
 export const DEFAULT_REGISTRY = "https://registry.npmjs.org";
-const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
+// How long an answer is trusted. The registry is one small GET, so a version published since
+// the last check shows up within half an hour; `git fetch` for a checkout is heavier.
+export const REGISTRY_CHECK_EVERY_MS = 30 * 60 * 1000;
+export const GIT_CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 const SEMVER = /^\d+\.\d+\.\d+$/;
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const tail = (text, n = 8) =>
@@ -79,7 +84,7 @@ export async function detectInstall({ root, npm, run, env }) {
     return {
       kind: "npx",
       canUpdate: false,
-      message: `This ADE runs through npx. The next launch fetches the latest: stop it and run \`npx ${PACKAGE}@latest\`.`,
+      message: `This ADE runs through npx: it updates when it starts again with \`npx ${PACKAGE}@latest\` on its computer.`,
     };
   const global = await run(npm, ["root", "-g"], { timeout: 15_000, env });
   const globalRoot = global.code === 0 ? global.stdout.trim().split(/\r?\n/).pop() : "";
@@ -235,11 +240,12 @@ export function createSelfUpdate({
     return found;
   }
 
-  /** Ask the registry, or `git fetch` for a checkout (never for an install that can't update). */
+  /** Ask the registry (npx too), or `git fetch` for a checkout; never for an unknown install. */
   async function check({ force = false } = {}) {
     const info = await kind();
-    if (!info.canUpdate) return;
-    const fresh = checkedAt !== null && now() - checkedAt < CHECK_EVERY_MS;
+    if (!info.canUpdate && info.kind !== "npx") return;
+    const every = info.kind === "checkout" ? GIT_CHECK_EVERY_MS : REGISTRY_CHECK_EVERY_MS;
+    const fresh = checkedAt !== null && now() - checkedAt < every;
     if (fresh && !force) return;
     if (checking) return checking;
     checking = (async () => {
@@ -284,6 +290,8 @@ export function createSelfUpdate({
       checkError,
       canRestart: !!launcher().restart,
       restartHint: restartHint(info),
+      // How a newer version gets here: /api/update/start, or (npx) starting it again with @latest.
+      updateBy: info.kind === "npx" ? "restart-npx" : info.canUpdate ? "install" : null,
     };
     const cs = await customizeView();
     const custom = {
@@ -326,7 +334,10 @@ export function createSelfUpdate({
       installedVersion: installed,
       latest,
       latestLabel: latest,
-      updateAvailable: info.canUpdate && !!latest && compareVersions(latest, installed) > 0,
+      updateAvailable:
+        (info.canUpdate || info.kind === "npx") &&
+        !!latest &&
+        compareVersions(latest, installed) > 0,
       ...work,
     };
   }
@@ -475,7 +486,7 @@ export function createSelfUpdate({
 
   return {
     status,
-    /** `force` asks the registry (or the remote) now instead of trusting the last answer (at most 6 hours old). */
+    /** `force` asks the registry (or the remote) now instead of trusting the last answer (at most 30 minutes old; 6 hours for git). */
     async refresh({ force = false } = {}) {
       await check({ force });
       return status();

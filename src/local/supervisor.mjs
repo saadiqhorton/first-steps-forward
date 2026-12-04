@@ -3,14 +3,15 @@
 // child in its own process group. The child asks to be restarted over IPC
 // ("Restart ADE"); the parent stops the whole group, starts the version
 // current.json names on the same port, and goes back to the previous version
-// when it does not answer /api/bootstrap in time. Stock ADE without kept
-// changes never gets here: it runs in one process (docs/adr/0002).
+// when it does not answer /api/bootstrap in time. A child asking to stop for
+// good (POST /api/shutdown) has the group stopped and the supervisor exit. Stock
+// ADE without kept changes never gets here: it runs in one process (docs/adr/0002).
 import http from "node:http";
 import path from "node:path";
 import { buildDir, readCurrent, usableBuild, writeCurrent } from "./customize/builds.mjs";
 import { selfPaths } from "./customize/paths.mjs";
 import { createStore } from "./customize/store.mjs";
-import { RESTART_MESSAGE } from "./launcher.mjs";
+import { RESTART_MESSAGE, STOP_MESSAGE } from "./launcher.mjs";
 import { spawnCommand, stopProcess } from "./spawn.mjs";
 
 /** A child that exits with this code asks to be restarted (old builds without IPC). */
@@ -139,7 +140,10 @@ export function superviseAde({
       child.once("exit", (code, signal) => resolve({ code, signal }));
     });
     child.on("message", (message) => {
-      if (message?.type === RESTART_MESSAGE.type && running?.child === child) void restart();
+      if (running?.child !== child) return;
+      if (message?.type === RESTART_MESSAGE.type) void restart();
+      // POST /api/shutdown: the child has stopped its services; stop the group and exit.
+      else if (message?.type === STOP_MESSAGE.type) void stop();
     });
     return { child, closed, output };
   }

@@ -1,18 +1,23 @@
 // ADE on this computer. If something ADE already answers on the local port, connect to
 // it instead of starting a second one. Otherwise find `ade` on PATH and spawn it with an
-// argv array (no shell); `npx -y @dezignerdrugz/ade` only when the user confirmed it.
-// Only a process this instance started can be stopped from here. On quit it is left
-// running, since an agent may be mid-turn: it is detached and writes to a log file
-// rather than to a pipe that would break when the app exits.
+// argv array (no shell); `npx -y @dezignerdrugz/ade@latest` only when the user confirmed it.
+// Stop: a process this instance started is killed; any other ADE is asked to stop
+// (POST /api/shutdown), and one too old for that is stopped by its pid once its command
+// line says it is ADE (port-owner.ts). On quit ADE is left running, since an agent may be
+// mid-turn: it is detached and writes to a log file rather than to a pipe that would break
+// when the app exits.
 import { spawn } from "cross-spawn";
 import type { ChildProcess } from "node:child_process";
 import { closeSync, mkdirSync, openSync, readFileSync } from "node:fs";
 import path from "node:path";
-import type { LocalState } from "../shared/types.ts";
+import type { LocalState, StopLocalResult } from "../shared/types.ts";
 import { findOnPath } from "./find-bin.ts";
+import { stopPortOwner, type StopOwnerResult } from "./port-owner.ts";
 import { probeAde, type ProbeResult } from "./probe.ts";
+import { requestOf } from "./server-update.ts";
 
-export const NPX_PACKAGE = "@dezignerdrugz/ade";
+/** Always `@latest`: without a tag npx may reuse the copy it cached, an old version. */
+export const NPX_PACKAGE = "@dezignerdrugz/ade@latest";
 
 export type LocalAdeOptions = {
   port: number;
@@ -24,6 +29,10 @@ export type LocalAdeOptions = {
   readyTimeoutMs?: number;
   npxReadyTimeoutMs?: number;
   pollMs?: number;
+  /** How long a stopped ADE may keep answering on the port. */
+  stopTimeoutMs?: number;
+  fetchImpl?: typeof fetch;
+  stopPortOwner?: (port: number) => Promise<StopOwnerResult>;
 };
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, "g");
@@ -44,6 +53,9 @@ export class LocalAde {
       readyTimeoutMs: 60_000,
       npxReadyTimeoutMs: 180_000,
       pollMs: 400,
+      stopTimeoutMs: 15_000,
+      fetchImpl: fetch,
+      stopPortOwner: (port) => stopPortOwner(port, { platform: opts.platform ?? process.platform }),
       ...opts,
     };
     this.origin = `http://127.0.0.1:${opts.port}`;
@@ -212,5 +224,66 @@ export class LocalAde {
     this.#set({ status: "stopped", owned: false, log: this.#tail() });
     await this.refresh();
     return this.state;
+  }
+
+  /** Wait until nothing ADE answers on the port; false when it still does after the timeout. */
+  async #waitGone(): Promise<boolean> {
+    const deadline = Date.now() + this.#opts.stopTimeoutMs;
+    for (;;) {
+      if ((await this.#opts.probe(this.origin)).kind !== "ade") return true;
+      if (Date.now() > deadline) return false;
+      await new Promise((r) => setTimeout(r, this.#opts.pollMs));
+    }
+  }
+
+  #fail(message: string): StopLocalResult {
+    this.#set({ error: message });
+    void this.refresh();
+    return { ok: false, kind: "failed", message };
+  }
+
+  /**
+   * Stop ADE on this computer, whoever started it. Started here: kill that process. Otherwise
+   * ask it (POST /api/shutdown over loopback; `busy` while agents work unless `force`), or, for an
+   * ADE too old to have that route, stop the verified ADE process on the port. Never a fake success.
+   */
+  async stopAny({ force = false }: { force?: boolean } = {}): Promise<StopLocalResult> {
+    if (this.#state.owned && this.#child) {
+      const st = await this.stop();
+      if (st.status === "running") return this.#fail(`ADE still answers on ${st.display} after its process was stopped.`);
+      return { ok: true };
+    }
+    const found = await this.#opts.probe(this.origin);
+    if (found.kind !== "ade") {
+      await this.refresh();
+      return { ok: true };
+    }
+    this.#set({ error: null });
+    if (found.hello?.canShutdown) {
+      let res: Response;
+      try {
+        res = await requestOf(this.#opts.fetchImpl, this.origin)("/api/shutdown", { method: "POST", body: { force } });
+      } catch (error) {
+        return this.#fail(`Couldn't ask ADE on ${this.#state.display} to stop: ${(error as Error).message}`);
+      }
+      let answer: { error?: unknown; working?: unknown } = {};
+      try {
+        answer = (await res.json()) as typeof answer;
+      } catch {
+        /* the status says enough */
+      }
+      const said = typeof answer.error === "string" && answer.error ? answer.error : `ADE answered ${res.status}.`;
+      if (res.status === 409 && typeof answer.working === "number")
+        return { ok: false, kind: "busy", working: answer.working, message: said };
+      if (!res.ok) return this.#fail(`ADE on ${this.#state.display} didn't stop: ${said}`);
+    } else {
+      const stopped = await this.#opts.stopPortOwner(this.#opts.port);
+      if (!stopped.ok) return this.#fail(stopped.message);
+    }
+    if (!(await this.#waitGone()))
+      return this.#fail(`ADE still answers on ${this.#state.display} ${Math.round(this.#opts.stopTimeoutMs / 1000)} seconds after it was asked to stop.`);
+    this.#set({ status: "stopped", owned: false, error: null });
+    await this.refresh();
+    return { ok: true };
   }
 }

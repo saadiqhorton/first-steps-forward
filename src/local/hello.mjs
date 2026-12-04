@@ -8,8 +8,8 @@ const { version } = JSON.parse(
 
 /**
  * `GET /api/hello`: the one public answer, so ADE Desktop can confirm that an address is ADE.
- * It names the machine, the version, whether pairing and TLS are on and (with TLS) the certificate
- * fingerprint, and nothing else: no projects, sessions or paths.
+ * It names the machine, the version, whether pairing and TLS are on, (with TLS) the certificate
+ * fingerprint and that it can be asked to stop, and nothing else: no projects, sessions or paths.
  * `pairing`: an ADE password is set. `tls`: this ADE also answers TLS on its port, and then
  * `fingerprint` (SHA-256 of the certificate, hex) says which certificate to expect.
  * @param {import("node:http").IncomingMessage} req
@@ -28,6 +28,8 @@ export function serveHello(req, res, { pairing = false, fingerprint = null } = {
     version,
     pairing,
     tls: !!fingerprint,
+    // POST /api/shutdown exists: ADE Desktop can stop this ADE without signalling its process.
+    canShutdown: true,
     ...(fingerprint ? { fingerprint } : {}),
   });
 }

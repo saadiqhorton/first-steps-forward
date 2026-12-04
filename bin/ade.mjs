@@ -79,14 +79,15 @@ async function supervise({ port, host, remote, open, dataDir, stockBin, announce
 }
 
 /**
- * "Restart ADE" in stock one-process ADE: free the port, stop this server's
- * services, and run the kept version under a supervisor in this same process
- * (the same stop() a dev-server reload uses), so Ctrl+C and the terminal keep working.
+ * Let go of everything this server holds: its signal handlers, `--remote`'s extras (mDNS,
+ * `tailscale serve`), the port, and ADE's services (saves flushed, agent browser closed).
+ * Shared by "Restart ADE" (handOff) and stopping for good (POST /api/shutdown).
  */
-async function handOff({ port, host, remote, live, dataDir, stockBin }) {
-  const bound = live.server?.address()?.port ?? port;
+async function release(live) {
   for (const [signal, handler] of live.handlers) process.off(signal, handler);
-  live.stopRemote?.();
+  // Goodbye packets for the mDNS announcement take a moment; never hang on them.
+  const remoteStopped = Promise.resolve(live.stopRemote?.()).catch(() => {});
+  await Promise.race([remoteStopped, new Promise((resolve) => setTimeout(resolve, 1500).unref())]);
   const { stop } = await import("../src/local/ade-local.mjs");
   if (live.server) {
     const closed = new Promise((resolve) => live.server.close(() => resolve(undefined)));
@@ -94,6 +95,16 @@ async function handOff({ port, host, remote, live, dataDir, stockBin }) {
     await closed;
   }
   await stop();
+}
+
+/**
+ * "Restart ADE" in stock one-process ADE: free the port, stop this server's
+ * services, and run the kept version under a supervisor in this same process
+ * (the same stop() a dev-server reload uses), so Ctrl+C and the terminal keep working.
+ */
+async function handOff({ port, host, remote, live, dataDir, stockBin }) {
+  const bound = live.server?.address()?.port ?? port;
+  await release(live);
   void supervise({ port: bound, host, remote, dataDir, stockBin, announced: true }).then((code) =>
     process.exit(code),
   );
@@ -200,9 +211,17 @@ async function main() {
       } catch {}
       process.exit(0);
     });
-  const { setLauncher } = await import("../src/local/launcher.mjs");
+  const { setLauncher, setStopper, STOP_MESSAGE } = await import("../src/local/launcher.mjs");
   /** @type {{ server?: import("node:http").Server, stopRemote?: () => Promise<void> | void, handlers: [string, () => void][] }} */
   const live = { handlers: [] };
+  // POST /api/shutdown. Under the supervisor, it stops the whole group and exits.
+  setStopper(async () => {
+    await release(live).catch((error) => console.error(error?.message ?? error));
+    try {
+      if (supervised && process.send?.(STOP_MESSAGE)) return;
+    } catch {}
+    process.exit(0);
+  });
   if (!supervised)
     setLauncher({
       running: null,

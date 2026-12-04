@@ -52,6 +52,8 @@ export type ServerUpdateInfo = {
   note: string | null;
   phase: "idle" | "updating" | "reconnecting" | "installed" | "done" | "failed" | "needs-you";
   target: string | null;
+  /** An npx ADE on this computer: the update is stopping it and starting `npx …@latest`. */
+  npx?: true;
   /** The progress line, "Updated to 0.1.18" or the failure. */
   message: string | null;
   /** Customize could not re-apply kept changes onto the new version: the choices are the person's. */
@@ -104,13 +106,19 @@ export type LocalState = {
   port: number;
   display: string;
   status: LocalStatus;
-  /** This app instance started the running ADE (only then can it stop it). */
+  /** This app instance started the running ADE (stopping it kills that process; any other ADE is asked to stop). */
   owned: boolean;
   via: "ade" | "npx" | null;
   /** Last lines of the started process's output. */
   log: string[];
   error: string | null;
 };
+
+/** Stop on "This computer". `busy`: agents are working; ask, then stop again with `force`. */
+export type StopLocalResult =
+  | { ok: true }
+  | { ok: false; kind: "busy"; working: number; message: string }
+  | { ok: false; kind: "failed"; message: string };
 
 export type UpdateStatus = "idle" | "checking" | "uptodate" | "available" | "downloading" | "ready" | "error" | "no-source" | "confirm";
 
@@ -184,7 +192,8 @@ export type ShellApi = {
   removeFromRail(id: string): Promise<void>;
   removeSaved(id: string): Promise<void>;
   startLocal(useNpx: boolean): Promise<void>;
-  stopLocal(): Promise<void>;
+  /** Stop ADE on this computer, whoever started it. `force`: even while agents are working. */
+  stopLocal(force?: boolean): Promise<StopLocalResult>;
   setViewport(rect: Rect): void;
   /** Freeze the active server view as an image so shell menus can draw over it. */
   snapshot(): Promise<string | null>;
@@ -197,8 +206,11 @@ export type ShellApi = {
   installUpdate(): Promise<void>;
   /** Check every connected server for a newer ADE (asks the npm registry now). */
   checkServerUpdates(): Promise<void>;
-  /** Install the newer ADE on that server; it restarts once no agent is working. */
-  updateServer(id: string): Promise<void>;
+  /**
+   * Install the newer ADE on that server; it restarts once no agent is working. An npx ADE on this
+   * computer is stopped and started again with `@latest` instead: `busy` asks first, `force` stops anyway.
+   */
+  updateServer(id: string, force?: boolean): Promise<StopLocalResult | void>;
   /** An update that needs you: retry (optionally with another agent and model), skip a change, or stay. */
   updateChoice(id: string, choice: UpdateChoice): Promise<Answer<object>>;
   /** The agents that server can run, from ADE's own API, with why one isn't ready. */

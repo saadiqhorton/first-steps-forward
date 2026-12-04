@@ -208,6 +208,7 @@ test("/api/hello reports TLS and the fingerprint in TLS mode, on both protocols"
     assert.equal(res.json.fingerprint, realFingerprint);
     assert.deepEqual(Object.keys(res.json).sort(), [
       "ade",
+      "canShutdown",
       "fingerprint",
       "name",
       "pairing",

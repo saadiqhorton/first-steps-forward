@@ -14,6 +14,10 @@ export type Fixture = {
   setPending(n: number): void;
   /** Requests to /api/update* and /api/customize/update/*, with their JSON bodies. */
   updateRequests: { method: string; path: string; body: unknown }[];
+  /** POST /api/shutdown bodies, in order. */
+  shutdownRequests: unknown[];
+  /** Agents working, for the shutdown route's 409. */
+  setWorking(n: number): void;
 };
 
 export type FixtureOptions = {
@@ -27,6 +31,11 @@ export type FixtureOptions = {
   port?: number;
   /** Answer `GET /api/hello` like a current ADE. Without it the route is a 404 (an older ADE). */
   hello?: boolean | { name?: string; version?: string; pairing?: boolean; tls?: boolean };
+  /**
+   * Answer POST /api/shutdown like ADE (src/local/routes/shutdown.mjs) and say so in the hello:
+   * 409 with `working` unless forced, else 202 and the server closes. `onShutdown` runs after.
+   */
+  shutdown?: { working?: number; onShutdown?: () => void };
   /** Agents ADE lists in /api/bootstrap, and their models by agent id (`/api/agents/:id/models`). */
   agents?: { id: string; name: string; installed: boolean; signedIn: boolean }[];
   models?: Record<string, { id: string; label?: string }[]>;
@@ -43,6 +52,8 @@ export type FixtureOptions = {
     canUpdate?: boolean;
     message?: string;
     stepMs?: number;
+    /** An npx ADE: nothing installs in place; the update is starting it again with @latest. */
+    npx?: boolean;
     /** Customize could not re-apply these kept changes: the update needs you (retry, skip, stay). */
     needsYou?: { from: string; to: string; changes: { id: string; title: string; reason: string; agentId: string }[] };
     /** Customize's retry route answers 400 with this. */
@@ -112,12 +123,20 @@ export async function startFixture(opts: FixtureOptions = {}): Promise<Fixture> 
       }
     : null;
   const updateRequests: Fixture["updateRequests"] = [];
+  const shutdownRequests: unknown[] = [];
+  let working = opts.shutdown?.working ?? 0;
+  const npx = opts.update?.npx === true;
   const updateStatus = () => ({
     version: up.running,
     installedVersion: up.installed,
-    kind: opts.update?.canUpdate === false ? "checkout" : "npm",
-    canUpdate: opts.update?.canUpdate !== false,
-    message: opts.update?.canUpdate === false ? (opts.update.message ?? null) : null,
+    kind: npx ? "npx" : opts.update?.canUpdate === false ? "checkout" : "npm",
+    canUpdate: !npx && opts.update?.canUpdate !== false,
+    updateBy: npx ? "restart-npx" : opts.update?.canUpdate === false ? null : "install",
+    message: npx
+      ? "This ADE runs through npx: it updates when it starts again with `npx @dezignerdrugz/ade@latest` on its computer."
+      : opts.update?.canUpdate === false
+        ? (opts.update.message ?? null)
+        : null,
     latest: opts.update?.canUpdate === false ? null : up.latest,
     updateAvailable: opts.update?.canUpdate !== false && up.latest !== null && up.latest !== up.installed,
     checkedAt: null,
@@ -169,7 +188,41 @@ export async function startFixture(opts: FixtureOptions = {}): Promise<Fixture> 
     }
     if (url.pathname === "/api/hello" && hello) {
       res.writeHead(200, { "content-type": "application/json" });
-      return res.end(JSON.stringify({ ade: true, name: hello.name ?? name, version: hello.version ?? "0.1.17", pairing: hello.pairing ?? false, tls: hello.tls ?? false }));
+      return res.end(
+        JSON.stringify({
+          ade: true,
+          name: hello.name ?? name,
+          version: hello.version ?? opts.update?.version ?? "0.1.17",
+          pairing: hello.pairing ?? false,
+          tls: hello.tls ?? false,
+          ...(opts.shutdown ? { canShutdown: true } : {}),
+        }),
+      );
+    }
+    if (url.pathname === "/api/shutdown" && opts.shutdown && req.method === "POST") {
+      let raw = "";
+      req.on("data", (c) => (raw += c));
+      return void req.on("end", () => {
+        let body: { force?: unknown } = {};
+        try {
+          body = raw ? (JSON.parse(raw) as typeof body) : {};
+        } catch {
+          /* bad json */
+        }
+        shutdownRequests.push(body);
+        res.setHeader("content-type", "application/json");
+        if (working > 0 && body.force !== true) {
+          res.statusCode = 409;
+          res.end(JSON.stringify({ error: `${working} agents are working. Stopping ADE stops them.`, working }));
+          return;
+        }
+        res.statusCode = 202;
+        res.end(JSON.stringify({ ok: true, stopping: true, working }));
+        setImmediate(() => {
+          server.closeAllConnections();
+          server.close(() => opts.shutdown?.onShutdown?.());
+        });
+      });
     }
     if (url.pathname === "/api/bootstrap") {
       if (!signedIn(req)) {
@@ -275,6 +328,10 @@ export async function startFixture(opts: FixtureOptions = {}): Promise<Fixture> 
     port,
     hits,
     updateRequests,
+    shutdownRequests,
+    setWorking: (n) => {
+      working = n;
+    },
     setPending: (n) => {
       pending = n;
     },

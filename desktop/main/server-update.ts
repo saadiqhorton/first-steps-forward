@@ -4,7 +4,7 @@
 // go through that server's own partition session (its cookies, and for a paired server its
 // pinned certificate), so a server that does not trust this device just answers 403 and shows
 // nothing: there is no unauthenticated route and no second credential.
-import type { Answer, ServerAgent, ServerModels, ServerUpdateChange, ServerUpdateInfo, UpdateChoice } from "../shared/types.ts";
+import type { Answer, ServerAgent, ServerModels, ServerUpdateChange, ServerUpdateInfo, StopLocalResult, UpdateChoice } from "../shared/types.ts";
 
 /** What `GET /api/update` says (the fields used here). */
 export type ServerUpdateStatus = {
@@ -18,6 +18,8 @@ export type ServerUpdateStatus = {
   checkError: string | null;
   canRestart: boolean;
   restartHint?: string;
+  /** How a newer version gets there: /api/update/start, or (npx) starting it again with @latest. */
+  updateBy?: "install" | "restart-npx" | null;
   state: "idle" | "installing" | "reapplying" | "needs-you" | "waiting" | "restarting" | "installed" | "failed";
   target: string | null;
   error: string | null;
@@ -81,10 +83,18 @@ function needsYouOf(s: ServerUpdateStatus): ServerUpdateInfo["needsYou"] {
   return { from: c.from, to: c.to, changes };
 }
 
-/** Display for one status answer when nothing is running from here. */
-export function infoFromStatus(s: ServerUpdateStatus): ServerUpdateInfo {
+/**
+ * Display for one status answer when nothing is running from here. `local`: the server is this
+ * computer's ADE, so an npx one can be updated from here by starting it again with @latest.
+ */
+export function infoFromStatus(s: ServerUpdateStatus, local = false): ServerUpdateInfo {
   const needsYou = needsYouOf(s);
   if (needsYou) return { ...IDLE, phase: "needs-you", target: s.target ?? needsYou.to, needsYou, available: s.latestLabel ?? s.latest };
+  if (s.updateBy === "restart-npx") {
+    const newer = s.updateAvailable ? (s.latestLabel ?? s.latest) : null;
+    if (local) return { ...IDLE, available: newer, npx: true };
+    return { ...IDLE, note: newer ? `ADE ${newer} is available. ${s.message ?? ""}`.trim() : s.message };
+  }
   if (!s.canUpdate) return { ...IDLE, note: s.message };
   return { ...IDLE, available: s.updateAvailable ? (s.latestLabel ?? s.latest) : null };
 }
@@ -105,6 +115,8 @@ export function agentReadiness(a: { id?: unknown; installed?: unknown; signedIn?
 
 export type ServerUpdatesOptions = {
   get: Get;
+  /** This server is this computer's ADE (an npx one is updated by restarting it here). */
+  isLocal?: (id: string) => boolean;
   onChange(): void;
   /** How often to look while an update runs. */
   followMs?: number;
@@ -131,6 +143,10 @@ export class ServerUpdates {
     return i && (i.available || i.note || i.phase !== "idle") ? { ...i } : null;
   }
 
+  #infoOf(id: string, status: ServerUpdateStatus): ServerUpdateInfo {
+    return infoFromStatus(status, this.#o.isLocal?.(id) ?? false);
+  }
+
   #set(id: string, info: ServerUpdateInfo) {
     this.#info.set(id, info);
     this.#o.onChange();
@@ -153,9 +169,43 @@ export class ServerUpdates {
       if (res.status === 404) return this.#set(id, { ...IDLE, note: "This ADE is too old to update from here. Update it on that computer." });
       if (res.status === 401 || res.status === 403) return this.#set(id, IDLE);
       const status = res.ok ? await readStatus(res) : null;
-      this.#set(id, status ? infoFromStatus(status) : IDLE);
+      // "Updated to X" stays for its while; the page reloading after a restart checks again.
+      if (this.#info.get(id)?.phase === "done") return;
+      this.#set(id, status ? this.#infoOf(id, status) : IDLE);
     } catch {
       /* unreachable: the rail already says so; keep what we knew */
+    }
+  }
+
+  /**
+   * An npx ADE on this computer: nothing is installed in place; `restart` stops it and starts
+   * `npx …@latest`, and says which version answers then. Agents working: nothing changes and
+   * `busy` goes back to the person to confirm.
+   */
+  async restartNpx(
+    id: string,
+    restart: () => Promise<{ ok: true; version: string | null } | { ok: false; working?: number; error: string }>,
+  ): Promise<StopLocalResult> {
+    const before = this.#info.get(id) ?? IDLE;
+    if (this.#busy(id)) return { ok: false, kind: "failed", message: "The update is still running." };
+    this.#following.add(id);
+    const target = before.available;
+    this.#set(id, { ...before, phase: "updating", target, message: "Restarting ADE with the latest version…" });
+    try {
+      const r = await restart();
+      if (!r.ok && r.working !== undefined) {
+        this.#set(id, before);
+        return { ok: false, kind: "busy", working: r.working, message: r.error };
+      }
+      if (!r.ok) {
+        this.#set(id, { ...before, phase: "failed", target, message: r.error });
+        return { ok: false, kind: "failed", message: r.error };
+      }
+      if (target && r.version === target) this.#done(id, target, { ...IDLE, npx: true });
+      else this.#set(id, { ...before, phase: "failed", target, message: `ADE restarted but is still on ${r.version ?? "an unknown version"}.` });
+      return { ok: true };
+    } finally {
+      this.#following.delete(id);
     }
   }
 
@@ -216,7 +266,7 @@ export class ServerUpdates {
             });
             break;
           case "needs-you":
-            return this.#set(id, { ...infoFromStatus(status), phase: "needs-you", target, message: null });
+            return this.#set(id, { ...this.#infoOf(id, status), phase: "needs-you", target, message: null });
           case "installing":
             this.#set(id, { ...IDLE, phase: "updating", target, message: `Installing ADE ${label}…` });
             break;
@@ -239,12 +289,12 @@ export class ServerUpdates {
               message: status.restartHint ? `Updated to ${label}. Restart ADE to finish: \`${status.restartHint}\`` : `Updated to ${label}. Restart ADE on that computer to finish.`,
             });
           case "failed":
-            return this.#set(id, { ...infoFromStatus(status), phase: "failed", target, message: status.error ?? "The update failed." });
+            return this.#set(id, { ...this.#infoOf(id, status), phase: "failed", target, message: status.error ?? "The update failed." });
           case "idle":
             if (status.outcome?.stayed) return this.#stayed(id, status);
-            if (target && status.installedVersion === target) return this.#done(id, target, status);
+            if (target && status.installedVersion === target) return this.#done(id, target, this.#infoOf(id, status));
             if (wentDown || !target || ++idle > 10)
-              return this.#set(id, { ...infoFromStatus(status), phase: "failed", target, message: `ADE restarted but is still on ${status.installedVersion}.` });
+              return this.#set(id, { ...this.#infoOf(id, status), phase: "failed", target, message: `ADE restarted but is still on ${status.installedVersion}.` });
             // The server answered "idle" before it began: keep following.
             break;
         }
@@ -260,14 +310,14 @@ export class ServerUpdates {
   }
 
   #stayed(id: string, status: ServerUpdateStatus) {
-    this.#set(id, { ...infoFromStatus(status), phase: "done", target: null, message: `Staying on ${status.outcome?.stayed ?? status.installedVersion}. Your changes are as they were.` });
+    this.#set(id, { ...this.#infoOf(id, status), phase: "done", target: null, message: `Staying on ${status.outcome?.stayed ?? status.installedVersion}. Your changes are as they were.` });
   }
 
-  #done(id: string, target: string, status: ServerUpdateStatus) {
+  #done(id: string, target: string, after: ServerUpdateInfo) {
     this.#set(id, { ...IDLE, phase: "done", target, message: `Updated to ${target}` });
     const t = setTimeout(() => {
       this.#timers.delete(t);
-      if (this.#info.get(id)?.phase === "done") this.#set(id, infoFromStatus(status));
+      if (this.#info.get(id)?.phase === "done") this.#set(id, after);
     }, this.#o.doneMs ?? 30_000);
     t.unref();
     this.#timers.add(t);
