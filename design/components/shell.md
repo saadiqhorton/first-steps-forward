@@ -13,7 +13,7 @@
 ## 3. Anatomy
 - `Shell` → `BrowserPreviewProvider` + `ShellInner`
 - TopBar
-- Resizable `Group` / `Panel` / `Separator` (main + right or bottom dock)
+- Main column + pixel-sized right or bottom pane, resized by `ResizeHandle` (`src/components/ade/resize/`)
 - Panel collapse handles on seams
 - Persistent pane host DOM for terminal/computer portals
 - Right rail / right pane tabs / processes / agent computer
@@ -31,7 +31,7 @@
 ## 6. States
 - desktop vs narrow (`useIsDesktop`, `lg` breakpoint)
 - right/bottom dock preference (`DOCK_PREF_KEY`)
-- panels collapsed / expanded (persisted layouts)
+- pane collapsed / expanded and its size in px (localStorage: `ade-right-pane-width`, `ade-right-pane-height`, `ade-right-pane-collapsed`)
 - hover / disabled / error: N/A at shell root
 
 ## 7. Code example

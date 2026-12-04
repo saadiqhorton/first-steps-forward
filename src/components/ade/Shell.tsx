@@ -1,13 +1,5 @@
 import { useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import {
-  Group,
-  Panel,
-  Separator,
-  type GroupImperativeHandle,
-  type Layout,
-  type PanelImperativeHandle,
-} from "react-resizable-panels";
-import {
   PanelBottom,
   PanelBottomClose,
   PanelBottomOpen,
@@ -53,28 +45,31 @@ import { RightRail } from "./RightRail";
 import type { ComputerTone, RightDock } from "./rightPaneTypes";
 import { SectionTabs } from "./SectionTabs";
 import { ShellContext, type ShellDialog } from "./shellContext";
-import { migrateDefaultLayout } from "./migrateDefaultLayout.mjs";
 import { TopBar } from "./TopBar";
-import { usePersistedLayout } from "./persistLayout";
+import { ResizeHandle } from "./resize/ResizeHandle";
+import { paneBounds } from "./resize/resizeMath.mjs";
+import { useElementSize, useResizablePane, type ResizablePane } from "./resize/useResizablePane";
 
-const SHELL_LAYOUT_ID = "ade-shell-layout-v2";
-const BOTTOM_LAYOUT_ID = "ade-shell-layout-bottom";
 const DOCK_PREF_KEY = "ade-right-dock";
+const RIGHT_WIDTH_KEY = "ade-right-pane-width";
+const BOTTOM_HEIGHT_KEY = "ade-right-pane-height";
+const RIGHT_COLLAPSED_KEY = "ade-right-pane-collapsed";
 
 // Split desk: give the live computer a useful starting size beside the task.
-// Persisted user layouts still take precedence when the group hydrates.
-const DEFAULT_LAYOUT: Layout = { "shell-main": 56, "shell-right": 44 };
-const PREVIOUS_DEFAULT_LAYOUT: Layout = { "shell-main": 74, "shell-right": 26 };
-const DEFAULT_LAYOUT_BOTTOM: Layout = { "shell-main": 62, "shell-right": 38 };
+// A stored size (set by dragging) takes precedence.
+const DEFAULT_RIGHT_FRACTION = 0.44;
+const DEFAULT_BOTTOM_FRACTION = 0.38;
 const RIGHT_MIN_PX = 300;
-/** Allow Diff/Activity to grow until main hits its floor. */
-const RIGHT_MAX_PCT = 60;
 const BOTTOM_MIN_PX = 180;
-const BOTTOM_MAX_PCT = 70;
-const COLLAPSED_SIZE = "40px";
+/** The rail a collapsed pane leaves behind. */
+const COLLAPSED_PX = 40;
+/** The seam's visible line (`--border-width-hairline`). */
+const SEAM_PX = 1;
 
 /** The main column's floor beside a side-docked pane. */
 const MAIN_MIN_PX = 480;
+/** The main column's floor above a bottom-docked pane. */
+const MAIN_MIN_HEIGHT_PX = 200;
 /**
  * The narrowest window where the pane can sit beside the page: both floors plus the sash. The
  * top bar's `lg` (1024px) layout is a different question; tying the dock to it sent the pane to
@@ -99,73 +94,60 @@ function useMinWidth(px: number): boolean {
   return matches;
 }
 
-function PanelSash({
-  orientation,
-  panelId,
+function PaneSeam({
+  pane,
   side,
   onToggleCollapsed,
   collapsed,
   collapseLabel,
   expandLabel,
-  showCollapseHandle = true,
-  disabled = false,
 }: {
-  orientation: "vertical" | "horizontal";
-  panelId: string;
+  pane: ResizablePane;
   side: "right" | "bottom";
-  onToggleCollapsed?: () => void;
-  collapsed?: boolean;
-  collapseLabel?: string;
-  expandLabel?: string;
-  showCollapseHandle?: boolean;
-  /**
-   * Full-width pages hide the seam with display:none, but the library still hit-tests it as a
-   * 0×0 box at the page's top-left. Its resize zone then swallowed pointerdown on the top bar, so
-   * the zoomed-in project menu never opened. A disabled seam is left out of hit testing.
-   */
-  disabled?: boolean;
+  onToggleCollapsed: () => void;
+  collapsed: boolean;
+  collapseLabel: string;
+  expandLabel: string;
 }) {
-  const label = collapsed ? (expandLabel ?? "Expand panel") : (collapseLabel ?? "Collapse panel");
+  const label = collapsed ? expandLabel : collapseLabel;
   return (
-    <Separator
-      id={`seam-${panelId}`}
-      className="panel-seam"
-      data-orientation={orientation}
-      disabled={disabled}
+    <ResizeHandle
+      pane={pane}
+      id="seam-shell-right"
+      controls="shell-right"
+      label={side === "right" ? "Resize right pane" : "Resize bottom panel"}
     >
-      {showCollapseHandle && onToggleCollapsed && (
-        <button
-          type="button"
-          aria-label={label}
-          title={label}
-          aria-expanded={!collapsed}
-          aria-controls={String(panelId)}
-          onClick={onToggleCollapsed}
-          className="panel-collapse-handle"
-          data-always-visible={collapsed ? "true" : undefined}
-        >
-          {side === "right" ? (
-            collapsed ? (
-              <PanelRightOpen className="size-3.5" aria-hidden strokeWidth={2.5} />
-            ) : (
-              <PanelRightClose className="size-3.5" aria-hidden strokeWidth={2.5} />
-            )
-          ) : collapsed ? (
-            <PanelBottomOpen className="size-3.5" aria-hidden strokeWidth={2.5} />
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        aria-expanded={!collapsed}
+        aria-controls="shell-right"
+        onClick={onToggleCollapsed}
+        className="panel-collapse-handle"
+        data-always-visible={collapsed ? "true" : undefined}
+      >
+        {side === "right" ? (
+          collapsed ? (
+            <PanelRightOpen className="size-3.5" aria-hidden strokeWidth={2.5} />
           ) : (
-            <PanelBottomClose className="size-3.5" aria-hidden strokeWidth={2.5} />
-          )}
-        </button>
-      )}
-    </Separator>
+            <PanelRightClose className="size-3.5" aria-hidden strokeWidth={2.5} />
+          )
+        ) : collapsed ? (
+          <PanelBottomOpen className="size-3.5" aria-hidden strokeWidth={2.5} />
+        ) : (
+          <PanelBottomClose className="size-3.5" aria-hidden strokeWidth={2.5} />
+        )}
+      </button>
+    </ResizeHandle>
   );
 }
 
 /**
- * Appends a persistent DOM node (owned by `ShellInner`) into this Panel and
+ * Appends a persistent DOM node (owned by `ShellInner`) into the pane and
  * removes it on cleanup. The node itself is never destroyed, so whatever
- * React portals into it (terminal, computer viewer) survives being moved
- * between the side-docked and bottom-docked Panels.
+ * React portals into it (terminal, computer viewer) survives collapsing and
+ * switching between the side and bottom dock.
  */
 function PaneSlot({ el }: { el: HTMLDivElement }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -384,51 +366,69 @@ function ShellInner({
   }, []);
   const effectiveDock: RightDock = sideFits ? dockPref : "bottom";
 
-  const sideGroupRef = useRef<GroupImperativeHandle | null>(null);
-  const bottomGroupRef = useRef<GroupImperativeHandle | null>(null);
-  const sidePanelRef = useRef<PanelImperativeHandle | null>(null);
-  const bottomPanelRef = useRef<PanelImperativeHandle | null>(null);
-  const activePanelRef = effectiveDock === "side" ? sidePanelRef : bottomPanelRef;
-
-  const { onLayoutChanged: onSideLayoutChanged, hydrateGroup: hydrateSideGroup } =
-    usePersistedLayout(SHELL_LAYOUT_ID);
-  const { onLayoutChanged: onBottomLayoutChanged, hydrateGroup: hydrateBottomGroup } =
-    usePersistedLayout(BOTTOM_LAYOUT_ID);
-
-  // Hydrate whichever Group is current, on mount and whenever the dock changes
-  // (switching dock swaps in a differently-keyed Group, which remounts fresh).
-  useEffect(() => {
-    if (effectiveDock === "side") {
-      // Move only the exact prior default. Resized and collapsed user layouts
-      // are preserved, while returning users get the approved split desk once.
-      try {
-        const stored = window.localStorage.getItem(SHELL_LAYOUT_ID);
-        const migrated = migrateDefaultLayout(stored, PREVIOUS_DEFAULT_LAYOUT, DEFAULT_LAYOUT);
-        if (migrated !== stored && migrated) window.localStorage.setItem(SHELL_LAYOUT_ID, migrated);
-      } catch {
-        // The layout hook falls back to DEFAULT_LAYOUT when storage is unavailable.
-      }
-      hydrateSideGroup(sideGroupRef, DEFAULT_LAYOUT);
-    } else {
-      hydrateBottomGroup(bottomGroupRef, DEFAULT_LAYOUT_BOTTOM);
-    }
-    // Old layouts could persist the right panel at 0 (fully hidden). With the
-    // new rail, 0 — or anything short of the min size — must resolve to a
-    // clean collapse instead of an under-sized panel. Measuring needs a frame.
-    // Skip while a full-window page is open: the pane is display:none there, so
-    // it measures 0 and would otherwise stay collapsed when the user returns.
-    if (fullWidthSection) return;
-    const panelRef = effectiveDock === "side" ? sidePanelRef : bottomPanelRef;
-    const minPx = effectiveDock === "side" ? RIGHT_MIN_PX : BOTTOM_MIN_PX;
-    requestAnimationFrame(() => {
-      const size = panelRef.current?.getSize();
-      if (size && size.inPixels < minPx) panelRef.current?.collapse();
-    });
-  }, [effectiveDock, hydrateSideGroup, hydrateBottomGroup, fullWidthSection]);
-
   const [collapsedRight, setCollapsedRight] = useState(false);
+  const [collapseLoaded, setCollapseLoaded] = useState(false);
   const collapsedBeforeFullWidth = useRef(false);
   const wasFullWidth = useRef(fullWidthSection);
+  // A hidden pane stays hidden across reloads. Read before paint, after hydration.
+  useLayoutEffect(() => {
+    let stored = false;
+    try {
+      stored = window.localStorage.getItem(RIGHT_COLLAPSED_KEY) === "true";
+    } catch {
+      // Private mode etc. — start expanded.
+    }
+    collapsedBeforeFullWidth.current = stored;
+    setCollapsedRight(stored);
+    setCollapseLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (!collapseLoaded) return;
+    try {
+      window.localStorage.setItem(RIGHT_COLLAPSED_KEY, String(collapsedRight));
+    } catch {
+      // Storage may be full or disabled; the in-memory state still applies.
+    }
+  }, [collapsedRight, collapseLoaded]);
+
+  // The pane is sized in pixels; the main column takes the rest and keeps its floor.
+  const dockRef = useRef<HTMLDivElement | null>(null);
+  const paneRef = useRef<HTMLDivElement | null>(null);
+  const dockSize = useElementSize(dockRef);
+  const paneCollapse = {
+    collapsed: collapsedRight,
+    collapsedSize: COLLAPSED_PX,
+    onCollapsedChange: setCollapsedRight,
+  };
+  const sideBounds = paneBounds(dockSize.width, {
+    min: RIGHT_MIN_PX,
+    reserve: MAIN_MIN_PX + SEAM_PX,
+  });
+  const sidePane = useResizablePane({
+    axis: "x",
+    edge: "left",
+    storageKey: RIGHT_WIDTH_KEY,
+    ...sideBounds,
+    defaultSize: dockSize.width > 0 ? dockSize.width * DEFAULT_RIGHT_FRACTION : null,
+    paneRef,
+    collapse: paneCollapse,
+    disabled: fullWidthSection || effectiveDock !== "side",
+  });
+  const bottomBounds = paneBounds(dockSize.height, {
+    min: BOTTOM_MIN_PX,
+    reserve: MAIN_MIN_HEIGHT_PX + SEAM_PX,
+  });
+  const bottomPane = useResizablePane({
+    axis: "y",
+    edge: "top",
+    storageKey: BOTTOM_HEIGHT_KEY,
+    ...bottomBounds,
+    defaultSize: dockSize.height > 0 ? dockSize.height * DEFAULT_BOTTOM_FRACTION : null,
+    paneRef,
+    collapse: paneCollapse,
+    disabled: fullWidthSection || effectiveDock !== "bottom",
+  });
+  const activePane = effectiveDock === "side" ? sidePane : bottomPane;
 
   // Workspace chat is global. Keep its shortcuts available from every project,
   // while leaving normal typing and browser shortcuts untouched.
@@ -475,9 +475,7 @@ function ShellInner({
     return () => window.removeEventListener(BROWSER_OPEN_EVENT, open);
   }, []);
 
-  const expandRight = useCallback(() => {
-    activePanelRef.current?.expand();
-  }, [activePanelRef]);
+  const expandRight = useCallback(() => setCollapsedRight(false), []);
   const selectTabAndExpand = (tab: RightTab) => {
     selectTab(tab);
     expandRight();
@@ -487,11 +485,10 @@ function ShellInner({
     const open = () => {
       setRightTab("processes");
       setCollapsedRight(false);
-      activePanelRef.current?.expand();
     };
     window.addEventListener(PROCESSES_OPEN_EVENT, open);
     return () => window.removeEventListener(PROCESSES_OPEN_EVENT, open);
-  }, [activePanelRef]);
+  }, []);
 
   // Consume `pane` / `dialog` search params once, then strip them from the URL.
   useEffect(() => {
@@ -518,7 +515,6 @@ function ShellInner({
       // including on the way back from a full-window page.
       collapsedBeforeFullWidth.current = false;
       setCollapsedRight(false);
-      activePanelRef.current?.expand();
     }
     if (nextDialog) setDialog(nextDialog);
 
@@ -528,14 +524,9 @@ function ShellInner({
     params.delete("dialog");
     const nextSearch = params.toString();
     router.history.replace(`${currentPath}${nextSearch ? `?${nextSearch}` : ""}`);
-  }, [search, searchStr, router, activePanelRef]);
-  const collapseRight = useCallback(() => {
-    activePanelRef.current?.collapse();
-  }, [activePanelRef]);
-  const toggleRight = useCallback(() => {
-    if (activePanelRef.current?.isCollapsed()) activePanelRef.current.expand();
-    else activePanelRef.current?.collapse();
-  }, [activePanelRef]);
+  }, [search, searchStr, router]);
+  const collapseRight = useCallback(() => setCollapsedRight(true), []);
+  const toggleRight = useCallback(() => setCollapsedRight((collapsed) => !collapsed), []);
   const railSelect = (tab: RightTab) => {
     selectTabAndExpand(tab);
   };
@@ -576,7 +567,7 @@ function ShellInner({
 
   // One persistent element, created on the client after mount, that holds the
   // whole pane body. It's portaled into and then DOM-reparented (via
-  // `PaneSlot`) into whichever Panel is current, so switching dock or
+  // `PaneSlot`) into the pane, so switching dock or
   // collapsing never unmounts the terminal session or the computer viewer
   // inside it. Starting from `null` keeps the first client render identical
   // to the server's (which never has a `document`), avoiding a hydration
@@ -731,17 +722,16 @@ function ShellInner({
   );
 
   const railOrientation = effectiveDock === "side" ? "vertical" : "horizontal";
-  // Toggle the class on <body> rather than on the Group's JSX. The prerendered
+  // Toggle the class on <body> rather than on the shell's JSX. The prerendered
   // shell is rendered at `/`, and a host attribute changed during hydration can
   // be dropped, which left deep-linked Workflows/Skills/Processes split with an
   // empty right pane. A layout effect writes the browser-owned node before the
   // next paint and keeps the React markup identical on both sides of hydration.
   //
-  // Hiding the pane also makes the library measure it at 0px. Remember whether
-  // the user had collapsed it before a full-window page and restore that exact
-  // intent when they come back, instead of returning to a surprise 40px rail.
+  // Remember whether the user had collapsed the pane before a full-window page
+  // and restore that exact intent when they come back (a shortcut pressed while
+  // the pane was hidden must not change it).
   useLayoutEffect(() => {
-    const panel = activePanelRef.current;
     if (fullWidthSection && !wasFullWidth.current) {
       collapsedBeforeFullWidth.current = collapsedRight;
     }
@@ -749,12 +739,11 @@ function ShellInner({
     root.classList.toggle("shell-full-width", fullWidthSection);
     document.documentElement.removeAttribute("data-shell-boot");
     if (!fullWidthSection && wasFullWidth.current) {
-      if (collapsedBeforeFullWidth.current) panel?.collapse();
-      else panel?.expand();
+      setCollapsedRight(collapsedBeforeFullWidth.current);
     }
     wasFullWidth.current = fullWidthSection;
     return () => root.classList.remove("shell-full-width");
-  }, [fullWidthSection, collapsedRight, activePanelRef]);
+  }, [fullWidthSection, collapsedRight]);
 
   const rail = (
     <RightRail
@@ -770,7 +759,7 @@ function ShellInner({
 
   // Collapsed panel body: the portaled pane content stays mounted (just
   // hidden) so the terminal/computer never reconnect, while the rail — kept
-  // outside the portal so it renders directly in the Panel — takes its place.
+  // outside the portal so it renders directly in the pane — takes its place.
   const panelBody = (
     <div className="relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
       <div
@@ -784,116 +773,49 @@ function ShellInner({
     </div>
   );
 
+  // Before the dock is measured (the prerendered shell, the first client render) the pane
+  // takes its default share in CSS; afterwards it is exact pixels.
+  const paneExtent = collapsedRight
+    ? `${COLLAPSED_PX}px`
+    : activePane.size !== null
+      ? `${activePane.size}px`
+      : `${(effectiveDock === "side" ? DEFAULT_RIGHT_FRACTION : DEFAULT_BOTTOM_FRACTION) * 100}%`;
+  const paneStyle = effectiveDock === "side" ? { width: paneExtent } : { height: paneExtent };
+
   return (
     <ShellContext.Provider value={shellContextValue}>
       <div className="flex h-screen flex-col overflow-hidden bg-paper text-ink">
         <TopBar isDesktop={isDesktop} />
         <SectionTabs />
 
-        <div className="flex min-h-0 flex-1">
-          {effectiveDock === "side" ? (
-            <Group
-              key={SHELL_LAYOUT_ID}
-              id={SHELL_LAYOUT_ID}
-              groupRef={sideGroupRef}
-              orientation="horizontal"
-              defaultLayout={DEFAULT_LAYOUT}
-              onLayoutChanged={onSideLayoutChanged}
-              style={{ flex: 1, minHeight: 0 }}
-              className="min-h-0 min-w-0 flex-1"
+        <div
+          ref={dockRef}
+          className={`flex min-h-0 min-w-0 flex-1 ${effectiveDock === "side" ? "flex-row" : "flex-col"}`}
+        >
+          <div id="shell-main" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+            <SectionFade
+              sectionKey={sectionKey}
+              className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
             >
-              <Panel
-                id="shell-main"
-                className="min-w-0 overflow-hidden"
-                style={{ minWidth: 0, overflow: "hidden" }}
-                minSize={`${MAIN_MIN_PX}px`}
-              >
-                <SectionFade
-                  sectionKey={sectionKey}
-                  className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
-                >
-                  {children}
-                </SectionFade>
-              </Panel>
-              <PanelSash
-                orientation="vertical"
-                panelId="shell-right"
-                side="right"
-                onToggleCollapsed={toggleRight}
-                collapsed={collapsedRight}
-                disabled={fullWidthSection}
-                collapseLabel="Hide right pane"
-                expandLabel="Show right pane"
-              />
-              <Panel
-                id="shell-right"
-                panelRef={sidePanelRef}
-                className="min-w-0 overflow-hidden"
-                collapsible
-                collapsedSize={COLLAPSED_SIZE}
-                minSize={`${RIGHT_MIN_PX}px`}
-                maxSize={`${RIGHT_MAX_PCT}%`}
-                style={{ minWidth: 0, overflow: "hidden" }}
-                onResize={() => {
-                  if (fullWidthSection) return;
-                  setCollapsedRight(sidePanelRef.current?.isCollapsed() ?? false);
-                }}
-              >
-                {panelBody}
-              </Panel>
-            </Group>
-          ) : (
-            <Group
-              key={BOTTOM_LAYOUT_ID}
-              id={BOTTOM_LAYOUT_ID}
-              groupRef={bottomGroupRef}
-              orientation="vertical"
-              defaultLayout={DEFAULT_LAYOUT_BOTTOM}
-              onLayoutChanged={onBottomLayoutChanged}
-              style={{ flex: 1, minHeight: 0 }}
-              className="min-h-0 min-w-0 flex-1"
-            >
-              <Panel
-                id="shell-main"
-                className="min-w-0 overflow-hidden"
-                style={{ minWidth: 0, overflow: "hidden" }}
-                minSize="200px"
-              >
-                <SectionFade
-                  sectionKey={sectionKey}
-                  className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
-                >
-                  {children}
-                </SectionFade>
-              </Panel>
-              <PanelSash
-                orientation="horizontal"
-                panelId="shell-right"
-                side="bottom"
-                onToggleCollapsed={toggleRight}
-                collapsed={collapsedRight}
-                disabled={fullWidthSection}
-                collapseLabel="Hide bottom panel"
-                expandLabel="Show bottom panel"
-              />
-              <Panel
-                id="shell-right"
-                panelRef={bottomPanelRef}
-                className="min-w-0 overflow-hidden"
-                collapsible
-                collapsedSize={COLLAPSED_SIZE}
-                minSize={`${BOTTOM_MIN_PX}px`}
-                maxSize={`${BOTTOM_MAX_PCT}%`}
-                style={{ minWidth: 0, overflow: "hidden" }}
-                onResize={() => {
-                  if (fullWidthSection) return;
-                  setCollapsedRight(bottomPanelRef.current?.isCollapsed() ?? false);
-                }}
-              >
-                {panelBody}
-              </Panel>
-            </Group>
-          )}
+              {children}
+            </SectionFade>
+          </div>
+          <PaneSeam
+            pane={activePane}
+            side={effectiveDock === "side" ? "right" : "bottom"}
+            onToggleCollapsed={toggleRight}
+            collapsed={collapsedRight}
+            collapseLabel={effectiveDock === "side" ? "Hide right pane" : "Hide bottom panel"}
+            expandLabel={effectiveDock === "side" ? "Show right pane" : "Show bottom panel"}
+          />
+          <div
+            id="shell-right"
+            ref={paneRef}
+            className="min-h-0 min-w-0 shrink-0 overflow-hidden"
+            style={paneStyle}
+          >
+            {panelBody}
+          </div>
         </div>
 
         <AddProjectDialog

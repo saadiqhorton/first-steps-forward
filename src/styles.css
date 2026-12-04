@@ -436,21 +436,17 @@
   transition-duration: 0s !important;
 }
 
-/* react-resizable-panels forces overflow:visible on panel roots, which lets
- * column content paint over neighbors. Clip each panel so columns stay separate. */
-[data-panel] {
-  overflow: hidden !important;
-  min-width: 0;
-}
-
-/* Resizable panel seams.
+/* Resizable panel seams (src/components/ade/resize/ResizeHandle.tsx).
  *
- * The library sets cursor styles itself; we provide a subtle line plus a wider
- * transparent hit area so the seam is easy to grab without looking heavy. */
+ * A subtle line plus a wider transparent hit area so the seam is easy to grab
+ * without looking heavy. The seam sits above its neighbours so both halves of
+ * the hit area reach it; the drag itself captures the pointer. */
 @layer components {
   .panel-seam {
     position: relative;
+    z-index: var(--z-raised);
     flex: 0 0 auto;
+    touch-action: none;
     background: var(--border);
     transition: background-color var(--duration-fast) var(--ease-standard);
   }
@@ -483,9 +479,7 @@
   }
   .panel-seam:hover,
   .panel-seam:focus-visible,
-  .panel-seam[data-separator="active"],
-  .panel-seam[data-separator="hover"],
-  .panel-seam[data-separator="focus"] {
+  .panel-seam[data-resize-state="active"] {
     background: var(--accent);
   }
 
@@ -778,9 +772,9 @@
    keep that same DOM and hide the right pane instead of swapping layouts.
    Shell.tsx toggles this class on <body> in a layout effect (before paint),
    which keeps hydration markup stable on direct loads. */
-.shell-full-width [data-testid="shell-right"],.shell-full-width [data-testid="seam-shell-right"]{display:none!important;}
+.shell-full-width #shell-right,.shell-full-width #seam-shell-right{display:none!important;}
 
 /* First-paint guard before React has run: shellInitScript marks <html> from the
    URL, and Shell.tsx takes the mark off once its own class is in charge. Never
    `body:has(...)`: that restyles the whole page for every change inside it. */
-[data-shell-boot="full"] [data-testid="shell-right"],[data-shell-boot="full"] [data-testid="seam-shell-right"]{display:none!important;}
+[data-shell-boot="full"] #shell-right,[data-shell-boot="full"] #seam-shell-right{display:none!important;}

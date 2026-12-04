@@ -111,14 +111,17 @@ test(
       import React, {useRef} from "react";
       import {createRoot} from "react-dom/client";
       import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
-      import {Group, Panel, Separator} from "react-resizable-panels";
       import "@/styles.css";
+      import {ResizeHandle} from "@/components/ade/resize/ResizeHandle";
+      import {useResizablePane} from "@/components/ade/resize/useResizablePane";
       import {BrowserPreviewProvider} from "@/components/ade/browser/BrowserPreviewProvider";
       import {BrowserChromeRow} from "@/components/ade/browser/BrowserChromeRow";
       import {BrowserSurface} from "@/components/ade/browser/BrowserSurface";
       function Dock() {
         const frameRef = useRef(null);
-        return <Group orientation="horizontal" style={{width:"100vw",height:"100vh"}}><Panel defaultSize="25%"><div aria-label="Main work area" style={{width:"100%",height:"100%"}} /></Panel><Separator aria-label="Resize browser pane" style={{width:8,cursor:"col-resize"}} /><Panel defaultSize="75%" minSize="20%"><div ref={frameRef} style={{width:"100%"}}><BrowserChromeRow frameRef={frameRef} sessionId="session" /><div style={{position:"relative",width:"100%",height:400}}><BrowserSurface mode="dock" controlBanner /></div></div></Panel></Group>;
+        const paneRef = useRef(null);
+        const pane = useResizablePane({axis:"x",edge:"left",storageKey:"fixture-browser-pane",min:200,max:992,defaultSize:742,paneRef});
+        return <div style={{display:"flex",width:"100vw",height:"100vh"}}><div aria-label="Main work area" style={{flex:1,minWidth:0}} /><ResizeHandle pane={pane} label="Resize browser pane" className="" style={{width:8,cursor:"col-resize"}} /><div ref={paneRef} style={{width:pane.size ?? 742,flex:"none",minWidth:0,overflow:"hidden"}}><div ref={frameRef} style={{width:"100%"}}><BrowserChromeRow frameRef={frameRef} sessionId="session" /><div style={{position:"relative",width:"100%",height:400}}><BrowserSurface mode="dock" controlBanner /></div></div></div></div>;
       }
       createRoot(document.getElementById("root")).render(<QueryClientProvider client={new QueryClient()}><BrowserPreviewProvider projectId="project" sessionId="session"><Dock /></BrowserPreviewProvider></QueryClientProvider>);
       `,
@@ -190,7 +193,7 @@ test(
         .isVisible()
         .then(async (visible) => (visible ? ((await locator.boundingBox())?.width ?? 0) : 0));
 
-    // Fixed 1000px viewport; the real resizable-panels separator narrows the dock, which
+    // Fixed 1000px viewport; the real resize handle narrows the dock, which
     // exercises the container queries independently of browser viewport breakpoints.
     assert.ok((await visibleWidth(address)) > 100, "wide dock keeps a usable address field");
     assert.ok(

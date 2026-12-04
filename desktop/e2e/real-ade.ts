@@ -43,7 +43,19 @@ export async function freePort(host = HOST): Promise<number> {
   return port;
 }
 
-export async function startRealAde({ password = PASSWORD, port: wantPort }: { password?: string | null; port?: number } = {}): Promise<RealAde> {
+export async function startRealAde({
+  password = PASSWORD,
+  port: wantPort,
+  project,
+  host = HOST,
+}: {
+  password?: string | null;
+  port?: number;
+  /** Register one project (an empty folder) with this id, so its Conversations page exists. */
+  project?: string;
+  /** 127.0.0.1 for "This computer" (loopback: no token or pairing needed). */
+  host?: string;
+} = {}): Promise<RealAde> {
   if (!existsSync(path.join(REPO, ".output/public")))
     throw new Error("ADE's build is missing: run `npm run build` at the repo root first.");
   const root = tmpRoot();
@@ -52,7 +64,16 @@ export async function startRealAde({ password = PASSWORD, port: wantPort }: { pa
   mkdirSync(tmp, { recursive: true });
   mkdirSync(home, { recursive: true });
   const dataDir = path.join(home, ".ade");
-  const port = wantPort ?? (await freePort());
+  if (project) {
+    const folder = path.join(root, "project");
+    mkdirSync(folder, { recursive: true });
+    mkdirSync(dataDir, { recursive: true });
+    const p = { id: project, name: "demo", path: folder, defaultAgent: "codex", addedAt: Date.now(), uncommittedFiles: [] };
+    writeFileSync(path.join(dataDir, "workspace.json"), JSON.stringify({ projects: [p], sessions: [], processes: [] }));
+    // A fresh probe result, so ADE never runs the real agent CLIs on this machine.
+    writeFileSync(path.join(dataDir, "agents-status.json"), JSON.stringify({ fetchedAt: Date.now(), agents: [] }));
+  }
+  const port = wantPort ?? (await freePort(host));
   const token = randomBytes(16).toString("hex");
   const env: Record<string, string> = {
     PATH: process.env["PATH"] ?? "",
@@ -82,7 +103,7 @@ export async function startRealAde({ password = PASSWORD, port: wantPort }: { pa
   async function start() {
     const p = spawn(process.execPath, [path.join(REPO, "scripts/start-local.mjs")], {
       cwd: REPO,
-      env: { ...env, PORT: String(port), ADE_HOST: HOST, ADE_TOKEN: token },
+      env: { ...env, PORT: String(port), ADE_HOST: host, ADE_TOKEN: token },
       stdio: ["ignore", "pipe", "pipe"],
     });
     child = p;
@@ -130,10 +151,10 @@ export async function startRealAde({ password = PASSWORD, port: wantPort }: { pa
 
   const fingerprint = () => createHash("sha256").update(new X509Certificate(readFileSync(path.join(dataDir, "tls/cert.pem"))).raw).digest("hex");
   return {
-    host: HOST,
+    host,
     port,
-    origin: `http://${HOST}:${port}`,
-    httpsOrigin: `https://${HOST}:${port}`,
+    origin: `http://${host}:${port}`,
+    httpsOrigin: `https://${host}:${port}`,
     home,
     dataDir,
     token,
