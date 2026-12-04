@@ -1,7 +1,7 @@
 # Maintainer: Saadiq Horton <saadiqhorton@users.noreply.github.com>
 pkgname=ade-desktop-bin
 _name=ade-desktop
-pkgver=0.1.18
+pkgver=0.1.20
 pkgrel=1
 pkgdesc='ADE Desktop: connects to any ADE server and shows that server'"'"'s own UI'
 arch=('x86_64')
@@ -22,7 +22,7 @@ source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/ADE-Desktop-$p
         "$_name.sh"
         "$_name.png"
         "LICENSE")
-sha256sums=('2b2af976e6248ae7f353e50cfa34dd4c5dc1cb3a89b27832fc28c1929be659b0'
+sha256sums=('8de31d34b4e5f063fd70412722c6a1cc4027a7c47ce825e306b21ee004b1bfa5'
             '4c82dbb3c33f04f7b0f9cf3b7611f9c9e5910b1fa0539db060d6c824101ee732'
             'cbce9c700796b1c30c577e093eadcecc79fb298c7f4d5c9715427f697295bcb4'
             'f75a90a4e0fb3a3d1687e2b0fdbf1351411e3786e0c3f16232cbe329a23a3d4a'
