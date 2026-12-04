@@ -67,6 +67,15 @@ export function AddressBar({ st, compact, title, sub, openSignal, autoOpen, onCo
   const local = st.local;
   const localServer = st.servers.find((s) => s.isLocal);
   const localConnected = Boolean(localServer?.connected);
+  // Output opens by itself when a start begins or fails; the person can close it. A choice
+  // made after that wins until the next start or failure.
+  const [outputOpen, setOutputOpen] = useState<boolean | null>(null);
+  const [outputStatus, setOutputStatus] = useState(local.status);
+  if (outputStatus !== local.status) {
+    setOutputStatus(local.status);
+    if (local.status === "starting" || local.status === "failed") setOutputOpen(true);
+  }
+  const showOutput = local.log.length > 0 && (outputOpen ?? false);
   const saved = st.servers.filter((s) => !s.isLocal);
 
   // The + button: open the suggestions and focus the field, on mount (autoOpen) or when
@@ -433,24 +442,41 @@ export function AddressBar({ st, compact, title, sub, openSignal, autoOpen, onCo
                     Stop
                   </button>
                 )}
+                {local.log.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn-sm btn-ghost"
+                    data-role="local-output"
+                    aria-expanded={showOutput}
+                    aria-controls="local-output"
+                    onClick={() => setOutputOpen(!showOutput)}
+                  >
+                    Output
+                  </button>
+                )}
                 <button type="button" className="btn-sm btn-ghost" disabled={la.disabled} onClick={goLocal}>
                   {la.label}
                 </button>
               </div>
             </div>
-            {(local.error || (local.log.length > 0 && local.status !== "running")) && (
+            {(local.error || showOutput) && (
               <div className="srv-more">
                 {local.error && (
                   <p className="err" role="alert" data-role="local-error">
                     <Rich text={local.error} />
                   </p>
                 )}
-                {local.log.length > 0 && local.status !== "running" && (
-                  <pre className="deck" aria-label="Last output from ADE">
-                    {local.log.slice(-6).map((l, i) => (
-                      <div key={i}>{l}</div>
-                    ))}
-                  </pre>
+                {showOutput && (
+                  <>
+                    {local.logFrom === "earlier" && (
+                      <p className="note">
+                        {local.status === "running"
+                          ? "Output from the ADE that ADE Desktop last started. It may not be the one running now."
+                          : "Output from the last time ADE Desktop started ADE."}
+                      </p>
+                    )}
+                    <OutputView id="local-output" lines={local.log} />
+                  </>
                 )}
               </div>
             )}
@@ -542,6 +568,35 @@ export function menuKeys(e: KeyboardEvent<HTMLElement>) {
   const next =
     e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : (i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
   items[next]?.focus();
+}
+
+/** ADE's output: selectable, wrapped, scrolls; stays at the end unless the person scrolled up. */
+function OutputView({ id, lines }: { id: string; lines: string[] }) {
+  const ref = useRef<HTMLPreElement>(null);
+  const pinned = useRef(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (el && pinned.current) el.scrollTop = el.scrollHeight;
+  }, [lines]);
+  return (
+    <pre
+      id={id}
+      ref={ref}
+      className="deck deck-output"
+      role="region"
+      aria-label="Output from ADE"
+      tabIndex={0}
+      data-role="local-output-view"
+      onScroll={(e) => {
+        const el = e.currentTarget;
+        pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 8;
+      }}
+    >
+      {lines.map((l, i) => (
+        <div key={i}>{l}</div>
+      ))}
+    </pre>
+  );
 }
 
 function localStatusText(local: LocalState): string {

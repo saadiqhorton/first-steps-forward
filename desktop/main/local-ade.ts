@@ -4,11 +4,12 @@
 // Stop: a process this instance started is killed; any other ADE is asked to stop
 // (POST /api/shutdown), and one too old for that is stopped by its pid once its command
 // line says it is ADE (port-owner.ts). On quit ADE is left running, since an agent may be
-// mid-turn: it is detached and writes to a log file rather than to a pipe that would break
-// when the app exits.
+// mid-turn: it is not tied to this app (detached on POSIX, see spawnOptionsFor) and writes
+// to a log file rather than to a pipe that would break when the app exits. That file's tail
+// is what the connect screen's Output view shows; nothing opens a terminal window.
 import { spawn } from "cross-spawn";
-import type { ChildProcess } from "node:child_process";
-import { closeSync, mkdirSync, openSync, readFileSync } from "node:fs";
+import type { ChildProcess, SpawnOptions } from "node:child_process";
+import { closeSync, fstatSync, mkdirSync, openSync, readSync } from "node:fs";
 import path from "node:path";
 import type { LocalState, StopLocalResult } from "../shared/types.ts";
 import { findOnPath } from "./find-bin.ts";
@@ -29,11 +30,28 @@ export type LocalAdeOptions = {
   readyTimeoutMs?: number;
   npxReadyTimeoutMs?: number;
   pollMs?: number;
+  /** How often the Output tail is re-read while this instance owns an ADE. */
+  tailMs?: number;
   /** How long a stopped ADE may keep answering on the port. */
   stopTimeoutMs?: number;
   fetchImpl?: typeof fetch;
   stopPortOwner?: (port: number) => Promise<StopOwnerResult>;
 };
+
+/** Lines kept for the Output view, and how much of the log file's end is read to get them. */
+const TAIL_LINES = 200;
+const TAIL_BYTES = 64 * 1024;
+
+/**
+ * Spawn options for ADE. On Windows a detached child has no console, so cmd.exe (which runs
+ * ade.cmd/npx.cmd) gives every console program it starts its own visible window. Not detached,
+ * the child gets one hidden console that all descendants inherit; the node processes outlive
+ * the app anyway, since libuv's job object only kills the direct child. POSIX needs `detached`
+ * for the process-group kill.
+ */
+export function spawnOptionsFor(platform: NodeJS.Platform, env: NodeJS.ProcessEnv, fd: number): SpawnOptions {
+  return { env, detached: platform !== "win32", windowsHide: true, stdio: ["ignore", fd, fd] };
+}
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, "g");
 
@@ -44,6 +62,7 @@ export class LocalAde {
   #state: LocalState;
   #child: ChildProcess | null = null;
   #startToken = 0;
+  #tailTimer: NodeJS.Timeout | null = null;
 
   constructor(opts: LocalAdeOptions) {
     this.#opts = {
@@ -53,6 +72,7 @@ export class LocalAde {
       readyTimeoutMs: 60_000,
       npxReadyTimeoutMs: 180_000,
       pollMs: 400,
+      tailMs: 1000,
       stopTimeoutMs: 15_000,
       fetchImpl: fetch,
       stopPortOwner: (port) => stopPortOwner(port, { platform: opts.platform ?? process.platform }),
@@ -67,6 +87,7 @@ export class LocalAde {
       owned: false,
       via: null,
       log: [],
+      logFrom: "here",
       error: null,
     };
   }
@@ -85,17 +106,52 @@ export class LocalAde {
     this.#opts.onChange?.(this.state);
   }
 
-  #tail(lines = 12): string[] {
+  /** The last lines of the log file, ANSI-stripped. Reads only the file's last 64 KB. */
+  #tail(): string[] {
+    let fd: number | null = null;
     try {
-      const text = readFileSync(this.logFile, "utf8").replace(ANSI, "");
-      return text
-        .split(/\r?\n/)
-        .map((l) => l.trimEnd())
-        .filter(Boolean)
-        .slice(-lines);
+      fd = openSync(this.logFile, "r");
+      const size = fstatSync(fd).size;
+      const len = Math.min(size, TAIL_BYTES);
+      const buf = Buffer.alloc(len);
+      let got = 0;
+      while (got < len) {
+        const n = readSync(fd, buf, got, len - got, size - len + got);
+        if (n <= 0) break;
+        got += n;
+      }
+      const lines = buf.subarray(0, got).toString("utf8").replace(ANSI, "").split(/\r?\n/);
+      if (size > len) lines.shift(); // the first line is probably cut in half
+      return lines.map((l) => l.trimEnd()).filter(Boolean).slice(-TAIL_LINES);
     } catch {
       return [];
+    } finally {
+      if (fd !== null) closeSync(fd);
     }
+  }
+
+  /** Re-read the tail; push state only when it changed. */
+  #syncLog() {
+    const log = this.#tail();
+    const logFrom = this.#state.owned ? "here" : "earlier";
+    const cur = this.#state;
+    if (cur.logFrom === logFrom && cur.log.length === log.length && cur.log.every((l, i) => l === log[i])) return;
+    this.#set({ log, logFrom });
+  }
+
+  /** Keep the tail fresh while this instance owns an ADE; the timer never keeps the app alive. */
+  #watchLog() {
+    if (this.#tailTimer) return;
+    this.#tailTimer = setInterval(() => {
+      if (!this.#state.owned || !this.#child) return this.#unwatchLog();
+      this.#syncLog();
+    }, this.#opts.tailMs);
+    this.#tailTimer.unref();
+  }
+
+  #unwatchLog() {
+    if (this.#tailTimer) clearInterval(this.#tailTimer);
+    this.#tailTimer = null;
   }
 
   /** Re-check whether ADE answers on the local port. Leaves a start in progress alone. */
@@ -108,6 +164,7 @@ export class LocalAde {
     } else if (this.#state.status === "running" || this.#state.status === "checking") {
       this.#set({ status: "stopped", owned: this.#child !== null && this.#state.owned });
     }
+    if (!this.#state.owned) this.#syncLog();
     return this.state;
   }
 
@@ -131,31 +188,29 @@ export class LocalAde {
     const fd = openSync(this.logFile, "w");
     let child: ChildProcess;
     try {
-      child = spawn(bin, args, {
-        env,
-        detached: true,
-        windowsHide: true,
-        stdio: ["ignore", fd, fd],
-      });
+      child = spawn(bin, args, spawnOptionsFor(platform, env, fd));
     } catch (error) {
       closeSync(fd);
-      this.#set({ status: "failed", via: useNpx ? "npx" : "ade", error: `Couldn't start ${bin}: ${(error as Error).message}`, log: [] });
+      this.#set({ status: "failed", via: useNpx ? "npx" : "ade", error: `Couldn't start ${bin}: ${(error as Error).message}`, log: this.#tail(), logFrom: "here" });
       return this.state;
     }
     closeSync(fd);
     const token = ++this.#startToken;
     this.#child = child;
     child.unref();
-    this.#set({ status: "starting", owned: true, via: useNpx ? "npx" : "ade", error: null, log: [] });
+    this.#set({ status: "starting", owned: true, via: useNpx ? "npx" : "ade", error: null, log: [], logFrom: "here" });
+    this.#watchLog();
 
     child.on("error", (error) => {
       if (token !== this.#startToken) return;
       this.#child = null;
       this.#set({ status: "failed", owned: false, error: `Couldn't start ${bin}: ${error.message}`, log: this.#tail() });
+      this.#unwatchLog();
     });
     child.on("exit", (code, signal) => {
       if (this.#child === child) this.#child = null;
       if (token !== this.#startToken) return;
+      this.#unwatchLog();
       if (this.#state.status === "starting") {
         const how = code !== null ? `exited with code ${code}` : `was stopped by ${signal}`;
         this.#set({ status: "failed", owned: false, error: `ADE ${how} before it was ready.`, log: this.#tail() });
@@ -171,11 +226,13 @@ export class LocalAde {
       const result = await this.#opts.probe(this.origin);
       if (token !== this.#startToken || this.#status() !== "starting") break;
       if (result.kind === "ade") {
-        this.#set({ status: "running", error: null, log: this.#tail() });
+        this.#set({ status: "running", error: null });
+        this.#syncLog();
         break;
       }
       if (Date.now() > deadline) {
         this.#kill(child);
+        this.#unwatchLog();
         this.#set({
           status: "failed",
           owned: false,
@@ -184,7 +241,7 @@ export class LocalAde {
         });
         break;
       }
-      this.#set({ log: this.#tail() });
+      this.#syncLog();
       await new Promise((r) => setTimeout(r, this.#opts.pollMs));
     }
     return this.state;
@@ -221,6 +278,7 @@ export class LocalAde {
     this.#kill(child);
     await Promise.race([exited, new Promise((r) => setTimeout(r, 5000))]);
     this.#child = null;
+    this.#unwatchLog();
     this.#set({ status: "stopped", owned: false, log: this.#tail() });
     await this.refresh();
     return this.state;

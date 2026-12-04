@@ -552,6 +552,17 @@ kbd {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.deck-output {
+  max-height: 14rem;
+  overflow: auto;
+  user-select: text;
+}
+.deck-output div {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  overflow: visible;
+}
 /* Dialog (ui/dialog.tsx) */
 .dlg {
   position: relative;

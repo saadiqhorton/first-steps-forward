@@ -336,6 +336,27 @@ test("Start ADE runs `ade` from PATH, connects, and stops only what it started",
   await expect(row).toContainText("Not running");
 });
 
+test("Start ADE opens Output on the card, shows what ADE printed, and it can be closed", async () => {
+  const fake = await launchBinRoot(["ade"]);
+  l = await launch({ pathFirst: [fake], isolatedPath: true, env: { FAKE_ADE_LATER: "e2e: a line printed after ready" } });
+  const row = l.shell.locator('[data-srv="local"]');
+  await expect(row.getByRole("button", { name: "Output" })).toHaveCount(0);
+  await row.getByRole("button", { name: "Start ADE" }).click();
+  const out = row.getByRole("region", { name: "Output from ADE" });
+  await expect(out).toContainText(`ade --port ${l.localPort}`, { timeout: 20_000 });
+  await expect(row).toContainText("Running");
+  await expect(out).toContainText("e2e: a line printed after ready", { timeout: 10_000 });
+  const button = row.getByRole("button", { name: "Output" });
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(out).toHaveCount(0);
+  await button.click();
+  await expect(out).toContainText("e2e: a line printed after ready");
+  await row.getByRole("button", { name: "Stop" }).click();
+  await expect(row).toContainText("Not running");
+});
+
 test("no `ade` on PATH: npx runs only after an in-app confirm", async () => {
   const fake = await launchBinRoot(["npx"]);
   l = await launch({ pathFirst: [fake], isolatedPath: true });
@@ -359,7 +380,7 @@ test("a failing `ade` shows its exit code and output", async () => {
   const row = l.shell.locator('[data-srv="local"]');
   await row.getByRole("button", { name: "Start ADE" }).click();
   await expect(row.locator('[data-role="local-error"]')).toHaveText("ADE exited with code 3 before it was ready.");
-  await expect(row.locator(".deck")).toContainText("boom: the fake ADE could not start");
+  await expect(row.locator(".deck-output")).toContainText("boom: the fake ADE could not start");
   await expect(row).toContainText("Didn't start");
 });
 

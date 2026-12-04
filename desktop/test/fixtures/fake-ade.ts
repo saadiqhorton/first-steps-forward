@@ -1,6 +1,7 @@
 // Writes a fake `ade` (or `npx`) command into a bin folder. It takes `--port N` like the
 // real one and serves the ADE fixture there, so "Start ADE" is tested without ADE, without
 // npm and never on port 3100. FAKE_ADE_FAIL=1 makes it print to stderr and exit 3.
+// FAKE_ADE_LATER=text prints that line 600 ms after it is ready.
 import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -20,6 +21,8 @@ export function fakeAdeSource(name = "ade"): string {
   const { startFixture } = await import(${JSON.stringify(FIXTURE)});
   await startFixture({ name: "This computer (fake ade)", port });
   console.log("ade: ready on http://localhost:" + port);
+  // FAKE_ADE_LATER=text: written again later, once ADE is already running (the live Output tail).
+  if (process.env.FAKE_ADE_LATER) setTimeout(() => console.log(process.env.FAKE_ADE_LATER), 600);
   setInterval(() => {}, 1 << 30);
 })();
 `;

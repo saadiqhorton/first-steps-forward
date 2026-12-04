@@ -109,8 +109,10 @@ export type LocalState = {
   /** This app instance started the running ADE (stopping it kills that process; any other ADE is asked to stop). */
   owned: boolean;
   via: "ade" | "npx" | null;
-  /** Last lines of the started process's output. */
+  /** Last ~200 lines of ADE's output (ANSI removed), live while this app owns the ADE. */
   log: string[];
+  /** here: from the ADE this app started. earlier: the log file of one it started before; it may not be the one running now. */
+  logFrom: "here" | "earlier";
   error: string | null;
 };
 

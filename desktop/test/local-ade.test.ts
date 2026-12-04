@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { LocalAde, type LocalAdeOptions } from "../main/local-ade.ts";
+import { LocalAde, spawnOptionsFor, type LocalAdeOptions } from "../main/local-ade.ts";
 import type { StopOwnerResult } from "../main/port-owner.ts";
 import { deadPort, startFixture } from "./fixtures/ade-fixture.ts";
 import { writeFakeBin } from "./fixtures/fake-ade.ts";
@@ -164,6 +164,51 @@ test("Stop with nothing running is fine and changes nothing", async () => {
   try {
     assert.deepEqual(await t.local.stopAny(), { ok: true });
     assert.equal(t.local.state.status, "stopped");
+  } finally {
+    t.done();
+  }
+});
+
+test("spawn options: no console window on Windows (not detached), process group elsewhere", () => {
+  const env = { PATH: "x" };
+  assert.deepEqual(spawnOptionsFor("win32", env, 7), { env, detached: false, windowsHide: true, stdio: ["ignore", 7, 7] });
+  for (const platform of ["linux", "darwin"] as const)
+    assert.deepEqual(spawnOptionsFor(platform, env, 7), { env, detached: true, windowsHide: true, stdio: ["ignore", 7, 7] });
+});
+
+test("the Output tail follows ADE while it runs, and stops being polled after stop()", posix, async () => {
+  const t = await setup(["ade"], { FAKE_ADE_LATER: "later: said after ready" }, { tailMs: 50 });
+  try {
+    const st = await t.local.start();
+    assert.equal(st.status, "running");
+    assert.equal(st.logFrom, "here");
+    assert.ok(!st.log.some((l) => l.includes("later:")), "not written yet when it became ready");
+    const deadline = Date.now() + 5000;
+    while (!t.local.state.log.some((l) => l.includes("later: said after ready")) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
+    assert.ok(t.local.state.log.some((l) => l.includes("later: said after ready")), t.local.state.log.join("\n"));
+    await t.local.stop();
+    const seen = t.states.length;
+    appendFileSync(t.local.logFile, "after stop\n");
+    await new Promise((r) => setTimeout(r, 250));
+    assert.equal(t.states.length, seen, "no pushes once stopped");
+    assert.ok(!t.local.state.log.includes("after stop"));
+  } finally {
+    await t.local.stop();
+    t.done();
+  }
+});
+
+test("the tail keeps the last 200 lines of a big log, ANSI removed, reading only its end", async () => {
+  const t = await setup([]);
+  try {
+    mkdirSync(path.dirname(t.local.logFile), { recursive: true });
+    const lines = Array.from({ length: 50_000 }, (_, i) => `\u001b[32mline ${i}\u001b[0m`);
+    writeFileSync(t.local.logFile, lines.join("\n") + "\n");
+    const st = await t.local.refresh();
+    assert.equal(st.log.length, 200);
+    assert.equal(st.log.at(-1), "line 49999");
+    assert.equal(st.log[0], "line 49800");
+    assert.equal(st.logFrom, "earlier", "not started by this app: labelled as an earlier run");
   } finally {
     t.done();
   }
