@@ -53,8 +53,9 @@ its own OS (GitHub builds Linux and Windows for you, below) and is unsigned for 
    Windows installer on GitHub's machines (`npm run dist:linux` / `dist:win`, which never publish
    themselves), fails if the tag doesn't match `desktop/package.json`, then attaches every installer
    and every `latest*.yml` to that tag's GitHub Release, creating it if needed. Installed apps then
-   offer the update (About, Check now). To rebuild, run the workflow from the Actions tab with the
-   same tag; files are replaced.
+   offer the update (About, Check now). If the build itself needed a fix after the tag was pushed,
+   run the workflow from the Actions tab on `main` with the same tag: it builds `main` and replaces
+   the files (the tag must still match `desktop/package.json`).
 3. To build by hand instead: `npm run desktop:dist` on each system (the DMG needs macOS, NSIS needs
    Windows or Wine), then `gh release upload v<version> --repo saadiqhorton/first-steps-forward
    desktop/release/ADE-Desktop-* desktop/release/latest*.yml`. The updater needs each OS's

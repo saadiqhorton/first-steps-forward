@@ -1,8 +1,9 @@
 # Builds ADE Desktop on GitHub's machines when a version tag (v1.2.3) is pushed, and attaches the
 # installers and the updater's latest*.yml files to that tag's GitHub Release, creating the release
 # if it doesn't exist yet. Installed apps then offer the update through About → Check now.
-# Nothing here publishes to npm. Run it again by hand from the Actions tab (workflow_dispatch) with
-# the same tag to rebuild and replace the files.
+# Nothing here publishes to npm. A manual run (Actions tab, workflow_dispatch) builds the branch it
+# is run on and releases it under the given tag, replacing the files: for a fix to the build itself
+# after the tag was pushed. The tag must still match desktop/package.json.
 name: Desktop release
 
 on:
@@ -38,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || env.TAG }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24

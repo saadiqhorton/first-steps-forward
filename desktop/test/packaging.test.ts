@@ -1,6 +1,7 @@
 // Guards the repo rule that nothing lands in ~/.cache: every dist script goes through
 // scripts/run.mjs, which sets the cache env vars, and electron-builder.yml pins its own.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
@@ -80,4 +81,10 @@ test("the release workflow builds with the dist scripts (which never publish) an
   assert.match(wf, /desktop\/release\/latest\*\.yml/, "the updater needs latest*.yml beside the installers");
   assert.match(wf, /contents: write/);
   assert.match(wf, /"v\$version" != "\$TAG"/, "a tag that doesn't match desktop/package.json fails the build");
+});
+
+test("downloaded build tools in .cache load as CommonJS (the Windows icon converter crashed as ESM)", () => {
+  execFileSync(process.execPath, [path.join(DESKTOP, "scripts/run.mjs"), process.execPath, "-e", ""], { stdio: "ignore" });
+  const marker = JSON.parse(readFileSync(path.join(DESKTOP, ".cache/package.json"), "utf8")) as { type?: string };
+  assert.equal(marker.type, "commonjs");
 });

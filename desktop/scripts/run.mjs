@@ -6,13 +6,18 @@
 // With --test-tmp, TMPDIR/TMP/TEMP point at a short per-run folder in the repo's
 // gitignored test-tmp/ (Chromium's socket path limit is 107 bytes), deleted afterwards.
 import { spawn } from "cross-spawn";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DESKTOP = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const REPO = path.dirname(DESKTOP);
 const CACHE = path.join(DESKTOP, ".cache");
+// Tools downloaded here are CommonJS (electron-builder's icon converter, which only the Windows
+// build runs). Without this, desktop/package.json's "type": "module" makes Node load them as ESM
+// and they crash on `require`.
+mkdirSync(CACHE, { recursive: true });
+writeFileSync(path.join(CACHE, "package.json"), '{ "type": "commonjs" }\n');
 
 const args = process.argv.slice(2);
 const useTestTmp = args[0] === "--test-tmp";
