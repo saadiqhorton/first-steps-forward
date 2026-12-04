@@ -17,17 +17,17 @@ test("truncate shortens long strings", () => {
 test("summarizeTool unwraps OpenCode status/input state", () => {
   const row = summarizeTool("read", {
     status: "completed",
-    input: { filePath: "/home/dezignerdrugz/agentic/codeatlas/ai_investigator.py" },
+    input: { filePath: "/home/coder/project/src/worker.py" },
   });
   assert.equal(row.title, "Used read");
-  assert.match(row.body ?? "", /ai_investigator\.py/);
+  assert.match(row.body ?? "", /worker\.py/);
   assert.ok(!(row.body ?? "").includes("{"));
 });
 
 test("summarizeTool formats bash commands without JSON", () => {
   const row = summarizeTool("bash", {
     status: "completed",
-    input: { command: "ls -la /home/dezignerdrugz/agentic/CodeAtlas" },
+    input: { command: "ls -la /home/coder/project" },
   });
   assert.equal(row.title, "Used bash");
   assert.match(row.body ?? "", /ls -la/);

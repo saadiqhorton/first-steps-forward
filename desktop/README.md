@@ -2,8 +2,8 @@
 
 An Electron app that connects to any ADE and shows that server's own ADE web UI. Servers sit
 on a left rail; Home and + open the address-bar connect screen. It can start ADE on this
-computer, and finds ADEs on your network and on Tailscale. Plan:
-`docs/superpowers/plans/2026-12-02-ade-desktop.md` (Phases 1, 2, 4 and 5 are built, with in-app updates for the app and for connected servers; ADR 0006 describes pairing).
+computer, and finds ADEs on your network and on Tailscale. It provides in-app updates for the
+desktop app and for connected servers. [ADR 0006](../docs/adr/0006-paired-devices.md) describes pairing.
 
 This folder is its own npm project. The root `package.json` (the Lovable manifest) has no
 Electron in it.

@@ -40,3 +40,26 @@ dist-ssr
 
 # npm test temp (scripts/run-tests.mjs)
 test-tmp/
+
+# Local research, captures, and working notes
+/.untangle/
+/artifacts/
+/cook/
+/cook-archive/
+/docs/superpowers/
+/reports/
+/research_notes/
+/tmp/
+/unslop/
+
+# Local ADE state and credentials
+.ade/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+remote-token
+settings.local.json

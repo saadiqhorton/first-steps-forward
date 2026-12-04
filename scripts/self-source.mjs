@@ -4,24 +4,32 @@ import { execFileSync } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-/** Top-level folders that are never part of ADE's source. */
-const EXCLUDED_TOP = new Set([
-  "node_modules",
-  ".output",
-  "artifacts",
-  // ADE Desktop is its own app (its own package and checks); Customize changes ADE, not it.
-  "desktop",
-  "cook",
-  "cook-archive",
-  "tmp",
-  ".pack",
+// Files needed to build, test, or work on the ADE web app in Customize ADE.
+const SOURCE_DIRS = ["bin/", "design/", "docs/adr/", "public/", "scripts/", "src/"];
+const SOURCE_FILES = new Set([
+  ".gitignore",
+  ".prettierignore",
+  ".prettierrc",
+  "ADE_PRODUCT_DESIGN_SPEC.md",
+  "AGENTS.md",
+  "GLOSSARY.md",
+  "LICENSE",
+  "README.md",
+  "THIRD_PARTY_NOTICES.md",
+  "components.json",
+  "eslint.config.js",
+  "package-lock.json",
+  "package.json",
+  "tsconfig.json",
+  "tsconfig.local.json",
+  "vite.config.ts",
 ]);
 
 /** Files that look like secrets or private machine state. */
 const SECRET_LIKE = [
   /(^|\/)\.env(\..*)?$/,
-  /\.pem$/,
-  /\.key$/,
+  /\.(pem|key|p12|pfx)$/i,
+  /(^|\/)\.ade(\/|$)/,
   /(^|\/)settings\.local\.json$/,
   /(^|\/)remote-token$/,
 ];
@@ -34,15 +42,24 @@ export function selfSourceFiles(root) {
     .toString("utf8")
     .split("\0")
     .filter(Boolean);
-  return listed.filter((file) => !EXCLUDED_TOP.has(file.split("/")[0]) && !isSecretLike(file));
+  return listed.filter(
+    (file) =>
+      (SOURCE_FILES.has(file) || SOURCE_DIRS.some((prefix) => file.startsWith(prefix))) &&
+      !isSecretLike(file),
+  );
 }
 
 /** Copy the source into `dest`, then prove nothing secret-like came along. */
 export async function stageSelfSource(root, dest) {
+  const realRoot = await fs.realpath(root);
   for (const file of selfSourceFiles(root)) {
+    const source = path.join(realRoot, file);
+    if ((await fs.realpath(source)) !== source) {
+      throw new Error(`self-source cannot copy a symbolic link: ${file}`);
+    }
     const target = path.join(dest, file);
     await fs.mkdir(path.dirname(target), { recursive: true });
-    await fs.copyFile(path.join(root, file), target);
+    await fs.copyFile(source, target);
   }
   await assertNoSecrets(dest);
 }
@@ -61,5 +78,5 @@ async function walk(dir, base = dir) {
 export async function assertNoSecrets(dir) {
   const found = (await walk(dir)).filter(isSecretLike);
   if (found.length)
-    throw new Error(`self-source must not contain secret-like files: ${found.join(", ")}`);
+    throw new Error(`The package must not contain secret-like files: ${found.join(", ")}`);
 }

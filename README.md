@@ -89,7 +89,7 @@ npm install
 npm run dev
 ```
 
-Open `http://127.0.0.1:3100` (the dev server is pinned there, the same port the installed `ade` uses, so run one at a time; override with `npm run dev -- --port <n>`). The development server and API bind to `127.0.0.1` by default, not the LAN; `ADE_HOST`/`ADE_TOKEN` (below) apply to `npm run dev` too, and a non-loopback `ADE_HOST` without `ADE_TOKEN` makes the dev server refuse to start. To run the built, self-hosted Node server instead:
+Open `http://127.0.0.1:3100`. The development server listens on loopback and uses the same port as the installed `ade` command. To run both, give the development server a separate port with `npm run dev -- --port <n>`. To run the built Node server for local or remote access:
 
 ```sh
 npm run build

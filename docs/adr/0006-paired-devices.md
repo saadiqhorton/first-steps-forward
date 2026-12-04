@@ -9,7 +9,7 @@ The rest of ADR 0004, including the sign-in link for browsers and phones, is unc
 
 ## Context
 
-ADE Desktop (`desktop/`, plan: `docs/superpowers/plans/2026-12-02-ade-desktop.md`) connects to ADE
+ADE Desktop (`desktop/`) connects to ADE
 servers on this computer, on the local network and on Tailscale, and shows each server's own UI.
 The user wants to do real work on a remote server from it, including the terminal and the file
 editor, and to unlock a server with one password they can remember.
@@ -22,8 +22,6 @@ does not come from loopback (`ade-local.mjs`, "Host tools are available only on 
 Typing a password over that same plain HTTP would be no better than the token. A password that is
 sent, or a hash that a passive listener can try offline, would be worse, because people reuse
 passwords.
-
-Sources and versions: `research_notes/Desktop shell engine/pairing-and-transport.md`.
 
 ## Decisions
 

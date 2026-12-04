@@ -1,7 +1,6 @@
 # 0001: The agent computer is headless Chrome on the host, not a Docker desktop
 
-**Status:** accepted, 2026-10-22. Supersedes the "Where the computer runs" decision in
-`docs/superpowers/specs/2026-10-01-agent-computer-design.md`.
+**Status:** accepted, 2026-10-22.
 
 ## Context
 

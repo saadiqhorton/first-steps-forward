@@ -4,25 +4,37 @@
 // Vite's server through adeLocalApi(). This file and src/local/server.mjs are
 // the only importers of ade-local.mjs, which keeps it out of Lovable's bundle.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
-import { adeLocalApi } from "./src/local/ade-local.mjs";
-import { resolveBindHost } from "./src/local/bind-host.mjs";
+import { isLoopbackHost } from "./src/local/bind-host.mjs";
 import { DEFAULT_PORT } from "./src/shared/runtime-contract.mjs";
 import path from "node:path";
 
-// Loopback unless ADE_HOST opts in (which then requires ADE_TOKEN). The Lovable
-// sandbox preset forces its own host/port on the dev server regardless.
-const host = resolveBindHost();
+const host = "127.0.0.1";
+// These are the sandbox flags used by the Lovable preset, which sets its own dev host.
+const isLovableSandbox =
+  process.env["LOVABLE_SANDBOX"] === "1" || Boolean(process.env["DEV_SERVER__PROJECT_PATH"]);
+const localPlugins = isLovableSandbox
+  ? []
+  : [(await import("./src/local/ade-local.mjs")).adeLocalApi()];
 
 export default defineConfig({
   plugins: [
-    adeLocalApi(),
+    ...localPlugins,
     {
-      // Two Vite servers on different ports must not replace each other's
-      // optimized dependency files while browsers are still using them.
-      name: "ade-isolate-dev-cache",
+      name: "ade-local-vite-server",
       enforce: "post",
       config(config, env) {
-        if (env.command !== "serve" || env.isPreview) return;
+        if (env.command !== "serve") return;
+        const bind = env.isPreview ? config.preview?.host : config.server?.host;
+        if (
+          !isLovableSandbox &&
+          (bind === true || (typeof bind === "string" && !isLoopbackHost(bind)))
+        ) {
+          throw new Error(
+            "ADE's Vite servers listen on loopback only. Run the built app to share ADE.",
+          );
+        }
+        if (env.isPreview) return;
+        // Dev servers on different ports need separate optimized dependency caches.
         const port = config.server?.port ?? DEFAULT_PORT;
         return {
           cacheDir: path.resolve(

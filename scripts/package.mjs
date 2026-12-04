@@ -8,7 +8,7 @@ import { builtinModules } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
-import { stageSelfSource } from "./self-source.mjs";
+import { assertNoSecrets, stageSelfSource } from "./self-source.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const packDir = path.join(root, ".pack");
@@ -38,8 +38,8 @@ const SELF_SOURCE = "self-source";
 const PTY_ALIAS = "npm:@lydell/node-pty@1.2.0-beta.18";
 const OPTIONAL = new Set(["node-pty"]);
 
-/** Source files that are not shipped: tests and their helpers, and the Vite-facing type stubs. */
-const isDevOnly = (name) => /\.test(-helper)?\.mjs$/.test(name) || name.endsWith(".d.mts");
+/** Leave tests, fixtures, and Vite-facing type stubs in self-source only. */
+const isDevOnly = (name) => /\.(test(-helper)?|fake)\.mjs$/.test(name) || name.endsWith(".d.mts");
 
 const builtins = new Set([...builtinModules, ...builtinModules.map((m) => `node:${m}`)]);
 
@@ -105,6 +105,7 @@ async function main() {
   for (const { from, to = from, filter } of PACKAGE_CONTENTS) {
     await fs.cp(rel(from), path.join(stage, to), { recursive: true, filter });
   }
+  await assertNoSecrets(stage);
 
   const dependencies = {};
   const optionalDependencies = {};

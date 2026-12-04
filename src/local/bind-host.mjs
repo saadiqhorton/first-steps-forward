@@ -1,8 +1,7 @@
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
 
 /**
- * The address ADE binds, in dev/preview (vite.config.ts) and production
- * (scripts/start-local.mjs): loopback unless ADE_HOST opts into another
+ * The address the built ADE server binds: loopback unless ADE_HOST opts into another
  * interface, and then only with a non-empty ADE_TOKEN, so an exposed ADE is
  * never unauthenticated.
  * @param {NodeJS.ProcessEnv} env
