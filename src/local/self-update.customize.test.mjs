@@ -10,6 +10,17 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { tempDir, git, makeStockRepo } from "./customize/fixture.test-helper.mjs";
 
+/**
+ * ADE's restart is Customize's switch's job once it is handed off, and it runs a moment after
+ * the update settles. Wait for it (bounded) instead of reading it one tick too early, which
+ * failed under a loaded full run.
+ */
+async function restartsOnce(h, ms = 10_000) {
+  const until = Date.now() + ms;
+  while (h.restarts.length === 0 && Date.now() < until) await new Promise((r) => setTimeout(r, 20));
+  return h.restarts;
+}
+
 const home = tempDir("ade-selfcust-home-");
 process.env.HOME = home;
 process.env.USERPROFILE = home;
@@ -199,7 +210,7 @@ test("kept changes are re-applied onto the new version by Customize, then ADE re
   assert.deepEqual(h.installs, ["1.3.0"]);
   const after = await h.selfUpdate.status();
   assert.equal(after.state, "restarting", "handed to Customize's switch and the launcher");
-  assert.deepEqual(h.restarts, [1]);
+  assert.deepEqual(await restartsOnce(h), [1]);
   assert.equal(after.customize.status, "done");
   assert.equal(after.customize.to, "1.3.0");
   // The new base with the kept change intact, and a build of it is what ADE restarts into.
@@ -227,7 +238,7 @@ test("a change that can't be re-applied needs you; Let the agent try again resol
   await h.finishTurn(write("src/feature.txt", RESOLVED), 1);
   await h.selfUpdate.settled();
   assert.equal((await h.selfUpdate.status()).state, "restarting");
-  assert.deepEqual(h.restarts, [1]);
+  assert.deepEqual(await restartsOnce(h), [1]);
   assert.equal(readFileSync(path.join(h.source, "src", "feature.txt"), "utf8"), RESOLVED);
 });
 
@@ -237,7 +248,7 @@ test("Update without it: the change is left out and ADE restarts into the new ve
   await h.customize.skipUpdate(view.changes[0].id);
   await h.selfUpdate.settled();
   assert.equal((await h.selfUpdate.status()).state, "restarting");
-  assert.deepEqual(h.restarts, [1]);
+  assert.deepEqual(await restartsOnce(h), [1]);
   assert.equal(
     readFileSync(path.join(h.source, "src", "feature.txt"), "utf8"),
     "one\ntwo\nthree\nfour but different\n",

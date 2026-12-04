@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -9,8 +11,13 @@ import react from "@vitejs/plugin-react";
 // Regression: agent replies rendered with plain CommonMark, so GFM tables
 // showed up as a paragraph of literal pipes.
 test("agent messages and Markdown documents render GitHub-flavored Markdown", async (t) => {
+  // A private cache: the shared node_modules/.vite is also used by running dev servers, and
+  // waiting on their dependency optimizer hung this test for 18 minutes in full runs.
+  const cacheDir = await mkdtemp(path.join(os.tmpdir(), "ade-markdown-vite-"));
+  t.after(() => rm(cacheDir, { recursive: true, force: true }));
   const server = await createServer({
     configFile: false,
+    cacheDir,
     logLevel: "silent",
     plugins: [react()],
     resolve: { alias: { "@": path.resolve("src") } },
