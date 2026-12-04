@@ -66,7 +66,7 @@ If the link does not open on the other device, check that both are on the same n
 
 ADE Desktop is an app that connects to any ADE and shows that ADE's own interface. Servers sit on a left rail, so one window can hold your laptop's ADE and a desktop at home. It finds ADE on your network by itself, and over Tailscale if you use it.
 
-- **Install:** download the installer for your system from this repository's GitHub Releases (Linux AppImage or pacman, Windows installer, macOS DMG; builds are unsigned, so the first launch shows an OS warning). [`desktop/README.md`](desktop/README.md) has the steps for each system. To build one yourself, run `npm run desktop:dist` in a checkout. On Omarchy and other Arch systems the AppImage needs `./ADE-Desktop-<version>-linux-x86_64.AppImage --appimage-extract-and-run` (they ship no FUSE 2); the pacman package is simpler.
+- **Install:** download the installer for your system from this repository's GitHub Releases (Linux AppImage, Windows installer, macOS DMG; builds are unsigned, so the first launch shows an OS warning). [`desktop/README.md`](desktop/README.md) has the steps for each system. To build one yourself, run `npm run desktop:dist` in a checkout. On Omarchy and other Arch systems the AppImage needs `./ADE-Desktop-<version>-linux-x86_64.AppImage --appimage-extract-and-run` (they ship no FUSE 2); on Omarchy and Arch, `yay -S ade-desktop-bin` installs it and Omarchy's Update keeps it current.
 - **From source:** `npm run desktop` (installs what it needs on the first run, then opens the app).
 - **Pair it with another computer, in 3 steps:**
   1. On that computer, run `ade password` and choose a password.

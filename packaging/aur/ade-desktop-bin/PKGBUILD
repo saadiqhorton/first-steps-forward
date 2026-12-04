@@ -1,0 +1,46 @@
+# Maintainer: Saadiq Horton <saadiqhorton@users.noreply.github.com>
+pkgname=ade-desktop-bin
+_name=ade-desktop
+pkgver=0.1.18
+pkgrel=1
+pkgdesc='ADE Desktop: connects to any ADE server and shows that server'"'"'s own UI'
+arch=('x86_64')
+url='https://github.com/saadiqhorton/first-steps-forward'
+license=('MIT')
+depends=(alsa-lib at-spi2-core cairo dbus expat gcc-libs glib2 glibc gtk3 hicolor-icon-theme
+         libcups libnotify libsecret libx11 libxcb libxcomposite libxdamage libxext libxfixes
+         libxkbcommon libxrandr mesa nspr nss pango systemd-libs xdg-utils)
+optdepends=('tailscale: find ADE servers on your tailnet'
+            'avahi: find ADE servers on your local network'
+            'nss-mdns: resolve .local names of ADE servers on your local network')
+makedepends=(imagemagick)
+provides=("$_name=$pkgver")
+conflicts=("$_name")
+options=(!strip !debug)
+source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/ADE-Desktop-$pkgver-linux-x64.tar.gz"
+        "$_name.desktop"
+        "$_name.sh"
+        "$_name.png"
+        "LICENSE")
+sha256sums=('2b2af976e6248ae7f353e50cfa34dd4c5dc1cb3a89b27832fc28c1929be659b0'
+            '4c82dbb3c33f04f7b0f9cf3b7611f9c9e5910b1fa0539db060d6c824101ee732'
+            'cbce9c700796b1c30c577e093eadcecc79fb298c7f4d5c9715427f697295bcb4'
+            'f75a90a4e0fb3a3d1687e2b0fdbf1351411e3786e0c3f16232cbe329a23a3d4a'
+            '4acef264ee26197ae386089629d61cf9b08898bbc8c72bf25ae687c812424e13')
+
+package() {
+  install -d "$pkgdir/opt/$_name"
+  cp -a "$srcdir/ADE-Desktop-$pkgver-linux-x64/." "$pkgdir/opt/$_name/"
+  # Tells ADE Desktop it was installed with pacman, so its update panel points at the system updater.
+  echo pacman > "$pkgdir/opt/$_name/resources/package-type"
+
+  install -Dm755 "$_name.sh" "$pkgdir/usr/bin/$_name"
+  install -Dm644 "$_name.desktop" "$pkgdir/usr/share/applications/$_name.desktop"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+
+  local size
+  for size in 16 24 32 48 64 128 256 512; do
+    install -d "$pkgdir/usr/share/icons/hicolor/${size}x${size}/apps"
+    magick "$_name.png" -resize "${size}x${size}" "$pkgdir/usr/share/icons/hicolor/${size}x${size}/apps/$_name.png"
+  done
+}

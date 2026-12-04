@@ -63,17 +63,18 @@ which needs no FUSE:
 ./ADE-Desktop-<version>-linux-x86_64.AppImage --appimage-extract-and-run
 ```
 
-or, on Omarchy, use the pacman package below.
+or, on Omarchy, use the AUR package below.
 
-**Linux, pacman (Arch, Omarchy)**
+**Linux, Arch and Omarchy (AUR package `ade-desktop-bin`)**
 
 ```sh
-sudo pacman -U ade-desktop-<version>-x64.pacman
+yay -S ade-desktop-bin
 ```
 
-It installs to `/opt/ADE Desktop` with a menu entry named "ADE Desktop" (category Development).
-Update it with pacman (install the next `.pacman` the same way); the app says so in its
-About / Updates panel instead of offering to update itself.
+On Omarchy you can also use the menu: Install, Package, AUR, then search `ade-desktop-bin`.
+It installs to `/opt/ade-desktop` with a menu entry named "ADE Desktop" (category Development), so
+Walker finds it. Updates come with Omarchy's Update (it runs `yay -Sua`) or `yay -Syu`; the app
+says so in its About / Updates panel instead of offering to update itself.
 
 **Windows (NSIS installer)** Run `ADE-Desktop-Setup-<version>-win-x64.exe`. SmartScreen shows
 "Windows protected your PC": choose **More info**, then **Run anyway**.
@@ -115,8 +116,8 @@ Nothing downloads or installs without a click.
   panel says "No update source configured."
 - *Install types.* The Linux AppImage, the Windows installer and a **signed** macOS app update
   themselves (macOS builds a `zip` next to the `dmg` for this). An unsigned macOS app can't (macOS
-  only updates signed apps; the app checks with `codesign` and says so). A pacman install says
-  "Installed with pacman: update with `sudo pacman -Syu`"; a development build says to `git pull`.
+  only updates signed apps; the app checks with `codesign` and says so). An AUR/pacman install says
+  "Installed with pacman: update with Omarchy's Update (or `yay -Syu`)"; a development build says to `git pull`.
   Those show no update buttons.
 
 **Servers.** Each server you're connected to is asked `GET /api/update` (through its own session,
@@ -164,17 +165,15 @@ An ADE older than this feature, or a server that doesn't trust this device (toke
 ```sh
 cd desktop
 npm install
-npm run dist:linux   # AppImage + pacman
+npm run dist:linux   # AppImage + tarball (for the AUR package)
 npm run dist:win     # NSIS (x64)
 npm run dist:mac     # DMG (universal)
 ```
 
 Output goes to `desktop/release/` (gitignored); the scripts never publish. Downloads (Electron,
 electron-builder's tools) and temp files stay in `desktop/.cache/` and the repo's `test-tmp/`.
-Build each OS on that OS: the Linux build needs a `pacman` target tool (electron-builder
-downloads `fpm`, a Ruby bundle that needs the system library `libcrypt.so.1`; on Arch that is the
-`libxcrypt-compat` package, without which the AppImage still builds and only the pacman target
-fails). Windows and macOS builds are best run on Windows and macOS (a DMG needs macOS; NSIS from
+Build each OS on that OS (there is deliberately no `pacman` target: it needs `libxcrypt-compat` and a
+pacman-only run rewrote `latest-linux.yml`). Windows and macOS builds are best run on Windows and macOS (a DMG needs macOS; NSIS from
 Linux needs Wine). Fuses (RunAsNode off, no `NODE_OPTIONS`, no `--inspect`, ASAR integrity and
 only-load-from-ASAR on) are set on every packaged binary; check one with
 `npx @electron/fuses read --app release/linux-unpacked/ade-desktop`. The packaged-app e2e test

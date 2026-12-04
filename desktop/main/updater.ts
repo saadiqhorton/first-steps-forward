@@ -2,7 +2,7 @@
 // app, a fake in tests), so nothing here touches the network by itself. Checks happen at start
 // and every 6 hours while the setting is on (it is on by default) and whenever the person
 // presses "Check now"; downloading and restarting always need a click. Updates are for AppImage
-// on Linux, NSIS on Windows and signed macOS builds; the pacman package and a development
+// on Linux, NSIS on Windows and signed macOS builds; the pacman (AUR) package and a development
 // build say how to update instead. Where updates come from is `publish` in
 // electron-builder.yml (GitHub Releases), with a runtime override: see `parseOverride`.
 import { spawnSync } from "node:child_process";
@@ -113,7 +113,7 @@ export type InstallEnv = {
   platform: string;
   isPackaged: boolean;
   appImage: string | undefined;
-  /** Linux: pacman is on this computer (the `.pacman` package is how it was installed). */
+  /** Linux: installed from a pacman package (the AUR `ade-desktop-bin`), by its `package-type` marker or `/opt/ade-desktop`. */
   hasPacman?: boolean;
   /** macOS: the app is signed with a real identity. */
   macSigned?: boolean;
@@ -126,7 +126,7 @@ export function detectSupport(env: InstallEnv): Support {
     if (env.appImage) return { ok: true };
     return {
       ok: false,
-      reason: env.hasPacman ? "Installed with pacman: update with `sudo pacman -Syu`." : "This install updates through your package manager.",
+      reason: env.hasPacman ? "Installed with pacman: update with Omarchy's Update (or `yay -Syu`)." : "This install updates through your package manager.",
     };
   }
   if (env.platform === "darwin")
@@ -134,6 +134,17 @@ export function detectSupport(env: InstallEnv): Support {
       ? { ok: true }
       : { ok: false, reason: "This build isn't signed, and macOS only updates signed apps. Download the new DMG to update." };
   return { ok: true };
+}
+
+/** Linux: was this app installed by pacman? The AUR package writes `resources/package-type`; `/opt/ade-desktop` is the fallback. */
+export function isPacmanInstall(resourcesPath: string | undefined, execPath: string): boolean {
+  if (execPath.startsWith("/opt/ade-desktop/")) return true;
+  if (!resourcesPath) return false;
+  try {
+    return readFileSync(path.join(resourcesPath, "package-type"), "utf8").trim() === "pacman";
+  } catch {
+    return false;
+  }
 }
 
 /** `codesign -dv` output: signed by a real identity (not ad hoc, not unsigned). */

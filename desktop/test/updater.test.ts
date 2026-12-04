@@ -2,10 +2,12 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { tmpdir } from "node:os";
 import { test } from "node:test";
 import {
   CHECK_EVERY_MS,
   detectSupport,
+  isPacmanInstall,
   FakeUpdater,
   feedOf,
   loadAutoUpdate,
@@ -200,7 +202,7 @@ test("detectSupport: AppImage, Windows and signed macOS update; pacman, unsigned
   assert.equal(d({ platform: "win32" }).ok, true);
   assert.equal(d({ platform: "darwin", macSigned: true }).ok, true);
   const pacman = d({ platform: "linux", hasPacman: true });
-  assert.deepEqual(pacman, { ok: false, reason: "Installed with pacman: update with `sudo pacman -Syu`." });
+  assert.deepEqual(pacman, { ok: false, reason: "Installed with pacman: update with Omarchy's Update (or `yay -Syu`)." });
   const unsigned = d({ platform: "darwin", macSigned: false });
   assert.ok(!unsigned.ok && /isn't signed/.test(unsigned.reason));
   const dev = d({ platform: "linux", isPackaged: false, appImage: "/x/ADE.AppImage" });
@@ -296,6 +298,19 @@ test("confirmed feed hosts are saved beside the other settings and survive toggl
     saveAutoUpdate(dir, false);
     assert.deepEqual(loadSettings(dir).confirmedFeeds, ["updates.example.test"]);
     assert.equal(loadAutoUpdate(dir), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("isPacmanInstall: the AUR package's marker file or /opt/ade-desktop, nothing else", () => {
+  const dir = mkdtempSync(path.join(process.env["ADE_DESKTOP_TEST_TMP"] ?? tmpdir(), "pk-"));
+  try {
+    assert.equal(isPacmanInstall(dir, "/home/x/ADE.AppImage"), false);
+    assert.equal(isPacmanInstall(undefined, "/home/x/ade-desktop"), false);
+    writeFileSync(path.join(dir, "package-type"), "pacman\n");
+    assert.equal(isPacmanInstall(dir, "/home/x/ade-desktop"), true);
+    assert.equal(isPacmanInstall(undefined, "/opt/ade-desktop/ade-desktop"), true);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -31,11 +31,15 @@ linux:
   target:
     - target: AppImage
       arch: x64
-    - target: pacman
+    # The tarball is what the AUR package ade-desktop-bin installs (packaging/aur/ade-desktop-bin).
+    # No pacman target: it needs libxcrypt-compat at build time, and a pacman-only run rewrote
+    # latest-linux.yml to point at the pacman file, which breaks AppImage updates.
+    - target: tar.gz
       arch: x64
   category: Development
   executableName: ade-desktop
   syncDesktopName: true
+  artifactName: ADE-Desktop-${version}-linux-${arch}.${ext}
   icon: icon.png
   maintainer: ADE Desktop
   synopsis: Connect to any ADE and use its own UI
@@ -48,8 +52,6 @@ linux:
       Keywords: ADE;agents;
 appImage:
   artifactName: ADE-Desktop-${version}-linux-${arch}.AppImage
-pacman:
-  artifactName: ade-desktop-${version}-${arch}.pacman
 win:
   target:
     - target: nsis

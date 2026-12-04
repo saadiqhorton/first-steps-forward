@@ -51,16 +51,13 @@ that OS (the DMG needs macOS, NSIS from Linux needs Wine), and is unsigned for n
 2. Build on each system:
 
    ```sh
-   npm run desktop:dist      # Linux: AppImage + pacman, in desktop/release/
+   npm run desktop:dist      # Linux: AppImage + tar.gz, in desktop/release/
    ```
 
    On Windows and macOS, run `npm run desktop:dist` there (or `npm run dist:win` /
    `npm run dist:mac` inside `desktop/`). Each build writes the installers and its update file:
    `latest-linux.yml`, `latest.yml` (Windows) and `latest-mac.yml`. The dist scripts pass
    `--publish never`, so nothing is uploaded.
-   On Arch, the pacman target needs `libxcrypt-compat`; without it that target fails and
-   `latest-linux.yml` is not written (build the AppImage alone with
-   `node scripts/run.mjs --test-tmp electron-builder --linux AppImage --x64 --publish never`).
    Delete older versions from `desktop/release/` first, so the upload below picks up only this one.
 3. Publish to GitHub Releases of `saadiqhorton/first-steps-forward` (the `publish` block in
    `desktop/electron-builder.yml`; the app's updater reads it). Either let electron-builder
@@ -75,10 +72,18 @@ that OS (the DMG needs macOS, NSIS from Linux needs Wine), and is unsigned for n
 
    ```sh
    gh release create v<version> --repo saadiqhorton/first-steps-forward --title "ADE <version>" \
-     desktop/release/ADE-Desktop-* desktop/release/ade-desktop-*.pacman desktop/release/latest*.yml
+     desktop/release/ADE-Desktop-* desktop/release/latest*.yml
    ```
 
    The updater needs the `latest*.yml` for each OS next to its installers, in a published
    (non-draft, non-prerelease) release, or in-app updates will not find it.
-4. Order: commit, `npm run package`, `npm publish` (above), then the GitHub Release, so the
+4. AUR (Arch, Omarchy): `packaging/aur/ade-desktop-bin` installs the Linux tarball
+   `ADE-Desktop-<version>-linux-x64.tar.gz` from the GitHub Release. After uploading it (step 3),
+   from that folder: set `pkgver` (and `pkgrel=1`) in `PKGBUILD`, run `updpkgsums` (it downloads
+   the release asset and writes the real sha256; the other sources are local files), then
+   `makepkg --printsrcinfo > .SRCINFO`, test with `makepkg -f` and `pacman -U` on a spare
+   machine, commit the folder here, and push `PKGBUILD`, `.SRCINFO`, `ade-desktop.desktop`,
+   `ade-desktop.sh`, `ade-desktop.png` and `LICENSE` to `ssh://aur@aur.archlinux.org/ade-desktop-bin.git`
+   (your AUR account). The tarball is not byte-reproducible, so upload the one you checksummed.
+5. Order: commit, `npm run package`, `npm publish` (above), then the GitHub Release, so the
    `@dezignerdrugz/ade` version that desktop users are told about is already installable.

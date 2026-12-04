@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=ADE Desktop
+Comment=Connect to any ADE and use its own UI
+Exec=ade-desktop %U
+Icon=ade-desktop
+Type=Application
+Terminal=false
+Categories=Development;
+Keywords=ADE;agents;
+StartupWMClass=ade-desktop

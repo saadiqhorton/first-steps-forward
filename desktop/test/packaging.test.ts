@@ -42,3 +42,20 @@ test("dictation: macOS asks for the microphone with a reason, and the native spe
   const pkg = JSON.parse(read("package.json")) as { dependencies: Record<string, string> };
   assert.match(pkg.dependencies["sherpa-onnx-node"] ?? "", /^\d+\.\d+\.\d+$/, "pinned exactly");
 });
+
+test("Linux targets: AppImage first (it feeds latest-linux.yml), a tarball for the AUR package, never pacman", () => {
+  const yml = read("electron-builder.yml");
+  const linux = /^linux:\n([\s\S]*?)^\S/m.exec(yml)?.[1] ?? "";
+  const targets = [...linux.matchAll(/^ {4}- target: (\S+)/gm)].map((m) => m[1]);
+  assert.equal(targets[0], "AppImage");
+  assert.ok(targets.includes("tar.gz"));
+  assert.ok(!targets.includes("pacman"), "the pacman target rewrites latest-linux.yml and needs libxcrypt-compat");
+  assert.doesNotMatch(yml, /^pacman:/m);
+});
+
+test("the AUR package reads the tarball electron-builder names, and marks itself as a pacman install", () => {
+  const pkgbuild = readFileSync(path.join(DESKTOP, "..", "packaging/aur/ade-desktop-bin/PKGBUILD"), "utf8");
+  assert.match(pkgbuild, /ADE-Desktop-\$pkgver-linux-x64\.tar\.gz/);
+  assert.match(pkgbuild, /package-type/);
+  assert.doesNotMatch(pkgbuild.split("sha256sums")[1]?.split("\n")[0] ?? "", /SKIP/, "the payload has a real checksum");
+});

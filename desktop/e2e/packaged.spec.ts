@@ -65,9 +65,9 @@ test("the packaged app boots to the connect screen with no console errors", asyn
     await expect(shell.locator(".shell[data-platform]")).toBeVisible();
     await expect(shell.getByRole("heading", { name: "Where to?" })).toBeVisible();
     await expect(shell.getByRole("combobox", { name: "Server address or name" })).toBeVisible();
-    // The update panel in a pacman/unpacked install: no AppImage, so it says updates go elsewhere.
+    // The update panel in an unpacked (non-AppImage) install: no AppImage, so it says updates go elsewhere.
     await shell.getByRole("button", { name: "About and updates" }).click();
-    await expect(shell.locator("[data-role=updates-unavailable]")).toContainText("pacman");
+    await expect(shell.locator("[data-role=updates-unavailable]")).toContainText("package manager");
     expect(errors).toEqual([]);
     await browser.close().catch(() => undefined);
   } finally {

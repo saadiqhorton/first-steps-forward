@@ -14,8 +14,8 @@ import { SpeechService } from "./speech/service.ts";
 import { safeStorageEncryptor, type Encryptor } from "./pairing/credentials.ts";
 import { denyCertificateError } from "./pairing/pin.ts";
 import electronUpdater from "electron-updater";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { detectSupport, isMacSigned, loadSettings, parseOverride, readBundledSource, saveAutoUpdate, saveConfirmedFeed, foreignFeedHost, Updater, type UpdaterLike } from "./updater.ts";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { detectSupport, isMacSigned, isPacmanInstall, loadSettings, parseOverride, readBundledSource, saveAutoUpdate, saveConfirmedFeed, foreignFeedHost, Updater, type UpdaterLike } from "./updater.ts";
 
 const here = import.meta.dirname;
 const SHELL_SCHEME = "ade-shell";
@@ -166,7 +166,7 @@ app.whenReady().then(() => {
         platform: process.platform,
         isPackaged: app.isPackaged,
         appImage: process.env["APPIMAGE"],
-        hasPacman: process.platform === "linux" && existsSync("/usr/bin/pacman"),
+        hasPacman: process.platform === "linux" && isPacmanInstall(process.resourcesPath, process.execPath),
         macSigned: process.platform === "darwin" && app.isPackaged ? isMacSigned() : false,
       });
   let real: UpdaterLike | null = null;
