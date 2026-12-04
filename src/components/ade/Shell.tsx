@@ -73,22 +73,30 @@ const BOTTOM_MIN_PX = 180;
 const BOTTOM_MAX_PCT = 70;
 const COLLAPSED_SIZE = "40px";
 
+/** The main column's floor beside a side-docked pane. */
+const MAIN_MIN_PX = 480;
 /**
- * Tracks whether we're on the `lg` breakpoint or wider. Renders `true` on the
- * server and during the first client render (so hydration matches), then
- * reconciles in an effect.
+ * The narrowest window where the pane can sit beside the page: both floors plus the sash. The
+ * top bar's `lg` (1024px) layout is a different question; tying the dock to it sent the pane to
+ * the bottom in ADE Desktop beside its server rail, in snapped windows and at high zoom.
  */
-function useIsDesktop(): boolean {
-  const [isDesktop, setIsDesktop] = useState(true);
+const SIDE_DOCK_MIN_PX = MAIN_MIN_PX + RIGHT_MIN_PX + 40;
+
+/**
+ * Tracks whether the window is at least `px` CSS px wide. Renders `true` on the server and
+ * during the first client render (so hydration matches), then reconciles in an effect.
+ */
+function useMinWidth(px: number): boolean {
+  const [matches, setMatches] = useState(true);
   useEffect(() => {
     if (!window.matchMedia) return;
-    const query = window.matchMedia("(min-width: 1024px)");
-    const apply = () => setIsDesktop(query.matches);
+    const query = window.matchMedia(`(min-width: ${px}px)`);
+    const apply = () => setMatches(query.matches);
     apply();
     query.addEventListener("change", apply);
     return () => query.removeEventListener("change", apply);
-  }, []);
-  return isDesktop;
+  }, [px]);
+  return matches;
 }
 
 function PanelSash({
@@ -352,10 +360,11 @@ function ShellInner({
     };
   }, [terminalOpened]);
 
-  const isDesktop = useIsDesktop();
+  const isDesktop = useMinWidth(1024);
+  const sideFits = useMinWidth(SIDE_DOCK_MIN_PX);
 
-  // Dock preference: "side" or "bottom", persisted in localStorage. Below the
-  // desktop breakpoint the pane is always bottom-docked, regardless of pref.
+  // Dock preference: "side" or "bottom", persisted in localStorage. Too narrow
+  // for the page and the pane side by side, it is bottom-docked regardless.
   const [dockPref, setDockPref] = useState<RightDock>("side");
   useEffect(() => {
     try {
@@ -373,7 +382,7 @@ function ShellInner({
       // Storage may be full or disabled; the in-memory pref still applies.
     }
   }, []);
-  const effectiveDock: RightDock = isDesktop ? dockPref : "bottom";
+  const effectiveDock: RightDock = sideFits ? dockPref : "bottom";
 
   const sideGroupRef = useRef<GroupImperativeHandle | null>(null);
   const bottomGroupRef = useRef<GroupImperativeHandle | null>(null);
@@ -579,7 +588,7 @@ function ShellInner({
     setPaneEl(el);
   }, []);
 
-  const dockToggle = isDesktop && (
+  const dockToggle = sideFits && (
     <button
       type="button"
       aria-label={dockPref === "side" ? "Dock to bottom" : "Dock to side"}
@@ -797,7 +806,7 @@ function ShellInner({
                 id="shell-main"
                 className="min-w-0 overflow-hidden"
                 style={{ minWidth: 0, overflow: "hidden" }}
-                minSize="480px"
+                minSize={`${MAIN_MIN_PX}px`}
               >
                 <SectionFade
                   sectionKey={sectionKey}
