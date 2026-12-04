@@ -352,34 +352,6 @@ function ShellInner({
     };
   }, [terminalOpened]);
 
-  // Consume `pane` / `dialog` search params once, then strip them from the URL.
-  useEffect(() => {
-    // The agent browser replaced the Preview tab; keep old links working.
-    const paneRaw = search["pane"] === "preview" ? "computer" : search["pane"];
-    const dialogRaw = search["dialog"];
-    const obsoleteEditor = paneRaw === "editor";
-    const pane =
-      typeof paneRaw === "string" && RIGHT_TABS.includes(paneRaw as RightTab)
-        ? (paneRaw as RightTab)
-        : undefined;
-    const nextDialog =
-      dialogRaw === "agents" || dialogRaw === "add-project" ? dialogRaw : undefined;
-    if (!pane && !nextDialog && !obsoleteEditor) return;
-
-    if (pane && isRightTabVisible(pathname, pane)) {
-      if (pane === "terminal") setTerminalOpened(true);
-      setRightTab(pane);
-    }
-    if (nextDialog) setDialog(nextDialog);
-
-    // Strip across heterogeneous route search schemas (Shell sits above all routes).
-    const params = new URLSearchParams(searchStr.startsWith("?") ? searchStr.slice(1) : searchStr);
-    params.delete("pane");
-    params.delete("dialog");
-    const nextSearch = params.toString();
-    router.history.replace(`${pathname}${nextSearch ? `?${nextSearch}` : ""}`);
-  }, [search, searchStr, pathname, router]);
-
   const isDesktop = useIsDesktop();
 
   // Dock preference: "side" or "bottom", persisted in localStorage. Below the
@@ -511,6 +483,43 @@ function ShellInner({
     window.addEventListener(PROCESSES_OPEN_EVENT, open);
     return () => window.removeEventListener(PROCESSES_OPEN_EVENT, open);
   }, [activePanelRef]);
+
+  // Consume `pane` / `dialog` search params once, then strip them from the URL.
+  useEffect(() => {
+    // The agent browser replaced the Preview tab; keep old links working.
+    const paneRaw = search["pane"] === "preview" ? "computer" : search["pane"];
+    const dialogRaw = search["dialog"];
+    const obsoleteEditor = paneRaw === "editor";
+    const pane =
+      typeof paneRaw === "string" && RIGHT_TABS.includes(paneRaw as RightTab)
+        ? (paneRaw as RightTab)
+        : undefined;
+    const nextDialog =
+      dialogRaw === "agents" || dialogRaw === "add-project" ? dialogRaw : undefined;
+    if (!pane && !nextDialog && !obsoleteEditor) return;
+
+    // Read the URL now: `pathname` from useAppPathname lags a navigation by one
+    // effect, and replacing with it sent a link from the Processes page straight
+    // back to that page.
+    const currentPath = window.location.pathname;
+    if (pane && isRightTabVisible(currentPath, pane)) {
+      if (pane === "terminal") setTerminalOpened(true);
+      setRightTab(pane);
+      // The link asked to see this tab, so show the pane even if it was collapsed,
+      // including on the way back from a full-window page.
+      collapsedBeforeFullWidth.current = false;
+      setCollapsedRight(false);
+      activePanelRef.current?.expand();
+    }
+    if (nextDialog) setDialog(nextDialog);
+
+    // Strip across heterogeneous route search schemas (Shell sits above all routes).
+    const params = new URLSearchParams(searchStr.startsWith("?") ? searchStr.slice(1) : searchStr);
+    params.delete("pane");
+    params.delete("dialog");
+    const nextSearch = params.toString();
+    router.history.replace(`${currentPath}${nextSearch ? `?${nextSearch}` : ""}`);
+  }, [search, searchStr, router, activePanelRef]);
   const collapseRight = useCallback(() => {
     activePanelRef.current?.collapse();
   }, [activePanelRef]);
