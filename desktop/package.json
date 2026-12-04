@@ -1,7 +1,7 @@
 {
   "name": "ade-desktop",
   "productName": "ADE Desktop",
-  "version": "0.1.21",
+  "version": "0.1.22",
   "private": true,
   "description": "ADE Desktop: connects to any ADE and shows that server's own UI.",
   "type": "module",
