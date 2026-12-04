@@ -68,3 +68,16 @@ test("ADE Desktop has ADE's version: a release that skips the desktop bump ships
   assert.equal(lock.version, root.version, "and desktop/package-lock.json");
   assert.equal(lock.packages[""]?.version, root.version, "and the lock's root entry");
 });
+
+test("the release workflow builds with the dist scripts (which never publish) and attaches every installer and latest*.yml", () => {
+  const wf = readFileSync(path.join(DESKTOP, "..", ".github/workflows/desktop-release.yml"), "utf8");
+  const scripts = (JSON.parse(read("package.json")) as { scripts: Record<string, string> }).scripts;
+  for (const name of ["dist:linux", "dist:win"]) {
+    assert.match(wf, new RegExp(`script: ${name}\\b`), `${name} is built`);
+    assert.match(scripts[name] ?? "", /--publish never/, `${name} leaves publishing to the workflow`);
+  }
+  assert.match(wf, /desktop\/release\/ADE-Desktop-\*/);
+  assert.match(wf, /desktop\/release\/latest\*\.yml/, "the updater needs latest*.yml beside the installers");
+  assert.match(wf, /contents: write/);
+  assert.match(wf, /"v\$version" != "\$TAG"/, "a tag that doesn't match desktop/package.json fails the build");
+});

@@ -45,45 +45,27 @@ That page only changes when a new version is published.
 ## Desktop app
 
 ADE Desktop (`desktop/`) is released with the same version number as ADE. It is built per OS, on
-that OS (the DMG needs macOS, NSIS from Linux needs Wine), and is unsigned for now.
+its own OS (GitHub builds Linux and Windows for you, below) and is unsigned for now.
 
-1. Make sure `desktop/package.json` has the release version and the change is committed.
-2. Build on each system:
-
-   ```sh
-   npm run desktop:dist      # Linux: AppImage + tar.gz, in desktop/release/
-   ```
-
-   On Windows and macOS, run `npm run desktop:dist` there (or `npm run dist:win` /
-   `npm run dist:mac` inside `desktop/`). Each build writes the installers and its update file:
-   `latest-linux.yml`, `latest.yml` (Windows) and `latest-mac.yml`. The dist scripts pass
-   `--publish never`, so nothing is uploaded.
-   Delete older versions from `desktop/release/` first, so the upload below picks up only this one.
-3. Publish to GitHub Releases of `saadiqhorton/first-steps-forward` (the `publish` block in
-   `desktop/electron-builder.yml`; the app's updater reads it). Either let electron-builder
-   upload, with `GH_TOKEN` set to a token that can write releases, from `desktop/`:
-
-   ```sh
-   npm run build && node scripts/run.mjs --test-tmp electron-builder --linux --x64 --publish always
-   ```
-
-   (likewise `--win` or `--mac --universal` on those systems), or create the release by hand and
-   attach every installer plus every `latest*.yml` from `desktop/release/`:
-
-   ```sh
-   gh release create v<version> --repo saadiqhorton/first-steps-forward --title "ADE <version>" \
-     desktop/release/ADE-Desktop-* desktop/release/latest*.yml
-   ```
-
-   The updater needs the `latest*.yml` for each OS next to its installers, in a published
-   (non-draft, non-prerelease) release, or in-app updates will not find it.
+1. Make sure `desktop/package.json` has the release version and the change is committed and pushed.
+2. Push the version tag: `git tag v<version> && git push origin v<version>`. The **Desktop release**
+   workflow (`.github/workflows/desktop-release.yml`) builds the Linux AppImage and tarball and the
+   Windows installer on GitHub's machines (`npm run dist:linux` / `dist:win`, which never publish
+   themselves), fails if the tag doesn't match `desktop/package.json`, then attaches every installer
+   and every `latest*.yml` to that tag's GitHub Release, creating it if needed. Installed apps then
+   offer the update (About, Check now). To rebuild, run the workflow from the Actions tab with the
+   same tag; files are replaced.
+3. To build by hand instead: `npm run desktop:dist` on each system (the DMG needs macOS, NSIS needs
+   Windows or Wine), then `gh release upload v<version> --repo saadiqhorton/first-steps-forward
+   desktop/release/ADE-Desktop-* desktop/release/latest*.yml`. The updater needs each OS's
+   `latest*.yml` next to its installers, in a published (non-draft, non-prerelease) release.
 4. AUR (Arch, Omarchy): `packaging/aur/ade-desktop-bin` installs the Linux tarball
-   `ADE-Desktop-<version>-linux-x64.tar.gz` from the GitHub Release. After uploading it (step 3),
+   `ADE-Desktop-<version>-linux-x64.tar.gz` from the GitHub Release. Once it is attached (step 2),
    from that folder: set `pkgver` (and `pkgrel=1`) in `PKGBUILD`, run `updpkgsums` (it downloads
    the release asset and writes the real sha256; the other sources are local files), then
    `makepkg --printsrcinfo > .SRCINFO`, test with `makepkg -f` and `pacman -U` on a spare
    machine, commit the folder here, and push `PKGBUILD`, `.SRCINFO`, `ade-desktop.desktop`,
    `ade-desktop.sh`, `ade-desktop.png` and `LICENSE` to `ssh://aur@aur.archlinux.org/ade-desktop-bin.git`
    (your AUR account). The tarball is not byte-reproducible, so upload the one you checksummed.
-5. Order: commit, `npm run package`, `npm publish` (above), then the GitHub Release, so the
+5. Order: commit, `npm run package`, `npm publish` (above), then push the tag, so the
    `@dezignerdrugz/ade` version that desktop users are told about is already installable.
