@@ -16,6 +16,7 @@ import {
   parseBundledSource,
   parseCodesign,
   parseOverride,
+  prepareRelaunch,
   foreignFeedHost,
   saveAutoUpdate,
   saveConfirmedFeed,
@@ -26,7 +27,7 @@ import {
 
 const GITHUB: UpdateSource = { kind: "github", owner: "saadiqhorton", repo: "first-steps-forward" };
 
-function make(opts: { enabled?: boolean; offer?: string | null; ok?: boolean; source?: UpdateSource; overrideFeed?: boolean; feedHost?: string; confirmedFeeds?: string[] } = {}) {
+function make(opts: { enabled?: boolean; offer?: string | null; ok?: boolean; source?: UpdateSource; overrideFeed?: boolean; feedHost?: string; confirmedFeeds?: string[]; beforeInstall?: () => void } = {}) {
   const fake = new FakeUpdater(opts.offer === undefined ? "2.0.0" : opts.offer);
   const saved: boolean[] = [];
   const confirmed: string[] = [];
@@ -38,6 +39,7 @@ function make(opts: { enabled?: boolean; offer?: string | null; ok?: boolean; so
     source: opts.source ?? GITHUB,
     ...(opts.overrideFeed ? { overrideFeed: true } : {}),
     ...(opts.feedHost ? { feedHost: opts.feedHost, confirmedFeeds: opts.confirmedFeeds ?? [], confirmFeed: (h: string) => void confirmed.push(h) } : {}),
+    ...(opts.beforeInstall ? { beforeInstall: opts.beforeInstall } : {}),
     version: "1.0.0",
     enabled: opts.enabled ?? true,
     save: (e) => saved.push(e),
@@ -313,5 +315,31 @@ test("isPacmanInstall: the AUR package's marker file or /opt/ade-desktop, nothin
     assert.equal(isPacmanInstall(undefined, "/opt/ade-desktop/ade-desktop"), true);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("restart to update prepares the relaunch first, and only when an update is ready", async () => {
+  const order: string[] = [];
+  const { fake, u } = make({ beforeInstall: () => void order.push(`prepare:${fake.calls.length}`) });
+  u.install();
+  assert.deepEqual(order, [], "nothing ready yet");
+  await u.start();
+  await u.download();
+  u.install();
+  assert.deepEqual(order, ["prepare:2"], "before quitAndInstall");
+  assert.deepEqual(fake.calls, ["check", "download", "install"]);
+});
+
+test("prepareRelaunch: an AppImage run with --appimage-extract-and-run relaunches the same way; nothing else changes", () => {
+  const extracted = "/tmp/appimage_extracted_a090d390deac9092df93a9fbe051ed72/ade-desktop";
+  for (const [execPath, platform, want] of [
+    [extracted, "linux", "1"],
+    ["/tmp/.mount_ADE-DeXyZ12/ade-desktop", "linux", undefined],
+    ["/opt/ade-desktop/ade-desktop", "linux", undefined],
+    [extracted, "win32", undefined],
+  ] as const) {
+    const env: NodeJS.ProcessEnv = {};
+    prepareRelaunch(env, execPath, platform);
+    assert.equal(env["APPIMAGE_EXTRACT_AND_RUN"], want, `${platform} ${execPath}`);
   }
 });

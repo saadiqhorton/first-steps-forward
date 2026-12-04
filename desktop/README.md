@@ -96,7 +96,10 @@ itself, and the ADE servers it's connected to.
 6 hours, and "Check now" looks whenever you press it, even with the setting off (switch it off in
 the same panel; it is saved in `settings.json` in the user data folder). The flow is: **Version
 X available** with its release notes, **Download** (with a progress bar), **Restart to update**.
-Nothing downloads or installs without a click.
+Nothing downloads or installs without a click. An AppImage started with
+`--appimage-extract-and-run` restarts into the new version the same way. If the AppImage's file
+name has a version in it, the update replaces it with the new version's file name, so point any
+launcher at a name without a version (for example `ADE-Desktop.AppImage`).
 
 - *Where updates come from* is one place: `publish` in `electron-builder.yml`, which
   electron-builder bakes into the app as `resources/app-update.yml`. It is GitHub Releases of

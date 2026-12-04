@@ -15,7 +15,7 @@ import { safeStorageEncryptor, type Encryptor } from "./pairing/credentials.ts";
 import { denyCertificateError } from "./pairing/pin.ts";
 import electronUpdater from "electron-updater";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { detectSupport, isMacSigned, isPacmanInstall, loadSettings, parseOverride, readBundledSource, saveAutoUpdate, saveConfirmedFeed, foreignFeedHost, Updater, type UpdaterLike } from "./updater.ts";
+import { detectSupport, isMacSigned, isPacmanInstall, loadSettings, parseOverride, prepareRelaunch, readBundledSource, saveAutoUpdate, saveConfirmedFeed, foreignFeedHost, Updater, type UpdaterLike } from "./updater.ts";
 
 const here = import.meta.dirname;
 const SHELL_SCHEME = "ade-shell";
@@ -194,6 +194,7 @@ app.whenReady().then(() => {
     feedHost: foreignFeedHost(source, override !== null),
     confirmedFeeds: settings.confirmedFeeds,
     confirmFeed: (host) => saveConfirmedFeed(userData, host),
+    beforeInstall: () => prepareRelaunch(process.env, process.execPath, process.platform),
     version: app.getVersion(),
     enabled: settings.autoUpdate,
     save: (enabled) => saveAutoUpdate(userData, enabled),

@@ -147,6 +147,17 @@ export function isPacmanInstall(resourcesPath: string | undefined, execPath: str
   }
 }
 
+/**
+ * Linux: an AppImage started with `--appimage-extract-and-run` (Omarchy and Arch ship no FUSE 2)
+ * runs from an `appimage_extracted_<hash>` folder. electron-updater relaunches the new AppImage
+ * with no arguments, which can't start without FUSE 2, so "Restart to update" closed the app for
+ * good. The AppImage runtime also reads APPIMAGE_EXTRACT_AND_RUN=1, and the relaunch inherits this
+ * process's environment: set it before installing.
+ */
+export function prepareRelaunch(env: NodeJS.ProcessEnv, execPath: string, platform: string): void {
+  if (platform === "linux" && /\/appimage_extracted_[^/]+\//.test(execPath)) env["APPIMAGE_EXTRACT_AND_RUN"] = "1";
+}
+
 /** `codesign -dv` output: signed by a real identity (not ad hoc, not unsigned). */
 export function parseCodesign(output: string): boolean {
   if (/code object is not signed/i.test(output)) return false;
@@ -252,6 +263,8 @@ export type UpdaterOptions = {
   /** Hosts already confirmed on this computer. */
   confirmedFeeds?: readonly string[];
   confirmFeed?(host: string): void;
+  /** Runs right before quit-and-install (see `prepareRelaunch`). */
+  beforeInstall?(): void;
   version: string;
   enabled: boolean;
   save(enabled: boolean): void;
@@ -405,7 +418,9 @@ export class Updater {
   }
 
   install(): void {
-    if (this.#o.updater && this.#s.status === "ready") this.#o.updater.quitAndInstall(false, true);
+    if (!this.#o.updater || this.#s.status !== "ready") return;
+    this.#o.beforeInstall?.();
+    this.#o.updater.quitAndInstall(false, true);
   }
 }
 

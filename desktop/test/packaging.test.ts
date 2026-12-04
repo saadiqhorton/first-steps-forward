@@ -59,3 +59,12 @@ test("the AUR package reads the tarball electron-builder names, and marks itself
   assert.match(pkgbuild, /package-type/);
   assert.doesNotMatch(pkgbuild.split("sha256sums")[1]?.split("\n")[0] ?? "", /SKIP/, "the payload has a real checksum");
 });
+
+test("ADE Desktop has ADE's version: a release that skips the desktop bump ships an app that never sees an update", () => {
+  const root = JSON.parse(readFileSync(path.join(DESKTOP, "..", "package.json"), "utf8")) as { version: string };
+  const pkg = JSON.parse(read("package.json")) as { version: string };
+  const lock = JSON.parse(read("package-lock.json")) as { version: string; packages: Record<string, { version?: string }> };
+  assert.equal(pkg.version, root.version, "bump desktop/package.json with the root (docs/RELEASING.md)");
+  assert.equal(lock.version, root.version, "and desktop/package-lock.json");
+  assert.equal(lock.packages[""]?.version, root.version, "and the lock's root entry");
+});
