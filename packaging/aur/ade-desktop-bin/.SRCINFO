@@ -1,6 +1,6 @@
 pkgbase = ade-desktop-bin
 	pkgdesc = ADE Desktop: connects to any ADE server and shows that server's own UI
-	pkgver = 0.1.20
+	pkgver = 0.1.23
 	pkgrel = 1
 	url = https://github.com/saadiqhorton/first-steps-forward
 	arch = x86_64
@@ -36,16 +36,16 @@ pkgbase = ade-desktop-bin
 	optdepends = tailscale: find ADE servers on your tailnet
 	optdepends = avahi: find ADE servers on your local network
 	optdepends = nss-mdns: resolve .local names of ADE servers on your local network
-	provides = ade-desktop=0.1.20
+	provides = ade-desktop=0.1.23
 	conflicts = ade-desktop
 	options = !strip
 	options = !debug
-	source = ade-desktop-bin-0.1.20.tar.gz::https://github.com/saadiqhorton/first-steps-forward/releases/download/v0.1.20/ADE-Desktop-0.1.20-linux-x64.tar.gz
+	source = ade-desktop-bin-0.1.23.tar.gz::https://github.com/saadiqhorton/first-steps-forward/releases/download/v0.1.23/ADE-Desktop-0.1.23-linux-x64.tar.gz
 	source = ade-desktop.desktop
 	source = ade-desktop.sh
 	source = ade-desktop.png
 	source = LICENSE
-	sha256sums = 8de31d34b4e5f063fd70412722c6a1cc4027a7c47ce825e306b21ee004b1bfa5
+	sha256sums = 501a750198500dc383a35346fd5c11b242f58a5d5479ae41b5eb082cba20d40d
 	sha256sums = 4c82dbb3c33f04f7b0f9cf3b7611f9c9e5910b1fa0539db060d6c824101ee732
 	sha256sums = cbce9c700796b1c30c577e093eadcecc79fb298c7f4d5c9715427f697295bcb4
 	sha256sums = f75a90a4e0fb3a3d1687e2b0fdbf1351411e3786e0c3f16232cbe329a23a3d4a
