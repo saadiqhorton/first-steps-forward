@@ -28,9 +28,16 @@ export function createSessionLogs(directory, { maxCached = 100 } = {}) {
       const content = await fs.readFile(filename(id), "utf8");
       records = content
         .split("\n")
-        .filter(Boolean)
-        .map((line) => JSON.parse(line))
-        .filter((item) => Number.isSafeInteger(item.n) && typeof item.text === "string");
+        .filter((line) => line.trim())
+        .flatMap((line) => {
+          try {
+            const item = JSON.parse(line);
+            if (Number.isSafeInteger(item?.n) && typeof item.text === "string") return [item];
+          } catch {
+            /* one bad record must not take the rest of the log with it */
+          }
+          return [];
+        });
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
     }
@@ -44,9 +51,11 @@ export function createSessionLogs(directory, { maxCached = 100 } = {}) {
     const prior = writes.get(id) ?? Promise.resolve();
     const next = prior.catch(() => {}).then(operation);
     writes.set(id, next);
-    void next.finally(() => {
-      if (writes.get(id) === next) writes.delete(id);
-    });
+    void next
+      .catch(() => {})
+      .finally(() => {
+        if (writes.get(id) === next) writes.delete(id);
+      });
     return next;
   };
   const compact = async (id, entry) => {
@@ -89,8 +98,7 @@ export function createSessionLogs(directory, { maxCached = 100 } = {}) {
       let changed = false;
       for (const session of sessions) {
         const legacy = Array.isArray(session.logs) ? session.logs : [];
-        const entry = await load(session.id);
-        if (legacy.length && entry.next === 1) {
+        if (legacy.length) {
           for (const text of legacy) await this.append(session.id, text);
           changed = true;
         }

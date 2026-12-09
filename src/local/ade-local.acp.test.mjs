@@ -189,8 +189,10 @@ test(
         (m) => m.role === "agent" && m.text === 'answer:{"outcome":"selected","optionId":"r1"}',
       ),
     );
-    const decisions = done.logs
-      .filter((line) => line.startsWith('{"type":"permission"'))
+    const logResponse = await call(`/api/sessions/${id}/logs?after=0`);
+    const decisions = (logResponse.json.lines ?? [])
+      .map((line) => line.text)
+      .filter((line) => typeof line === "string" && line.startsWith('{"type":"permission"'))
       .map((line) => JSON.parse(line).decision);
     assert.deepEqual(decisions, ["asked", "rejected"]);
 
@@ -299,6 +301,6 @@ test(
     assert.ok(
       done.messages.some((m) => /exited \(code 3\) before finishing the turn/.test(m.text)),
     );
-    assert.ok(done.messages.some((m) => /did not finish this turn/.test(m.text)));
+    assert.ok(done.messages.some((m) => /Agent process exited with code 3/.test(m.text)));
   },
 );

@@ -4,6 +4,7 @@
 import { promises as fsp } from "node:fs";
 import { STEER_NATIVE, steerNote } from "../harness-delivery.mjs";
 import { lines, startTurnHeartbeat, exited } from "./kit.mjs";
+import { lingerThenKill } from "../spawn.mjs";
 
 async function rpcImages(attachments = []) {
   const images = [];
@@ -44,7 +45,7 @@ export async function runPiRpcTurn(spec, input, io) {
     markSettled = resolve;
   });
   const turn = {};
-  const beat = startTurnHeartbeat(child, io.emit, spec.heartbeatMs);
+  const beat = startTurnHeartbeat(child, io.emit, spec.heartbeatMs, io.signal);
 
   const send = (record) => {
     const id = record.id ?? `ade-${nextId++}`;
@@ -73,7 +74,11 @@ export async function runPiRpcTurn(spec, input, io) {
       event = JSON.parse(line);
     } catch {
       io.emit({ type: "log", line });
-      forward(spec.parse(line, turn));
+      try {
+        forward(spec.parse(line, turn));
+      } catch {
+        /* skipped */
+      }
       return;
     }
     if (event?.type === "response" && event.id != null && pending.has(String(event.id))) {
@@ -87,7 +92,11 @@ export async function runPiRpcTurn(spec, input, io) {
       markSettled();
     }
     if (spec.keepLog?.(line, turn) !== false) io.emit({ type: "log", line });
-    forward(spec.parse(line, turn));
+    try {
+      forward(spec.parse(line, turn));
+    } catch {
+      /* a bad record is skipped, not a thrown turn */
+    }
   };
 
   const stdout = lines(receive);
@@ -173,7 +182,9 @@ export async function runPiRpcTurn(spec, input, io) {
   stdout.flush();
   stderr.flush();
   child.stdin?.end();
+  const cancelLinger = lingerThenKill(child, { termMs: io.signal.aborted || settled ? 0 : 3000 });
   const result = await exit;
+  cancelLinger();
   if (result.error) {
     io.emit({ type: "error", text: `${bin} failed to start: ${result.error.message}` });
     return { ok: false, reason: "spawn" };

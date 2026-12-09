@@ -68,6 +68,7 @@ const CASES = [
     ],
     failed: 1,
     summary: "1 step failed · edited 1 file · ran 1 command",
+    reasons: { 3: "cat: missing.txt: No such file or directory" },
     live: "Reading the project",
   },
   {
@@ -82,8 +83,12 @@ const CASES = [
     ],
     failed: 1,
     summary: "1 step failed · edited 1 file · ran 1 command",
+    reasons: { 1: "cat: missing.txt: No such file or directory" },
     live: "Running checks",
-    checkpoints: [['"id":"item_1","type":"command_execution"', "Reading the project"]],
+    checkpoints: [
+      ['"id":"item_0","type":"reasoning"', "Thinking"],
+      ['"id":"item_1","type":"command_execution"', "Reading the project"],
+    ],
   },
   {
     agent: "Claude Code over ACP",

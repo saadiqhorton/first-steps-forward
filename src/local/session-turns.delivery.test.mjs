@@ -117,6 +117,42 @@ test("native steer injects into the running turn and does not start another", as
   assert.equal(state.sessions[0].status, "ready");
 });
 
+test("a second interrupt Send now queues instead of overwriting the first", async () => {
+  let calls = 0;
+  const prompts = [];
+  const runTurn = async (input, io) => {
+    calls += 1;
+    prompts.push(input.prompt);
+    if (calls === 1) {
+      io.bind?.({ steer: "interrupt" });
+      await new Promise((resolve) =>
+        io.signal.addEventListener("abort", () => resolve(), { once: true }),
+      );
+      // Stay in the slot long enough for a second Send now to see steerNow.
+      await wait(40);
+      return { ok: false, reason: "unfinished" };
+    }
+    return { ok: true };
+  };
+  const { turns, start } = fixture(runTurn);
+  const session = await start();
+  await until(() => session.steerMode === "interrupt", "interrupt bind");
+  const first = turns.send(session, { text: "first-now" }, "now");
+  const second = turns.send(session, { text: "second-now" }, "now");
+  await first;
+  await second;
+  assert.match(session.steerNow ?? "", /first-now/);
+  assert.equal(
+    session.queuedMessages?.some((item) => item.text === "second-now"),
+    true,
+  );
+  await until(() => calls >= 2 && session.status === "ready", "both messages send");
+  assert.ok(
+    prompts.some((prompt) => /first-now/.test(prompt)),
+    `first-now still sent: ${JSON.stringify(prompts)}`,
+  );
+});
+
 test("interrupt steer stops the run so the message is the next turn", async () => {
   let calls = 0;
   const prompts = [];
