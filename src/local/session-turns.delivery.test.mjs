@@ -29,11 +29,17 @@ function hangingTurn() {
     steers: /** @type {string[]} */ ([]),
     steerMode: "native",
     steerFails: false,
+    delaySteer: false,
     hold: true,
     started,
+    /** @type {((value?: unknown) => void) | null} */
+    resolveSteer: null,
     release() {
       state.hold = false;
       release?.();
+    },
+    releaseSteer() {
+      state.resolveSteer?.();
     },
     /** @type {(input: unknown, io: import("./adapters/kit.mjs").TurnIO) => Promise<{ ok: boolean }>} */
     runTurn: async (_input, turnIo) => {
@@ -41,6 +47,11 @@ function hangingTurn() {
         steer: state.steerMode,
         sendSteer: async (prompt) => {
           state.steers.push(prompt);
+          if (state.delaySteer) {
+            await new Promise((resolve) => {
+              state.resolveSteer = resolve;
+            });
+          }
           if (state.steerFails) return { ok: false, reason: "rejected" };
           return { ok: true };
         },
@@ -164,6 +175,46 @@ test("queued messages are editable and removable before they go out", async () =
   await turns.drop(session);
   hanging.release();
   await until(() => session.status === "ready", "turn settles with empty queue");
+});
+
+test("native steer refused while the turn is live interrupts and resends", async () => {
+  const hanging = hangingTurn();
+  hanging.steerMode = "native";
+  hanging.steerFails = true;
+  const { turns, start } = fixture(hanging.runTurn);
+  const session = await start();
+  await hanging.started;
+  await turns.send(session, { text: "change course" }, "now");
+  hanging.release();
+  await until(
+    () => session.status === "ready" && !turns.isBusy(session) && session.steerNow === undefined,
+    "interrupted follow-up to settle",
+  );
+  assert.equal(session.status, "ready");
+  assert.equal(session.steerNow, undefined);
+});
+
+test("failed native steer after the turn ends starts an idle follow-up", async () => {
+  const hanging = hangingTurn();
+  hanging.steerMode = "native";
+  hanging.steerFails = true;
+  hanging.delaySteer = true;
+  const { turns, start } = fixture(hanging.runTurn);
+  const session = await start();
+  await hanging.started;
+  const sending = turns.send(session, { text: "change course" }, "now");
+  await until(() => hanging.steers.length === 1, "steer in flight");
+  hanging.release();
+  await until(() => session.status === "ready" && !turns.isBusy(session), "turn ended");
+  hanging.releaseSteer();
+  await sending;
+  await until(
+    () => session.steerNow === undefined && session.status === "ready" && !turns.isBusy(session),
+    "idle follow-up to settle",
+  );
+  assert.equal(session.status, "ready");
+  assert.equal(session.steerNow, undefined);
+  assert.equal(turns.isBusy(session), false);
 });
 
 test("stop while messages are queued does not send them", async () => {

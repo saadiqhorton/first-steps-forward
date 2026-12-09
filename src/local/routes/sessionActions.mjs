@@ -77,6 +77,11 @@ export async function sessionActions(ctx) {
         const next = String(data.text ?? "").trim();
         if (!queueId) return json(res, 400, { error: "Missing waiting message." });
         if (!next) return json(res, 400, { error: "Message cannot be empty." });
+        if (UNSUPPORTED_RISK.test(next))
+          return json(res, 403, {
+            error:
+              "ADE cannot mediate this destructive or external action's approval flow yet; the message was not sent.",
+          });
         return json(res, 200, await turns.editQueued(s, queueId, next));
       }
       if (data.when === "remove") {

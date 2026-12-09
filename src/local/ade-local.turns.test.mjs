@@ -574,6 +574,14 @@ test("Pi queued follow-ups are editable and a stop does not send them", { skip }
   });
   assert.equal(edited.status, 200);
   assert.equal(session(id).queuedMessages[0].text, "waiting edited");
+  const refused = await call(`/api/sessions/${id}/messages`, {
+    when: "edit",
+    queueId,
+    text: "git push origin main",
+  });
+  assert.equal(refused.status, 403);
+  assert.match(refused.json.error, /was not sent/);
+  assert.equal(session(id).queuedMessages[0].text, "waiting edited");
   const stopped = await call(`/api/sessions/${id}/stop`, {});
   assert.equal(stopped.status, 200);
   open();

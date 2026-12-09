@@ -332,6 +332,34 @@ export function createSessionTurns({
   };
 
   /**
+   * Native inject missed or was refused. If the turn is still in the slot,
+   * interrupt it. If it already finished, start the follow-up as a new turn.
+   * Stopped/completed sessions stay that way.
+   */
+  const deliverSteerFallback = (session, prompt, attachmentBatches = []) => {
+    if (SETTLED.includes(session.status)) return;
+    const live = slots.get(session.id);
+    if (live) {
+      interruptSteer(session, prompt, attachmentBatches);
+      return;
+    }
+    const next = claim(session);
+    if (!next) {
+      interruptSteer(session, prompt, attachmentBatches);
+      return;
+    }
+    recordLog(
+      session,
+      "The current step finished before this message could be sent into it. Sending it as the next turn.",
+    );
+    void begin(session, next, {
+      prompt,
+      continuing: true,
+      attachments: attachmentBatches.flat(),
+    });
+  };
+
+  /**
    * "Send now": inject into the current turn when the harness can, otherwise
    * stop it and run the message next, or queue when the harness cannot steer.
    */
@@ -360,17 +388,17 @@ export function createSessionTurns({
         recordLog(
           session,
           result?.reason
-            ? `The agent could not take this message during the current turn (${result.reason}). Stopping this step and sending it next.`
-            : "The agent could not take this message during the current turn. Stopping this step and sending it next.",
+            ? `The agent could not take this message during the current turn (${result.reason}).`
+            : "The agent could not take this message during the current turn.",
         );
       } catch (error) {
         recordLog(
           session,
-          `The agent could not take this message during the current turn (${error instanceof Error ? error.message : String(error)}). Stopping this step and sending it next.`,
+          `The agent could not take this message during the current turn (${error instanceof Error ? error.message : String(error)}).`,
         );
       }
     }
-    interruptSteer(session, prompt, attachmentBatches);
+    deliverSteerFallback(session, prompt, attachmentBatches);
   };
 
   /** Add the original request to the first turn after switching providers. */
