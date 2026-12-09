@@ -86,8 +86,8 @@ import { QUEUE_NOTE, steerNote as deliverySteerNote } from "../harness-delivery.
  * @property {(event: SessionEvent) => void} emit
  * @property {(request: object) => Promise<{ outcome: string, optionId?: string }>} ask
  *   a permission request; settles "cancelled" if the turn ends first
- * @property {(bin: string, args: string[], options?: { env?: Record<string, string>, stdin?: "pipe" | "ignore" }) => import("node:child_process").ChildProcess} spawn
- *   start the turn's process in the project; throws once the turn was interrupted
+ * @property {(bin: string, args: string[], options?: { env?: Record<string, string>, stdin?: "pipe" | "ignore", cwd?: string }) => import("node:child_process").ChildProcess} spawn
+ *   start the turn's process in the project (or `cwd` when the adapter sets one); throws once the turn was interrupted
  * @property {AbortSignal} signal aborted when ADE stops the turn on purpose
  * @property {(control: { steer: "native" | "interrupt" | "none", sendSteer?: (prompt: string, attachments: object[]) => Promise<{ ok: boolean, reason?: string }>, note?: string }) => void} [bind]
  *   live mid-turn delivery for this process. Omit to keep interrupt-and-resend.
@@ -114,6 +114,7 @@ import { QUEUE_NOTE, steerNote as deliverySteerNote } from "../harness-delivery.
  *   executable is updated by `brew upgrade` instead of npm
  * @property {{ build: string, plan: string }} permissionNotes what Build and Plan mean for this agent
  * @property {{ effort?: string, speed?: string }} [notes] caveats shown beside effort and speed
+ * @property {boolean} [custom] a user-added ACP command, not a built-in harness
  * @property {"native" | "interrupt" | "none"} [steer] how a follow-up joins a running turn
  * @property {string} [steerNote] honest composer copy while a turn is running
  *
@@ -144,6 +145,7 @@ export function describeAgent(agent) {
       install: commandLine(agent.harness.install),
       update: commandLine(agent.harness.update),
     },
+    ...(agent.custom ? { custom: true } : {}),
     delivery: {
       steer: agent.steer ?? "interrupt",
       steerNote: agent.steerNote || deliverySteerNote(agent.steer ?? "interrupt"),
@@ -369,9 +371,10 @@ export async function acpLaunch(spec, { dataDir, onInstall }) {
  * - `answer(request, io)` (optional): answers its permission requests instead of the user.
  * - `fallback(input, io, error)` (optional): runs the turn another way when ACP failed before
  *   the prompt was sent.
+ * - `spawnCwd` (optional): working directory for the agent process. ACP session cwd stays the project.
  * - `heartbeatMs` (optional): while the child is silent, emit a heartbeat so the live
  *   status still shows the agent is working. Default 15s; `0` disables.
- * @template {{ id: string, name: string, bin: string, installHint: string, modes: { build: string[], plan: string[] }, command: (launch: any) => any[], bridge?: { pkg: string, version: string, bin: string, entry: string }, acpAuth?: () => {methods: string[], meta?: object, missingMessage?: string}, wireComputer?: (computer: ComputerContext | null) => ComputerWiring, sessionMeta?: (options: { computer: boolean, permission?: string, ephemeral?: boolean }) => object }} T
+ * @template {{ id: string, name: string, bin: string, installHint: string, modes: { build: string[], plan: string[] }, command: (launch: any) => any[], bridge?: { pkg: string, version: string, bin: string, entry: string }, acpAuth?: () => {methods: string[], meta?: object, missingMessage?: string}, wireComputer?: (computer: ComputerContext | null) => ComputerWiring, sessionMeta?: (options: { computer: boolean, permission?: string, ephemeral?: boolean }) => object, spawnCwd?: string }} T
  * @param {T} spec
  */
 export function defineAcpAgent(spec) {
@@ -383,7 +386,7 @@ export function defineAcpAgent(spec) {
     });
     await fs.mkdir(dataDir, { recursive: true, mode: 0o700 });
     const child = spawnCommand(bin, args, {
-      cwd: dataDir,
+      cwd: spec.spawnCwd || dataDir,
       env: { ...process.env, ...env },
       stdio: ["pipe", "pipe", "ignore"],
       shell: false,
@@ -432,7 +435,11 @@ export function defineAcpAgent(spec) {
       });
       const [bin, args, env = {}] = spec.command(launch);
       // The agent takes the whole turn as JSON-RPC over stdin/stdout.
-      const child = io.spawn(bin, args, { env, stdin: "pipe" });
+      const child = io.spawn(bin, args, {
+        env,
+        stdin: "pipe",
+        ...(spec.spawnCwd ? { cwd: spec.spawnCwd } : {}),
+      });
       const beat = startTurnHeartbeat(child, io.emit, /** @type {any} */ (spec).heartbeatMs);
       const stderr = lines((line) => {
         beat.saw();

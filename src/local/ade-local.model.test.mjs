@@ -416,6 +416,11 @@ test("behind `tailscale serve` a set token gates proxied clients", async () => {
       headers: { cookie: "ade_auth=tail-secret" },
     });
     assert.equal(terminal.status, 403);
+    const customAcp = await proxied({
+      url: "http://box.tailnet.ts.net/api/custom-acp",
+      headers: { cookie: "ade_auth=tail-secret" },
+    });
+    assert.equal(customAcp.status, 403);
     // This machine's own clients stay exempt.
     assert.equal(
       (await api({ url: "http://127.0.0.1:3000/api/agents/unknown/models" })).status,

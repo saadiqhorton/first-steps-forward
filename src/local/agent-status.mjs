@@ -38,6 +38,18 @@ export function createAgentStatus({ state, dataDir, emit }) {
   let probeQueue = Promise.resolve();
   let lastProbeStartedAt = 0;
   const now = () => Date.now();
+  async function customCommandExists(bin) {
+    if (typeof bin !== "string" || !bin) return false;
+    if (bin.includes("/") || bin.includes("\\")) {
+      try {
+        await fs.access(bin);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    return !!(await which(bin));
+  }
   async function versionOf(bin) {
     const res = await run(bin, ["--version"], { timeout: 5000 });
     if (res.code !== 0) return null;
@@ -104,6 +116,16 @@ export function createAgentStatus({ state, dataDir, emit }) {
     await ensureNpmGlobalBinOnPath().catch(() => {});
     const results = await Promise.all(
       Object.values(adapters).map(async (adapter) => {
+        if (adapter.custom) {
+          const installed = await customCommandExists(adapter.bin);
+          return {
+            ...describeAgent(adapter),
+            installed,
+            signedIn: installed,
+            carriesConversation: true,
+            installMethod: installed ? "other" : "missing",
+          };
+        }
         const found = await which(adapter.bin);
         const versionLine = found ? await versionOf(adapter.bin) : null;
         const auth = found ? await adapter.detectAuth(run) : { signedIn: false };
@@ -181,6 +203,7 @@ export function createAgentStatus({ state, dataDir, emit }) {
       // A CLI that updates itself in place is never behind in a way ADE can fix.
       if (
         !agent.installed ||
+        adapters[agent.id]?.custom ||
         (adapters[agent.id]?.harness.selfUpdates && agent.installMethod === "other")
       )
         return;

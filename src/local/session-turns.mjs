@@ -650,14 +650,14 @@ export function createSessionTurns({
           persistSoon(session);
         });
       },
-      spawn(bin, args, { env = {}, stdin = "ignore" } = {}) {
+      spawn(bin, args, { env = {}, stdin = "ignore", cwd } = {}) {
         // Default until the adapter binds a live delivery for this process.
         if (!slot.control) bindControl(session, slot, { steer: STEER_INTERRUPT });
         // The user stopped the session (or sent a message now) while the turn
         // was being prepared: never start a CLI nobody is waiting for.
         if (slot.controller.signal.aborted) throw new Error("The turn was interrupted.");
         const child = spawnCommand(bin, args, {
-          cwd: project.path,
+          cwd: typeof cwd === "string" && cwd ? cwd : project.path,
           env: { ...process.env, ...env },
           stdio: [stdin, "pipe", "pipe"],
           shell: false,
