@@ -16,7 +16,7 @@ export function HarnessDialog({
   kind: "install" | "update";
   onClose: () => void;
 }) {
-  const { harnessCommand, startHarness, refresh } = useAde();
+  const { harnessCommand, startHarness, refresh, refreshAgents } = useAde();
   const queryClient = useQueryClient();
   const agent = useAdeState((state) => state.agents.find((a) => a.id === agentId));
   const command = harnessCommand(agentId, kind);
@@ -41,9 +41,9 @@ export function HarnessDialog({
       setError(jobQuery.error instanceof Error ? jobQuery.error.message : String(jobQuery.error));
     if (job?.status === "succeeded" && !refreshed.current) {
       refreshed.current = true;
-      void refresh();
+      void (refreshAgents ?? refresh)();
     }
-  }, [job, jobQuery.error, refresh]);
+  }, [job, jobQuery.error, refresh, refreshAgents]);
 
   useEffect(() => {
     outputRef.current?.scrollTo({ top: outputRef.current.scrollHeight });

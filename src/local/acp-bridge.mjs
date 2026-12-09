@@ -59,6 +59,7 @@ async function install(spec, dir, entry, run) {
         "--prefix",
         partial,
         "--omit=optional",
+        "--ignore-scripts=false",
         "--no-audit",
         "--no-fund",
         "--loglevel=error",

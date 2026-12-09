@@ -1,7 +1,7 @@
 import { spawnCommand as spawn } from "../spawn.mjs";
 import { adapters } from "../adapters/index.mjs";
 import { optionCapabilities } from "../capabilities.mjs";
-import { miseUpdateCommand } from "../harness.mjs";
+import { miseUpdateCommand, npmHarnessCommand } from "../harness.mjs";
 import { brewUpdateCommand } from "../harness-brew.mjs";
 
 /** `/api/agents/*`: sign-in, install and update jobs, models and option capabilities. */
@@ -129,7 +129,12 @@ export async function agents(ctx) {
           ? miseUpdateCommand(adapters[agentId], agent?.miseTool)
           : kind === "update" && method === "brew"
             ? brewUpdateCommand(agent?.brewItem)
-            : adapters[agentId].harness[kind];
+            : kind === "update" && method === "npm" && agent?.npmPkg
+              ? npmHarnessCommand(agent.npmPkg, {
+                  latest: true,
+                  scripts: adapters[agentId].harness?.npmScripts !== false,
+                })
+              : adapters[agentId].harness[kind];
       if (!command)
         return json(res, 409, {
           error: "Unable to verify how this agent is managed. Refresh agent status and try again.",

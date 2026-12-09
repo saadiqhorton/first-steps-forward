@@ -116,6 +116,7 @@ export function createWorkspaceHandoffs({
     const replies = (session.messages ?? []).filter(
       (message) =>
         ["agent", "assistant"].includes(message.role) &&
+        message.kind !== "thinking" &&
         (message.at ?? 0) >= deliveredAt &&
         message.id !== record.targetMessageId,
     );
@@ -213,7 +214,7 @@ export function createWorkspaceHandoffs({
     }
     if (["failed", "error", "stopped", "complete", "ready"].includes(session.status)) {
       const last = (session.messages ?? [])
-        .filter((m) => ["agent", "system"].includes(m.role))
+        .filter((m) => ["agent", "system"].includes(m.role) && m.kind !== "thinking")
         .at(-1);
       record.status = session.status === "complete" ? "interrupted" : "interrupted";
       record.error =

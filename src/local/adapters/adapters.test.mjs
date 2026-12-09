@@ -255,6 +255,30 @@ test("Pi keeps tool steps in the activity log and drops streaming deltas", () =>
   );
   assert.equal(piKeepLog("plain stderr-style text"), true);
   assert.equal(piKeepLog("{not json"), true);
+  // After tools, Pi starts another model turn. Starts stay in the log even
+  // when earlier deltas already set the flags; turn_start also resets them.
+  assert.equal(piKeepLog(line({ type: "turn_start" }), turn), true);
+  assert.equal(
+    piKeepLog(
+      line({ type: "message_update", assistantMessageEvent: { type: "thinking_start" } }),
+      turn,
+    ),
+    true,
+  );
+  assert.equal(
+    piKeepLog(
+      line({ type: "message_update", assistantMessageEvent: { type: "thinking_delta" } }),
+      turn,
+    ),
+    true,
+  );
+  assert.equal(
+    piKeepLog(
+      line({ type: "message_update", assistantMessageEvent: { type: "thinking_delta" } }),
+      turn,
+    ),
+    false,
+  );
 });
 
 test("Pi adapter restricts shell tools and parses actual JSON events", () => {
