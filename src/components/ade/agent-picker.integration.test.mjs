@@ -63,8 +63,12 @@ test(
       `
       import React from 'react';
       import {createRoot} from 'react-dom/client';
+      import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
       import {AgentsPanel} from '@/components/ade/AgentsPanel';
-      createRoot(document.getElementById('root')).render(<AgentsPanel />);
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      createRoot(document.getElementById('root')).render(
+        <QueryClientProvider client={client}><AgentsPanel /></QueryClientProvider>
+      );
     `,
     );
     const server = await createServer({
@@ -100,6 +104,7 @@ test(
       await rm(root, { recursive: true, force: true });
     });
     const page = await browser.newPage();
+    await page.route("**/api/custom-acp", (route) => route.fulfill({ json: { agents: [] } }));
     await page.route("**/api/agents/check-updates", (route) =>
       route.fulfill({ json: { failed: [] } }),
     );
