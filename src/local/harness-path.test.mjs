@@ -105,3 +105,32 @@ test("applyHarnessPath prepends npm-global and does not require the dir to exist
   assert.equal(env.PATH.includes(path.join(home, ".npm-global", "bin")), true);
   assert.equal(npmUserPrefix("/home/u"), path.join("/home/u", ".npm-global"));
 });
+
+test("a sandbox HOME gets its own bin dirs but not the fixed system ones", async () => {
+  const home = "/tmp/ade-sandbox-home";
+  const env = { PATH: "/usr/bin", HOME: home };
+  await applyHarnessPath({
+    platform: "linux",
+    homedir: home,
+    env,
+    exists: (dir) => [`${home}/.local/bin`, "/usr/local/bin", "/opt/homebrew/bin"].includes(dir),
+    login: false,
+  });
+  const parts = env.PATH.split(":");
+  assert.equal(parts.includes(`${home}/.local/bin`), true);
+  assert.equal(parts.includes("/usr/local/bin"), false);
+  assert.equal(parts.includes("/opt/homebrew/bin"), false);
+});
+
+test("the operator's own HOME still gets the fixed system dirs", async () => {
+  const home = os.userInfo().homedir;
+  const env = { PATH: "/usr/bin", HOME: home };
+  await applyHarnessPath({
+    platform: "linux",
+    homedir: home,
+    env,
+    exists: (dir) => dir === "/usr/local/bin",
+    login: false,
+  });
+  assert.equal(env.PATH.split(":").includes("/usr/local/bin"), true);
+});
