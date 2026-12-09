@@ -91,9 +91,7 @@ export function HarnessDialog({
           if (locked) event.preventDefault();
         }}
       >
-        <DialogTitle id="harness-title" className="text-xl font-medium">
-          {title}
-        </DialogTitle>
+        <DialogTitle className="text-xl font-medium">{title}</DialogTitle>
         <DialogDescription className="sr-only">
           Confirm the command, then run it on this computer.
         </DialogDescription>

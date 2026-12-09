@@ -93,6 +93,7 @@ test("HarnessDialog uses Radix Dialog", () => {
   const src = read("src/components/ade/HarnessDialog.tsx");
   assert.match(src, /from "@\/components\/ui\/dialog"/);
   assert.doesNotMatch(src, /fixed inset-0 z-50 grid place-items-center/);
+  assert.doesNotMatch(src, /id="harness-title"/);
 });
 
 test("slop leftovers stay out of product overlays and empty states", () => {
