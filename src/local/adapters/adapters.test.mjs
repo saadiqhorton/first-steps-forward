@@ -12,9 +12,20 @@ import {
   parseOpencodeAuthText,
 } from "./opencode.agent.mjs";
 import { pi, piKeepLog } from "./pi.agent.mjs";
+import { describeAgent } from "./kit.mjs";
 import { acpComputerServers, computerMcpScript, computerPiExtension } from "./computer-tools.mjs";
 
 const session = { id: "session-id", agentSessionId: undefined };
+
+test("each harness advertises honest steer/queue delivery", () => {
+  assert.deepEqual(describeAgent(codex).delivery.steer, "native");
+  assert.deepEqual(describeAgent(opencode).delivery.steer, "native");
+  assert.deepEqual(describeAgent(pi).delivery.steer, "native");
+  assert.deepEqual(describeAgent(claude).delivery.steer, "native");
+  assert.equal(describeAgent(pi).delivery.queue, true);
+  assert.match(describeAgent(codex).delivery.steerNote, /app server/i);
+  assert.match(describeAgent(opencode).delivery.steerNote, /ACP/i);
+});
 
 test("Codex adapter uses its workspace-write sandbox and resumes the same thread", () => {
   const [bin, args] = codex.command({
@@ -587,16 +598,14 @@ test("adapters omit effort/speed/permission flags when options are absent (byte-
   // print usage and exit 1 without ever sending the prompt.
   assert.deepEqual(opencode.command(base)[1], ["run", "--format", "json", "Go"]);
   assert.deepEqual(pi.command({ ...base, dataDir: "/tmp/ade", providers: ["opencode-go"] })[1], [
-    "-p",
     "--mode",
-    "json",
+    "rpc",
     "--tools",
     "read,edit,write,grep,find,ls",
     "--provider",
     "opencode-go",
     "--session",
     "/tmp/ade/sessions/s.jsonl",
-    "Go",
   ]);
 });
 
@@ -837,11 +846,12 @@ test("adapters pass native attachment flags when provided", () => {
     providers: ["opencode-go"],
     attachments: [imageAttachment, fileAttachment],
   })[1];
-  const promptIndex = piArgs.indexOf("Look");
-  assert.ok(piArgs.includes("@/tmp/shot.png"));
-  assert.ok(piArgs.includes("@/tmp/notes.txt"));
-  assert.ok(piArgs.indexOf("@/tmp/shot.png") < promptIndex);
-  assert.ok(piArgs.indexOf("@/tmp/notes.txt") < promptIndex);
+  // RPC rejects @file argv; images go on the prompt/steer command, other files
+  // stay in the prompt text ADE already assembled.
+  assert.ok(!piArgs.includes("Look"));
+  assert.ok(!piArgs.includes("@/tmp/shot.png"));
+  assert.ok(!piArgs.includes("@/tmp/notes.txt"));
+  assert.equal(piArgs[piArgs.indexOf("--mode") + 1], "rpc");
 });
 
 test("Pi maps effort to --thinking and plan to a read-only tools allowlist", () => {

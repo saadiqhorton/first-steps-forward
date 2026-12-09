@@ -5,6 +5,7 @@ import { defineAcpAgent } from "./kit.mjs";
 import { npmHarnessCommand } from "../harness.mjs";
 import { acpComputerServers } from "./computer-tools.mjs";
 import { MODEL_ID } from "../models.mjs";
+import { STEER_NATIVE } from "../harness-delivery.mjs";
 
 // Grok's public source prints these exact banners in `grok models`:
 // https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-pager/src/models.rs
@@ -36,6 +37,9 @@ const agent = defineAcpAgent({
   short: "Grok",
   bin: "grok",
   order: 3,
+  steer: STEER_NATIVE,
+  steerNote:
+    "Grok injects this into the current turn when its ACP path advertises steering. Otherwise ADE stops the turn and sends your message next.",
   signIn: {
     note: "Grok Build signs in through its own browser or device flow. Credentials stay with Grok.",
     command: "grok login",

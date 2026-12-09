@@ -18,8 +18,10 @@ import {
   toolResultFields,
 } from "./acp-activity.mjs";
 import { splitAcpServers } from "./adapters/connector-wiring.mjs";
+import { STEER_INTERRUPT, STEER_NATIVE, steerNote } from "./harness-delivery.mjs";
 
 export const ACP_PROTOCOL_VERSION = 1;
+export const ACP_STEER_METHOD = "_session/steering";
 const AUTH_REQUIRED = -32000;
 const METHOD_NOT_FOUND = -32601;
 const INTERNAL_ERROR = -32603;
@@ -246,7 +248,7 @@ function watchExit(child, rpc, name, unfinished) {
   );
 }
 
-/** The initialize handshake; resolves with the agent's capabilities. */
+/** The initialize handshake; resolves with the agent's initialize result. */
 async function initialize(call, name, clientVersion, acpAuth) {
   const init = await call("initialize", {
     protocolVersion: ACP_PROTOCOL_VERSION,
@@ -264,7 +266,29 @@ async function initialize(call, name, clientVersion, acpAuth) {
       throw new AcpError(acpAuth.missingMessage ?? `${name} needs authentication.`, AUTH_REQUIRED);
     await call("authenticate", { methodId, ...(acpAuth.meta ? { _meta: acpAuth.meta } : {}) });
   }
+  return init ?? {};
+}
+
+function capabilitiesOf(init) {
   return init.agentCapabilities ?? {};
+}
+
+/** `_session/steering` as Claude Code and OpenCode advertise it on ACP v1. */
+export function acpSteeringAdvertised(init) {
+  const meta = init?._meta?.steering ?? init?.agentCapabilities?._meta?.steering;
+  return meta?.supported === true;
+}
+
+async function promptBlocks(text, images, allowImages) {
+  const prompt = [{ type: "text", text }];
+  if (allowImages)
+    for (const image of images ?? [])
+      prompt.push({
+        type: "image",
+        mimeType: image.mime,
+        data: (await fsp.readFile(image.path)).toString("base64"),
+      });
+  return prompt;
 }
 
 const modelOptionOf = (opened) =>
@@ -399,6 +423,7 @@ const PLAN_VERBS = {
  *     log(line: string): void,
  *     notice(text: string): void,
  *     prompting?(): void,
+ *     control?(control: { steer: "native" | "interrupt" | "none", sendSteer?: Function, note?: string }): void,
  *     models?(models: { id: string, label?: string, meta?: string }[]): void,
  *     defaultModel?(value: string): void,
  *     permission(request: object): Promise<{ outcome: string, optionId?: string }>,
@@ -703,7 +728,8 @@ export async function runAcpTurn(options) {
   });
   watchExit(child, rpc, name, "before finishing the turn. See Logs for its output.");
   const call = authAware(rpc);
-  const caps = await initialize(call, name, options.clientVersion, options.acpAuth);
+  const init = await initialize(call, name, options.clientVersion, options.acpAuth);
+  const caps = capabilitiesOf(init);
   const { kept, skipped } = splitAcpServers(options.mcpServers ?? [], caps);
   if (skipped.length)
     on.notice(
@@ -836,15 +862,39 @@ export async function runAcpTurn(options) {
       );
   }
 
-  /** @type {object[]} */
-  const prompt = [{ type: "text", text: options.prompt }];
-  if (caps.promptCapabilities?.image)
-    for (const image of options.images ?? [])
-      prompt.push({
-        type: "image",
-        mimeType: image.mime,
-        data: (await fsp.readFile(image.path)).toString("base64"),
-      });
+  const prompt = await promptBlocks(options.prompt, options.images, caps.promptCapabilities?.image);
+  const canSteer = acpSteeringAdvertised(init);
+  if (canSteer) {
+    on.control?.({
+      steer: STEER_NATIVE,
+      note: steerNote(STEER_NATIVE),
+      async sendSteer(text, attachments = []) {
+        const images = attachments.filter((file) => file.kind === "image");
+        try {
+          const result = await call(ACP_STEER_METHOD, {
+            sessionId,
+            prompt: await promptBlocks(text, images, caps.promptCapabilities?.image),
+            _meta: { steering: { idleBehavior: "promptRequired" } },
+          });
+          if (result?.outcome === "injected") return { ok: true };
+          return {
+            ok: false,
+            reason:
+              result?.outcome === "promptRequired"
+                ? "the agent was idle"
+                : `the agent returned ${result?.outcome ?? "no outcome"}`,
+          };
+        } catch (error) {
+          return {
+            ok: false,
+            reason: error instanceof Error ? error.message : String(error),
+          };
+        }
+      },
+    });
+  } else {
+    on.control?.({ steer: STEER_INTERRUPT, note: steerNote(STEER_INTERRUPT) });
+  }
   on.prompting?.();
   let result;
   try {

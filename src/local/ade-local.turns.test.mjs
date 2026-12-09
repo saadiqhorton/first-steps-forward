@@ -55,6 +55,8 @@ const projects = [
   project("p-stop"),
   project("p-quota"),
   project("p-pi"),
+  project("p-pi-steer"),
+  project("p-pi-queue"),
   project("p-huge"),
   project("p-huge-error"),
   project("p-oc"),
@@ -208,7 +210,10 @@ const turns = (projectId) =>
     .filter(
       (inv) =>
         inv.cwd === path.join(home, projectId) &&
-        (inv.args[0] === "exec" || inv.args[0] === "run" || inv.args.includes("-p")),
+        (inv.args[0] === "exec" ||
+          inv.args[0] === "run" ||
+          inv.args.includes("-p") ||
+          (inv.args.includes("--mode") && inv.args[inv.args.indexOf("--mode") + 1] === "rpc")),
     );
 const promptOf = (inv) => inv.args.at(-1);
 const systemTexts = (s) => s.messages.filter((m) => m.role === "system").map((m) => m.text);
@@ -349,7 +354,8 @@ test("a follow-up during a turn waits, then runs as the next turn", { skip }, as
   await waitFor(() => session(id).messages.some((m) => m.text === "Working."), "the first reply");
   const queued = await call(`/api/sessions/${id}/messages`, { text: "also fix the title" });
   assert.equal(queued.status, 200);
-  assert.deepEqual(session(id).queuedMessages, ["also fix the title"]);
+  assert.equal(session(id).queuedMessages.length, 1);
+  assert.equal(session(id).queuedMessages[0].text, "also fix the title");
   assert.equal(turns("p-queue").length, 1);
   open();
   await waitFor(() => turns("p-queue").length === 2 && settled(id), "the queued turn");
@@ -531,6 +537,59 @@ test("Pi's settled error blocks a turn that exited 0", { skip }, async () => {
   assert.ok(texts.some((t) => t.startsWith("The agent reported that this turn failed")));
   const [first] = turns("p-pi");
   assert.ok(first.args.includes("--provider") && first.args.includes("anthropic"));
+  assert.equal(first.args[first.args.indexOf("--mode") + 1], "rpc");
+  assert.ok(!first.args.includes("-p"));
+});
+
+test("Pi RPC send-now steers the running turn instead of starting another", { skip }, async () => {
+  const { open } = gate();
+  const id = await start("p-pi-steer", "gate", { agentId: "pi" });
+  await waitFor(() => session(id).messages.some((m) => m.text === "Working."), "the first reply");
+  assert.equal(session(id).steerMode, "native");
+  const now = await call(`/api/sessions/${id}/messages`, { text: "do this instead", when: "now" });
+  assert.equal(now.status, 200);
+  assert.equal(turns("p-pi-steer").length, 1);
+  assert.equal(session(id).steerNow, undefined);
+  open();
+  const done = await waitFor(() => settled(id), "the steered turn");
+  assert.equal(done.status, "ready");
+  assert.equal(turns("p-pi-steer").length, 1);
+  assert.ok(
+    done.messages.some((m) => m.role === "agent" && String(m.text).includes("do this instead")),
+  );
+});
+
+test("Pi queued follow-ups are editable and a stop does not send them", { skip }, async () => {
+  const { open } = gate();
+  const id = await start("p-pi-queue", "gate", { agentId: "pi" });
+  await waitFor(() => session(id).messages.some((m) => m.text === "Working."), "the first reply");
+  const queued = await call(`/api/sessions/${id}/messages`, { text: "waiting in line" });
+  assert.equal(queued.status, 200);
+  assert.equal(session(id).queuedMessages.length, 1);
+  const queueId = session(id).queuedMessages[0].id;
+  const edited = await call(`/api/sessions/${id}/messages`, {
+    when: "edit",
+    queueId,
+    text: "waiting edited",
+  });
+  assert.equal(edited.status, 200);
+  assert.equal(session(id).queuedMessages[0].text, "waiting edited");
+  const refused = await call(`/api/sessions/${id}/messages`, {
+    when: "edit",
+    queueId,
+    text: "git push origin main",
+  });
+  assert.equal(refused.status, 403);
+  assert.match(refused.json.error, /was not sent/);
+  assert.equal(session(id).queuedMessages[0].text, "waiting edited");
+  const stopped = await call(`/api/sessions/${id}/stop`, {});
+  assert.equal(stopped.status, 200);
+  open();
+  const done = await waitFor(() => settled(id), "the stop");
+  assert.equal(done.status, "stopped");
+  assert.equal(turns("p-pi-queue").length, 1);
+  assert.equal(session(id).queuedMessages.length, 1);
+  assert.equal(session(id).queuedMessages[0].text, "waiting edited");
 });
 
 test("a megabyte Pi line is stored as small valid JSON and the reply stays", { skip }, async () => {

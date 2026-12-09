@@ -40,12 +40,12 @@
 - `placeholder: string`
 - `sending: boolean`
 - `onSend: (text, files, delivery?, presentation?, goalCommand?) => Promise<boolean>`
-- Optional: `projectId`, `disabledReason`, `error`, `initialText`, `extra`, `agentLocked`, `running`, `workflow`, `onWorkflowRemove`, `onWorkflowSelect`, `sessionId`, `draftStorageKey`
+- Optional: `projectId`, `disabledReason`, `error`, `initialText`, `extra`, `agentLocked`, `running`, `workflow`, `onWorkflowRemove`, `onWorkflowSelect`, `sessionId`, `draftStorageKey`, `steerMode`, `steerNote`
 
 ## 6. States
 
 - default, focus-within (panel ring), dragging files, sending, disabled (`disabledReason` / `!draftReady`)
-- running turn (dual send actions), suggestions open, agent picker open
+- running turn (Send later always; Send now when the harness can steer or interrupt; copy from `steerNote`), suggestions open, agent picker open
 - error (footer `role="alert"`)
 - dictating: textarea `readOnly`, live interim text shown at the caret captured on start, finals committed into the draft; Escape, the mic button, sending, unmount, or the composer becoming disabled stops it
 

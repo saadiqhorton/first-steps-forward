@@ -385,11 +385,13 @@ test("two failed attempts need you; Retry starts the agent again, Update without
   }
   await waitFor(async () => (await h.update())?.status === "needs-you", "needs you again");
   await h.service.skipUpdate(changeId);
-  const done = await h.reach("done");
-  assert.deepEqual(
-    done.changes.map((c) => c.status),
-    ["dropped"],
-  );
+  // Skip of the only kept change lands on stock: settleDone may clear `update`
+  // in the same tick as "done", so wait for finished-or-gone rather than that
+  // transient status.
+  await waitFor(async () => {
+    const now = await h.update();
+    return now === null || now.status === "done";
+  }, "update finished");
   await h.service.idle();
   const changes = (await h.service.status()).changes;
   assert.equal(changes[0].status, "removed");

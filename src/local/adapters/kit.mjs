@@ -34,6 +34,7 @@ import { listAcpModels, runAcpTurn } from "../acp.mjs";
 import { acpBridge } from "../acp-bridge.mjs";
 import { acpModelListing, cliModelListing, MANUAL_HINT, rememberAcpModels } from "../models.mjs";
 import { findOnPath, runCommand, spawnCommand, stopProcess } from "../spawn.mjs";
+import { QUEUE_NOTE, steerNote as deliverySteerNote } from "../harness-delivery.mjs";
 
 /**
  * One thing that happened during a turn.
@@ -88,6 +89,8 @@ import { findOnPath, runCommand, spawnCommand, stopProcess } from "../spawn.mjs"
  * @property {(bin: string, args: string[], options?: { env?: Record<string, string>, stdin?: "pipe" | "ignore" }) => import("node:child_process").ChildProcess} spawn
  *   start the turn's process in the project; throws once the turn was interrupted
  * @property {AbortSignal} signal aborted when ADE stops the turn on purpose
+ * @property {(control: { steer: "native" | "interrupt" | "none", sendSteer?: (prompt: string, attachments: object[]) => Promise<{ ok: boolean, reason?: string }>, note?: string }) => void} [bind]
+ *   live mid-turn delivery for this process. Omit to keep interrupt-and-resend.
  *
  * What ADE shows about an agent; plain data, served with each agent row.
  * @typedef {object} AgentProfile
@@ -111,6 +114,8 @@ import { findOnPath, runCommand, spawnCommand, stopProcess } from "../spawn.mjs"
  *   executable is updated by `brew upgrade` instead of npm
  * @property {{ build: string, plan: string }} permissionNotes what Build and Plan mean for this agent
  * @property {{ effort?: string, speed?: string }} [notes] caveats shown beside effort and speed
+ * @property {"native" | "interrupt" | "none"} [steer] how a follow-up joins a running turn
+ * @property {string} [steerNote] honest composer copy while a turn is running
  *
  * Where a model listing comes from and how fresh it may be.
  * @typedef {{ run?: typeof runCommand, version?: string, cacheDir?: string, now?: number, canProbe?: boolean }} ListingContext
@@ -138,6 +143,12 @@ export function describeAgent(agent) {
     harness: {
       install: commandLine(agent.harness.install),
       update: commandLine(agent.harness.update),
+    },
+    delivery: {
+      steer: agent.steer ?? "interrupt",
+      steerNote: agent.steerNote || deliverySteerNote(agent.steer ?? "interrupt"),
+      queue: true,
+      queueNote: QUEUE_NOTE,
     },
   };
 }
@@ -269,6 +280,10 @@ export function defineCliAgent(spec) {
     /** @param {TurnInput} input @param {TurnIO} io @returns {Promise<TurnEnd>} */
     async runTurn(input, io) {
       await spec.prepare?.(input);
+      io.bind?.({
+        steer: /** @type {any} */ (spec).steer ?? "interrupt",
+        note: /** @type {any} */ (spec).steerNote,
+      });
       const [bin, args, env = {}] = spec.command(input);
       const child = io.spawn(bin, args, { env, stdin: "ignore" });
       let fatal = false;
@@ -495,6 +510,7 @@ export function defineAcpAgent(spec) {
               io.emit({ type: "notice", text });
             },
             prompting: () => (prompted = true),
+            control: (control) => io.bind?.(control),
             models: (models) =>
               /** @type {any} */ (spec).rememberModels !== false &&
               void rememberAcpModels(input.dataDir, spec.id, input.version, models, {

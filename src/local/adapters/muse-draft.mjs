@@ -5,6 +5,7 @@ import { createRpc } from "../acp.mjs";
 import { spawnCommand } from "../spawn.mjs";
 import { acpComputerServers } from "./computer-tools.mjs";
 import { defineAcpAgent } from "./kit.mjs";
+import { STEER_NATIVE } from "../harness-delivery.mjs";
 
 /**
  * Probe ACP itself, without starting login or sending a prompt. A successful
@@ -54,6 +55,9 @@ export function createMuseAdapter(harness) {
     short: "Muse",
     bin: "muse",
     order: 5,
+    steer: STEER_NATIVE,
+    steerNote:
+      "Muse injects this into the current turn when its ACP path advertises steering. Otherwise ADE stops the turn and sends your message next.",
     harness,
     signIn: { note: "Muse Code signs in in your terminal and browser.", command: "muse login" },
     authMethod: "Muse Code account",

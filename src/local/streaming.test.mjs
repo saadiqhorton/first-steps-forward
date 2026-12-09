@@ -336,6 +336,7 @@ test("Pi thinking_delta without thinking_start is streamed as reasoning", async 
         message: { role: "assistant", content: [{ type: "text", text: "Done." }] },
       },
       { type: "agent_end", willRetry: false, messages: [] },
+      { type: "agent_settled", aborted: false },
     ]),
   ]);
   assert.deepEqual(end, { ok: true });
@@ -420,6 +421,7 @@ test("Codex follow-ups reopen the conversation with the chosen permissions", asy
 /** A CLI that prints JSON lines and exits. */
 const printing = (events) => () => {
   const child = Object.assign(new EventEmitter(), {
+    stdin: new PassThrough(),
     stdout: new PassThrough(),
     stderr: new PassThrough(),
   });
