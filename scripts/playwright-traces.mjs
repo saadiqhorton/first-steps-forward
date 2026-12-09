@@ -5,12 +5,12 @@ import { existsSync, mkdirSync } from "node:fs";
 import { mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createServer as createHttpServer } from "node:http";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
+import { artifactsDir, ensureTestTmp } from "./run-tests.mjs";
 
 const repo = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const executablePath =
@@ -23,9 +23,10 @@ if (!executablePath) {
   process.exit(1);
 }
 
-const ARTIFACTS = process.env.ADE_TRACE_ARTIFACTS || "/opt/cursor/artifacts";
+const ARTIFACTS = artifactsDir(repo);
 mkdirSync(ARTIFACTS, { recursive: true });
-const home = await mkdtemp(path.join(os.tmpdir(), "ade-playwright-traces-"));
+const scratch = ensureTestTmp(repo);
+const home = await mkdtemp(path.join(scratch, "pw-"));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 
@@ -110,7 +111,7 @@ const scenarios = [
   },
 ];
 
-const root = await mkdtemp(path.join(os.tmpdir(), "ade-playwright-ui-"));
+const root = await mkdtemp(path.join(scratch, "ui-"));
 const source = path.join(repo, "src");
 await symlink(modulesRoot, path.join(root, "node_modules"));
 await writeFile(

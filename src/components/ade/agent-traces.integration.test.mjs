@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync } from "node:fs";
 import { mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
+import { artifactsDir, ensureTestTmp } from "../../../scripts/run-tests.mjs";
 import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 import { formatSessionLogs } from "../../lib/ade/formatLogs.mjs";
@@ -20,7 +20,7 @@ const modulesRoot = path.resolve(
   path.dirname(createRequire(import.meta.url).resolve("react/package.json")),
   "..",
 );
-const ARTIFACTS = "/opt/cursor/artifacts";
+const ARTIFACTS = artifactsDir();
 
 const MANIFEST = "Context manifest: 4 candidate files, tools: read, bash";
 const SCENARIOS = [
@@ -113,7 +113,7 @@ const SCENARIOS = [
 
 test("Activity pane renders the top agent-trace fixes", { skip: !executablePath }, async (t) => {
   mkdirSync(ARTIFACTS, { recursive: true });
-  const root = await mkdtemp(path.join(os.tmpdir(), "ade-agent-traces-ui-"));
+  const root = await mkdtemp(path.join(ensureTestTmp(), "tr-"));
   const source = path.resolve("src");
   await symlink(modulesRoot, path.join(root, "node_modules"));
   await writeFile(

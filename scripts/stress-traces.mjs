@@ -4,13 +4,13 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PassThrough } from "node:stream";
+import { ensureTestTmp } from "./run-tests.mjs";
 
 const repo = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const home = await mkdtemp(path.join(os.tmpdir(), "ade-stress-traces-"));
+const home = await mkdtemp(path.join(ensureTestTmp(repo), "st-"));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 
