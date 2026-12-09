@@ -2,6 +2,7 @@
 // Detect how an agent CLI (built-in or custom ACP) was installed, and map that
 // source onto an argv-only install/update command ADE can spawn. Never build a
 // command by interpolating a string into a shell.
+import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -304,9 +305,8 @@ export async function detectInstallSource(agent, deps = {}) {
   const script = detectScriptLayout(agent, whichPath, resolved, { homedir, platform, pathImpl });
   if (script) return { ...script, ...overrides };
 
-  const self = selfUpdateCommand(agent);
-  if (self) return { method: "native", path: whichPath, ...overrides };
-
+  // Leave method `other` so the caller can still run Homebrew / mise / pacman
+  // ownership checks. Self-update is applied after those, or by updateCommandFor.
   return { method: "other", path: whichPath, ...overrides };
 }
 
@@ -447,13 +447,26 @@ function homeDir(deps, pathImpl) {
   return typeof raw === "string" && raw ? pathImpl.resolve(raw) : "";
 }
 
+async function pathExists(bin, deps) {
+  try {
+    if (typeof deps.access === "function") {
+      await deps.access(bin);
+      return true;
+    }
+    await fs.access(bin);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function resolveWhich(bin, deps) {
   if (typeof bin !== "string" || !bin) return null;
   if (bin.includes("/") || bin.includes("\\")) {
     try {
       return await deps.realpath(bin);
     } catch {
-      return bin;
+      return (await pathExists(bin, deps)) ? bin : null;
     }
   }
   const found = await deps.which?.(bin);

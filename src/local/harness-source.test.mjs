@@ -335,10 +335,29 @@ test("Pi at an unknown PATH still self-updates", async () => {
       platform: "linux",
     }),
   );
-  assert.equal(found.method, "native");
+  // Still `other` here so Homebrew/mise/pacman can claim ownership first.
+  assert.equal(found.method, "other");
   assert.deepEqual(updateCommandFor(found, adapters.pi), ["pi", ["update"]]);
   assert.equal(canUpdateInApp(found, adapters.pi), true);
   assert.equal(updateSourceLabel(found, adapters.pi), "self-update");
+});
+
+test("an explicit executable that is gone is missing so Install can run", async () => {
+  const found = await detectInstallSource(
+    { bin: "/opt/gone/ade-tiny-acp", customAcp: { installArgv: ["npm", "install", "-g", "x"] } },
+    {
+      which: async () => null,
+      realpath: async () => {
+        throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
+      },
+      access: async () => {
+        throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
+      },
+      platform: "linux",
+      homedir: "/home/u",
+    },
+  );
+  assert.equal(found.method, "missing");
 });
 
 test("every built-in harness has a runnable install and update even when the source is unknown", () => {
