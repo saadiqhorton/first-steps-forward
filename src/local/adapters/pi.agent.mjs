@@ -4,6 +4,8 @@ import path from "node:path";
 import { piComputerWiring } from "./computer-tools.mjs";
 import { createReplyStream } from "./reply-stream.mjs";
 import { defineCliAgent } from "./kit.mjs";
+import { runPiRpcTurn } from "./pi-rpc.mjs";
+import { STEER_NATIVE, steerNote } from "../harness-delivery.mjs";
 import { MANUAL_HINT } from "../models.mjs";
 
 /** @param {import("./kit.mjs").ComputerContext | null} computer */
@@ -85,12 +87,14 @@ function asThinking(events) {
   );
 }
 
-export const pi = defineCliAgent({
+const piCli = defineCliAgent({
   id: "pi",
   name: "Pi Agent",
   short: "Pi",
   bin: "pi",
   order: 3,
+  steer: STEER_NATIVE,
+  steerNote: steerNote(STEER_NATIVE),
   signIn: {
     note: "Pi currently exposes sign-in through /login in its interactive TUI; it has no supported device-login command for ADE to launch. ADE does not collect or store provider credentials.",
     command: "pi  →  /login",
@@ -217,9 +221,8 @@ export const pi = defineCliAgent({
     return [
       "pi",
       [
-        "-p",
         "--mode",
-        "json",
+        "rpc",
         ...wired.args,
         // Extensions stay enabled so package-registered providers (e.g.
         // ollama-cloud via pi-ollama-cloud) resolve for a picked model. The
@@ -241,8 +244,6 @@ export const pi = defineCliAgent({
         "--session",
         sessionFile,
         ...(continuing ? ["--continue"] : []),
-        ...(attachments ?? []).map((a) => `@${a.path}`),
-        prompt,
       ],
       wired.env,
     ];
@@ -306,10 +307,20 @@ export const pi = defineCliAgent({
           },
         ];
     }
-    // `agent_settled.aborted` is the JSON-mode interrupt/abort signal. Do not
-    // treat it as fatal: ADE stopping the turn also produces it.
+    // `agent_settled.aborted` is the interrupt/abort signal. Do not treat it
+    // as fatal: ADE stopping the turn also produces it.
     if (event.type === "agent_settled" && event.aborted)
       return [{ type: "notice", text: "Pi aborted the turn before finishing." }];
     return [];
   },
 });
+
+/** RPC mode keeps stdin open so a running turn can take a `steer` command. */
+export const pi = {
+  ...piCli,
+  steer: STEER_NATIVE,
+  steerNote: steerNote(STEER_NATIVE),
+  runTurn(input, io) {
+    return runPiRpcTurn(piCli, input, io);
+  },
+};

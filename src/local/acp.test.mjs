@@ -705,3 +705,50 @@ test("a logging failure while reading one update is skipped and the turn goes on
   assert.deepEqual(out.texts, ["Hello", "\n\nDone."]);
   assert.equal(logs.filter((line) => line.includes("could not read")).length, 1);
 });
+
+test("ACP steering injects when advertised and otherwise stays interrupt-only", async () => {
+  const waitFor = async (check) => {
+    for (let i = 0; i < 400; i++) {
+      if (check()) return;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.fail("timed out waiting for ACP control");
+  };
+  const gateDir = mkdtempSync(path.join(os.tmpdir(), "ade-acp-steer-"));
+  const gate = path.join(gateDir, "gate");
+  try {
+    /** @type {{ steer?: string, sendSteer?: Function } | undefined} */
+    let control;
+    const pending = turn(
+      { FAKE_ACP_STEER: "1", FAKE_ACP_SCENARIO: "gate", FAKE_ACP_GATE: gate },
+      {},
+      {
+        control(next) {
+          control = next;
+        },
+      },
+    );
+    await waitFor(() => typeof control?.sendSteer === "function");
+    assert.equal(control.steer, "native");
+    const steered = await control.sendSteer("change course");
+    assert.equal(steered.ok, true);
+    writeFileSync(gate, "");
+    const { received } = await pending;
+    assert.ok(received.some((message) => message.method === "_session/steering"));
+    assert.equal(
+      received.find((message) => message.method === "_session/steering")?.params?._meta?.steering
+        ?.idleBehavior,
+      "promptRequired",
+    );
+  } finally {
+    rmSync(gateDir, { recursive: true, force: true });
+  }
+
+  const { received: without } = await turn({}, {}, {
+    control(next) {
+      assert.equal(next.steer, "interrupt");
+      assert.equal(typeof next.sendSteer, "undefined");
+    },
+  });
+  assert.ok(!without.some((message) => message.method === "_session/steering"));
+});

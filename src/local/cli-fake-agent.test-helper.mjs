@@ -18,7 +18,10 @@
 //   huge-error      Pi only: a settled rate-limit error inside a megabyte agent_end
 //   permission      OpenCode only: auto-reject a permission on stderr, then reply
 // - FAKE_CLI_REPLY: the final reply text instead of "Done.".
+// Pi `--mode rpc` reads JSONL commands on stdin (`prompt`, `steer`, `abort`,
+// `clear_queue`) and waits for `agent_settled` the way the real CLI does.
 import { appendFileSync, existsSync } from "node:fs";
+import { createInterface } from "node:readline";
 
 const [agent, ...args] = process.argv.slice(2);
 const env = process.env;
@@ -103,8 +106,116 @@ const begin = () => {
 const end = () => {
   if (agent === "pi") out({ type: "agent_end", willRetry: false, messages: [] });
 };
+const respond = (id, command, success, extra = {}) =>
+  out({ type: "response", id, command, success, ...extra });
+const modeIndex = args.indexOf("--mode");
+const isPiRpc = agent === "pi" && modeIndex >= 0 && args[modeIndex + 1] === "rpc";
 
-begin();
+function waitForGateThen(done) {
+  const parent = process.ppid;
+  const started = Date.now();
+  const timer = setInterval(() => {
+    if (env.FAKE_CLI_GATE && existsSync(env.FAKE_CLI_GATE)) {
+      clearInterval(timer);
+      done();
+      return;
+    }
+    if (process.ppid !== parent || Date.now() - started > 60_000) process.exit(3);
+  }, 20);
+}
+
+if (isPiRpc) {
+  let steered = "";
+  const finish = (text, extra = {}) => {
+    say(text);
+    if (extra.agentEnd) out(extra.agentEnd);
+    else end();
+    out({ type: "agent_settled", aborted: Boolean(extra.aborted) });
+    process.exit(extra.code ?? 0);
+  };
+  const lines = createInterface({ input: process.stdin });
+  lines.on("line", (line) => {
+    if (!line.trim()) return;
+    const command = JSON.parse(line);
+    const id = command.id;
+    if (command.type === "prompt") {
+      respond(id, "prompt", true, { data: { disposition: "started" } });
+      begin();
+      if (scenario === "quota") {
+        process.stderr.write("Error: 429 rate limit exceeded. Please try again in 20s.\n");
+        process.exit(1);
+      }
+      if (scenario === "crash") {
+        process.stderr.write("Error: socket hang up\n");
+        process.exit(2);
+      }
+      if (scenario === "silent") process.exit(0);
+      if (scenario === "silent-error") {
+        process.stderr.write("ProviderModelNotFoundError: Model not found: openai/nope\n");
+        process.exit(0);
+      }
+      if (scenario === "settled-error") {
+        out({
+          type: "agent_end",
+          willRetry: false,
+          messages: [{ role: "assistant", stopReason: "error", errorMessage: "Provider overloaded" }],
+        });
+        out({ type: "agent_settled", aborted: false });
+        process.exit(0);
+        return;
+      }
+      if (scenario === "huge" || scenario === "huge-error") {
+        const assistant = (extra) => ({
+          role: "assistant",
+          content: [{ type: "text", text: "x".repeat(1_700_000) }],
+          ...extra,
+        });
+        out({ type: "tool_execution_end", toolName: "screenshot", result: "A".repeat(300_000) });
+        if (scenario === "huge") {
+          say(reply);
+          out({ type: "agent_end", willRetry: false, messages: [assistant({ stopReason: "stop" })] });
+        } else {
+          out({
+            type: "agent_end",
+            willRetry: false,
+            messages: [
+              assistant({
+                stopReason: "error",
+                errorMessage: "429 rate limit exceeded. Please try again in 20s.",
+              }),
+            ],
+          });
+        }
+        out({ type: "agent_settled", aborted: false });
+        process.stdout.write("", () => process.exit(0));
+        return;
+      }
+      if (scenario === "gate") {
+        say("Working.");
+        waitForGateThen(() => finish(steered || reply));
+        return;
+      }
+      finish(reply);
+      return;
+    }
+    if (command.type === "steer") {
+      steered = typeof command.message === "string" ? command.message : "";
+      respond(id, "steer", true, { data: { disposition: "queued" } });
+      return;
+    }
+    if (command.type === "clear_queue") {
+      respond(id, "clear_queue", true, { data: { steering: steered ? [steered] : [], followUp: [] } });
+      steered = "";
+      return;
+    }
+    if (command.type === "abort") {
+      respond(id, "abort", true);
+      out({ type: "agent_settled", aborted: true });
+      process.exit(0);
+    }
+  });
+} else {
+  begin();
 if (scenario === "quota") {
   process.stderr.write("Error: 429 rate limit exceeded. Please try again in 20s.\n");
   process.exit(1);
@@ -173,4 +284,5 @@ if (scenario === "gate") {
   say(reply);
   end();
   process.exit(0);
+}
 }

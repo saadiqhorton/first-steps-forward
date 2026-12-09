@@ -3,6 +3,7 @@ import { codexConnectorWiring } from "./connector-wiring.mjs";
 import { runCodexAppServerTurn, AppServerUnavailable } from "./codex-app-server.mjs";
 import { defineCliAgent } from "./kit.mjs";
 import { MANUAL_HINT } from "../models.mjs";
+import { STEER_NATIVE } from "../harness-delivery.mjs";
 
 /** @param {import("./kit.mjs").ComputerContext | null} computer */
 function wireComputer(computer, workspaceAssistant = null) {
@@ -225,6 +226,9 @@ const exec = defineCliAgent({
 
 export const codex = {
   ...exec,
+  steer: STEER_NATIVE,
+  steerNote:
+    "Codex appends this to the current turn when its app server is in use. The JSON exec fallback stops the turn and sends your message next.",
   /**
    * The app server streams the reply. A Codex whose app server cannot open the conversation
    * runs the turn with `codex exec` instead; nothing has been sent to the model by then.

@@ -72,6 +72,18 @@ export async function sessionActions(ctx) {
       const data = await body(req);
       if (data.when === "drop") return json(res, 200, await turns.drop(s));
       if (data.when === "release") return json(res, 200, await turns.release(s));
+      if (data.when === "edit") {
+        const queueId = String(data.queueId ?? "");
+        const next = String(data.text ?? "").trim();
+        if (!queueId) return json(res, 400, { error: "Missing waiting message." });
+        if (!next) return json(res, 400, { error: "Message cannot be empty." });
+        return json(res, 200, await turns.editQueued(s, queueId, next));
+      }
+      if (data.when === "remove") {
+        const queueId = String(data.queueId ?? "");
+        if (!queueId) return json(res, 400, { error: "Missing waiting message." });
+        return json(res, 200, await turns.removeQueued(s, queueId));
+      }
       const text = String(data.text ?? "").trim();
       const goalCommand = parseGoalCommand(text);
       if (goalCommand) {
@@ -103,8 +115,8 @@ export async function sessionActions(ctx) {
         if (error?.status) return json(res, error.status, { error: error.message });
         throw error;
       }
-      // "now" stops the current turn (or checks) and runs this message as
-      // soon as it has stopped; otherwise it waits for the turn to end.
+      // "now" steers the current turn (native inject, interrupt-and-resend, or
+      // queue-only). Anything else waits until that turn ends.
       const when = data.when === "now" ? "now" : "later";
       // The page already shows the message under this id.
       const id =

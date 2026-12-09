@@ -1,6 +1,7 @@
 import { acpComputerServers, opencodeComputerEnv } from "./computer-tools.mjs";
 import { defineAcpAgent, defineCliAgent } from "./kit.mjs";
 import { MANUAL_HINT } from "../models.mjs";
+import { STEER_NATIVE } from "../harness-delivery.mjs";
 
 /** @param {import("./kit.mjs").ComputerContext | null} computer */
 function wireComputer(computer, workspaceAssistant = null, connectors = []) {
@@ -380,6 +381,9 @@ const acp = defineAcpAgent({
 
 export const opencode = {
   ...run,
+  steer: STEER_NATIVE,
+  steerNote:
+    "OpenCode injects this into the current turn when its ACP path advertises steering. The JSON run fallback stops the turn and sends your message next.",
   /**
    * OpenCode 2 streams its reply over ACP. `opencode run` prints it once it is finished.
    * Files other than images have a native form only there.

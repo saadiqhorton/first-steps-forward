@@ -71,8 +71,9 @@ type Api = {
     sessionId: string,
     text: string,
     attachmentIds?: string[],
-    when?: "now" | "later" | "drop" | "release",
+    when?: "now" | "later" | "drop" | "release" | "edit" | "remove",
     presentation?: import("./types").MessagePresentation,
+    queueId?: string,
   ) => Promise<void>;
   complete: (sessionId: string) => Promise<void>;
   reopen: (sessionId: string) => void;
@@ -514,7 +515,7 @@ export function AdeProvider({ children }: { children: ReactNode }) {
       },
       // Resolves only after the POST and the refresh; rejects on 4xx/5xx or
       // network failure so the caller can keep the draft and show the error.
-      steer: async (sessionId, text, attachmentIds, when, presentation) => {
+      steer: async (sessionId, text, attachmentIds, when, presentation, queueId) => {
         const key = sessionQuery(sessionId).queryKey;
         if (parseGoalCommand(text)) {
           if (attachmentIds?.length || presentation)
@@ -524,8 +525,10 @@ export function AdeProvider({ children }: { children: ReactNode }) {
           return;
         }
         // The message shows at once. The server keeps its id, so it stays the same row; a
-        // refused one goes away again with the refetch.
-        const messageId = text && !attachmentIds?.length ? crypto.randomUUID?.() : undefined;
+        // refused one goes away again with the refetch. Queue edits do not add a row.
+        const optimistic = when !== "edit" && when !== "remove" && when !== "drop" && when !== "release";
+        const messageId =
+          optimistic && text && !attachmentIds?.length ? crypto.randomUUID?.() : undefined;
         if (messageId)
           queryClient.setQueryData(key, (shown) =>
             shown
@@ -548,6 +551,7 @@ export function AdeProvider({ children }: { children: ReactNode }) {
           ...(messageId ? { messageId } : {}),
           ...(text ? { text } : {}),
           ...(when ? { when } : {}),
+          ...(queueId ? { queueId } : {}),
           ...(attachmentIds?.length ? { attachmentIds } : {}),
           ...(presentation ? { presentation } : {}),
         }).catch((error) => {

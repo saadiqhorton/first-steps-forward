@@ -551,7 +551,7 @@ function decodeAde(event) {
 }
 
 /**
- * Pi (`pi --mode json`): `tool_execution_start` and `_end` with a `toolCallId`, `message_*`
+ * Pi (`pi --mode rpc`, same JSON events as print mode): `tool_execution_start` and `_end` with a `toolCallId`, `message_*`
  * and `turn_*` events, and the retries it makes by itself.
  * @param {Record<string, unknown>} event
  * @returns {ActivityEvent | null | undefined}

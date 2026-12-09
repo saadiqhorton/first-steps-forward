@@ -90,6 +90,8 @@ export function Composer({
   sessionId,
   draftStorageKey,
   compact = false,
+  steerMode,
+  steerNote,
 }: {
   projectId?: string;
   mode: "new" | "follow-up";
@@ -120,6 +122,10 @@ export function Composer({
   draftStorageKey?: string;
   /** Use a shorter initial textarea for a dense, guided new-task surface. */
   compact?: boolean;
+  /** How a follow-up joins a running turn. */
+  steerMode?: import("@/lib/ade/types").SteerMode;
+  /** Honest copy for send-now vs wait. */
+  steerNote?: string;
 }) {
   const agents = useAdeState((state) => state.agents);
   const [text, setText] = useState(initialText ?? "");
@@ -749,7 +755,12 @@ export function Composer({
       />
       {running ? (
         <p className="px-4 pb-1 text-xs leading-5 text-dim">
-          Send later waits until this step finishes. Send now stops this step and uses your message.
+          {steerNote ??
+            (steerMode === "native"
+              ? "Send now joins this step. Send later waits until it finishes."
+              : steerMode === "none"
+                ? "This agent cannot take a follow-up during this step. Send later waits until it finishes."
+                : "Send later waits until this step finishes. Send now stops this step and uses your message.")}
         </p>
       ) : null}
       <div ref={footerRef}>
@@ -855,14 +866,16 @@ export function Composer({
                 >
                   Send later
                 </button>
-                <button
-                  type="button"
-                  onClick={() => void send("now")}
-                  disabled={!canSend}
-                  className="btn-amber btn-sm disabled:opacity-60"
-                >
-                  Send now
-                </button>
+                {steerMode === "none" ? null : (
+                  <button
+                    type="button"
+                    onClick={() => void send("now")}
+                    disabled={!canSend}
+                    className="btn-amber btn-sm disabled:opacity-60"
+                  >
+                    Send now
+                  </button>
+                )}
               </>
             ) : (
               <button

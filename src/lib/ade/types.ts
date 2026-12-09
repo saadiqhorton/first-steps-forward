@@ -3,6 +3,15 @@ export type AgentId = string;
 export type Permission =
   "build" | "plan" | "manual" | "auto" | "deny" | "approve" | "full" | "dont-ask" | "bypass";
 
+export type SteerMode = "native" | "interrupt" | "none";
+
+export interface AgentDelivery {
+  steer: SteerMode;
+  steerNote: string;
+  queue: boolean;
+  queueNote?: string;
+}
+
 export interface Agent {
   id: AgentId;
   name: string;
@@ -25,6 +34,7 @@ export interface Agent {
   latestVersion?: string;
   updateAvailable?: boolean;
   harness?: { install: string; update: string };
+  delivery?: AgentDelivery;
 }
 
 export interface Project {
@@ -291,9 +301,23 @@ export interface Session {
     dirtyWorktree: boolean;
     uncommittedFiles?: string[];
   };
-  queuedMessages?: string[];
+  queuedMessages?: Array<
+    | string
+    | {
+        id: string;
+        text: string;
+        prompt: string;
+        attachments?: { path: string; mime?: string; kind?: string; name?: string }[];
+        messageId?: string;
+        fileNote?: string;
+      }
+  >;
   /** Prompt to run as soon as the current CLI process exits. */
   steerNow?: string;
+  /** How a follow-up joins this turn: native injection, interrupt-and-resend, or queue only. */
+  steerMode?: SteerMode;
+  /** Honest copy for the composer while a turn is running. */
+  steerNote?: string;
   /** ACP agent permission asks waiting on the user; the turn pauses until answered. */
   pendingPermissions?: PendingPermission[];
   /**

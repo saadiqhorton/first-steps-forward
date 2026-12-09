@@ -6,9 +6,10 @@
 // run holds it from the moment it is accepted until it has settled; every
 // entry point checks and claims the slot before its first await, so two runs
 // can never overlap. While the slot is held, a follow-up either waits in the
-// queue or ("send now") interrupts the run and goes next. When a run ends,
-// one place decides what happens next: the "send now" message, then the
-// queue, then the run's own outcome.
+// ADE-owned queue or is steered: native injection into the current run when
+// the harness supports it, otherwise interrupt-and-resend, or queue-only.
+// When a run ends, one place decides what happens next: the "send now"
+// message, then the queue, then the run's own outcome.
 import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -26,6 +27,16 @@ import {
   startGoal,
 } from "./session-goals.mjs";
 import { canAttemptAgent } from "../shared/agent-availability.mjs";
+import {
+  STEER_INTERRUPT,
+  STEER_NATIVE,
+  STEER_NONE,
+  editedQueueItem,
+  normalizeQueue,
+  queueAttachments,
+  queuePrompts,
+  steerNote,
+} from "./harness-delivery.mjs";
 
 /** @typedef {import("./adapters/kit.mjs").SessionEvent} SessionEvent */
 /** @typedef {import("./adapters/kit.mjs").TurnEnd} TurnEnd */
@@ -273,13 +284,81 @@ export function createSessionTurns({
     if (session.status === "complete")
       throw new TurnRefused(409, `Reopen this session before ${what}.`);
   };
-  /** "Send now": interrupt the current run; the message runs as soon as it has stopped. */
-  const steer = (session, prompt, attachmentBatches = []) => {
+  const bindControl = (session, slot, control) => {
+    slot.control = control;
+    session.steerMode = control.steer;
+    session.steerNote = control.note || steerNote(control.steer);
+    persistSoon(session);
+  };
+
+  const enqueue = (session, { text, prompt, attachments, messageId, fileNote }) => {
+    const item = {
+      id: randomUUID(),
+      text,
+      prompt,
+      attachments,
+      ...(messageId ? { messageId } : {}),
+      ...(fileNote ? { fileNote } : {}),
+    };
+    session.queuedMessages = [...normalizeQueue(session.queuedMessages, session.queuedAttachments), item];
+    delete session.queuedAttachments;
+    return item;
+  };
+
+  const clearQueue = (session) => {
+    session.queuedMessages = [];
+    delete session.queuedAttachments;
+  };
+
+  const waitingQueue = (session) =>
+    normalizeQueue(session.queuedMessages, session.queuedAttachments);
+
+  /** Interrupt-and-resend: stop the current run; the message runs as soon as it has stopped. */
+  const interruptSteer = (session, prompt, attachmentBatches = []) => {
     session.steerNow = prompt;
     session.steerNowAttachments = attachmentBatches;
     setStatus(session, "working");
     interrupt(session);
     recordLog(session, "Switching to your message.");
+  };
+
+  /**
+   * "Send now": inject into the current turn when the harness can, otherwise
+   * stop it and run the message next, or queue when the harness cannot steer.
+   */
+  const steer = async (session, prompt, attachmentBatches = []) => {
+    const slot = slots.get(session.id);
+    const mode = slot?.control?.steer ?? session.steerMode ?? STEER_INTERRUPT;
+    if (mode === STEER_NONE) {
+      enqueue(session, {
+        text: prompt,
+        prompt,
+        attachments: attachmentBatches.flat(),
+      });
+      recordLog(session, "This agent cannot take a message during the current turn. Follow-up queued until it finishes.");
+      return;
+    }
+    if (mode === STEER_NATIVE && slot?.control?.sendSteer) {
+      try {
+        const result = await slot.control.sendSteer(prompt, attachmentBatches.flat());
+        if (result?.ok) {
+          recordLog(session, "Your message was sent into the current turn.");
+          return;
+        }
+        recordLog(
+          session,
+          result?.reason
+            ? `The agent could not take this message during the current turn (${result.reason}). Stopping this step and sending it next.`
+            : "The agent could not take this message during the current turn. Stopping this step and sending it next.",
+        );
+      } catch (error) {
+        recordLog(
+          session,
+          `The agent could not take this message during the current turn (${error instanceof Error ? error.message : String(error)}). Stopping this step and sending it next.`,
+        );
+      }
+    }
+    interruptSteer(session, prompt, attachmentBatches);
   };
 
   /** Add the original request to the first turn after switching providers. */
@@ -313,18 +392,16 @@ export function createSessionTurns({
       });
     }
     if (!SETTLED.includes(session.status)) {
-      const queue = session.queuedMessages ?? [];
+      const queue = waitingQueue(session);
       if (queue.length) {
-        session.queuedMessages = [];
-        const batches = session.queuedAttachments ?? [];
-        delete session.queuedAttachments;
-        const prompt = queue.join("\n\n");
+        clearQueue(session);
+        const prompt = queuePrompts(queue).join("\n\n");
         const fresh = session.agentStartFresh === true;
         delete session.agentStartFresh;
         return begin(session, renew(session), {
           prompt: fresh ? agentHandoffPrompt(session, prompt) : prompt,
           continuing: !fresh,
-          attachments: batches.flat(),
+          attachments: queueAttachments(queue),
         });
       }
       settle();
@@ -478,6 +555,9 @@ export function createSessionTurns({
     /** @type {TurnIO} */
     const io = {
       signal: slot.controller.signal,
+      bind(control) {
+        bindControl(session, slot, control);
+      },
       emit(event) {
         if (event.type === "text") {
           // A streamed reply grows one message, however slowly its pieces come.
@@ -531,6 +611,8 @@ export function createSessionTurns({
         });
       },
       spawn(bin, args, { env = {}, stdin = "ignore" } = {}) {
+        // Default until the adapter binds a live delivery for this process.
+        if (!slot.control) bindControl(session, slot, { steer: STEER_INTERRUPT });
         // The user stopped the session (or sent a message now) while the turn
         // was being prepared: never start a CLI nobody is waiting for.
         if (slot.controller.signal.aborted) throw new Error("The turn was interrupted.");
@@ -585,6 +667,7 @@ export function createSessionTurns({
         await afterRun(session, slot, () => setStatus(session, "ready"));
         return;
       }
+      io.bind({ steer: STEER_INTERRUPT });
       end = await adapter.runTurn(
         {
           projectPath: project.path,
@@ -735,7 +818,7 @@ export function createSessionTurns({
             409,
             "Resolve pending questions or permissions before starting a goal.",
           );
-        if (session.steerNow || session.queuedMessages?.length)
+        if (session.steerNow || waitingQueue(session).length)
           throw new TurnRefused(
             409,
             "Send or discard the waiting messages before starting a goal.",
@@ -850,7 +933,7 @@ export function createSessionTurns({
 
     /**
      * Send a follow-up. Idle: it runs now. Busy: it waits ("later") or
-     * interrupts the current run and goes next ("now").
+     * is steered ("now"): native injection, interrupt-and-resend, or queue.
      * @param {Session} session @param {Message & { handoffId?: string, source?: object }} message @param {"now" | "later"} [when]
      */
     async send(session, { id, text, files = [], presentation, handoffId, source }, when = "later") {
@@ -858,9 +941,10 @@ export function createSessionTurns({
       refuseDuringAgentUpdate(session.agentId);
       pauseGoal(session, "Paused when a follow-up was sent.");
       const fresh = session.agentStartFresh === true;
-      const rawPrompt = `${text}${formatAttachmentPrompt(files)}`;
+      const fileNote = formatAttachmentPrompt(files);
+      const rawPrompt = `${text}${fileNote}`;
       const prompt = fresh ? agentHandoffPrompt(session, rawPrompt) : rawPrompt;
-      addMessage(session, "user", text, {
+      const userMessage = addMessage(session, "user", text, {
         ...(id ? { id } : {}),
         ...attachmentMeta(files),
         ...(presentation ? { presentation } : {}),
@@ -869,20 +953,22 @@ export function createSessionTurns({
       });
       if (busy(session)) {
         const attachments = nativeAttachments(files);
-        if (when === "now") steer(session, prompt, [attachments]);
+        if (when === "now") await steer(session, prompt, [attachments]);
         else {
-          (session.queuedMessages ??= []).push(prompt);
-          (session.queuedAttachments ??= []).push(attachments);
+          enqueue(session, {
+            text,
+            prompt,
+            attachments,
+            messageId: userMessage?.id,
+            fileNote,
+          });
           recordLog(session, "Follow-up queued until the current CLI turn exits.");
         }
         await persist(session);
         return session;
       }
       const slot = /** @type {NonNullable<ReturnType<typeof claim>>} */ (claim(session));
-      if (!fresh) {
-        session.queuedMessages = [];
-        delete session.queuedAttachments;
-      }
+      if (!fresh) clearQueue(session);
       delete session.agentStartFresh;
       setStatus(session, "working");
       await persist(session);
@@ -898,13 +984,12 @@ export function createSessionTurns({
     async release(session) {
       refuseIfComplete(session, "sending a message");
       refuseDuringAgentUpdate(session.agentId);
-      const waiting = [...(session.queuedMessages ?? [])];
-      const attachmentBatches = session.queuedAttachments ?? [];
+      const waiting = waitingQueue(session);
       if (!waiting.length) throw new TurnRefused(400, "There is no waiting message to send.");
-      session.queuedMessages = [];
-      delete session.queuedAttachments;
-      const prompt = waiting.join("\n\n");
-      if (busy(session)) steer(session, prompt, attachmentBatches);
+      clearQueue(session);
+      const prompt = queuePrompts(waiting).join("\n\n");
+      const attachments = queueAttachments(waiting);
+      if (busy(session)) await steer(session, prompt, [attachments]);
       else {
         recordLog(session, "Sending the waiting message.");
         const slot = /** @type {NonNullable<ReturnType<typeof claim>>} */ (claim(session));
@@ -916,7 +1001,7 @@ export function createSessionTurns({
         void runTurn(session, slot, {
           prompt: freshPrompt,
           continuing: !fresh,
-          attachments: attachmentBatches.flat(),
+          attachments,
         });
         return session;
       }
@@ -927,10 +1012,44 @@ export function createSessionTurns({
     /** Forget the waiting messages. */
     async drop(session) {
       refuseIfComplete(session, "sending a message");
-      const waiting = (session.queuedMessages ?? []).length;
-      session.queuedMessages = [];
-      delete session.queuedAttachments;
+      const waiting = waitingQueue(session).length;
+      clearQueue(session);
       if (waiting) addMessage(session, "system", "The waiting message will not be sent.");
+      await persist(session);
+      return session;
+    },
+
+    /** Change one waiting message before it is sent. */
+    async editQueued(session, queueId, text) {
+      refuseIfComplete(session, "editing a waiting message");
+      const queue = waitingQueue(session);
+      const index = queue.findIndex((item) => item.id === queueId);
+      if (index < 0) throw new TurnRefused(404, "That waiting message is gone.");
+      const next = editedQueueItem(queue[index], text);
+      queue[index] = next;
+      session.queuedMessages = queue;
+      delete session.queuedAttachments;
+      if (next.messageId) {
+        const message = session.messages.find((entry) => entry.id === next.messageId);
+        if (message) message.text = text;
+      }
+      recordLog(session, "Waiting message updated.");
+      await persist(session);
+      return session;
+    },
+
+    /** Drop one waiting message. */
+    async removeQueued(session, queueId) {
+      refuseIfComplete(session, "removing a waiting message");
+      const queue = waitingQueue(session);
+      const index = queue.findIndex((item) => item.id === queueId);
+      if (index < 0) throw new TurnRefused(404, "That waiting message is gone.");
+      const [removed] = queue.splice(index, 1);
+      session.queuedMessages = queue;
+      delete session.queuedAttachments;
+      if (removed.messageId)
+        session.messages = session.messages.filter((entry) => entry.id !== removed.messageId);
+      recordLog(session, "Removed a waiting message.");
       await persist(session);
       return session;
     },

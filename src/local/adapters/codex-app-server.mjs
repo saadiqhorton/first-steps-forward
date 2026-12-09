@@ -5,6 +5,7 @@ import { stopProcess } from "../spawn.mjs";
 import { createRpc } from "../acp.mjs";
 import { lines, exited } from "./kit.mjs";
 import { createReplyStream } from "./reply-stream.mjs";
+import { STEER_NATIVE, steerNote } from "../harness-delivery.mjs";
 
 /** Opening a conversation also starts its MCP servers, which are given 30 seconds each. */
 const START_MS = 90_000;
@@ -98,6 +99,7 @@ export async function runCodexAppServerTurn(input, io, { args, env }) {
   const reply = createReplyStream();
   const thought = createReplyStream();
   let threadId = "";
+  let turnId = "";
   let initialized = false;
   let usage;
   /** @type {(turn: any) => void} */
@@ -138,7 +140,10 @@ export async function runCodexAppServerTurn(input, io, { args, env }) {
         } else thought.begin();
       }
       log({ type: done ? "item.completed" : "item.started", item });
-    } else if (method === "turn/started") log({ type: "turn.started" });
+    } else if (method === "turn/started") {
+      if (typeof params.turn?.id === "string") turnId = params.turn.id;
+      log({ type: "turn.started" });
+    }
     else if (method === "turn/plan/updated")
       log({
         type: "item.completed",
@@ -220,7 +225,7 @@ export async function runCodexAppServerTurn(input, io, { args, env }) {
       threadId = opened.thread.id;
       io.emit({ type: "conversation", id: threadId });
       log({ type: "thread.started", thread_id: threadId });
-      await rpc.request("turn/start", {
+      const started = await rpc.request("turn/start", {
         threadId,
         ...(input.effort ? { effort: input.effort } : {}),
         input: [
@@ -229,6 +234,38 @@ export async function runCodexAppServerTurn(input, io, { args, env }) {
             .filter((file) => file.kind === "image")
             .map((file) => ({ type: "localImage", path: file.path })),
         ],
+      });
+      if (typeof started?.turn?.id === "string") turnId = started.turn.id;
+      io.bind?.({
+        steer: STEER_NATIVE,
+        note: steerNote(STEER_NATIVE),
+        async sendSteer(prompt, attachments = []) {
+          if (!threadId || !turnId)
+            return { ok: false, reason: "Codex has no active turn to steer." };
+          try {
+            await rpc.request("turn/steer", {
+              threadId,
+              expectedTurnId: turnId,
+              input: [
+                { type: "text", text: prompt, text_elements: [] },
+                ...attachments
+                  .filter((file) => file.kind === "image")
+                  .map((file) => ({ type: "localImage", path: file.path })),
+              ],
+            });
+            return { ok: true };
+          } catch (error) {
+            return {
+              ok: false,
+              reason:
+                /** @type {any} */ (error)?.code === METHOD_NOT_FOUND
+                  ? "this Codex has no turn/steer"
+                  : error instanceof Error
+                    ? error.message
+                    : String(error),
+            };
+          }
+        },
       });
     } finally {
       clearTimeout(timer);
