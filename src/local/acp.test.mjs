@@ -148,6 +148,15 @@ test("ACP applies selected advertised permission mode and fails closed when unav
   );
 });
 
+test("ACP keeps the agent's default mode when it advertises none", async () => {
+  const { received, result } = await turn({ FAKE_ACP_NO_MODES: "1" });
+  assert.equal(result.stopReason, "end_turn");
+  assert.equal(
+    received.some((message) => message.method === "session/set_mode"),
+    false,
+  );
+});
+
 test("opt-in ACP authentication runs before the session and never selects an unoffered method", async () => {
   const acpAuth = {
     methods: ["xai.api_key", "cached_token"],

@@ -490,6 +490,8 @@ export function AgentPicker({
               return (
                 <div
                   key={agent.id}
+                  data-agent-kind={agent.custom ? "custom" : "builtin"}
+                  data-agent-runtime={status.kind}
                   className={`mb-0.5 rounded-lg px-2 py-1.5 text-ui leading-snug ${
                     selected ? "bg-amber/10" : "hover:bg-ink/5"
                   } ${locked ? "opacity-60" : ""}`}
@@ -509,7 +511,12 @@ export function AgentPicker({
                     }`}
                   >
                     <AgentLogo agent={agent} />
-                    <span className="min-w-0 flex-1 font-medium">{agent.name}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">{agent.name}</span>
+                      {agent.custom ? (
+                        <span className="block font-mono text-2xs text-dim">Custom ACP</span>
+                      ) : null}
+                    </span>
                     {agent.version && <span className="text-2xs text-dim">{agent.version}</span>}
                     {selected && (
                       <Check className="size-3.5 shrink-0 text-amber-deep" aria-hidden />

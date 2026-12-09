@@ -25,7 +25,8 @@ export async function customAcp(ctx) {
       return json(res, 200, { ok: true });
     }
   } catch (error) {
-    if (error instanceof CustomAcpError) return json(res, error.status, { error: error.message });
+    if (error instanceof CustomAcpError)
+      return json(res, error.status, { error: error.message, code: error.code });
     if (error?.status === 413 || error instanceof SyntaxError)
       return json(res, error.status ?? 400, {
         error: error.status === 413 ? error.message : "The request was not valid JSON.",

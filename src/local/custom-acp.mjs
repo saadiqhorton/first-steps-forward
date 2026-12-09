@@ -37,10 +37,15 @@ const METHOD_NOT_FOUND = -32601;
  */
 
 export class CustomAcpError extends Error {
-  /** @param {string} message @param {number} [status] */
-  constructor(message, status = 400) {
+  /**
+   * @param {string} message
+   * @param {number} [status]
+   * @param {string} [code] Stable id the UI maps onto a designed failure panel.
+   */
+  constructor(message, status = 400, code = "invalid") {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -175,19 +180,25 @@ export async function resolveExecutable(command, { which = findOnPath } = {}) {
   if (/\.(?:cmd|bat)$/i.test(bin))
     throw new CustomAcpError(
       "Local ACP commands launch without a shell. For a Windows batch wrapper, configure the underlying executable and pass the script path as an argument.",
+      400,
+      "missing-binary",
     );
   if (bin.includes("/") || bin.includes("\\")) {
     if (!path.isAbsolute(bin))
-      throw new CustomAcpError("Use an executable name on PATH or an absolute path.");
+      throw new CustomAcpError(
+        "Use an executable name on PATH or an absolute path.",
+        400,
+        "missing-binary",
+      );
     try {
       await fs.access(bin, fs.constants.X_OK);
       return bin;
     } catch {
-      throw new CustomAcpError(`The executable "${bin}" is not available.`);
+      throw new CustomAcpError(`The executable "${bin}" is not available.`, 400, "missing-binary");
     }
   }
   const found = await which(bin);
-  if (!found) throw new CustomAcpError(`"${bin}" is not on PATH.`);
+  if (!found) throw new CustomAcpError(`"${bin}" is not on PATH.`, 400, "missing-binary");
   return found;
 }
 
@@ -215,22 +226,37 @@ export async function handshakeAcpAgent(launch, deps = {}) {
     },
     onNotification() {},
   });
-  const fail = (error) =>
-    new CustomAcpError(redactSecrets(error instanceof Error ? error.message : String(error), env));
+  const fail = (error, code = "handshake") => {
+    if (error instanceof CustomAcpError) return error;
+    return new CustomAcpError(
+      redactSecrets(error instanceof Error ? error.message : String(error), env),
+      400,
+      code,
+    );
+  };
   let finished = false;
   child.once("error", (error) => {
-    if (!finished) rpc.close(fail(error));
+    if (!finished)
+      rpc.close(fail(error, error && error.code === "ENOENT" ? "missing-binary" : "handshake"));
   });
   child.once("close", (code, signal) => {
     if (!finished)
       rpc.close(
         new CustomAcpError(
           `${name} exited (${signal ?? `code ${code}`}) before finishing the ACP handshake.`,
+          400,
+          "handshake",
         ),
       );
   });
   const timer = setTimeout(() => {
-    rpc.close(new CustomAcpError(`${name} did not complete the ACP handshake within 15 seconds.`));
+    rpc.close(
+      new CustomAcpError(
+        `${name} did not complete the ACP handshake within 15 seconds.`,
+        400,
+        "timeout",
+      ),
+    );
     try {
       child.kill("SIGTERM");
     } catch {
@@ -248,6 +274,8 @@ export async function handshakeAcpAgent(launch, deps = {}) {
     if (init?.protocolVersion !== ACP_PROTOCOL_VERSION)
       throw new CustomAcpError(
         `${name} speaks ACP protocol version ${init?.protocolVersion ?? "(none)"}; ADE supports version ${ACP_PROTOCOL_VERSION}.`,
+        400,
+        "protocol",
       );
     return {
       ok: true,
@@ -287,7 +315,7 @@ export function defineCustomAcpAgent(config) {
   const args = [...(config.args ?? [])];
   const env = () => ({ ...(config.env ?? {}) });
   const short = config.name.slice(0, 16);
-  return defineAcpAgent({
+  const adapter = defineAcpAgent({
     id: config.id,
     name: config.name,
     short,
@@ -319,7 +347,6 @@ export function defineCustomAcpAgent(config) {
       build: ["default", "code", "acceptEdits", "agent"],
       plan: ["plan", "ask", "read"],
     },
-    unadvertisedModes: true,
     wireComputer(computer) {
       return { mcpServers: acpComputerServers(computer) };
     },
@@ -330,6 +357,31 @@ export function defineCustomAcpAgent(config) {
       return [config.command, args, env()];
     },
   });
+  const runTurn = adapter.runTurn.bind(adapter);
+  adapter.runTurn = async (input, io) => {
+    const secrets = config.env ?? {};
+    try {
+      return await runTurn(input, {
+        ...io,
+        emit(event) {
+          io.emit(redactEvent(event, secrets));
+        },
+      });
+    } catch (error) {
+      if (error instanceof Error) error.message = redactSecrets(error.message, secrets);
+      throw error;
+    }
+  };
+  return adapter;
+}
+
+function redactEvent(event, env) {
+  if (!event || typeof event !== "object") return event;
+  const next = { ...event };
+  for (const key of ["text", "line"]) {
+    if (typeof next[key] === "string") next[key] = redactSecrets(next[key], env);
+  }
+  return next;
 }
 
 /** Drop previously registered custom adapters, then register `configs`. */
@@ -462,7 +514,8 @@ export function createCustomAcpStore({
       return mutate(async (agents) => {
         if (!isObject(input)) throw new CustomAcpError("Send the harness as a JSON object.");
         const index = agents.findIndex((item) => item.id === agentId);
-        if (index < 0) throw new CustomAcpError("That custom ACP harness does not exist.", 404);
+        if (index < 0)
+          throw new CustomAcpError("That custom ACP harness does not exist.", 404, "not-found");
         const current = agents[index];
         const launch = await validateLaunch(input, current);
         /** @type {CustomAcpConfig} */
@@ -485,7 +538,7 @@ export function createCustomAcpStore({
     remove(agentId) {
       return mutate((agents) => {
         if (!agents.some((item) => item.id === agentId))
-          throw new CustomAcpError("That custom ACP harness does not exist.", 404);
+          throw new CustomAcpError("That custom ACP harness does not exist.", 404, "not-found");
         return { agents: agents.filter((item) => item.id !== agentId), result: { ok: true } };
       });
     },

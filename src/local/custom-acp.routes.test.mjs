@@ -95,9 +95,11 @@ test("CRUD over /api/custom-acp never returns a secret and refreshes agent statu
 
     const missing = await call(store, "PATCH", ["custom-acp", "nope"], { name: "X" });
     assert.equal(missing.status, 404);
+    assert.equal(missing.body.code, "not-found");
 
     const bad = await call(store, "POST", ["custom-acp"], { command: process.execPath });
     assert.equal(bad.status, 400);
+    assert.equal(bad.body.code, "invalid");
 
     everything.push(await call(store, "GET", ["custom-acp"]));
     assert.equal(JSON.stringify(everything).includes("secret"), false);

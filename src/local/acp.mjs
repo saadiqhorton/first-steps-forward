@@ -738,7 +738,7 @@ export async function runAcpTurn(options) {
       : call("session/set_mode", { sessionId, modeId: mode }));
   else if (!mode && options.permission === "plan")
     on.log(`${name} offers no plan mode; ADE declines edit and command requests itself.`);
-  else if (!mode && wanted.length)
+  else if (!mode && wanted.length && available.length)
     throw new AcpError(
       `${name} does not currently offer the selected permission mode "${options.permission}".`,
     );

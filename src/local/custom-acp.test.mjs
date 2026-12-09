@@ -67,10 +67,19 @@ test("redactSecrets replaces env values and the public view never includes them"
 });
 
 test("resolveExecutable refuses a shell, relative paths, and missing commands", async () => {
-  await assert.rejects(resolveExecutable("agent.cmd"), /without a shell/);
+  await assert.rejects(
+    resolveExecutable("agent.cmd"),
+    (error) => error instanceof CustomAcpError && error.code === "missing-binary",
+  );
   await assert.rejects(resolveExecutable("agent.bat"), /without a shell/);
   await assert.rejects(resolveExecutable("./agent"), /absolute path/);
-  await assert.rejects(resolveExecutable("definitely-not-an-ade-acp-bin"), /not on PATH/);
+  await assert.rejects(
+    resolveExecutable("definitely-not-an-ade-acp-bin"),
+    (error) =>
+      error instanceof CustomAcpError &&
+      error.code === "missing-binary" &&
+      /not on PATH/.test(error.message),
+  );
   assert.equal(await resolveExecutable(process.execPath), process.execPath);
 });
 
@@ -85,6 +94,7 @@ test("handshake fails honestly when the agent speaks another protocol version", 
     handshakeAcpAgent(fakeLaunch({ FAKE_ACP_PROTOCOL: "99" }), { timeoutMs: 5000 }),
     (error) =>
       error instanceof CustomAcpError &&
+      error.code === "protocol" &&
       /protocol version 99/.test(error.message) &&
       !error.message.includes("secret"),
   );
@@ -103,6 +113,7 @@ test("handshake times out with an honest error and does not echo env secrets", a
     ),
     (error) =>
       error instanceof CustomAcpError &&
+      error.code === "timeout" &&
       /handshake/.test(error.message) &&
       !error.message.includes("handshake-secret-value"),
   );
@@ -284,6 +295,108 @@ test("a custom ACP adapter streams through the same ACP path as built-ins", asyn
       .join("");
     assert.match(texts, /Hello/);
     assert.match(texts, /Done/);
+  } finally {
+    done();
+  }
+});
+
+test("a mode-less custom harness keeps its default mode and still runs the turn", async () => {
+  const { dir, done } = tempDir("ade-custom-acp-nomodes-");
+  try {
+    const adapter = defineCustomAcpAgent({
+      id: "custom-nomodes",
+      name: "NoModes",
+      command: process.execPath,
+      args: [FAKE],
+      createdAt: 1,
+      updatedAt: 1,
+    });
+    const events = [];
+    const end = await adapter.runTurn(
+      {
+        projectPath: dir,
+        prompt: "go",
+        session: { id: "s" },
+        continuing: false,
+        dataDir: dir,
+        attachments: [],
+        computer: null,
+      },
+      {
+        signal: new AbortController().signal,
+        emit: (event) => events.push(event),
+        ask: async () => ({ outcome: "cancelled" }),
+        spawn(bin, args, options = {}) {
+          return spawnCommand(bin, args, {
+            env: {
+              ...process.env,
+              ...(options.env ?? {}),
+              FAKE_ACP_SCENARIO: "text",
+              FAKE_ACP_NO_MODES: "1",
+            },
+            stdio: ["pipe", "pipe", "pipe"],
+            shell: false,
+          });
+        },
+      },
+    );
+    assert.deepEqual(end, { ok: true });
+    assert.match(
+      events
+        .filter((event) => event.type === "text")
+        .map((event) => event.text)
+        .join(""),
+      /Hello/,
+    );
+  } finally {
+    done();
+  }
+});
+
+test("custom harness turn logs never include configured env secrets", async () => {
+  const { dir, done } = tempDir("ade-custom-acp-redact-");
+  const secret = "turn-secret-value";
+  try {
+    const adapter = defineCustomAcpAgent({
+      id: "custom-redact",
+      name: "Redact",
+      command: process.execPath,
+      args: [FAKE],
+      env: { TOKEN: secret },
+      createdAt: 1,
+      updatedAt: 1,
+    });
+    const events = [];
+    await adapter.runTurn(
+      {
+        projectPath: dir,
+        prompt: "go",
+        session: { id: "s" },
+        continuing: false,
+        dataDir: dir,
+        attachments: [],
+        computer: null,
+      },
+      {
+        signal: new AbortController().signal,
+        emit: (event) => events.push(event),
+        ask: async () => ({ outcome: "cancelled" }),
+        spawn(bin, args, options = {}) {
+          return spawnCommand(bin, args, {
+            env: {
+              ...process.env,
+              ...(options.env ?? {}),
+              FAKE_ACP_SCENARIO: "text",
+              FAKE_ACP_ECHO_STDERR: secret,
+            },
+            stdio: ["pipe", "pipe", "pipe"],
+            shell: false,
+          });
+        },
+      },
+    );
+    assert.equal(JSON.stringify(events).includes(secret), false);
+    assert.ok(events.some((event) => event.type === "log" && String(event.line).includes("***")));
   } finally {
     done();
   }
