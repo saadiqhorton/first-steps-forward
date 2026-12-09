@@ -8,6 +8,7 @@
  */
 import path from "node:path";
 import { checkBrewUpdate, detectBrewInstall } from "./harness-brew.mjs";
+import { detectPacmanInstall } from "./harness-arch.mjs";
 import { detectInstallSource, permissionHintFromOutput } from "./harness-source.mjs";
 
 export { harnessNpmPackages, npmHarnessCommand } from "./harness-source.mjs";
@@ -165,6 +166,10 @@ export async function detectInstallMethod(agent, deps) {
       /* Unknown managers are never modified by ADE. */
     }
   }
+
+  const pacman = await detectPacmanInstall(resolved, deps);
+  if (pacman) return { ...source, ...pacman, path: whichPath, ...argvFields(source) };
+
   return source;
 }
 

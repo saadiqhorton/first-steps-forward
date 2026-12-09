@@ -1056,7 +1056,7 @@ export async function handle(req, res) {
   const harnessRoute =
     parts[0] === "agents" &&
     parts.length === 3 &&
-    ["install", "update", "harness"].includes(parts[2]);
+    ["install", "update", "harness", "commands"].includes(parts[2]);
   const browserImportRoute =
     parts[0] === "projects" &&
     parts[2] === "computer" &&

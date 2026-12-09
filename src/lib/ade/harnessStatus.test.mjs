@@ -18,6 +18,8 @@ test("picker offers in-app update for every known install source", () => {
     "uv",
     "winget",
     "scoop",
+    "pacman",
+    "aur",
   ]) {
     const status = pickerHarnessStatus({
       installed: true,
@@ -32,21 +34,60 @@ test("picker offers in-app update for every known install source", () => {
   }
 });
 
-test("picker only shows a manual message when the source is unknowable", () => {
+test("built-in unknown source still offers in-app update", () => {
   const status = pickerHarnessStatus({
+    id: "codex",
     installed: true,
     signedIn: true,
     installMethod: "other",
     updateAvailable: true,
     latestVersion: "2.0.0",
     installPath: "/opt/codex/bin/codex",
+    harness: {
+      install: "npm install -g @openai/codex",
+      update: "npm install -g @openai/codex@latest",
+    },
+  });
+  assert.equal(status.kind, "update");
+  assert.equal(status.label, "Update to 2.0.0");
+  assert.equal(canUpdateHarness({ installMethod: "other" }), true);
+});
+
+test("picker only shows a manual message for a custom harness with no updater", () => {
+  const status = pickerHarnessStatus({
+    custom: true,
+    installed: true,
+    signedIn: true,
+    installMethod: "other",
+    updateAvailable: true,
+    latestVersion: "2.0.0",
+    installPath: "/opt/dsh/bin/dsh",
+    harness: { install: "", update: "" },
     updateHint:
-      "OpenAI Codex is installed at /opt/codex/bin/codex, but ADE cannot tell which package manager put it there. Set an update command (argv) in settings.",
+      "DeepSeek is installed at /opt/dsh/bin/dsh. ADE cannot tell how this custom harness was installed, and no update command is set. Add an update command (argv) when you edit it.",
   });
   assert.equal(status.kind, "other-update");
-  assert.match(status.label, /\/opt\/codex\/bin\/codex/);
-  assert.match(status.label, /update command \(argv\)/i);
+  assert.match(status.label, /\/opt\/dsh\/bin\/dsh/);
+  assert.match(status.label, /custom harness/i);
   assert.equal(status.label.includes("managed outside npm"), false);
+  assert.equal(canUpdateHarness({ custom: true, installMethod: "other" }), false);
+});
+
+test("custom with an update command can Update without a latest-version check", () => {
+  const status = pickerHarnessStatus({
+    custom: true,
+    installed: true,
+    signedIn: true,
+    installMethod: "other",
+    updateAvailable: false,
+    harness: { update: "npm install -g ade-verify-tiny-acp" },
+  });
+  assert.equal(status.kind, "update");
+  assert.equal(status.label, "Update");
+  assert.equal(
+    canUpdateHarness({ custom: true, harness: { update: "npm install -g ade-verify-tiny-acp" } }),
+    true,
+  );
 });
 
 test("a custom override makes an other install updatable", () => {

@@ -123,7 +123,7 @@ async function startFixture(t) {
        ],
      };
      export const useAdeState = (select) => select(state);
-     export const useAde = () => ({ setDefaultAgent: () => {}, signIn: async () => ({}), refresh: async () => {}, harnessCommand: () => [], startHarness: async () => {} });
+     export const useAde = () => ({ setDefaultAgent: () => {}, signIn: async () => ({}), refresh: async () => {}, refreshAgents: async () => {}, harnessCommand: () => [], startHarness: async () => {} });
      export const useActiveProject = () => ({ id: 'p1', name: 'demo', defaultAgent: 'codex' });
      export const agentModels = async () => ({ available: false, reason: 'cli-failed', hint: 'Custom ACP uses the model the process advertises.' });
      export const optionCapabilities = async () => ({ efforts: [], speeds: [], permissions: ['build','plan'], permissionLabels: { build: 'Build', plan: 'Plan' }, permissionNotes: { build: 'Build', plan: 'Plan' } });

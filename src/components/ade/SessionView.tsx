@@ -427,7 +427,10 @@ export function SessionView({ sessionId }: { sessionId: string }) {
             />
           ))}
           {running && (
-            <div className="flex flex-wrap items-center gap-3 text-ui text-dim">
+            <div
+              data-testid="turn-activity"
+              className="flex flex-wrap items-center gap-3 text-ui text-dim"
+            >
               <span className="size-1.5 animate-pulse-soft rounded-full bg-teal" aria-hidden />
               <TextShimmer>
                 {session.status === "verifying" ? "Running checks" : currentActivity(session.logs)}
@@ -512,7 +515,10 @@ export function SessionView({ sessionId }: { sessionId: string }) {
 
         <div className="shrink-0 border-t border-line px-4 @lg:px-7 py-4">
           {(session.queuedMessages?.length ?? 0) > 0 && (
-            <div className="mb-3 rounded-md border border-line bg-paper px-4 py-3">
+            <div
+              data-testid="queued-messages"
+              className="mb-3 rounded-md border border-line bg-paper px-4 py-3"
+            >
               <p className="text-xs font-medium text-ink">Waiting to send</p>
               <p className="mt-1 text-xs leading-5 text-dim">
                 These go out automatically when the current step finishes. Edit or remove one before

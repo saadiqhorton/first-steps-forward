@@ -1,8 +1,10 @@
+import { body } from "../http.mjs";
 import { spawnCommand as spawn } from "../spawn.mjs";
 import { adapters } from "../adapters/index.mjs";
 import { optionCapabilities } from "../capabilities.mjs";
 import { miseUpdateCommand } from "../harness.mjs";
 import { brewUpdateCommand } from "../harness-brew.mjs";
+import { HarnessOverrideError, harnessOverridesStore } from "../harness-overrides.mjs";
 import {
   canUpdateInApp,
   installCommandFor,
@@ -118,7 +120,15 @@ export async function agents(ctx) {
       });
     const method = agent?.installMethod ?? "missing";
     const install = installFromRow(agent);
-    const adapter = adapters[agentId];
+    const stored = await (ctx.harnessOverrides ?? harnessOverridesStore(ctx.DATA_DIR))
+      .get(agentId)
+      .catch(() => null);
+    const adapter = {
+      ...adapters[agentId],
+      platform: process.platform,
+      ...(agent?.userNpmPrefix ? { userNpmPrefix: agent.userNpmPrefix } : {}),
+      ...(stored ? { harnessOverrides: stored } : {}),
+    };
     if (kind === "install" && method !== "missing")
       return json(res, 409, {
         error: `${agent?.name ?? agentId} is already installed.`,
@@ -127,7 +137,7 @@ export async function agents(ctx) {
       return json(res, 409, {
         error: `${agent?.name ?? agentId} is not installed yet. Install it first.`,
       });
-    if (kind === "update" && !canUpdateInApp(install))
+    if (kind === "update" && !canUpdateInApp(install, adapter))
       return json(res, 409, {
         error: agent?.updateHint || manualUpdateMessage(install, adapter),
       });
@@ -136,7 +146,9 @@ export async function agents(ctx) {
         kind === "install"
           ? (installCommandFor(install, adapter) ?? adapter.harness?.install)
           : method === "mise"
-            ? miseUpdateCommand(adapter, agent?.miseTool)
+            ? (miseUpdateCommand(adapter, agent?.miseTool) ??
+              updateCommandFor(install, adapter) ??
+              adapter.harness?.update)
             : method === "brew"
               ? brewUpdateCommand(agent?.brewItem)
               : (updateCommandFor(install, adapter) ?? adapter.harness?.update);
@@ -148,6 +160,34 @@ export async function agents(ctx) {
       return json(res, 200, job);
     } catch (error) {
       if (error?.code === "BUSY") return json(res, 409, { error: error.message });
+      throw error;
+    }
+  }
+  if (
+    req.method === "PATCH" &&
+    parts[0] === "agents" &&
+    parts[2] === "commands" &&
+    parts.length === 3
+  ) {
+    const agentId = parts[1];
+    if (!adapters[agentId] || adapters[agentId].custom)
+      return json(res, 404, {
+        error: `Unknown built-in harness. Available: ${Object.keys(adapters)
+          .filter((id) => !adapters[id].custom)
+          .join(", ")}.`,
+      });
+    try {
+      const store = ctx.harnessOverrides ?? harnessOverridesStore(ctx.DATA_DIR);
+      const saved = await store.save(agentId, await body(req));
+      await agentStatus?.().catch(() => {});
+      return json(res, 200, { commands: saved });
+    } catch (error) {
+      if (error instanceof HarnessOverrideError)
+        return json(res, error.status, { error: error.message });
+      if (error?.status === 413 || error instanceof SyntaxError)
+        return json(res, error.status ?? 400, {
+          error: error.status === 413 ? error.message : "The request was not valid JSON.",
+        });
       throw error;
     }
   }

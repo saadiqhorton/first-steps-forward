@@ -132,7 +132,10 @@ export const SessionMessage = memo(function SessionMessage({
   const components = useMemo(() => markdownComponents(projectId), [projectId]);
   if (kind === "thinking") {
     return (
-      <div className="min-w-0 max-w-[min(85%,100%)] border-l-2 border-line pl-3 text-ui leading-5 text-[color:var(--text-secondary)] [overflow-wrap:anywhere]">
+      <div
+        data-testid="thinking-block"
+        className="min-w-0 max-w-[min(85%,100%)] border-l-2 border-line pl-3 text-ui leading-5 text-[color:var(--text-secondary)] [overflow-wrap:anywhere]"
+      >
         {streaming ? (
           <TextShimmer as="p" className="label-section mb-1">
             Thinking

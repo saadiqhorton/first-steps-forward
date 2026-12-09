@@ -13,6 +13,8 @@ import {
   permissionHintFromOutput,
   selfUpdateCommand,
   updateCommandFor,
+  updateSourceLabel,
+  windowsOfficialCommand,
 } from "./harness-source.mjs";
 
 const skipWin = process.platform === "win32" ? "POSIX fake bins" : false;
@@ -303,7 +305,7 @@ test("Windows %APPDATA%\\npm shim is npm even when ADE's npm root is elsewhere",
   assert.equal(found.npmPrefix, prefix);
 });
 
-test("an unknowable path is other, not updatable, and names the path to set", async () => {
+test("an unknowable Codex path uses ADE's official npm installer", async () => {
   const found = await detectInstallSource(
     adapters.codex,
     depsFor({
@@ -315,10 +317,75 @@ test("an unknowable path is other, not updatable, and names the path to set", as
   );
   assert.equal(found.method, "other");
   assert.equal(found.path, "/opt/codex/bin/codex");
-  assert.equal(canUpdateInApp(found), false);
-  assert.equal(updateCommandFor(found, adapters.codex), null);
-  assert.match(manualUpdateMessage(found, adapters.codex), /\/opt\/codex\/bin\/codex/);
-  assert.match(manualUpdateMessage(found, adapters.codex), /update command \(argv\)/i);
+  assert.equal(canUpdateInApp(found, adapters.codex), true);
+  assert.deepEqual(
+    updateCommandFor(found, adapters.codex),
+    npmHarnessCommand("@openai/codex", { latest: true }),
+  );
+  assert.equal(updateSourceLabel(found, adapters.codex), "via npm");
+});
+
+test("Pi at an unknown PATH still self-updates", async () => {
+  const found = await detectInstallSource(
+    adapters.pi,
+    depsFor({
+      whichPath: "/opt/pi/bin/pi",
+      resolved: "/opt/pi/bin/pi",
+      homedir: "/home/u",
+      platform: "linux",
+    }),
+  );
+  assert.equal(found.method, "native");
+  assert.deepEqual(updateCommandFor(found, adapters.pi), ["pi", ["update"]]);
+  assert.equal(canUpdateInApp(found, adapters.pi), true);
+  assert.equal(updateSourceLabel(found, adapters.pi), "self-update");
+});
+
+test("every built-in harness has a runnable install and update even when the source is unknown", () => {
+  for (const adapter of Object.values(adapters)) {
+    if (adapter.custom) continue;
+    const other = { method: "other", path: `/opt/${adapter.bin}/bin/${adapter.bin}` };
+    const missing = { method: "missing" };
+    const install = installCommandFor(missing, adapter);
+    const update = updateCommandFor(other, adapter);
+    assert.ok(install, `${adapter.id} must install`);
+    assert.equal(typeof install[0], "string", `${adapter.id} install executable`);
+    assert.ok(Array.isArray(install[1]), `${adapter.id} install argv`);
+    assert.ok(update, `${adapter.id} must update`);
+    assert.equal(typeof update[0], "string", `${adapter.id} update executable`);
+    assert.ok(Array.isArray(update[1]), `${adapter.id} update argv`);
+    assert.equal(canUpdateInApp(other, adapter), true, `${adapter.id} other is updatable`);
+    assert.ok(updateSourceLabel(other, adapter), `${adapter.id} names the updater`);
+  }
+});
+
+test("mise shims and installs/ map onto mise; Windows official installers are constant argv", async () => {
+  const home = "/home/u";
+  const shim = await detectInstallSource(
+    adapters.codex,
+    depsFor({
+      whichPath: `${home}/.local/share/mise/shims/codex`,
+      resolved: `${home}/.local/share/mise/installs/codex/0.1.0/bin/codex`,
+      homedir: home,
+      platform: "linux",
+    }),
+  );
+  assert.equal(shim.method, "mise");
+  assert.equal(shim.miseTool, "codex");
+
+  const win = path.win32;
+  const user = "C:\\Users\\me";
+  const winMise = await detectInstallSource(adapters.claude, {
+    platform: "win32",
+    homedir: user,
+    which: async () => win.join(user, "AppData", "Local", "mise", "shims", "claude.exe"),
+    realpath: async (p) => p,
+    npmRoot: async () => null,
+  });
+  assert.equal(winMise.method, "mise");
+
+  const live = { ...adapters.codex, platform: "win32" };
+  assert.deepEqual(installCommandFor({ method: "missing" }, live), windowsOfficialCommand("codex"));
 });
 
 test("custom ACP overrides win detection and missing install uses the override", async () => {
@@ -356,8 +423,27 @@ test("custom ACP overrides win detection and missing install uses the override",
     }),
   );
   assert.equal(other.method, "other");
-  assert.equal(canUpdateInApp(other), true);
+  assert.equal(canUpdateInApp(other, agent), true);
   assert.deepEqual(updateCommandFor(other, agent), ["uv", ["tool", "upgrade", "dsh"]]);
+  assert.equal(updateSourceLabel(other, agent), "via override");
+});
+
+test("a custom harness with no source and no override stays manual", async () => {
+  const agent = { id: "custom-dsh", bin: "dsh", name: "DeepSeek", custom: true, harness: {} };
+  const other = await detectInstallSource(
+    agent,
+    depsFor({
+      whichPath: "/opt/dsh/bin/dsh",
+      resolved: "/opt/dsh/bin/dsh",
+      homedir: "/home/u",
+      platform: "linux",
+    }),
+  );
+  assert.equal(other.method, "other");
+  assert.equal(canUpdateInApp(other, agent), false);
+  assert.equal(updateCommandFor(other, agent), null);
+  assert.match(manualUpdateMessage(other, agent), /custom harness/i);
+  assert.match(manualUpdateMessage(other, agent), /update command \(argv\)/i);
 });
 
 test("npmHarnessCommand passes an absolute prefix as its own argv item", () => {

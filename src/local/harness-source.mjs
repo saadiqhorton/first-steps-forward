@@ -21,6 +21,8 @@ export const UPDATABLE_METHODS = new Set([
   "uv",
   "winget",
   "scoop",
+  "pacman",
+  "aur",
 ]);
 
 export const PERMISSION_HINT =
@@ -99,9 +101,10 @@ export function selfUpdateCommand(agent) {
   return null;
 }
 
-export function canUpdateInApp(install) {
+export function canUpdateInApp(install, agent) {
   if (isValidArgv(install?.updateArgv)) return true;
-  return UPDATABLE_METHODS.has(install?.method);
+  if (UPDATABLE_METHODS.has(install?.method)) return true;
+  return !!(agent && updateCommandFor(install, agent));
 }
 
 /** Rebuild the detector result from a persisted agent row. */
@@ -119,6 +122,8 @@ export function installFromRow(row) {
     ...(isValidArgv(row.updateArgv) ? { updateArgv: row.updateArgv } : {}),
     ...(isValidArgv(row.installArgv) ? { installArgv: row.installArgv } : {}),
     ...(isValidArgv(row.versionArgv) ? { versionArgv: row.versionArgv } : {}),
+    ...(row.pacmanPkg ? { pacmanPkg: row.pacmanPkg } : {}),
+    ...(row.aurHelper ? { aurHelper: row.aurHelper } : {}),
   };
 }
 
@@ -129,7 +134,7 @@ export function installFromRow(row) {
 export function manualUpdateMessage(install, agent) {
   const where = install?.path || "an unknown path";
   const name = agent?.name || "this harness";
-  return `${name} is installed at ${where}, but ADE cannot tell which package manager put it there. Set an update command (argv) in settings — first item is the executable, one item per argument — or reinstall it with npm, Homebrew, or the vendor installer.`;
+  return `${name} is installed at ${where}. ADE cannot tell how this custom harness was installed, and no update command is set. Add an update command (argv) when you edit it — first item is the executable, one item per argument.`;
 }
 
 /** @param {string | string[]} text */
@@ -147,11 +152,9 @@ export function permissionHintFromOutput(text) {
 export function installCommandFor(install, agent) {
   if (isValidArgv(install?.installArgv)) return argvToCommand(install.installArgv);
   if (isValidArgv(agent?.customAcp?.installArgv)) return argvToCommand(agent.customAcp.installArgv);
-  const command = agent?.harness?.install;
-  if (Array.isArray(command) && typeof command[0] === "string" && Array.isArray(command[1])) {
-    return /** @type {[string, string[]]} */ (command);
-  }
-  return null;
+  if (isValidArgv(agent?.harnessOverrides?.installArgv))
+    return argvToCommand(agent.harnessOverrides.installArgv);
+  return officialArgv(agent, "install", agent?.platform ?? install?.platform);
 }
 
 /**
@@ -164,18 +167,23 @@ export function installCommandFor(install, agent) {
 export function updateCommandFor(install, agent) {
   if (isValidArgv(install?.updateArgv)) return argvToCommand(install.updateArgv);
   if (isValidArgv(agent?.customAcp?.updateArgv)) return argvToCommand(agent.customAcp.updateArgv);
+  if (isValidArgv(agent?.harnessOverrides?.updateArgv))
+    return argvToCommand(agent.harnessOverrides.updateArgv);
   const method = install?.method;
-  if (method === "missing" || method === "other") return null;
+  if (method === "missing") return null;
   if (method === "brew" || method === "mise") return null;
+  if (method === "pacman" || method === "aur")
+    return officialArgv(agent, "update", agent?.platform ?? install?.platform);
   const self = selfUpdateCommand(agent);
   if (self) return self;
   const pkg = install?.pkg || harnessNpmPackages(agent)[0];
   const name = install?.toolName || install?.crate || pkg || agent?.bin;
   if (method === "npm") {
+    const prefix = npmPrefixForCommand(install, agent);
     return npmHarnessCommand(pkg, {
       latest: true,
       scripts: agent?.harness?.npmScripts !== false,
-      ...(install?.npmPrefix ? { prefix: install.npmPrefix } : {}),
+      ...(prefix ? { prefix } : {}),
     });
   }
   if (method === "pnpm" && pkg) return ["pnpm", ["add", "-g", `${pkg}@latest`]];
@@ -193,7 +201,56 @@ export function updateCommandFor(install, agent) {
   if (method === "winget" && name)
     return ["winget", ["upgrade", "--disable-interactivity", "--name", String(name)]];
   if (method === "scoop" && name) return ["scoop", ["update", String(name)]];
-  return null;
+  return officialArgv(agent, "update", agent?.platform ?? install?.platform);
+}
+
+/**
+ * Short label for the updater ADE will spawn, shown under the Update chip.
+ * @param {object} install
+ * @param {object} agent
+ * @returns {string | null}
+ */
+export function updateSourceLabel(install, agent) {
+  if (
+    isValidArgv(install?.updateArgv) ||
+    isValidArgv(agent?.customAcp?.updateArgv) ||
+    isValidArgv(agent?.harnessOverrides?.updateArgv)
+  )
+    return "via override";
+  const method = install?.method;
+  if (method === "brew") return "via Homebrew";
+  if (method === "mise") return "via mise";
+  if (method === "pacman" || method === "aur") return "via npm (user install)";
+  const command = updateCommandFor(install, agent);
+  if (!command) return null;
+  const self = selfUpdateCommand(agent);
+  if (sameCommand(command, self)) return "self-update";
+  const byMethod = {
+    npm: "via npm",
+    pnpm: "via pnpm",
+    yarn: "via yarn",
+    bun: "via bun",
+    volta: "via Volta",
+    cargo: "via cargo",
+    pipx: "via pipx",
+    uv: "via uv",
+    winget: "via winget",
+    scoop: "via scoop",
+  };
+  if (byMethod[method]) return byMethod[method];
+  const bin = String(command[0] ?? "")
+    .replace(/\\/g, "/")
+    .split("/")
+    .pop()
+    ?.replace(/\.exe$/i, "")
+    .toLowerCase();
+  if (bin === "npm") return "via npm";
+  if (bin === "pnpm") return "via pnpm";
+  if (bin === "yarn") return "via yarn";
+  if (bin === "bun") return "via bun";
+  if (bin === "brew") return "via Homebrew";
+  if (bin === "mise") return "via mise";
+  return "self-update";
 }
 
 /**
@@ -241,6 +298,9 @@ export async function detectInstallSource(agent, deps = {}) {
   const tool = detectLanguageTool(whichPath, resolved, { homedir, platform, pathImpl, bin });
   if (tool) return { ...tool, ...overrides };
 
+  const mise = detectMiseLayout(whichPath, resolved, { homedir, platform, pathImpl });
+  if (mise) return { ...mise, ...overrides };
+
   const script = detectScriptLayout(agent, whichPath, resolved, { homedir, platform, pathImpl });
   if (script) return { ...script, ...overrides };
 
@@ -251,13 +311,124 @@ export async function detectInstallSource(agent, deps = {}) {
 }
 
 function argvOverrides(agent) {
-  const config = agent?.customAcp ?? {};
+  const config = { ...(agent?.harnessOverrides ?? {}), ...(agent?.customAcp ?? {}) };
   /** @type {Record<string, string[]>} */
   const extra = {};
   if (isValidArgv(config.installArgv)) extra.installArgv = config.installArgv;
   if (isValidArgv(config.updateArgv)) extra.updateArgv = config.updateArgv;
   if (isValidArgv(config.versionArgv)) extra.versionArgv = config.versionArgv;
   return extra;
+}
+
+/** @param {object} agent @param {"install" | "update"} kind @param {string} [platform] */
+function officialArgv(agent, kind, platform = process.platform) {
+  if (platform === "win32") {
+    const native = windowsOfficialCommand(agent?.id || agent?.bin, kind);
+    if (native) return native;
+  }
+  const pkg = harnessNpmPackages(agent)[0];
+  const prefix = agent?.userNpmPrefix;
+  if (pkg && prefix) {
+    return npmHarnessCommand(pkg, {
+      latest: kind === "update",
+      scripts: agent?.harness?.npmScripts !== false,
+      prefix,
+    });
+  }
+  const command = kind === "update" ? agent?.harness?.update : agent?.harness?.install;
+  if (Array.isArray(command) && typeof command[0] === "string" && Array.isArray(command[1])) {
+    return /** @type {[string, string[]]} */ (command);
+  }
+  return null;
+}
+
+/**
+ * Documented native Windows installers. Constant argv; the URL is not taken
+ * from user input. npm is not the vendor's first-choice Windows path for these.
+ * @param {string} id
+ * @param {"install" | "update"} kind
+ * @returns {[string, string[]] | null}
+ */
+export function windowsOfficialCommand(id, kind = "install") {
+  const name = String(id ?? "").toLowerCase();
+  if (name === "codex")
+    return [
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-Command",
+        "irm https://chatgpt.com/codex/install.ps1 | iex",
+      ],
+    ];
+  if (name === "claude")
+    return [
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-Command",
+        "irm https://claude.ai/install.ps1 | iex",
+      ],
+    ];
+  if (name === "pi")
+    return [
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-Command",
+        "irm https://pi.dev/install.ps1 | iex",
+      ],
+    ];
+  if (name === "opencode") {
+    if (kind === "update")
+      return [
+        "winget",
+        ["upgrade", "--id", "Anomaly.OpenCode", "--exact", "--disable-interactivity"],
+      ];
+    return [
+      "winget",
+      [
+        "install",
+        "--id",
+        "Anomaly.OpenCode",
+        "--exact",
+        "--accept-package-agreements",
+        "--accept-source-agreements",
+        "--disable-interactivity",
+      ],
+    ];
+  }
+  return null;
+}
+
+function npmPrefixForCommand(install, agent) {
+  const detected = typeof install?.npmPrefix === "string" ? install.npmPrefix : "";
+  const fallback = typeof agent?.userNpmPrefix === "string" ? agent.userNpmPrefix : "";
+  const n = detected.replace(/\\/g, "/");
+  const system = n === "/usr" || n === "/usr/lib" || n.startsWith("/usr/lib/");
+  if (system) return fallback || undefined;
+  // Probe already chose a user prefix (EACCES / not writable). Prefer it.
+  if (fallback && detected && fallback !== detected) return fallback;
+  return detected || fallback || undefined;
+}
+
+function sameCommand(left, right) {
+  return !!(
+    left &&
+    right &&
+    left[0] === right[0] &&
+    Array.isArray(left[1]) &&
+    Array.isArray(right[1]) &&
+    left[1].join("\0") === right[1].join("\0")
+  );
 }
 
 function pathImplFor(platform, sample = "") {
@@ -506,6 +677,30 @@ function detectLanguageTool(whichPath, resolved, { homedir, platform, pathImpl, 
       const name = segmentAfter(resolved, scoop, pathImpl) || toolName;
       return { method: "scoop", path: whichPath, toolName: name };
     }
+  }
+  return null;
+}
+
+function detectMiseLayout(whichPath, resolved, { homedir, platform, pathImpl }) {
+  const shims = pathImpl.join(homedir, ".local", "share", "mise", "shims");
+  const installs = pathImpl.join(homedir, ".local", "share", "mise", "installs");
+  const winShims = pathImpl.join(homedir, "AppData", "Local", "mise", "shims");
+  const winInstalls = pathImpl.join(homedir, "AppData", "Local", "mise", "installs");
+  const fromInstalls = under(installs, resolved, pathImpl, platform)
+    ? installs
+    : under(winInstalls, resolved, pathImpl, platform)
+      ? winInstalls
+      : null;
+  if (fromInstalls) {
+    const tool = segmentAfter(resolved, fromInstalls, pathImpl);
+    if (tool && tool !== "node") return { method: "mise", path: whichPath, miseTool: tool };
+  }
+  if (
+    under(shims, whichPath, pathImpl, platform) ||
+    under(winShims, whichPath, pathImpl, platform)
+  ) {
+    const tool = stripExe(pathImpl.basename(whichPath), platform);
+    if (tool) return { method: "mise", path: whichPath, miseTool: tool };
   }
   return null;
 }

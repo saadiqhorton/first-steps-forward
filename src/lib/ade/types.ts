@@ -43,6 +43,8 @@ export interface Agent {
     | "uv"
     | "winget"
     | "scoop"
+    | "pacman"
+    | "aur"
     | "other"
     | "missing";
   installPath?: string;
@@ -52,6 +54,13 @@ export interface Agent {
   updateHint?: string;
   updateArgv?: string[];
   installArgv?: string[];
+  versionArgv?: string[];
+  /** What Update will run, e.g. "via Homebrew", "via npm", "self-update". */
+  installSource?: string;
+  /** Extra note after a pacman/AUR shadow install. */
+  installNote?: string;
+  /** User-writable npm prefix when the detected one is root-owned or not writable. */
+  userNpmPrefix?: string;
   harness?: { install: string; update: string };
   /** A user-added ACP command, not a built-in harness. */
   custom?: boolean;

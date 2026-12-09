@@ -87,6 +87,7 @@ export function HarnessDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="harness-title"
+      data-testid="harness-dialog"
     >
       <div className="w-full max-w-lg rounded-2xl border bg-surface-raised p-6 shadow-lg animate-rise">
         <h2 id="harness-title" className="text-xl font-medium">
@@ -95,7 +96,10 @@ export function HarnessDialog({
 
         {!active ? (
           <>
-            <pre className="mt-4 overflow-x-auto rounded-lg bg-deck px-3 py-2 font-mono text-caption leading-relaxed text-deck-foreground/80">
+            <pre
+              data-testid="harness-command"
+              className="mt-4 overflow-x-auto rounded-lg bg-deck px-3 py-2 font-mono text-caption leading-relaxed text-deck-foreground/80"
+            >
               {command || "(no command configured)"}
             </pre>
             <p className="mt-3 text-xs leading-relaxed text-dim">
@@ -106,6 +110,7 @@ export function HarnessDialog({
               <button
                 type="button"
                 className="btn-amber btn-md px-4"
+                data-testid="harness-run"
                 disabled={busy || !command || jobQuery.isFetching}
                 onClick={() => void run()}
               >
@@ -125,11 +130,13 @@ export function HarnessDialog({
           <>
             <pre
               ref={outputRef}
+              data-testid="harness-output"
               className="mt-4 max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-deck px-3 py-2 font-mono text-caption leading-relaxed text-deck-foreground/80 [overflow-wrap:anywhere]"
             >
               {(job?.output ?? []).join("\n") || "Waiting for output…"}
             </pre>
             <p
+              data-testid="harness-status"
               className={`mt-3 font-mono text-caption ${
                 job?.status === "failed"
                   ? "text-danger"

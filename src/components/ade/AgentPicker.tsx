@@ -434,6 +434,7 @@ export function AgentPicker({
         ref={panelRef}
         role="dialog"
         aria-label="Agent picker"
+        data-testid="agent-picker"
         tabIndex={-1}
         onKeyDown={onPanelKeyDown}
         className="card-panel w-[min(1080px,100%)] overflow-x-auto shadow-lg outline-none"
@@ -465,6 +466,7 @@ export function AgentPicker({
               return (
                 <div
                   key={agent.id}
+                  data-testid={`agent-row-${agent.id}`}
                   data-agent-kind={agent.custom ? "custom" : "builtin"}
                   data-agent-runtime={status.kind}
                   className={`mb-0.5 rounded-lg px-2 py-1.5 text-ui leading-snug ${
@@ -503,6 +505,7 @@ export function AgentPicker({
                         <button
                           type="button"
                           className="text-teal underline"
+                          data-testid={`agent-signin-${agent.id}`}
                           onClick={() => setSigning(agent)}
                         >
                           {status.label}
@@ -511,18 +514,30 @@ export function AgentPicker({
                         <button
                           type="button"
                           className="text-teal underline"
+                          data-testid={`harness-install-${agent.id}`}
                           onClick={() => setHarness({ agentId: agent.id, kind: "install" })}
                         >
                           {status.label}
                         </button>
                       ) : status.kind === "update" ? (
-                        <button
-                          type="button"
-                          className="text-teal underline"
-                          onClick={() => setHarness({ agentId: agent.id, kind: "update" })}
-                        >
-                          {status.label}
-                        </button>
+                        <span className="block">
+                          <button
+                            type="button"
+                            className="text-teal underline"
+                            data-testid={`harness-update-${agent.id}`}
+                            onClick={() => setHarness({ agentId: agent.id, kind: "update" })}
+                          >
+                            {status.label}
+                          </button>
+                          {agent.installSource ? (
+                            <span
+                              className="mt-0.5 block font-mono text-2xs text-dim"
+                              data-testid={`install-source-${agent.id}`}
+                            >
+                              {agent.installSource}
+                            </span>
+                          ) : null}
+                        </span>
                       ) : (
                         status.label
                       )}
