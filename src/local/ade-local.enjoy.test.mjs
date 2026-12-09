@@ -191,7 +191,13 @@ const turnArgs = (agent) =>
     .split("\n")
     .filter(Boolean)
     .map((line) => JSON.parse(line))
-    .filter((inv) => inv.agent === agent && (inv.args[0] === "exec" || inv.args.includes("-p")))
+    .filter(
+      (inv) =>
+        inv.agent === agent &&
+        (inv.args[0] === "exec" ||
+          inv.args.includes("-p") ||
+          (inv.args.includes("--mode") && inv.args[inv.args.indexOf("--mode") + 1] === "rpc")),
+    )
     .map((inv) => inv.args);
 
 // Pin seeded agents so background CLI probes cannot race the route assertions.

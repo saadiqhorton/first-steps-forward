@@ -73,6 +73,26 @@ test("log lines announce only the log", async () => {
   assert.deepEqual([...new Set(seen.during)], [`logs:${state.sessions[0].id}`]);
 });
 
+test("streamed reasoning is its own message and is not the reply", async () => {
+  const { state, start } = sessionTurns(async (_input, io) => {
+    io.emit({ type: "thinking", text: "Checking" });
+    io.emit({ type: "thinking", text: " the config", continues: true });
+    io.emit({ type: "text", text: "Done." });
+    return { ok: true };
+  });
+  await start();
+  await until(() => state.sessions[0].status === "ready");
+  const agentMessages = state.sessions[0].messages.filter((m) => m.role === "agent");
+  assert.deepEqual(
+    agentMessages.map((m) => ({ kind: m.kind, text: m.text })),
+    [
+      { kind: "thinking", text: "Checking the config" },
+      { kind: undefined, text: "Done." },
+    ],
+  );
+  assert.equal(state.sessions[0].summary, "Done.");
+});
+
 test("a slow streamed reply stays one message and is pushed as it grows", async (t) => {
   let clock = Date.now();
   t.mock.method(Date, "now", () => (clock += 2000));
@@ -276,6 +296,9 @@ const codexServer = (seen, { opened = {}, turn } = {}) =>
       if (turn) return turn(send);
       const item = { type: "agentMessage", id: "m1", text: "" };
       note(send, "item/started", { item });
+      note(send, "item/started", { item: { type: "reasoning", id: "r1", text: "" } });
+      note(send, "item/reasoning/textDelta", { itemId: "r1", delta: "Considering" });
+      note(send, "item/completed", { item: { type: "reasoning", id: "r1", text: "Considering" } });
       note(send, "item/agentMessage/delta", { itemId: "m1", delta: "Hel" });
       // Another thread (a sub-agent) is not this conversation.
       send({ method: "item/agentMessage/delta", params: { threadId: "other", delta: "LEAK" } });
@@ -296,6 +319,43 @@ const codexServer = (seen, { opened = {}, turn } = {}) =>
     return { turn: { id: "t" } };
   });
 
+test("Pi thinking_delta without thinking_start is streamed as reasoning", async () => {
+  const { end, events } = await adapterTurn(adapters.pi, { dataDir: dir }, [
+    printing([
+      { type: "turn_start" },
+      {
+        type: "message_update",
+        assistantMessageEvent: {
+          type: "thinking_delta",
+          contentIndex: 0,
+          delta: "Checking the config",
+        },
+      },
+      {
+        type: "message_end",
+        message: { role: "assistant", content: [{ type: "text", text: "Done." }] },
+      },
+      { type: "agent_end", willRetry: false, messages: [] },
+      { type: "agent_settled", aborted: false },
+    ]),
+  ]);
+  assert.deepEqual(end, { ok: true });
+  assert.deepEqual(
+    events.filter((event) => event.type === "thinking"),
+    [{ type: "thinking", text: "Checking the config" }],
+  );
+  assert.equal(events.find((event) => event.type === "text")?.text, "Done.");
+  assert.ok(
+    events.some(
+      (event) =>
+        event.type === "log" &&
+        event.line.includes("thinking_delta") &&
+        JSON.parse(event.line).assistantMessageEvent.type === "thinking_delta",
+    ),
+    "the first thinking marker stays in the activity log",
+  );
+});
+
 test("Codex streams its reply, and Activity gets the events codex exec prints", async () => {
   const seen = { calls: [] };
   const { end, texts, logs, events, spawned } = await adapterTurn(
@@ -308,6 +368,10 @@ test("Codex streams its reply, and Activity gets the events codex exec prints", 
     { type: "text", text: "Hel" },
     { type: "text", text: "lo", continues: true },
   ]);
+  assert.ok(
+    events.some((event) => event.type === "thinking" && event.text.includes("Considering")),
+    "Codex reasoning deltas are streamed",
+  );
   assert.deepEqual(spawned[0].slice(0, 2), ["codex", "app-server"]);
   const start = seen.calls.find(([method]) => method === "thread/start")[1];
   assert.equal(start.sandbox, "workspace-write");
@@ -357,6 +421,7 @@ test("Codex follow-ups reopen the conversation with the chosen permissions", asy
 /** A CLI that prints JSON lines and exits. */
 const printing = (events) => () => {
   const child = Object.assign(new EventEmitter(), {
+    stdin: new PassThrough(),
     stdout: new PassThrough(),
     stderr: new PassThrough(),
   });

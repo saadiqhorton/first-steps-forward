@@ -21,6 +21,7 @@ const {
   syncCustomAcpAdapters,
 } = await import("./custom-acp.mjs");
 const { adapters, builtinAdapterIds } = await import("./adapters/index.mjs");
+const { describeAgent } = await import("./adapters/kit.mjs");
 const { ACP_PROTOCOL_VERSION } = await import("./acp.mjs");
 const { spawnCommand } = await import("./spawn.mjs");
 
@@ -172,6 +173,23 @@ test("env patch: empty string keeps, null removes, reserved names are refused", 
   } finally {
     done();
   }
+});
+
+test("custom ACP harnesses inherit ACP steer/queue delivery", () => {
+  const adapter = defineCustomAcpAgent({
+    id: "custom-steer",
+    name: "Steer",
+    command: process.execPath,
+    args: [],
+    createdAt: 1,
+    updatedAt: 1,
+  });
+  const row = describeAgent(adapter);
+  assert.equal(adapter.steer, "native");
+  assert.equal(row.custom, true);
+  assert.equal(row.delivery.steer, "native");
+  assert.equal(row.delivery.queue, true);
+  assert.match(row.delivery.steerNote, /steering/i);
 });
 
 test("working directory must exist; spawnCwd is the process cwd, session cwd stays the project", async () => {

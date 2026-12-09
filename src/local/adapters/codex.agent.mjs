@@ -2,7 +2,9 @@ import { codexComputerArgs } from "./computer-tools.mjs";
 import { codexConnectorWiring } from "./connector-wiring.mjs";
 import { runCodexAppServerTurn, AppServerUnavailable } from "./codex-app-server.mjs";
 import { defineCliAgent } from "./kit.mjs";
+import { npmHarnessCommand } from "../harness.mjs";
 import { MANUAL_HINT } from "../models.mjs";
+import { STEER_NATIVE } from "../harness-delivery.mjs";
 
 /** @param {import("./kit.mjs").ComputerContext | null} computer */
 function wireComputer(computer, workspaceAssistant = null) {
@@ -56,8 +58,8 @@ const exec = defineCliAgent({
   },
   harness: {
     pkg: "@openai/codex",
-    install: ["npm", ["install", "-g", "@openai/codex"]],
-    update: ["npm", ["install", "-g", "@openai/codex@latest"]],
+    install: npmHarnessCommand("@openai/codex"),
+    update: npmHarnessCommand("@openai/codex", { latest: true }),
     brews: [{ kind: "cask", name: "codex" }],
   },
   // Four permission choices, matching the reference surface. `build` stays
@@ -213,6 +215,10 @@ const exec = defineCliAgent({
     if (event.type === "thread.started") return [{ type: "conversation", id: event.thread_id }];
     if (event.type === "item.completed" && event.item?.type === "agent_message")
       return [{ type: "text", text: event.item.text ?? "" }];
+    if (event.type === "item.completed" && event.item?.type === "reasoning") {
+      const text = event.item.text ?? event.item.summary ?? "";
+      return text ? [{ type: "thinking", text }] : [];
+    }
     if (event.type === "error")
       return [{ type: "error", text: event.message ?? "Codex reported an error." }];
     return [];
@@ -221,6 +227,9 @@ const exec = defineCliAgent({
 
 export const codex = {
   ...exec,
+  steer: STEER_NATIVE,
+  steerNote:
+    "Codex appends this to the current turn when its app server is in use. The JSON exec fallback stops the turn and sends your message next.",
   /**
    * The app server streams the reply. A Codex whose app server cannot open the conversation
    * runs the turn with `codex exec` instead; nothing has been sent to the model by then.

@@ -543,13 +543,15 @@ function decodeAde(event) {
         ...(option ? { option } : {}),
       };
     }
+    case "heartbeat":
+      return { type: "live", live: "Still working" };
     default:
       return undefined;
   }
 }
 
 /**
- * Pi (`pi --mode json`): `tool_execution_start` and `_end` with a `toolCallId`, `message_*`
+ * Pi (`pi --mode rpc`, same JSON events as print mode): `tool_execution_start` and `_end` with a `toolCallId`, `message_*`
  * and `turn_*` events, and the retries it makes by itself.
  * @param {Record<string, unknown>} event
  * @returns {ActivityEvent | null | undefined}
@@ -576,8 +578,24 @@ function decodePi(event) {
         : "";
       if (delta.startsWith("thinking")) return { type: "live", live: "Thinking" };
       if (delta.startsWith("text")) return { type: "live", live: "Writing a reply" };
+      if (delta === "error") {
+        const body = errorMessage(event.assistantMessageEvent);
+        return {
+          type: "error",
+          title: "Pi's model stream reported an error",
+          ...(body ? { body } : {}),
+        };
+      }
       return null;
     }
+    case "compaction_start":
+      return {
+        type: "lifecycle",
+        title: "Summarizing the conversation",
+        live: "Summarizing the conversation",
+      };
+    case "compaction_end":
+      return { type: "lifecycle", title: "Finished summarizing" };
     case "message_start":
     case "message_end":
     case "agent_end":
@@ -627,8 +645,11 @@ function decodeOpenCode(event) {
     case "step_finish":
     case "step_end":
       return { type: "lifecycle", title: "Step finished" };
+    case "reasoning":
+      return { type: "live", live: "Thinking" };
     case "text": {
       const part = isRecord(event.part) ? event.part : null;
+      if (part && asText(part.type) === "reasoning") return { type: "live", live: "Thinking" };
       const text = asText(part && "text" in part ? part.text : event.text);
       return text.trim() ? { type: "message", text } : { type: "live", live: BETWEEN };
     }

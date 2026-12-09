@@ -5,6 +5,8 @@
 // says how to launch it and what to ask for.
 import { acpComputerServers } from "./computer-tools.mjs";
 import { defineAcpAgent } from "./kit.mjs";
+import { STEER_NATIVE } from "../harness-delivery.mjs";
+import { npmHarnessCommand } from "../harness.mjs";
 
 /** @param {import("./kit.mjs").ComputerContext | null} computer */
 function wireComputer(computer) {
@@ -17,6 +19,9 @@ export const claude = defineAcpAgent({
   short: "Claude",
   bin: "claude",
   order: 4,
+  steer: STEER_NATIVE,
+  steerNote:
+    "Claude Code injects this into the current turn when its ACP bridge advertises steering. Otherwise ADE stops the turn and sends your message next.",
   wireComputer,
   signIn: {
     note: "Claude Code signs in through its own CLI, which opens a browser. Run this in a terminal; if you already use Claude Code here, you are probably signed in already. Credentials stay in Claude Code's own store.",
@@ -27,8 +32,8 @@ export const claude = defineAcpAgent({
   // (selfUpdates); the ACP bridge is ADE's own (acp-bridge.mjs).
   harness: {
     pkg: "@anthropic-ai/claude-code",
-    install: ["npm", ["install", "-g", "@anthropic-ai/claude-code"]],
-    update: ["npm", ["install", "-g", "@anthropic-ai/claude-code@latest"]],
+    install: npmHarnessCommand("@anthropic-ai/claude-code"),
+    update: npmHarnessCommand("@anthropic-ai/claude-code", { latest: true }),
     selfUpdates: true,
     brews: [{ kind: "cask", name: "claude-code" }],
   },

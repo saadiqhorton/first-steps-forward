@@ -44,6 +44,14 @@ function waitingPreview(prompt: string) {
   return `${visible.slice(0, 139)}…`;
 }
 
+function queuedEntry(
+  item: NonNullable<import("@/lib/ade/types").Session["queuedMessages"]>[number],
+  index: number,
+) {
+  if (typeof item === "string") return { id: `q${index}`, text: item };
+  return { id: item.id, text: item.text || item.prompt };
+}
+
 const stopButtonClass = "btn-quiet btn-sm shrink-0 font-medium";
 function selectionFromSession(session: {
   agentId: AgentSelection["agentId"];
@@ -94,6 +102,8 @@ export function SessionView({ sessionId }: { sessionId: string }) {
   const [completing, setCompleting] = useState(false);
   const [checksBusy, setChecksBusy] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  const [editingQueueId, setEditingQueueId] = useState<string | null>(null);
+  const [editingQueueText, setEditingQueueText] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   // Auto-scroll only if the reader is already near the bottom (or sent the
   // last message); updated from scroll events below.
@@ -170,6 +180,8 @@ export function SessionView({ sessionId }: { sessionId: string }) {
       ? "Unavailable once complete"
       : undefined;
   const activeSelection = selection ?? selectionFromSession(session);
+  const liveSteer = session.steerMode ?? agent?.delivery?.steer;
+  const liveSteerNote = session.steerNote ?? agent?.delivery?.steerNote;
 
   const send = async (
     outgoing: string,
@@ -502,12 +514,101 @@ export function SessionView({ sessionId }: { sessionId: string }) {
           {(session.queuedMessages?.length ?? 0) > 0 && (
             <div className="mb-3 rounded-md border border-line bg-paper px-4 py-3">
               <p className="text-xs font-medium text-ink">Waiting to send</p>
-              <ul className="mt-1 space-y-1">
-                {session.queuedMessages?.map((prompt, index) => (
-                  <li key={`${index}-${waitingPreview(prompt)}`} className="text-ui text-dim">
-                    {waitingPreview(prompt)}
-                  </li>
-                ))}
+              <p className="mt-1 text-xs leading-5 text-dim">
+                These go out automatically when the current step finishes. Edit or remove one before
+                then.
+              </p>
+              <ul className="mt-2 space-y-2">
+                {session.queuedMessages?.map((item, index) => {
+                  const entry = queuedEntry(item, index);
+                  const editing = editingQueueId === entry.id;
+                  return (
+                    <li key={entry.id} className="text-ui text-dim">
+                      {editing ? (
+                        <div className="space-y-2">
+                          <textarea
+                            value={editingQueueText}
+                            onChange={(event) => setEditingQueueText(event.target.value)}
+                            rows={2}
+                            className="block w-full resize-none rounded-md border border-line bg-transparent px-3 py-2 text-sm leading-5 text-ink focus-visible:outline-none"
+                          />
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              className="btn-amber btn-sm disabled:opacity-60"
+                              disabled={sending || !editingQueueText.trim()}
+                              onClick={() => {
+                                setSendError(null);
+                                void steer(
+                                  session.id,
+                                  editingQueueText.trim(),
+                                  undefined,
+                                  "edit",
+                                  undefined,
+                                  entry.id,
+                                )
+                                  .then(() => setEditingQueueId(null))
+                                  .catch((e) =>
+                                    setSendError(
+                                      `Couldn't update the waiting message: ${e instanceof Error ? e.message : String(e)}`,
+                                    ),
+                                  );
+                              }}
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-quiet btn-sm"
+                              onClick={() => setEditingQueueId(null)}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <span>{waitingPreview(entry.text)}</span>
+                          <span className="flex shrink-0 gap-2">
+                            <button
+                              type="button"
+                              className="btn-quiet btn-sm"
+                              disabled={sending}
+                              onClick={() => {
+                                setEditingQueueId(entry.id);
+                                setEditingQueueText(entry.text);
+                              }}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-quiet btn-sm"
+                              disabled={sending}
+                              onClick={() => {
+                                setSendError(null);
+                                void steer(
+                                  session.id,
+                                  "",
+                                  undefined,
+                                  "remove",
+                                  undefined,
+                                  entry.id,
+                                ).catch((e) =>
+                                  setSendError(
+                                    `Couldn't remove the waiting message: ${e instanceof Error ? e.message : String(e)}`,
+                                  ),
+                                );
+                              }}
+                            >
+                              Remove
+                            </button>
+                          </span>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
               <div className="mt-2 flex flex-wrap gap-2">
                 {!running && (
@@ -533,6 +634,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                   disabled={sending}
                   onClick={() => {
                     setSendError(null);
+                    setEditingQueueId(null);
                     void steer(session.id, "", undefined, "drop").catch((e) =>
                       setSendError(
                         `Couldn't update the waiting message: ${e instanceof Error ? e.message : String(e)}`,
@@ -577,6 +679,8 @@ export function SessionView({ sessionId }: { sessionId: string }) {
             sending={sending}
             error={sendError}
             onSend={send}
+            {...(liveSteer !== undefined ? { steerMode: liveSteer } : {})}
+            {...(liveSteerNote !== undefined ? { steerNote: liveSteerNote } : {})}
             {...(switchBlockReason ? { agentLocked: switchBlockReason } : {})}
           />
         </div>

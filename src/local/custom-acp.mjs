@@ -12,6 +12,7 @@ import { ACP_PROTOCOL_VERSION, AcpError, createRpc } from "./acp.mjs";
 import { acpComputerServers } from "./adapters/computer-tools.mjs";
 import { defineAcpAgent } from "./adapters/kit.mjs";
 import { adapters, builtinAdapterIds } from "./adapters/index.mjs";
+import { STEER_NATIVE } from "./harness-delivery.mjs";
 import { expandUserPath } from "./project-sources.mjs";
 import { findOnPath, spawnCommand, stopProcess } from "./spawn.mjs";
 
@@ -323,6 +324,9 @@ export function defineCustomAcpAgent(config) {
     order: 200,
     custom: true,
     customAcp: config,
+    steer: STEER_NATIVE,
+    steerNote:
+      "This ACP agent injects a message into the current turn when it advertises steering. Otherwise ADE stops the turn and sends your message next.",
     ...(config.cwd ? { spawnCwd: config.cwd } : {}),
     signIn: {
       note: "This ACP agent uses its own sign-in. Environment variables you set here are passed to the process; ADE does not otherwise store its credentials.",

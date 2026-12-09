@@ -5,11 +5,27 @@ import os from "node:os";
 import path from "node:path";
 import { claude } from "./claude.agent.mjs";
 import { codex } from "./codex.agent.mjs";
-import { opencode, parseOpencodeAuthJson, parseOpencodeAuthText } from "./opencode.agent.mjs";
+import {
+  opencode,
+  opencodeKeepLog,
+  parseOpencodeAuthJson,
+  parseOpencodeAuthText,
+} from "./opencode.agent.mjs";
 import { pi, piKeepLog } from "./pi.agent.mjs";
+import { describeAgent } from "./kit.mjs";
 import { acpComputerServers, computerMcpScript, computerPiExtension } from "./computer-tools.mjs";
 
 const session = { id: "session-id", agentSessionId: undefined };
+
+test("each harness advertises honest steer/queue delivery", () => {
+  assert.deepEqual(describeAgent(codex).delivery.steer, "native");
+  assert.deepEqual(describeAgent(opencode).delivery.steer, "native");
+  assert.deepEqual(describeAgent(pi).delivery.steer, "native");
+  assert.deepEqual(describeAgent(claude).delivery.steer, "native");
+  assert.equal(describeAgent(pi).delivery.queue, true);
+  assert.match(describeAgent(codex).delivery.steerNote, /app server/i);
+  assert.match(describeAgent(opencode).delivery.steerNote, /ACP/i);
+});
 
 test("Codex adapter uses its workspace-write sandbox and resumes the same thread", () => {
   const [bin, args] = codex.command({
@@ -34,6 +50,15 @@ test("Codex adapter uses its workspace-write sandbox and resumes the same thread
   assert.ok(resumed.includes("thread-1"));
   assert.ok(resumed.includes("Continue"));
   assert.ok(resumed.includes('sandbox_mode="workspace-write"'));
+  assert.deepEqual(
+    codex.parse(
+      JSON.stringify({
+        type: "item.completed",
+        item: { id: "r1", type: "reasoning", text: "Looking for the logout code" },
+      }),
+    ),
+    [{ type: "thinking", text: "Looking for the logout code" }],
+  );
 });
 
 test("Codex runs in project folders that are not Git repositories, first turn and follow-ups", () => {
@@ -77,6 +102,33 @@ test("OpenCode adapter never opts into automatic permission approval", () => {
     },
   ]);
   assert.deepEqual(opencode.stderr("some other warning"), []);
+  assert.deepEqual(
+    opencode.parse(
+      JSON.stringify({
+        type: "text",
+        sessionID: "oc-1",
+        part: { type: "reasoning", text: "Considering the tests" },
+      }),
+    ),
+    [
+      { type: "conversation", id: "oc-1" },
+      { type: "thinking", text: "Considering the tests" },
+    ],
+  );
+  const ocTurn = {};
+  const reasoningLine = JSON.stringify({
+    type: "text",
+    part: { type: "reasoning", text: "Considering the tests" },
+  });
+  assert.equal(opencodeKeepLog(reasoningLine, ocTurn), true);
+  assert.equal(opencodeKeepLog(reasoningLine, ocTurn), false);
+  const textLine = JSON.stringify({ type: "text", part: { text: "Real response" } });
+  assert.equal(opencodeKeepLog(textLine, ocTurn), true);
+  assert.equal(opencodeKeepLog(textLine, ocTurn), false);
+  assert.equal(
+    opencodeKeepLog(JSON.stringify({ type: "tool_use", part: { tool: "bash" } }), ocTurn),
+    true,
+  );
 });
 
 test("OpenCode detection reads the 2.x JSON integration listing", async () => {
@@ -160,17 +212,39 @@ test("parseOpencodeAuthJson rejects streams that are not the 2.x shape", () => {
 
 test("Pi keeps tool steps in the activity log and drops streaming deltas", () => {
   const line = (event) => JSON.stringify(event);
+  const turn = {};
   // One message_update per token would fill the 500-line log and evict the
-  // tool call/result rows the Activity pane exists to show.
+  // tool call/result rows the Activity pane exists to show. The first thinking
+  // or text marker of a turn is kept so the live status still says Thinking
+  // when a provider skips thinking_start (as real Pi sessions do).
   assert.equal(
-    piKeepLog(line({ type: "message_update", assistantMessageEvent: { type: "text_delta" } })),
+    piKeepLog(
+      line({ type: "message_update", assistantMessageEvent: { type: "thinking_delta" } }),
+      turn,
+    ),
+    true,
+  );
+  assert.equal(
+    piKeepLog(
+      line({ type: "message_update", assistantMessageEvent: { type: "thinking_delta" } }),
+      turn,
+    ),
     false,
   );
   assert.equal(
-    piKeepLog(line({ type: "message_update", assistantMessageEvent: { type: "thinking_delta" } })),
+    piKeepLog(
+      line({ type: "message_update", assistantMessageEvent: { type: "text_delta" } }),
+      turn,
+    ),
+    true,
+  );
+  assert.equal(
+    piKeepLog(
+      line({ type: "message_update", assistantMessageEvent: { type: "text_delta" } }),
+      turn,
+    ),
     false,
   );
-  // The start of a block still names what Pi is doing in the live status line.
   assert.equal(
     piKeepLog(line({ type: "message_update", assistantMessageEvent: { type: "text_start" } })),
     true,
@@ -192,6 +266,30 @@ test("Pi keeps tool steps in the activity log and drops streaming deltas", () =>
   );
   assert.equal(piKeepLog("plain stderr-style text"), true);
   assert.equal(piKeepLog("{not json"), true);
+  // After tools, Pi starts another model turn. Starts stay in the log even
+  // when earlier deltas already set the flags; turn_start also resets them.
+  assert.equal(piKeepLog(line({ type: "turn_start" }), turn), true);
+  assert.equal(
+    piKeepLog(
+      line({ type: "message_update", assistantMessageEvent: { type: "thinking_start" } }),
+      turn,
+    ),
+    true,
+  );
+  assert.equal(
+    piKeepLog(
+      line({ type: "message_update", assistantMessageEvent: { type: "thinking_delta" } }),
+      turn,
+    ),
+    true,
+  );
+  assert.equal(
+    piKeepLog(
+      line({ type: "message_update", assistantMessageEvent: { type: "thinking_delta" } }),
+      turn,
+    ),
+    false,
+  );
 });
 
 test("Pi adapter restricts shell tools and parses actual JSON events", () => {
@@ -500,16 +598,14 @@ test("adapters omit effort/speed/permission flags when options are absent (byte-
   // print usage and exit 1 without ever sending the prompt.
   assert.deepEqual(opencode.command(base)[1], ["run", "--format", "json", "Go"]);
   assert.deepEqual(pi.command({ ...base, dataDir: "/tmp/ade", providers: ["opencode-go"] })[1], [
-    "-p",
     "--mode",
-    "json",
+    "rpc",
     "--tools",
     "read,edit,write,grep,find,ls",
     "--provider",
     "opencode-go",
     "--session",
     "/tmp/ade/sessions/s.jsonl",
-    "Go",
   ]);
 });
 
@@ -750,11 +846,12 @@ test("adapters pass native attachment flags when provided", () => {
     providers: ["opencode-go"],
     attachments: [imageAttachment, fileAttachment],
   })[1];
-  const promptIndex = piArgs.indexOf("Look");
-  assert.ok(piArgs.includes("@/tmp/shot.png"));
-  assert.ok(piArgs.includes("@/tmp/notes.txt"));
-  assert.ok(piArgs.indexOf("@/tmp/shot.png") < promptIndex);
-  assert.ok(piArgs.indexOf("@/tmp/notes.txt") < promptIndex);
+  // RPC rejects @file argv; images go on the prompt/steer command, other files
+  // stay in the prompt text ADE already assembled.
+  assert.ok(!piArgs.includes("Look"));
+  assert.ok(!piArgs.includes("@/tmp/shot.png"));
+  assert.ok(!piArgs.includes("@/tmp/notes.txt"));
+  assert.equal(piArgs[piArgs.indexOf("--mode") + 1], "rpc");
 });
 
 test("Pi maps effort to --thinking and plan to a read-only tools allowlist", () => {
@@ -1048,6 +1145,35 @@ test("every CLI adapter receives the one-turn workspace capability", () => {
   assert.ok(tools.includes("workspace_start_project"));
   // The capability is a capability, not a permission: the token names the thread.
   assert.equal(capability.threadId, "session-1");
+});
+
+test("Pi streams thinking_delta as reasoning, including when thinking_start never arrives", () => {
+  const turn = {};
+  const parse = (event) => pi.parse(JSON.stringify(event), turn);
+  assert.deepEqual(
+    parse({
+      type: "message_update",
+      assistantMessageEvent: { type: "thinking_delta", contentIndex: 0, delta: "Checking" },
+    }),
+    [{ type: "thinking", text: "Checking" }],
+  );
+  assert.deepEqual(
+    parse({
+      type: "message_update",
+      assistantMessageEvent: { type: "thinking_delta", contentIndex: 0, delta: " the config" },
+    }),
+    [{ type: "thinking", text: " the config", continues: true }],
+  );
+  assert.deepEqual(
+    parse({
+      type: "message_update",
+      assistantMessageEvent: { type: "error", error: "model_not_found" },
+    }),
+    [{ type: "error", text: "model_not_found" }],
+  );
+  assert.deepEqual(parse({ type: "agent_settled", aborted: true }), [
+    { type: "notice", text: "Pi aborted the turn before finishing." },
+  ]);
 });
 
 test("Pi's reply streams piece by piece, and its final message is not repeated", () => {

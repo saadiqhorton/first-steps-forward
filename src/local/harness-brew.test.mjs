@@ -104,6 +104,10 @@ test("brewUpdateCommand accepts only a validated formula or cask item", () => {
     "brew",
     ["upgrade", "--formula", "opencode"],
   ]);
+  assert.deepEqual(brewUpdateCommand({ kind: "formula", name: "anomalyco/tap/opencode-v2" }), [
+    "brew",
+    ["upgrade", "--formula", "anomalyco/tap/opencode-v2"],
+  ]);
   assert.equal(brewUpdateCommand({ kind: "cask", name: "codex; whoami" }), null);
   assert.equal(brewUpdateCommand({ kind: "tap", name: "codex" }), null);
   assert.equal(brewUpdateCommand(null), null);
