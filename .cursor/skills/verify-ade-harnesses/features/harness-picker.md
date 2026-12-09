@@ -23,7 +23,7 @@ Preconditions:
 - Doctor passed.
 - For Update: the harness binary is an **old** version on the sandbox PATH (`$HOME/.npm-global/bin`).
 - For Install: that binary is absent from PATH.
-- `control` here means `node .cursor/skills/verify-ade-harnesses/bin/verify-ade-harnesses.mjs`.
+- `control` here means `node .agents/skills/verify-ade-harnesses/bin/verify-ade-harnesses.mjs`.
 
 - **Open picker.** Go to `/p/p-demo/conversations`. Click `getByTestId('choose-agent')`. `getByTestId('agent-picker')` is visible.
 - **Confirm source.** For an updatable row, `getByTestId('install-source-<id>')` matches `/via npm|self-update|via Homebrew|via mise|via npm \(user install\)/`.

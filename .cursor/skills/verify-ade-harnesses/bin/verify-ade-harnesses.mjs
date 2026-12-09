@@ -8,6 +8,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
@@ -24,7 +25,7 @@ const ROOT = path.join(REPO, "test-tmp", "verify-ade-harnesses");
 const HOME = path.join(ROOT, "home");
 const EVIDENCE = path.join(ROOT, "evidence");
 const STATE_FILE = path.join(ROOT, "run.json");
-const ARTIFACTS = "/opt/cursor/artifacts";
+const ARTIFACTS = process.env.ADE_VERIFY_ARTIFACTS || "";
 const PKG = JSON.parse(readFileSync(path.join(REPO, "package.json"), "utf8"));
 const DEFAULT_PORT = 3100;
 const TINY = path.join(HERE, "tiny-acp.mjs");
@@ -39,13 +40,45 @@ const BUILTINS = [
 const OPERATOR_PATH = process.env.PATH;
 const chrome =
   process.env.ADE_TEST_CHROMIUM ||
-  ["/usr/local/bin/google-chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find(existsSync);
+  [
+    "/usr/local/bin/google-chrome",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    process.platform === "darwin"
+      ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+      : "",
+    process.platform === "win32"
+      ? path.join(
+          process.env.PROGRAMFILES || "C:\\Program Files",
+          "Google",
+          "Chrome",
+          "Application",
+          "chrome.exe",
+        )
+      : "",
+  ].find((candidate) => candidate && existsSync(candidate));
 
 function prefix() {
   return path.join(HOME, ".npm-global");
 }
 function prefixBin() {
   return path.join(prefix(), "bin");
+}
+function findOnPath(name, searchPath) {
+  if (name === "node") return process.execPath;
+  const exts =
+    process.platform === "win32"
+      ? (process.env.PATHEXT || ".EXE;.CMD;.BAT;.COM").split(";").concat("")
+      : [""];
+  for (const dir of (searchPath || "").split(path.delimiter)) {
+    if (!dir) continue;
+    for (const ext of exts) {
+      const candidate = path.join(dir, name + ext);
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+  return "";
 }
 function linkTool(name) {
   const dest = path.join(HOME, ".local", "bin", name);
@@ -55,24 +88,29 @@ function linkTool(name) {
     path.join(HOME, ".local", "bin"),
     path.join(HOME, ".bun", "bin"),
   ]);
-  const searchPath = (OPERATOR_PATH || "/usr/bin:/bin")
+  const searchPath = (OPERATOR_PATH || "")
     .split(path.delimiter)
     .filter((entry) => entry && !sandboxBins.has(entry))
     .join(path.delimiter);
-  const found =
-    name === "node"
-      ? process.execPath
-      : spawnSync("which", [name], {
-          encoding: "utf8",
-          env: { ...process.env, PATH: searchPath },
-        }).stdout.trim();
+  const found = findOnPath(name, searchPath);
   if (!found) return;
   try {
     rmSync(dest, { force: true });
   } catch {
     /* ignore */
   }
-  spawnSync("ln", ["-sfn", found, dest]);
+  try {
+    symlinkSync(found, dest);
+  } catch {
+    copyFileSync(found, dest);
+  }
+}
+function systemBinDirs() {
+  if (process.platform === "win32") {
+    const root = process.env.SystemRoot || process.env.windir || "C:\\Windows";
+    return [path.join(root, "System32")];
+  }
+  return ["/usr/bin", "/bin", "/usr/local/bin"].filter(existsSync);
 }
 function sandboxEnv(extra = {}) {
   // Never put the operator's nvm/global bin on PATH — ADE would see those
@@ -81,8 +119,8 @@ function sandboxEnv(extra = {}) {
     prefixBin(),
     path.join(HOME, ".local", "bin"),
     path.join(HOME, ".bun", "bin"),
-    "/usr/bin",
-    "/bin",
+    path.dirname(process.execPath),
+    ...systemBinDirs(),
   ].join(path.delimiter);
   return {
     ...process.env,
@@ -105,8 +143,7 @@ function writeState(state) {
   writeFileSync(STATE_FILE, `${JSON.stringify(state, null, 2)}\n`);
 }
 function whichBin(bin, env) {
-  const result = spawnSync("which", [bin], { env, encoding: "utf8" });
-  return result.status === 0 ? result.stdout.trim() : "";
+  return findOnPath(bin, env?.PATH || env?.Path || "");
 }
 function versionOf(bin, env) {
   const result = spawnSync(bin, ["--version"], { env, encoding: "utf8", timeout: 20_000 });
@@ -114,13 +151,11 @@ function versionOf(bin, env) {
 }
 function copyEvidence(src, name) {
   mkdirSync(EVIDENCE, { recursive: true });
-  mkdirSync(ARTIFACTS, { recursive: true });
   const dest = path.join(EVIDENCE, name);
   copyFileSync(src, dest);
-  try {
+  if (ARTIFACTS) {
+    mkdirSync(ARTIFACTS, { recursive: true });
     copyFileSync(src, path.join(ARTIFACTS, name));
-  } catch {
-    /* artifacts dir may be missing outside cloud */
   }
   return dest;
 }
@@ -217,7 +252,7 @@ async function launch() {
   console.log(JSON.stringify(readState(), null, 2));
 }
 
-function doctor() {
+async function doctor() {
   const state = readState();
   const alive = (() => {
     try {
@@ -233,9 +268,9 @@ function doctor() {
   const operatorHome = os.userInfo().homedir;
   if (path.resolve(state.home) === path.resolve(operatorHome))
     throw new Error("HOME is the real home");
-  const hello = spawnSync("curl", ["-fsS", `${state.url}/api/hello`], { encoding: "utf8" });
-  if (hello.status !== 0) throw new Error(`GET /api/hello failed: ${hello.stderr}`);
-  const body = JSON.parse(hello.stdout);
+  const response = await fetch(`${state.url}/api/hello`);
+  if (!response.ok) throw new Error(`GET /api/hello failed: ${response.status}`);
+  const body = await response.json();
   if (body.ade !== true) throw new Error("hello.ade is not true");
   if (body.version !== PKG.version) throw new Error(`version ${body.version} != ${PKG.version}`);
   let environHome = "";
@@ -281,7 +316,7 @@ function cleanup({ keepHome = false } = {}) {
     while (Date.now() - start < 5000) {
       try {
         process.kill(state.pid, 0);
-        spawnSync("sleep", ["0.1"]);
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
       } catch {
         break;
       }
@@ -305,12 +340,15 @@ function cleanup({ keepHome = false } = {}) {
   );
 }
 
-function api(state, pathname, { method = "GET", body } = {}) {
-  const args = ["-fsS", "-X", method, `${state.url}${pathname}`];
-  if (body) args.push("-H", "content-type: application/json", "-d", JSON.stringify(body));
-  const result = spawnSync("curl", args, { encoding: "utf8", timeout: 120_000 });
-  if (result.status !== 0) throw new Error(`curl ${pathname} failed: ${result.stderr}`);
-  return result.stdout ? JSON.parse(result.stdout) : {};
+async function api(state, pathname, { method = "GET", body } = {}) {
+  const response = await fetch(`${state.url}${pathname}`, {
+    method,
+    headers: body ? { "content-type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!response.ok) throw new Error(`${method} ${pathname} failed: ${response.status}`);
+  const text = await response.text();
+  return text ? JSON.parse(text) : {};
 }
 
 async function withBrowser(fn) {
@@ -377,13 +415,13 @@ async function runHarnessJob(page, id, kind) {
   return { command, status, output };
 }
 
-function waitUntil(check, ms, label) {
+async function waitUntil(check, ms, label) {
   const deadline = Date.now() + ms;
   let last;
   while (Date.now() < deadline) {
-    last = check();
+    last = await check();
     if (last) return last;
-    spawnSync("sleep", ["0.4"]);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 400);
   }
   return { timedOut: true, label, last };
 }
@@ -416,7 +454,7 @@ function packTiny(version) {
 }
 
 async function proveHarness() {
-  doctor();
+  await doctor();
   const state = readState();
   const env = sandboxEnv();
   const rows = [];
@@ -433,9 +471,9 @@ async function proveHarness() {
     await page.goto(state.url, { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "Agents settings" }).waitFor({ timeout: 60_000 });
 
-    const listed = waitUntil(
-      () => {
-        const data = api(state, "/api/agents");
+    const listed = await waitUntil(
+      async () => {
+        const data = await api(state, "/api/agents");
         return data.agents?.length ? data.agents : null;
       },
       90_000,
@@ -554,7 +592,7 @@ async function proveHarness() {
         "--ignore-scripts=false",
         "@anthropic-ai/claude-code@latest",
       ];
-      api(state, "/api/agents/claude/commands", {
+      await api(state, "/api/agents/claude/commands", {
         method: "PATCH",
         body: { updateArgv: npmUpdate },
       });
@@ -591,9 +629,9 @@ async function proveHarness() {
           /* ignore */
         }
       }
-      const missing = waitUntil(
-        () => {
-          const data = api(state, "/api/agents");
+      const missing = await waitUntil(
+        async () => {
+          const data = await api(state, "/api/agents");
           const row = data.agents?.find((item) => item.id === harness.id);
           return row && row.installed === false ? row : null;
         },
@@ -675,7 +713,7 @@ async function proveHarness() {
     await page.getByRole("heading", { name: "Harness saved" }).waitFor({ timeout: 20_000 });
     await shot(page, "custom-acp-saved.png");
     const customBefore = versionOf("ade-tiny-acp", env);
-    const agents = api(state, "/api/agents").agents || [];
+    const agents = (await api(state, "/api/agents")).agents || [];
     const custom = agents.find((row) => row.custom);
     const customId = custom?.id || "custom-tiny-acp";
     await page.keyboard.press("Escape");
@@ -710,9 +748,9 @@ async function proveHarness() {
 
     const tinyPath = whichBin("ade-tiny-acp", env);
     if (tinyPath) rmSync(tinyPath, { force: true });
-    const customMissing = waitUntil(
-      () => {
-        const data = api(state, "/api/agents");
+    const customMissing = await waitUntil(
+      async () => {
+        const data = await api(state, "/api/agents");
         const row = data.agents?.find((item) => item.id === customId);
         return row && row.installed === false ? row : null;
       },
@@ -757,7 +795,7 @@ async function proveHarness() {
     }
 
     const tryChat = async (id, label, { requiresCredentials = true } = {}) => {
-      const snapshot = api(state, "/api/agents").agents || [];
+      const snapshot = (await api(state, "/api/agents")).agents || [];
       const agent = snapshot.find((row) => row.id === id);
       const signedIn = Boolean(agent?.signedIn);
       await openPicker(page, state);
@@ -906,7 +944,7 @@ async function proveHarness() {
 }
 
 async function proveCustomUpdate() {
-  doctor();
+  await doctor();
   const state = readState();
   const env = sandboxEnv();
   const file = path.join(EVIDENCE, "prove-harness.json");
@@ -962,10 +1000,10 @@ async function proveCustomUpdate() {
 const cmd = process.argv[2];
 try {
   if (cmd === "launch") await launch();
-  else if (cmd === "doctor") doctor();
+  else if (cmd === "doctor") await doctor();
   else if (cmd === "cleanup") cleanup();
   else if (cmd === "drive") {
-    doctor();
+    await doctor();
     await withBrowser(async (page) => {
       const state = readState();
       await openPicker(page, state);
