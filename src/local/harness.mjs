@@ -8,6 +8,14 @@
  */
 import path from "node:path";
 import { checkBrewUpdate, detectBrewInstall } from "./harness-brew.mjs";
+import { detectPacmanInstall } from "./harness-arch.mjs";
+import {
+  detectInstallSource,
+  permissionHintFromOutput,
+  selfUpdateCommand,
+} from "./harness-source.mjs";
+
+export { harnessNpmPackages, npmHarnessCommand } from "./harness-source.mjs";
 
 const DEFAULT_TIMEOUT_MS = 10 * 60 * 1000;
 const MAX_OUTPUT_LINES = 400;
@@ -28,26 +36,6 @@ function quoteArg(arg) {
 /** Display string for a [bin, args] command; args with spaces are double-quoted. */
 export function commandLine([bin, args]) {
   return [bin, ...args.map(quoteArg)].join(" ");
-}
-
-/**
- * npm global install/update argv. Packages that ship a native binary via
- * postinstall or optionalDependencies must run scripts (`scripts: true`).
- * Pi's documented install is `--ignore-scripts`.
- * @param {string} pkg
- * @param {{ latest?: boolean, scripts?: boolean }} [options]
- * @returns {[string, string[]]}
- */
-export function npmHarnessCommand(pkg, { latest = false, scripts = true } = {}) {
-  const name = latest ? `${pkg}@latest` : pkg;
-  return ["npm", ["install", "-g", scripts ? "--ignore-scripts=false" : "--ignore-scripts", name]];
-}
-
-/** npm packages ADE may treat as this agent's global install (primary first). */
-export function harnessNpmPackages(agent) {
-  const primary = agent?.harness?.pkg;
-  const extra = Array.isArray(agent?.harness?.pkgs) ? agent.harness.pkgs : [];
-  return [...new Set([primary, ...extra].filter((pkg) => typeof pkg === "string" && pkg))];
 }
 
 /**
@@ -122,56 +110,23 @@ export function compareVersions(a, b) {
 
 /** Detect the manager of the exact binary ADE will launch. */
 export async function detectInstallMethod(agent, deps) {
+  const source = await detectInstallSource(agent, deps);
+  if (source.method === "missing") return source;
+  if (source.method !== "other") return source;
+
   const bin = agent?.bin;
-  if (!bin) return { method: "missing" };
-  const whichPath = await deps.which(bin);
-  if (!whichPath) return { method: "missing" };
+  const whichPath = source.path;
+  if (!bin || !whichPath) return source;
   let resolved;
   try {
     resolved = path.resolve(await deps.realpath(whichPath));
   } catch {
-    return { method: "other", path: whichPath };
+    return source;
   }
   const inside = (root) => {
     const dir = path.resolve(root);
     return resolved === dir || resolved.startsWith(dir + path.sep);
   };
-  const npmRoot = await deps.npmRoot();
-  const npmPkgs = harnessNpmPackages(agent);
-  if (npmRoot && npmPkgs.length) {
-    for (const pkg of npmPkgs) {
-      if (inside(path.resolve(npmRoot, pkg))) return { method: "npm", path: whichPath, pkg };
-    }
-  }
-
-  // npm on Windows creates .cmd launchers beside node_modules rather than
-  // symlinks into the package. Confirm both the global prefix and the shim's
-  // package target before allowing an npm-managed update.
-  if (
-    (deps.platform ?? process.platform) === "win32" &&
-    npmRoot &&
-    npmPkgs.length &&
-    deps.readFile
-  ) {
-    try {
-      const normalize = (value) => path.resolve(value).toLowerCase();
-      const samePrefix = normalize(path.dirname(whichPath)) === normalize(path.dirname(npmRoot));
-      const sameName = path.basename(whichPath).toLowerCase() === `${bin.toLowerCase()}.cmd`;
-      const shim = samePrefix && sameName ? await deps.readFile(whichPath) : "";
-      const escape = (part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      for (const pkg of npmPkgs) {
-        const pkgDir = path.resolve(npmRoot, pkg);
-        const pkgPattern = pkg.split("/").map(escape).join("[\\\\/]");
-        const targetsPackage = new RegExp(`node_modules[\\\\/]${pkgPattern}[\\\\/]`, "i").test(
-          String(shim),
-        );
-        if (samePrefix && sameName && targetsPackage && (await deps.realpath(pkgDir)))
-          return { method: "npm", path: whichPath, pkg };
-      }
-    } catch {
-      /* A missing or unrecognized shim is not safe to update. */
-    }
-  }
 
   // Homebrew owns the executable only when its installed formula or cask
   // lists the resolved path. The adapter's allowlist keeps this to the
@@ -179,7 +134,7 @@ export async function detectInstallMethod(agent, deps) {
   // contain a global npm package.
   if (deps.run && agent.harness?.brews?.length) {
     const brew = await detectBrewInstall(whichPath, agent.harness.brews, deps);
-    if (brew) return brew;
+    if (brew) return { ...brew, ...argvFields(source) };
   }
 
   // Only use mise's global upgrade when the active binary and globally
@@ -207,7 +162,7 @@ export async function detectInstallMethod(agent, deps) {
           for (const row of rows) {
             if (!row?.installed || !row?.active || typeof row.install_path !== "string") continue;
             if (inside(await deps.realpath(row.install_path)))
-              return { method: "mise", path: whichPath, miseTool: tool };
+              return { method: "mise", path: whichPath, miseTool: tool, ...argvFields(source) };
           }
         }
       }
@@ -215,7 +170,22 @@ export async function detectInstallMethod(agent, deps) {
       /* Unknown managers are never modified by ADE. */
     }
   }
-  return { method: "other", path: whichPath };
+
+  const pacman = await detectPacmanInstall(resolved, deps);
+  if (pacman) return { ...source, ...pacman, path: whichPath, ...argvFields(source) };
+
+  if (selfUpdateCommand(agent)) return { method: "native", path: whichPath, ...argvFields(source) };
+
+  return source;
+}
+
+function argvFields(source) {
+  /** @type {Record<string, string[]>} */
+  const extra = {};
+  if (source.installArgv) extra.installArgv = source.installArgv;
+  if (source.updateArgv) extra.updateArgv = source.updateArgv;
+  if (source.versionArgv) extra.versionArgv = source.versionArgv;
+  return extra;
 }
 
 /** Build a manager-specific update only for a validated agent/tool pair. */
@@ -244,6 +214,7 @@ export async function latestVersion(
   const entry = agent?.harness;
   if (!entry) return null;
   const pkg = typeof pkgOverride === "string" && pkgOverride ? pkgOverride : entry.pkg;
+  if (!brewItem && !miseTool && !pkg) return null;
   const agentId = brewItem
     ? `${agent.id}|brew|${String(brewItem?.kind)}|${String(brewItem?.name)}`
     : miseTool
@@ -360,6 +331,10 @@ export function createHarnessJobs({
       job._timer = null;
     }
     flushPartial(job);
+    if (status === "failed") {
+      const hint = permissionHintFromOutput(job.output);
+      if (hint && !job.output.includes(hint)) job.output.push(hint);
+    }
     job.status = status;
     if (exitCode !== undefined) job.exitCode = exitCode;
     job.finishedAt = Date.now();

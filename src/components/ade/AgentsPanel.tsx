@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { HarnessDialog } from "@/components/ade/HarnessDialog";
 import { AgentLogo } from "@/components/ade/AgentLogo";
 import { CustomAcpDialog, type CustomAcpTarget } from "@/components/ade/CustomAcpDialog";
+import { HarnessCommandsDialog } from "@/components/ade/HarnessCommandsDialog";
 import { CustomAcpSection } from "@/components/ade/CustomAcpSection";
 import { request } from "@/lib/ade/api";
 import { SignInDialog } from "@/components/ade/SignInDialog";
@@ -14,6 +15,7 @@ import {
 } from "@/lib/ade/customAcpApi";
 import { listPhase, reduceRow, ROW_IDLE, type RowState } from "@/lib/ade/customAcpMachine.mjs";
 import type { Agent } from "@/lib/ade/types";
+import { canUpdateHarness, pickerHarnessStatus } from "@/lib/ade/harnessStatus.mjs";
 import { useActiveProject, useAde, useAdeState } from "@/lib/ade/store";
 
 export function AgentsPanel() {
@@ -34,6 +36,7 @@ export function AgentsPanel() {
   const [checking, setChecking] = useState(false);
   const [checkError, setCheckError] = useState("");
   const [dialog, setDialog] = useState<CustomAcpTarget | null>(null);
+  const [commands, setCommands] = useState<Agent | null>(null);
   const [rows, setRows] = useState<Record<string, RowState>>({});
   const refreshCustom = () => void client.invalidateQueries({ queryKey: CUSTOM_ACP_QUERY_KEY });
   const setRow = (id: string, event: Parameters<typeof reduceRow>[1]) => {
@@ -54,7 +57,7 @@ export function AgentsPanel() {
 
   return (
     <>
-      <div className="px-4 @lg:px-7 pt-6 pb-4 @container">
+      <div className="px-4 @lg:px-7 pt-6 pb-4 @container" data-testid="agents-panel">
         <h1 className="heading-display text-2xl @lg:text-3xl">Agents & accounts</h1>
         <p className="mt-2 max-w-2xl text-xs leading-relaxed text-dim">
           ADE starts the installed agent CLIs in the selected project. Sign-in belongs to each agent
@@ -91,6 +94,7 @@ export function AgentsPanel() {
         {builtins.map((a, i) => (
           <section
             key={a.id}
+            data-testid={`agent-card-${a.id}`}
             className="card-panel p-4 animate-rise"
             style={{ animationDelay: `${i * 60}ms` }}
           >
@@ -99,7 +103,14 @@ export function AgentsPanel() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <strong className="text-(length:--text-sm)">{a.name}</strong>
-                  {a.version && <span className="font-mono text-2xs text-dim">{a.version}</span>}
+                  {a.version && (
+                    <span
+                      className="font-mono text-2xs text-dim"
+                      data-testid={`agent-version-${a.id}`}
+                    >
+                      {a.version}
+                    </span>
+                  )}
                   <span
                     className={`rounded-sm px-1.5 py-0.5 font-mono text-2xs ${!a.installed ? "bg-ink/5 text-dim" : a.signedIn ? "bg-teal/15 text-teal-deep" : "bg-amber/15 text-amber-deep"}`}
                   >
@@ -114,6 +125,11 @@ export function AgentsPanel() {
                   </p>
                 )}
                 <p className="mt-2 text-xs leading-relaxed text-dim">{a.authNote}</p>
+                {a.installNote ? (
+                  <p className="mt-2 text-(length:--text-xs) leading-relaxed text-dim">
+                    {a.installNote}
+                  </p>
+                ) : null}
                 {!a.installed && (
                   <a
                     href={a.installHint.match(/https?:\/\/\S+/)?.[0]}
@@ -126,33 +142,50 @@ export function AgentsPanel() {
                 )}
               </div>
               <div className="flex shrink-0 flex-col items-end gap-2">
-                {!a.installed && a.harness && (
+                {pickerHarnessStatus(a).kind === "install" && a.harness?.install && (
                   <button
                     type="button"
+                    data-testid={`agent-install-${a.id}`}
                     onClick={() => setHarness({ agentId: a.id, kind: "install" })}
                     className="btn-quiet btn-sm"
                   >
                     Install
                   </button>
                 )}
-                {a.updateAvailable &&
-                  (a.installMethod === "npm" ||
-                    a.installMethod === "brew" ||
-                    a.installMethod === "mise") && (
+                {pickerHarnessStatus(a).kind === "update" && (
+                  <div className="flex flex-col items-end gap-0.5">
                     <button
                       type="button"
+                      data-testid={`agent-update-${a.id}`}
                       onClick={() => setHarness({ agentId: a.id, kind: "update" })}
                       className="btn-quiet btn-sm"
                     >
                       Update{a.latestVersion ? ` to ${a.latestVersion}` : ""}
                     </button>
-                  )}
-                {a.updateAvailable && a.installMethod === "other" && (
+                    {a.installSource ? (
+                      <span
+                        className="font-mono text-2xs text-dim"
+                        data-testid={`agent-source-${a.id}`}
+                      >
+                        {a.installSource}
+                      </span>
+                    ) : null}
+                  </div>
+                )}
+                {a.updateAvailable && !canUpdateHarness(a) && (
                   <span className="max-w-40 text-right text-caption text-dim">
-                    Update available{a.latestVersion ? `: ${a.latestVersion}` : ""}. Update it where
-                    it was installed.
+                    {a.updateHint ||
+                      `Update available${a.latestVersion ? `: ${a.latestVersion}` : ""}. Add an update command when you edit this custom harness.`}
                   </span>
                 )}
+                <button
+                  type="button"
+                  onClick={() => setCommands(a)}
+                  className="btn-quiet btn-sm"
+                  aria-label={`Commands for ${a.name}`}
+                >
+                  Commands
+                </button>
                 {a.installed && !a.signedIn && (
                   <button onClick={() => setSigning(a)} className="btn-amber btn-sm">
                     Set up
@@ -216,6 +249,7 @@ export function AgentsPanel() {
         />
       )}
       <CustomAcpDialog target={dialog} onClose={() => setDialog(null)} onSaved={refreshCustom} />
+      {commands && <HarnessCommandsDialog agent={commands} onClose={() => setCommands(null)} />}
     </>
   );
 }

@@ -795,6 +795,8 @@ export function Composer({
             onClick={() => setPickerOpen((v) => !v)}
             aria-expanded={pickerOpen}
             aria-haspopup="dialog"
+            aria-label="Choose agent"
+            data-testid="choose-agent"
             className="agent-chip btn-quiet flex min-w-0 max-w-[55%] items-center gap-2 px-3 py-1.5 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber/40 aria-expanded:bg-ink/[0.06]"
           >
             <span className="min-w-0 truncate">
@@ -862,6 +864,7 @@ export function Composer({
                   type="button"
                   onClick={() => void send("later")}
                   disabled={!canSend}
+                  data-testid="send-later"
                   className="btn-quiet btn-sm disabled:opacity-60"
                 >
                   Send later
@@ -871,6 +874,7 @@ export function Composer({
                     type="button"
                     onClick={() => void send("now")}
                     disabled={!canSend}
+                    data-testid="send-now"
                     className="btn-amber btn-sm disabled:opacity-60"
                   >
                     Send now

@@ -143,7 +143,7 @@ test("a latest-version check does not move the cache's fetchedAt", { skip }, asy
   assert.equal((await call("/api/agents")).status, 200);
   // The probe has stamped the cache; the checks it started write only after their processes exit.
   clock += seconds(3600);
-  await waitFor(() => withLatest() === 3, "this probe's latest-version checks");
+  await waitFor(() => withLatest() === 4, "this probe's latest-version checks");
   assert.equal(cache().fetchedAt, probedAt, "a later write must not push the next probe back");
 });
 
@@ -160,9 +160,9 @@ test(
     assert.equal(manual.status, 200);
     assert.deepEqual(manual.json.failed, []);
     const after = invocations().filter((line) => line.startsWith("npm view ")).length;
-    assert.ok(after >= before + 3, "manual check must reach the registry for each eligible agent");
+    assert.ok(after >= before + 4, "manual check must reach the registry for each eligible agent");
     const state = (await call("/api/bootstrap")).json;
-    for (const id of ["codex", "opencode", "pi"]) {
+    for (const id of ["claude", "codex", "opencode", "pi"]) {
       const agent = state.agents.find((row) => row.id === id);
       assert.equal(agent.latestVersion, "9.9.9");
       assert.equal(agent.updateAvailable, true);

@@ -27,6 +27,7 @@ import type {
   OptionCapabilities,
   Permission,
 } from "@/lib/ade/types";
+import { pickerHarnessStatus } from "@/lib/ade/harnessStatus.mjs";
 
 const CLOSE_AFTER_KEY = "ade-picker-close-after";
 const OTHER = "__other__";
@@ -61,33 +62,7 @@ function agentStatus(agent: Agent): {
   kind: "ready" | "signin" | "install" | "update" | "other-update" | "missing";
   label: string;
 } {
-  if (agent.custom && (!agent.installed || agent.installMethod === "missing")) {
-    return { kind: "missing", label: "Command not found" };
-  }
-  if (!agent.installed || agent.installMethod === "missing") {
-    return { kind: "install", label: "Install" };
-  }
-  if (
-    agent.updateAvailable &&
-    (agent.installMethod === "npm" ||
-      agent.installMethod === "brew" ||
-      agent.installMethod === "mise")
-  ) {
-    return {
-      kind: "update",
-      label: agent.latestVersion ? `Update to ${agent.latestVersion}` : "Update",
-    };
-  }
-  if (agent.updateAvailable && agent.installMethod === "other") {
-    return {
-      kind: "other-update",
-      label: `Update${agent.latestVersion ? ` ${agent.latestVersion}` : ""} available · managed outside npm`,
-    };
-  }
-  if (!agent.signedIn) {
-    return { kind: "signin", label: agent.id === "opencode" ? "Sign in (optional)" : "Sign in" };
-  }
-  return { kind: "ready", label: "Ready" };
+  return pickerHarnessStatus(agent);
 }
 
 /** Chip label for the composer agent button. */
@@ -459,6 +434,7 @@ export function AgentPicker({
         ref={panelRef}
         role="dialog"
         aria-label="Agent picker"
+        data-testid="agent-picker"
         tabIndex={-1}
         onKeyDown={onPanelKeyDown}
         className="card-panel w-[min(1080px,100%)] overflow-x-auto shadow-lg outline-none"
@@ -490,6 +466,7 @@ export function AgentPicker({
               return (
                 <div
                   key={agent.id}
+                  data-testid={`agent-row-${agent.id}`}
                   data-agent-kind={agent.custom ? "custom" : "builtin"}
                   data-agent-runtime={status.kind}
                   className={`mb-0.5 rounded-lg px-2 py-1.5 text-ui leading-snug ${
@@ -528,6 +505,7 @@ export function AgentPicker({
                         <button
                           type="button"
                           className="text-teal underline"
+                          data-testid={`agent-signin-${agent.id}`}
                           onClick={() => setSigning(agent)}
                         >
                           {status.label}
@@ -536,18 +514,30 @@ export function AgentPicker({
                         <button
                           type="button"
                           className="text-teal underline"
+                          data-testid={`harness-install-${agent.id}`}
                           onClick={() => setHarness({ agentId: agent.id, kind: "install" })}
                         >
                           {status.label}
                         </button>
                       ) : status.kind === "update" ? (
-                        <button
-                          type="button"
-                          className="text-teal underline"
-                          onClick={() => setHarness({ agentId: agent.id, kind: "update" })}
-                        >
-                          {status.label}
-                        </button>
+                        <span className="block">
+                          <button
+                            type="button"
+                            className="text-teal underline"
+                            data-testid={`harness-update-${agent.id}`}
+                            onClick={() => setHarness({ agentId: agent.id, kind: "update" })}
+                          >
+                            {status.label}
+                          </button>
+                          {agent.installSource ? (
+                            <span
+                              className="mt-0.5 block font-mono text-2xs text-dim"
+                              data-testid={`install-source-${agent.id}`}
+                            >
+                              {agent.installSource}
+                            </span>
+                          ) : null}
+                        </span>
                       ) : (
                         status.label
                       )}

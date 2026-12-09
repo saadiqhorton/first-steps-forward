@@ -282,14 +282,75 @@ test("agent capabilities endpoint returns optionCapabilities for a model", async
   assert.ok(res.json.permissionNotes.plan);
 });
 
-test("harness update is 409 when the agent was installed outside npm", async () => {
-  _setAgentsForTest(seedAgents);
-  const res = await call("/api/agents/codex/update", {});
-  assert.equal(res.status, 409);
-  assert.match(
-    res.json.error,
-    /Installed outside npm, mise, and Homebrew at \/opt\/codex\/bin\/codex/,
-  );
+test("optional built-in command overrides persist and win the next update", async () => {
+  const echo = path.join(binDir, "echo-update");
+  writeFileSync(echo, "#!/bin/sh\necho overridden\n");
+  chmodSync(echo, 0o755);
+  try {
+    const patched = await callApi(handle, {
+      url: "http://127.0.0.1:3000/api/agents/codex/commands",
+      method: "PATCH",
+      body: { updateArgv: [echo] },
+      remoteAddress: "::ffff:127.0.0.1",
+    });
+    assert.equal(patched.status, 200);
+    const body = await patched.json();
+    assert.deepEqual(body.commands.updateArgv, [echo]);
+    _setAgentsForTest([
+      {
+        ...seedAgents[0],
+        updateArgv: [echo],
+      },
+    ]);
+    const started = await call("/api/agents/codex/update", {});
+    assert.equal(started.status, 200);
+    assert.equal(started.json.command, echo);
+    let finished;
+    for (let i = 0; i < 200; i++) {
+      const job = await call("/api/agents/codex/harness");
+      if (job.json.status !== "running") {
+        finished = job.json;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    assert.equal(finished?.status, "succeeded");
+  } finally {
+    rmSync(echo, { force: true });
+    await callApi(handle, {
+      url: "http://127.0.0.1:3000/api/agents/codex/commands",
+      method: "PATCH",
+      body: { updateArgv: [] },
+      remoteAddress: "::ffff:127.0.0.1",
+    });
+    _setAgentsForTest(seedAgents);
+  }
+});
+
+test("an unknown-path Codex still updates with ADE's official npm installer", async () => {
+  const npm = path.join(binDir, "npm");
+  writeFileSync(npm, '#!/bin/sh\necho "npm $*"\n');
+  chmodSync(npm, 0o755);
+  try {
+    _setAgentsForTest(seedAgents);
+    const started = await call("/api/agents/codex/update", {});
+    assert.equal(started.status, 200);
+    assert.match(started.json.command, /npm install -g/);
+    assert.match(started.json.command, /@openai\/codex@latest/);
+    let finished;
+    for (let i = 0; i < 200; i++) {
+      const job = await call("/api/agents/codex/harness");
+      if (job.json.status !== "running") {
+        finished = job.json;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    assert.equal(finished?.status, "succeeded");
+  } finally {
+    rmSync(npm, { force: true });
+    _setAgentsForTest(seedAgents);
+  }
 });
 
 test("a Homebrew-managed agent updates with its detected formula or cask", async () => {
@@ -338,10 +399,10 @@ test("a Homebrew-managed agent updates with its detected formula or cask", async
 });
 
 test("harness routes refuse non-loopback peers with 403", async () => {
-  for (const pathSuffix of ["install", "update", "harness"]) {
+  for (const pathSuffix of ["install", "update", "harness", "commands"]) {
     const res = await callApi(handle, {
       url: `http://127.0.0.1:3000/api/agents/opencode/${pathSuffix}`,
-      method: pathSuffix === "harness" ? "GET" : "POST",
+      method: pathSuffix === "harness" ? "GET" : pathSuffix === "commands" ? "PATCH" : "POST",
       body: pathSuffix === "harness" ? undefined : {},
       remoteAddress: "203.0.113.8",
     });
@@ -384,12 +445,19 @@ test("an in-app update completes and prevents tasks from launching during instal
   await waitFor(() => settled(created.json.id), "the initial turn");
   _setAgentsForTest(seedAgents);
   const gate = path.join(home, "npm-update-gate");
-  const npm = path.join(binDir, "npm");
+  const pi = path.join(binDir, "pi");
+  const previousPi = readFileSync(pi, "utf8");
   writeFileSync(
-    npm,
-    '#!/bin/sh\nwhile [ ! -f "$FAKE_NPM_GATE" ]; do sleep 0.05; done\necho updated\n',
+    pi,
+    `#!/bin/sh
+if [ "$1" = "update" ]; then
+  while [ ! -f "$FAKE_NPM_GATE" ]; do sleep 0.05; done
+  echo updated
+  exit 0
+fi
+${previousPi}`,
   );
-  chmodSync(npm, 0o755);
+  chmodSync(pi, 0o755);
   process.env.FAKE_NPM_GATE = gate;
   try {
     const started = await call("/api/agents/pi/update", {});
@@ -427,7 +495,76 @@ test("an in-app update completes and prevents tasks from launching during instal
   } finally {
     writeFileSync(gate, "");
     delete process.env.FAKE_NPM_GATE;
+    writeFileSync(pi, previousPi);
+    chmodSync(pi, 0o755);
+  }
+});
+
+test("pacman/AUR updates spawn the user-level npm installer and never sudo", async () => {
+  const npm = path.join(binDir, "npm");
+  writeFileSync(npm, '#!/bin/sh\necho "npm $*"\n');
+  chmodSync(npm, 0o755);
+  try {
+    _setAgentsForTest([
+      {
+        ...seedAgents[0],
+        installMethod: "pacman",
+        pacmanPkg: "codex",
+        installPath: "/usr/bin/codex",
+        userNpmPrefix: path.join(home, ".npm-global"),
+      },
+    ]);
+    const started = await call("/api/agents/codex/update", {});
+    assert.equal(started.status, 200);
+    assert.match(started.json.command, /npm install -g/);
+    assert.doesNotMatch(started.json.command, /sudo/);
+    assert.match(started.json.command, /--prefix/);
+    let finished;
+    for (let i = 0; i < 200; i++) {
+      const job = await call("/api/agents/codex/harness");
+      if (job.json.status !== "running") {
+        finished = job.json;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    assert.equal(finished?.status, "succeeded");
+  } finally {
     rmSync(npm, { force: true });
+    _setAgentsForTest(seedAgents);
+  }
+});
+
+test("mise-managed Codex updates with mise upgrade --global --no-prune", async () => {
+  const mise = path.join(binDir, "mise");
+  writeFileSync(mise, '#!/bin/sh\necho "mise $*"\n');
+  chmodSync(mise, 0o755);
+  try {
+    _setAgentsForTest([
+      {
+        ...seedAgents[0],
+        installMethod: "mise",
+        miseTool: "codex",
+        installPath: path.join(home, ".local", "share", "mise", "shims", "codex"),
+      },
+    ]);
+    const started = await call("/api/agents/codex/update", {});
+    assert.equal(started.status, 200);
+    assert.equal(started.json.command, "mise upgrade --global --no-prune codex");
+    let finished;
+    for (let i = 0; i < 200; i++) {
+      const job = await call("/api/agents/codex/harness");
+      if (job.json.status !== "running") {
+        finished = job.json;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    assert.equal(finished?.status, "succeeded");
+    assert.deepEqual(finished.output, ["mise upgrade --global --no-prune codex"]);
+  } finally {
+    rmSync(mise, { force: true });
+    _setAgentsForTest(seedAgents);
   }
 });
 

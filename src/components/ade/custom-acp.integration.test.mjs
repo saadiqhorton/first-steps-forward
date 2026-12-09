@@ -14,7 +14,9 @@ const executablePath =
     (bin) => existsSync(bin),
   ) ||
   "/usr/bin/chromium";
-const screenshotDir = process.env.ADE_CUSTOM_ACP_SCREENSHOT_DIR;
+const screenshotDir =
+  process.env.ADE_CUSTOM_ACP_SCREENSHOT_DIR ||
+  (existsSync("/opt/cursor/artifacts") ? "/opt/cursor/artifacts" : "");
 
 const SAVED = {
   id: "custom-deepseek",
@@ -121,7 +123,7 @@ async function startFixture(t) {
        ],
      };
      export const useAdeState = (select) => select(state);
-     export const useAde = () => ({ setDefaultAgent: () => {}, signIn: async () => ({}), refresh: async () => {}, harnessCommand: () => [], startHarness: async () => {} });
+     export const useAde = () => ({ setDefaultAgent: () => {}, signIn: async () => ({}), refresh: async () => {}, refreshAgents: async () => {}, harnessCommand: () => [], startHarness: async () => {} });
      export const useActiveProject = () => ({ id: 'p1', name: 'demo', defaultAgent: 'codex' });
      export const agentModels = async () => ({ available: false, reason: 'cli-failed', hint: 'Custom ACP uses the model the process advertises.' });
      export const optionCapabilities = async () => ({ efforts: [], speeds: [], permissions: ['build','plan'], permissionLabels: { build: 'Build', plan: 'Plan' }, permissionNotes: { build: 'Build', plan: 'Plan' } });
@@ -263,6 +265,15 @@ test(
     await dialog.getByRole("textbox", { name: "Command", exact: true }).fill("/usr/bin/node");
     await dialog.getByRole("textbox", { name: "Argument 1", exact: true }).fill("--profile");
     await dialog.getByRole("textbox", { name: "Argument 2", exact: true }).fill("acp");
+    await dialog.getByRole("textbox", { name: "Install command 1", exact: true }).fill("uv");
+    await dialog.getByRole("textbox", { name: "Install command 2", exact: true }).fill("tool");
+    await dialog.getByRole("textbox", { name: "Install command 3", exact: true }).fill("install");
+    await dialog.getByRole("textbox", { name: "Install command 4", exact: true }).fill("dsh");
+    await dialog.getByRole("textbox", { name: "Update command 1", exact: true }).fill("uv");
+    await dialog.getByRole("textbox", { name: "Update command 2", exact: true }).fill("tool");
+    await dialog.getByRole("textbox", { name: "Update command 3", exact: true }).fill("upgrade");
+    await dialog.getByRole("textbox", { name: "Update command 4", exact: true }).fill("dsh");
+    await shot(add, "dialog-install-update-argv");
     await dialog.getByLabel("variable name").fill("TOKEN");
     await dialog.getByLabel("TOKEN value").fill("secret-should-not-appear");
     assert.equal(await dialog.getByLabel("TOKEN value").getAttribute("type"), "password");

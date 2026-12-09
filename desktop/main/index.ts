@@ -15,7 +15,22 @@ import { safeStorageEncryptor, type Encryptor } from "./pairing/credentials.ts";
 import { denyCertificateError } from "./pairing/pin.ts";
 import electronUpdater from "electron-updater";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { detectSupport, isMacSigned, isPacmanInstall, loadSettings, parseOverride, prepareRelaunch, readBundledSource, saveAutoUpdate, saveConfirmedFeed, foreignFeedHost, Updater, type UpdaterLike } from "./updater.ts";
+import {
+  detectSupport,
+  isMacSigned,
+  isPacmanInstall,
+  loadSettings,
+  parseOverride,
+  prepareRelaunch,
+  readBundledSource,
+  saveAutoUpdate,
+  saveConfirmedFeed,
+  foreignFeedHost,
+  Updater,
+  type UpdaterLike,
+} from "./updater.ts";
+import { applyHarnessPath } from "../../src/local/harness-path.mjs";
+import { runCommand } from "../../src/local/spawn.mjs";
 
 const here = import.meta.dirname;
 const SHELL_SCHEME = "ade-shell";
@@ -52,12 +67,14 @@ function intEnv(name: string, fallback: number, min: number, max: number): numbe
   const raw = process.env[name];
   if (raw === undefined || raw === "") return fallback;
   const n = Number(raw);
-  if (!Number.isInteger(n) || n < min || n > max) throw new Error(`${name} must be an integer from ${min} to ${max}, got ${raw}`);
+  if (!Number.isInteger(n) || n < min || n > max)
+    throw new Error(`${name} must be an integer from ${min} to ${max}, got ${raw}`);
   return n;
 }
 
 // Tests and side-by-side runs: a separate userData folder and local ADE port.
-if (process.env["ADE_DESKTOP_USER_DATA"]) app.setPath("userData", path.resolve(process.env["ADE_DESKTOP_USER_DATA"]));
+if (process.env["ADE_DESKTOP_USER_DATA"])
+  app.setPath("userData", path.resolve(process.env["ADE_DESKTOP_USER_DATA"]));
 const LOCAL_PORT = intEnv("ADE_DESKTOP_LOCAL_PORT", ADE_PORT, 1, 65535);
 const MAX_LIVE = intEnv("ADE_DESKTOP_MAX_LIVE", 4, 1, 32);
 
@@ -69,7 +86,10 @@ if (process.platform === "linux" && !app.commandLine.hasSwitch("password-store")
 
 app.enableSandbox();
 protocol.registerSchemesAsPrivileged([
-  { scheme: SHELL_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
+  {
+    scheme: SHELL_SCHEME,
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
+  },
 ]);
 app.on("web-contents-created", (_event, contents) => hardenAllContents(contents));
 // A certificate Chromium rejects is never accepted by asking. A paired server's own certificate
@@ -83,7 +103,17 @@ app.on("certificate-error", denyCertificateError);
  * app in a test can read what the previous run wrote.
  */
 function testEncryptor(mode: string, secret: string): Encryptor {
-  if (mode === "none") return { backend: "basic_text", usable: false, encrypt: () => { throw new Error("no keyring"); }, decrypt: () => { throw new Error("no keyring"); } };
+  if (mode === "none")
+    return {
+      backend: "basic_text",
+      usable: false,
+      encrypt: () => {
+        throw new Error("no keyring");
+      },
+      decrypt: () => {
+        throw new Error("no keyring");
+      },
+    };
   const key = Buffer.from(secret.padEnd(32, "0").slice(0, 32), "utf8");
   return {
     backend: "test-keyring",
@@ -91,13 +121,21 @@ function testEncryptor(mode: string, secret: string): Encryptor {
     encrypt(plain) {
       const iv = randomBytes(12);
       const cipher = createCipheriv("aes-256-gcm", key, iv);
-      return Buffer.concat([iv, cipher.update(plain, "utf8"), cipher.final(), cipher.getAuthTag()]).toString("base64");
+      return Buffer.concat([
+        iv,
+        cipher.update(plain, "utf8"),
+        cipher.final(),
+        cipher.getAuthTag(),
+      ]).toString("base64");
     },
     decrypt(text) {
       const data = Buffer.from(text, "base64");
       const decipher = createDecipheriv("aes-256-gcm", key, data.subarray(0, 12));
       decipher.setAuthTag(data.subarray(data.length - 16));
-      return Buffer.concat([decipher.update(data.subarray(12, data.length - 16)), decipher.final()]).toString("utf8");
+      return Buffer.concat([
+        decipher.update(data.subarray(12, data.length - 16)),
+        decipher.final(),
+      ]).toString("utf8");
     },
   };
 }
@@ -108,7 +146,8 @@ function serveShell() {
     if (url.host !== "app") return new Response("Not found", { status: 404 });
     const rel = decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname);
     const file = path.normalize(path.join(RENDERER_DIR, rel));
-    if (!file.startsWith(RENDERER_DIR + path.sep)) return new Response("Not found", { status: 404 });
+    if (!file.startsWith(RENDERER_DIR + path.sep))
+      return new Response("Not found", { status: 404 });
     const response = await net.fetch(pathToFileURL(file).toString()).catch(() => null);
     if (!response || !response.ok) return new Response("Not found", { status: 404 });
     const headers = new Headers(response.headers);
@@ -127,13 +166,18 @@ function setMenu() {
 
 let desktop: Desktop | null = null;
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  await applyHarnessPath({ env: process.env, run: runCommand, login: true }).catch(() => undefined);
   const devUrl = !app.isPackaged ? process.env["ELECTRON_RENDERER_URL"] : undefined;
   const shellUrl = devUrl ?? `${SHELL_ORIGIN}/index.html`;
   hardenSession(session.defaultSession, new Set());
   if (devUrl) {
-    session.defaultSession.webRequest.onHeadersReceived({ urls: [`${new URL(devUrl).origin}/*`] }, (details, callback) =>
-      callback({ responseHeaders: { ...details.responseHeaders, "content-security-policy": [DEV_CSP] } }),
+    session.defaultSession.webRequest.onHeadersReceived(
+      { urls: [`${new URL(devUrl).origin}/*`] },
+      (details, callback) =>
+        callback({
+          responseHeaders: { ...details.responseHeaders, "content-security-policy": [DEV_CSP] },
+        }),
     );
   } else {
     serveShell();
@@ -143,10 +187,15 @@ app.whenReady().then(() => {
   // Test-only switches (honored only under ADE_DESKTOP_E2E=1 in an unpackaged app): a fake mDNS browser, another
   // Tailscale probe port, no Tailscale CLI at all, and a fast attention poll.
   const e2e = e2eEnabled(process.env, app.isPackaged);
-  const tailscalePort = e2e ? intEnv("ADE_DESKTOP_TAILSCALE_PORT", TAILSCALE_PORT, 1, 65535) : TAILSCALE_PORT;
+  const tailscalePort = e2e
+    ? intEnv("ADE_DESKTOP_TAILSCALE_PORT", TAILSCALE_PORT, 1, 65535)
+    : TAILSCALE_PORT;
   const encryptor =
     e2e && process.env["ADE_DESKTOP_TEST_KEYRING"]
-      ? testEncryptor(process.env["ADE_DESKTOP_TEST_KEYRING"], process.env["ADE_DESKTOP_TEST_KEYRING_SECRET"] ?? "test-secret")
+      ? testEncryptor(
+          process.env["ADE_DESKTOP_TEST_KEYRING"],
+          process.env["ADE_DESKTOP_TEST_KEYRING_SECRET"] ?? "test-secret",
+        )
       : safeStorageEncryptor(safeStorage, backend);
   const noTailscale = e2e && process.env["ADE_DESKTOP_TAILSCALE_CLI"] === "none";
   // Updates: electron-updater is only touched on an install that can use it (AppImage, Windows
@@ -156,7 +205,12 @@ app.whenReady().then(() => {
   // "github:owner/repo". Checks run at start and every 6 hours unless switched off.
   const userData = app.getPath("userData");
   const settings = loadSettings(userData);
-  const override = parseOverride(e2e ? process.env["ADE_DESKTOP_UPDATE_URL"] : (process.env["ADE_DESKTOP_UPDATE_URL"] ?? settings.updateSource), e2e);
+  const override = parseOverride(
+    e2e
+      ? process.env["ADE_DESKTOP_UPDATE_URL"]
+      : (process.env["ADE_DESKTOP_UPDATE_URL"] ?? settings.updateSource),
+    e2e,
+  );
   const source = override ?? readBundledSource(process.resourcesPath);
   // E2E (ADE_DESKTOP_E2E=1): pretend to be an AppImage so the real electron-updater runs against a fixture feed.
   const forced = e2e && process.env["ADE_DESKTOP_E2E_INSTALL"] === "appimage";
@@ -166,7 +220,8 @@ app.whenReady().then(() => {
         platform: process.platform,
         isPackaged: app.isPackaged,
         appImage: process.env["APPIMAGE"],
-        hasPacman: process.platform === "linux" && isPacmanInstall(process.resourcesPath, process.execPath),
+        hasPacman:
+          process.platform === "linux" && isPacmanInstall(process.resourcesPath, process.execPath),
         macSigned: process.platform === "darwin" && app.isPackaged ? isMacSigned() : false,
       });
   let real: UpdaterLike | null = null;
@@ -177,7 +232,10 @@ app.whenReady().then(() => {
       // Unpackaged, there is no resources/app-update.yml: give the updater its cache folder name from userData.
       const cfg = path.join(userData, "dev-app-update.yml");
       mkdirSync(userData, { recursive: true });
-      writeFileSync(cfg, `provider: generic\nurl: ${override?.kind === "generic" ? override.url : "http://127.0.0.1:9/"}\nupdaterCacheDirName: ade-desktop-updater\n`);
+      writeFileSync(
+        cfg,
+        `provider: generic\nurl: ${override?.kind === "generic" ? override.url : "http://127.0.0.1:9/"}\nupdaterCacheDirName: ade-desktop-updater\n`,
+      );
       electronUpdater.autoUpdater.updateConfigPath = cfg;
       // The test must never quit the app or run an installer: count the call instead.
       real.quitAndInstall = () => {
@@ -204,8 +262,12 @@ app.whenReady().then(() => {
     updater,
     lan: e2e && process.env["ADE_DESKTOP_FAKE_MDNS"] === "1" ? new FakeLan() : new BonjourLan(),
     tailscale: () => scanTailscale({ port: tailscalePort, ...(noTailscale ? { cli: null } : {}) }),
-    serverUpdateMs: e2e ? intEnv("ADE_DESKTOP_SERVER_UPDATE_MS", 6 * 60 * 60 * 1000, 100, 6 * 60 * 60 * 1000) : 6 * 60 * 60 * 1000,
-    attentionMs: e2e ? intEnv("ADE_DESKTOP_ATTENTION_MS", ATTENTION_MS, 100, 600_000) : ATTENTION_MS,
+    serverUpdateMs: e2e
+      ? intEnv("ADE_DESKTOP_SERVER_UPDATE_MS", 6 * 60 * 60 * 1000, 100, 6 * 60 * 60 * 1000)
+      : 6 * 60 * 60 * 1000,
+    attentionMs: e2e
+      ? intEnv("ADE_DESKTOP_ATTENTION_MS", ATTENTION_MS, 100, 600_000)
+      : ATTENTION_MS,
     userData: app.getPath("userData"),
     localPort: LOCAL_PORT,
     maxLive: MAX_LIVE,

@@ -169,20 +169,28 @@ test("detectInstallMethod reports missing, npm, and other", async () => {
   assert.equal(opencodeV2.method, "npm");
   assert.equal(opencodeV2.pkg, "@opencode/cli");
 
-  const other = await detectInstallMethod(adapters.opencode, {
+  const self = await detectInstallMethod(adapters.opencode, {
     which: async () => "/usr/local/bin/opencode",
     realpath: async () => "/opt/opencode/bin/opencode",
     npmRoot: async () => npmRoot,
   });
-  assert.equal(other.method, "other");
-  assert.equal(other.path, "/usr/local/bin/opencode");
+  assert.equal(self.method, "native");
+  assert.equal(self.path, "/usr/local/bin/opencode");
 
   const noRoot = await detectInstallMethod(adapters.pi, {
     which: async () => "/usr/bin/pi",
     realpath: async () => "/usr/bin/pi",
     npmRoot: async () => null,
   });
-  assert.equal(noRoot.method, "other");
+  assert.equal(noRoot.method, "native");
+
+  const unknown = await detectInstallMethod(adapters.codex, {
+    which: async () => "/opt/codex/bin/codex",
+    realpath: async () => "/opt/codex/bin/codex",
+    npmRoot: async () => npmRoot,
+  });
+  assert.equal(unknown.method, "other");
+  assert.equal(unknown.path, "/opt/codex/bin/codex");
 });
 
 test("Windows npm shim is recognized only when it targets the expected global package", async () => {
@@ -215,15 +223,12 @@ test("Windows npm shim is recognized only when it targets the expected global pa
     ).method,
     "other",
   );
-  assert.equal(
-    (
-      await detectInstallMethod(adapters.codex, {
-        ...deps,
-        which: async (bin) => (bin === "codex" ? path.join(path.sep, "other", "codex.cmd") : null),
-      })
-    ).method,
-    "other",
-  );
+  const relocated = await detectInstallMethod(adapters.codex, {
+    ...deps,
+    which: async (bin) => (bin === "codex" ? path.join(path.sep, "other", "codex.cmd") : null),
+  });
+  assert.equal(relocated.method, "npm");
+  assert.equal(relocated.pkg, "@openai/codex");
 });
 
 test("mise detection follows the exact active global agent, not a Node-managed package or unrelated binary", async () => {
@@ -499,6 +504,28 @@ test("createHarnessJobs marks non-zero exit as failed", async () => {
   const job = jobs.get("pi");
   assert.equal(job.status, "failed");
   assert.equal(job.exitCode, 7);
+});
+
+test("createHarnessJobs explains EACCES without hanging", async () => {
+  let child;
+  const jobs = createHarnessJobs({
+    spawn: () => {
+      child = fakeChild();
+      return child;
+    },
+    onFinished: () => {},
+  });
+  jobs.start("codex", "install", adapters.codex.harness.install);
+  child.stderr.emit(
+    "data",
+    Buffer.from("npm ERR! code EACCES\nnpm ERR! mkdir '/usr/lib/node_modules'\n"),
+  );
+  child.emit("close", 243);
+  await new Promise((r) => setImmediate(r));
+  const job = jobs.get("codex");
+  assert.equal(job.status, "failed");
+  assert.match(job.output.join("\n"), /permission denied/i);
+  assert.match(job.output.join("\n"), /does not run sudo/i);
 });
 
 test("createHarnessJobs throws BUSY when a job for the agent is already running", () => {

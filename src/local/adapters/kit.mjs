@@ -142,8 +142,8 @@ export function describeAgent(agent) {
       ...(agent.signIn.device ? { device: true, waiting: agent.signIn.waiting ?? "" } : {}),
     },
     harness: {
-      install: commandLine(agent.harness.install),
-      update: commandLine(agent.harness.update),
+      install: Array.isArray(agent.harness?.install) ? commandLine(agent.harness.install) : "",
+      update: Array.isArray(agent.harness?.update) ? commandLine(agent.harness.update) : "",
     },
     ...(agent.custom ? { custom: true } : {}),
     delivery: {

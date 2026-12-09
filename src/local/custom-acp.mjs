@@ -33,6 +33,10 @@ const METHOD_NOT_FOUND = -32601;
  * @property {string[]} args
  * @property {Record<string, string>} [env]
  * @property {string} [cwd]
+ * @property {string[]} [installArgv]
+ * @property {string[]} [updateArgv]
+ * @property {string[]} [versionArgv]
+ * @property {string} [npmPkg]
  * @property {number} createdAt
  * @property {number} updatedAt
  */
@@ -79,6 +83,31 @@ function checkArgs(args) {
   )
     throw new CustomAcpError("Arguments must be a list of text values, one argv item each.");
   return args;
+}
+
+/** Optional full argv (executable first). `null` or `[]` clears a stored value. */
+function checkOptionalArgv(value, label) {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  const args = checkArgs(value)
+    .map((item) => item.trimEnd())
+    .filter((item) => item.length > 0);
+  if (!args.length) return null;
+  if (!args[0].trim()) throw new CustomAcpError(`${label} needs an executable as the first item.`);
+  return args;
+}
+
+function mergeOptionalArgv(input, current, label) {
+  if (input === undefined) return current;
+  return checkOptionalArgv(input, label) ?? undefined;
+}
+
+function checkNpmPkg(value) {
+  if (value === undefined) return undefined;
+  if (value === null || value === "") return null;
+  if (typeof value !== "string" || value.length > 214 || /[\0\s]/.test(value))
+    throw new CustomAcpError("Package name must be a single package id, with no spaces.");
+  return value;
 }
 
 /**
@@ -164,6 +193,10 @@ export function publicCustomAcp(config) {
     command: rest.command,
     args: rest.args ?? [],
     ...(rest.cwd ? { cwd: rest.cwd } : {}),
+    ...(Array.isArray(rest.installArgv) ? { installArgv: rest.installArgv } : {}),
+    ...(Array.isArray(rest.updateArgv) ? { updateArgv: rest.updateArgv } : {}),
+    ...(Array.isArray(rest.versionArgv) ? { versionArgv: rest.versionArgv } : {}),
+    ...(rest.npmPkg ? { npmPkg: rest.npmPkg } : {}),
     env: Object.keys(env ?? {}).map((name) => ({ name, set: !!env[name] })),
     createdAt: rest.createdAt,
     updatedAt: rest.updatedAt,
@@ -332,10 +365,14 @@ export function defineCustomAcpAgent(config) {
       note: "This ACP agent uses its own sign-in. Environment variables you set here are passed to the process; ADE does not otherwise store its credentials.",
     },
     harness: {
-      pkg: "",
-      install: [config.command, args],
-      update: [config.command, args],
-      selfUpdates: true,
+      pkg: config.npmPkg || "",
+      ...(Array.isArray(config.installArgv) && config.installArgv[0]
+        ? { install: [config.installArgv[0], config.installArgv.slice(1)] }
+        : { install: null }),
+      ...(Array.isArray(config.updateArgv) && config.updateArgv[0]
+        ? { update: [config.updateArgv[0], config.updateArgv.slice(1)] }
+        : { update: null }),
+      selfUpdates: false,
     },
     permissions: ["build", "plan"],
     permissionNotes: {
@@ -468,7 +505,20 @@ export function createCustomAcpStore({
           : await checkCwd(input.cwd);
     await resolveExecutable(command);
     await handshake({ command, args, env, cwd, name });
-    return { name, command, args, env, cwd };
+    const installArgv = mergeOptionalArgv(
+      input.installArgv,
+      current?.installArgv,
+      "Install command",
+    );
+    const updateArgv = mergeOptionalArgv(input.updateArgv, current?.updateArgv, "Update command");
+    const versionArgv = mergeOptionalArgv(
+      input.versionArgv,
+      current?.versionArgv,
+      "Version command",
+    );
+    const npmPkg =
+      input.npmPkg === undefined ? current?.npmPkg : (checkNpmPkg(input.npmPkg) ?? undefined);
+    return { name, command, args, env, cwd, installArgv, updateArgv, versionArgv, npmPkg };
   }
 
   return {
@@ -504,6 +554,10 @@ export function createCustomAcpStore({
           args: launch.args,
           ...(Object.keys(launch.env).length ? { env: launch.env } : {}),
           ...(launch.cwd ? { cwd: launch.cwd } : {}),
+          ...(launch.installArgv ? { installArgv: launch.installArgv } : {}),
+          ...(launch.updateArgv ? { updateArgv: launch.updateArgv } : {}),
+          ...(launch.versionArgv ? { versionArgv: launch.versionArgv } : {}),
+          ...(launch.npmPkg ? { npmPkg: launch.npmPkg } : {}),
           createdAt: stamp,
           updatedAt: stamp,
         };
@@ -534,6 +588,10 @@ export function createCustomAcpStore({
         };
         if (!Object.keys(agent.env ?? {}).length) delete agent.env;
         if (!agent.cwd) delete agent.cwd;
+        for (const key of ["installArgv", "updateArgv", "versionArgv", "npmPkg"]) {
+          if (launch[key]) agent[key] = launch[key];
+          else delete agent[key];
+        }
         const next = [...agents];
         next[index] = agent;
         return { agents: next, result: agent };

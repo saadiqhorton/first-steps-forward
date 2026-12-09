@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
@@ -9,6 +9,12 @@ import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 
 const executablePath = process.env.ADE_TEST_CHROMIUM || "/usr/bin/chromium";
+const chromePath =
+  process.env.ADE_TEST_CHROMIUM ||
+  ["/usr/bin/chromium", "/usr/local/bin/google-chrome", "/usr/bin/google-chrome-stable"].find(
+    (bin) => existsSync(bin),
+  ) ||
+  "/usr/bin/chromium";
 test(
   "picker keeps agent defaults, supports manual models, and closes after selection",
   { skip: !existsSync(executablePath) },
@@ -191,5 +197,217 @@ test(
     await page.getByRole("button", { name: "Check for updates" }).click();
     await page.getByRole("button", { name: "Update to 1.1.0" }).click();
     assert.equal(await page.getByRole("dialog").getByText("update codex").count(), 1);
+  },
+);
+
+const screenshotDir =
+  process.env.ADE_CUSTOM_ACP_SCREENSHOT_DIR ||
+  (existsSync("/opt/cursor/artifacts") ? "/opt/cursor/artifacts" : "");
+
+test(
+  "picker shows in-app update with the detected source, including Pi self-update",
+  { skip: !existsSync(chromePath), timeout: 60_000 },
+  async (t) => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "ade-picker-update-ui-"));
+    const source = path.resolve("src");
+    await symlink(path.resolve("node_modules"), path.join(root, "node_modules"));
+    await writeFile(
+      path.join(root, "index.html"),
+      '<div id="root"></div><script type="module" src="/fixture.jsx"></script>',
+    );
+    await writeFile(
+      path.join(root, "store.js"),
+      `
+    export const useAdeState = (select) => select({agents:[
+      {id:'codex',name:'Codex',short:'Codex',installed:true,signedIn:true,installMethod:'npm',version:'1.0.0',updateAvailable:true,latestVersion:'1.1.0',installSource:'via npm',authMethod:'Account',authNote:'Signed in',harness:{install:'npm install -g @openai/codex',update:'npm install -g @openai/codex@latest'}},
+      {id:'claude',name:'Claude Code',short:'Claude',installed:true,signedIn:true,installMethod:'native',version:'2.0.0',updateAvailable:true,latestVersion:'2.1.0',installSource:'self-update',authMethod:'Account',authNote:'Signed in',harness:{install:'npm install',update:'claude update'}},
+      {id:'opencode',name:'OpenCode',short:'OpenCode',installed:false,signedIn:false,installMethod:'missing',authMethod:'Account',authNote:'',harness:{install:'npm install -g @opencode/cli',update:'opencode upgrade'},signIn:{note:''}},
+      {id:'pi',name:'Pi',short:'Pi',installed:true,signedIn:true,installMethod:'native',version:'0.1.0',updateAvailable:true,latestVersion:'0.2.0',installPath:'/opt/pi/bin/pi',installSource:'self-update',authMethod:'Account',authNote:'Signed in',harness:{install:'npm install -g --ignore-scripts @earendil-works/pi-coding-agent',update:'pi update'}},
+    ]});
+    export const useAde = () => ({setDefaultAgent:()=>{}});
+    export const useActiveProject = () => ({id:'p1',name:'Project',defaultAgent:'codex'});
+    export const agentModels = async()=> ({available:true,models:[{id:'model-one',label:'Model One'}]});
+    export const optionCapabilities = async()=> ({efforts:['low'],speeds:[],permissions:['build','plan'],permissionLabels:{build:'Build',plan:'Plan'},permissionNotes:{build:'Build',plan:'Plan'}});
+  `,
+    );
+    await writeFile(
+      path.join(root, "dialogs.jsx"),
+      `import React from 'react'; export const HarnessDialog = ({agentId,kind,onClose}) => <div role="dialog"><span>{kind} {agentId}</span><button onClick={onClose}>Close mock</button></div>; export const SignInDialog = () => null;`,
+    );
+    await writeFile(
+      path.join(root, "fixture.jsx"),
+      `
+    import React, {useState} from 'react';
+    import {createRoot} from 'react-dom/client';
+    import {AgentPicker} from '@/components/ade/AgentPicker';
+    import '@/styles.css';
+    document.documentElement.dataset.theme = 'light';
+    function App() {
+      const [selection,setSelection] = useState({agentId:'codex',model:'',effort:'',speed:'',permission:'build'});
+      return <div className="p-6"><AgentPicker value={selection} onChange={setSelection} onClose={()=>{}} /></div>;
+    }
+    createRoot(document.getElementById('root')).render(<App />);
+  `,
+    );
+    const server = await createServer({
+      configFile: false,
+      root,
+      cacheDir: path.join(root, ".vite-cache"),
+      logLevel: "silent",
+      plugins: [react(), (await import("@tailwindcss/vite")).default()],
+      resolve: {
+        alias: [
+          { find: "@/lib/ade/store", replacement: path.join(root, "store.js") },
+          { find: "@/components/ade/HarnessDialog", replacement: path.join(root, "dialogs.jsx") },
+          { find: "@/components/ade/SignInDialog", replacement: path.join(root, "dialogs.jsx") },
+          { find: "@", replacement: source },
+        ],
+        dedupe: ["react", "react-dom"],
+      },
+      server: {
+        host: "127.0.0.1",
+        port: 0,
+        fs: { allow: [source, root, path.resolve("node_modules")] },
+      },
+    });
+    await server.listen();
+    const browser = await chromium.launch({
+      executablePath: chromePath,
+      headless: true,
+      args: ["--no-sandbox"],
+    });
+    t.after(async () => {
+      await browser.close();
+      await server.close();
+      await rm(root, { recursive: true, force: true });
+    });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.route("**/api/agents/check-updates", (route) =>
+      route.fulfill({ json: { failed: [] } }),
+    );
+    await page.goto(server.resolvedUrls.local[0]);
+    await page.getByRole("button", { name: "Update to 1.1.0" }).waitFor();
+    await page.getByRole("button", { name: "Update to 2.1.0" }).waitFor();
+    await page.getByRole("button", { name: "Update to 0.2.0" }).waitFor();
+    await page.getByRole("button", { name: "Install" }).waitFor();
+    assert.equal(await page.getByText("managed outside npm").count(), 0);
+    assert.equal(await page.getByText("cannot tell").count(), 0);
+    assert.equal(await page.getByText("via npm", { exact: true }).count(), 1);
+    assert.ok((await page.getByText("self-update", { exact: true }).count()) >= 1);
+    const piRow = page.locator("[data-agent-kind=builtin]").filter({ hasText: "Pi" });
+    await piRow.getByRole("button", { name: "Update to 0.2.0" }).waitFor();
+    assert.equal(await piRow.getByText("self-update", { exact: true }).count(), 1);
+    if (screenshotDir) {
+      await mkdir(screenshotDir, { recursive: true });
+      await page.screenshot({
+        path: path.join(screenshotDir, "picker-update-states.png"),
+        animations: "disabled",
+      });
+    }
+    await page.getByRole("button", { name: "Update to 1.1.0" }).click();
+    assert.equal(await page.getByRole("dialog").getByText("update codex").count(), 1);
+  },
+);
+
+test(
+  "Agents & accounts shows the built-in command override fields",
+  { skip: !existsSync(chromePath), timeout: 60_000 },
+  async (t) => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "ade-builtin-commands-ui-"));
+    const source = path.resolve("src");
+    await symlink(path.resolve("node_modules"), path.join(root, "node_modules"));
+    await writeFile(
+      path.join(root, "index.html"),
+      '<div id="root"></div><script type="module" src="/fixture.jsx"></script>',
+    );
+    await writeFile(
+      path.join(root, "store.js"),
+      `
+    export const useAdeState = (select) => select({agents:[
+      {id:'codex',name:'OpenAI Codex',short:'Codex',installed:true,signedIn:true,installMethod:'other',version:'1.0.0',updateAvailable:true,latestVersion:'1.1.0',installPath:'/opt/codex/bin/codex',installSource:'via npm',authMethod:'Account',authNote:'Signed in',signIn:{note:''},carriesConversation:true,installHint:'',harness:{install:'npm install -g @openai/codex',update:'npm install -g @openai/codex@latest'}},
+      {id:'pi',name:'Pi',short:'Pi',installed:true,signedIn:true,installMethod:'native',version:'0.1.0',updateAvailable:true,latestVersion:'0.2.0',installPath:'/opt/pi/bin/pi',installSource:'self-update',authMethod:'Account',authNote:'Signed in',signIn:{note:''},carriesConversation:true,installHint:'',harness:{install:'npm install',update:'pi update'}},
+    ]});
+    export const useAde = () => ({setDefaultAgent:()=>{}, refreshAgents: async()=>{}, refresh: async()=>{}, harnessCommand:()=>'', startHarness: async()=>({})});
+    export const useActiveProject = () => ({id:'p1',name:'Project',defaultAgent:'codex'});
+    export const agentModels = async()=> ({available:true,models:[]});
+    export const optionCapabilities = async()=> ({efforts:[],speeds:[],permissions:['build','plan'],permissionLabels:{build:'Build',plan:'Plan'},permissionNotes:{build:'Build',plan:'Plan'}});
+    export const harnessJob = async()=> ({status:'idle'});
+  `,
+    );
+    await writeFile(
+      path.join(root, "dialogs.jsx"),
+      `import React from 'react'; export const HarnessDialog = ({agentId,kind,onClose}) => <div role="dialog"><span>{kind} {agentId}</span><button onClick={onClose}>Close mock</button></div>; export const SignInDialog = () => null;`,
+    );
+    await writeFile(
+      path.join(root, "fixture.jsx"),
+      `
+    import React from 'react';
+    import {createRoot} from 'react-dom/client';
+    import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
+    import {AgentsPanel} from '@/components/ade/AgentsPanel';
+    import '@/styles.css';
+    document.documentElement.dataset.theme = 'light';
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    createRoot(document.getElementById('root')).render(
+      <QueryClientProvider client={client}><div className="mx-auto max-w-3xl bg-paper"><AgentsPanel /></div></QueryClientProvider>
+    );
+  `,
+    );
+    const server = await createServer({
+      configFile: false,
+      root,
+      cacheDir: path.join(root, ".vite-cache"),
+      logLevel: "silent",
+      plugins: [react(), (await import("@tailwindcss/vite")).default()],
+      resolve: {
+        alias: [
+          { find: "@/lib/ade/store", replacement: path.join(root, "store.js") },
+          { find: "@/components/ade/HarnessDialog", replacement: path.join(root, "dialogs.jsx") },
+          { find: "@/components/ade/SignInDialog", replacement: path.join(root, "dialogs.jsx") },
+          { find: "@", replacement: source },
+        ],
+        dedupe: ["react", "react-dom"],
+      },
+      server: {
+        host: "127.0.0.1",
+        port: 0,
+        fs: { allow: [source, root, path.resolve("node_modules")] },
+      },
+    });
+    await server.listen();
+    const browser = await chromium.launch({
+      executablePath: chromePath,
+      headless: true,
+      args: ["--no-sandbox"],
+    });
+    t.after(async () => {
+      await browser.close();
+      await server.close();
+      await rm(root, { recursive: true, force: true });
+    });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.route("**/api/custom-acp", (route) => route.fulfill({ json: { agents: [] } }));
+    await page.route("**/api/agents/check-updates", (route) =>
+      route.fulfill({ json: { failed: [] } }),
+    );
+    await page.goto(server.resolvedUrls.local[0]);
+    await page.getByRole("button", { name: "Update to 1.1.0" }).waitFor();
+    await page.getByText("via npm", { exact: true }).waitFor();
+    await page.getByText("self-update", { exact: true }).waitFor();
+    assert.equal(await page.getByText("cannot tell").count(), 0);
+    await page.getByRole("button", { name: "Commands for OpenAI Codex" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("heading", { name: "Commands for OpenAI Codex" }).waitFor();
+    await dialog.getByText(/Optional. ADE already knows how to install and update/).waitFor();
+    await dialog.getByRole("textbox", { name: "Install command 1" }).waitFor();
+    await dialog.getByRole("textbox", { name: "Update command 1" }).waitFor();
+    await dialog.getByRole("textbox", { name: "Version command 1" }).waitFor();
+    if (screenshotDir) {
+      await mkdir(screenshotDir, { recursive: true });
+      await page.screenshot({
+        path: path.join(screenshotDir, "builtin-harness-commands.png"),
+        animations: "disabled",
+      });
+    }
   },
 );

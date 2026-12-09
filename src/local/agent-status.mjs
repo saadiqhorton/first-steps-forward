@@ -14,11 +14,21 @@ import {
   createHarnessJobs,
   commandLine,
   miseUpdateCommand,
-  npmHarnessCommand,
   npmGlobalBinFromRoot,
   prependPath,
 } from "./harness.mjs";
+import { applyHarnessPath, isSystemNpmPrefix, npmUserPrefix } from "./harness-path.mjs";
+import { pacmanShadowMessage } from "./harness-arch.mjs";
 import { brewUpdateCommand } from "./harness-brew.mjs";
+import {
+  canUpdateInApp,
+  installCommandFor,
+  installFromRow,
+  manualUpdateMessage,
+  updateCommandFor,
+  updateSourceLabel,
+} from "./harness-source.mjs";
+import { harnessOverridesStore } from "./harness-overrides.mjs";
 
 // A probe spawns ~17 processes, so the bootstrap poll only starts one this long after the last.
 // Explicit refreshes (agentStatus called directly) ignore it.
@@ -29,8 +39,9 @@ const AGENT_PROBE_INTERVAL_MS = 60_000;
  * `dataDir`), their install/update jobs, and their model listings.
  * @param {{ state: { agents: any[] }, dataDir: string, emit: (scope: string) => void }} deps
  */
-export function createAgentStatus({ state, dataDir, emit }) {
+export function createAgentStatus({ state, dataDir, emit, harnessOverrides }) {
   const AGENTS_STATUS_FILE = path.join(dataDir, "agents-status.json");
+  const overrides = harnessOverrides ?? harnessOverridesStore(dataDir);
   let probingAgents = false;
   let statusGeneration = 0;
   let cacheLoaded = false;
@@ -50,11 +61,28 @@ export function createAgentStatus({ state, dataDir, emit }) {
     }
     return !!(await which(bin));
   }
-  async function versionOf(bin) {
-    const res = await run(bin, ["--version"], { timeout: 5000 });
+  async function versionOf(bin, args = ["--version"]) {
+    const res = await run(bin, args, { timeout: 5000 });
     if (res.code !== 0) return null;
     const line = (res.stdout || res.stderr).trim().split(/\r?\n/)[0].slice(0, 100);
     return line || null;
+  }
+
+  function overlayHarness(adapter, described, install) {
+    const update =
+      install.method === "mise"
+        ? (miseUpdateCommand(adapter, install.miseTool) ?? updateCommandFor(install, adapter))
+        : install.method === "brew"
+          ? brewUpdateCommand(install.brewItem)
+          : updateCommandFor(install, adapter);
+    const installCmd = installCommandFor(install, adapter) ?? adapter.harness?.install;
+    return {
+      ...described.harness,
+      install: Array.isArray(installCmd)
+        ? commandLine(installCmd)
+        : described.harness?.install || "",
+      update: Array.isArray(update) ? commandLine(update) : described.harness?.update || "",
+    };
   }
   // The global npm root only changes when npm itself does, so one lookup serves every probe.
   // A failed lookup is retried, and a finished harness job clears it.
@@ -83,13 +111,56 @@ export function createAgentStatus({ state, dataDir, emit }) {
     }
     bin ??= npmGlobalBinFromRoot(root);
     if (bin) prependPath(bin);
+    await applyHarnessPath({
+      env: process.env,
+      npmRoot: root,
+      run,
+      login: false,
+    });
+  }
+  let loginPathApplied = false;
+  async function ensureLoginPathOnce() {
+    if (loginPathApplied) return;
+    loginPathApplied = true;
+    await applyHarnessPath({ env: process.env, run, login: true }).catch(() => {});
+  }
+  async function userNpmPrefixIfNeeded() {
+    const root = await npmRoot();
+    if (!root) return npmUserPrefix(process.env.HOME || process.env.USERPROFILE);
+    const unified = root.replace(/\\/g, "/");
+    const fromRoot = unified.endsWith("/lib/node_modules")
+      ? path.dirname(path.dirname(root))
+      : path.basename(root) === "node_modules"
+        ? path.dirname(root)
+        : null;
+    if (isSystemNpmPrefix(fromRoot))
+      return npmUserPrefix(process.env.HOME || process.env.USERPROFILE);
+    if (fromRoot) {
+      try {
+        await fs.access(fromRoot, fs.constants.W_OK);
+      } catch {
+        return npmUserPrefix(process.env.HOME || process.env.USERPROFILE);
+      }
+    }
+    return null;
   }
   const harnessDetectDeps = {
-    which,
+    which: async (bin) => {
+      if (typeof bin === "string" && (bin.includes("/") || bin.includes("\\"))) {
+        try {
+          await fs.access(bin);
+          return bin;
+        } catch {
+          return null;
+        }
+      }
+      return which(bin);
+    },
     npmRoot,
     realpath: (p) => fs.realpath(p),
     readFile: (p) => fs.readFile(p, "utf8"),
     run,
+    homedir: process.env.HOME || process.env.USERPROFILE,
   };
   const harnessJobs = createHarnessJobs({
     onChange: (job) => emit(`harness:${job.agentId}`),
@@ -99,7 +170,8 @@ export function createAgentStatus({ state, dataDir, emit }) {
       npmRootLookup = null;
       ensureNpmGlobalBinOnPath()
         .catch(() => {})
-        .then(() => agentStatus())
+        .then(() => run("mise", ["reshim"], { timeout: 5000 }).catch(() => {}))
+        .then(() => agentStatus({ forceLatest: true }))
         .catch(() => {});
     },
   });
@@ -113,31 +185,42 @@ export function createAgentStatus({ state, dataDir, emit }) {
   async function runAgentStatus({ forceLatest = false } = {}) {
     const generation = ++statusGeneration;
     lastProbeStartedAt = now();
+    await ensureLoginPathOnce().catch(() => {});
     await ensureNpmGlobalBinOnPath().catch(() => {});
+    const userPrefix = await userNpmPrefixIfNeeded().catch(() => null);
+    const allOverrides = await overrides.list().catch(() => ({}));
     const results = await Promise.all(
       Object.values(adapters).map(async (adapter) => {
-        if (adapter.custom) {
-          const installed = await customCommandExists(adapter.bin);
-          return {
-            ...describeAgent(adapter),
-            installed,
-            signedIn: installed,
-            carriesConversation: true,
-            installMethod: installed ? "other" : "missing",
-          };
-        }
-        const found = await which(adapter.bin);
-        const versionLine = found ? await versionOf(adapter.bin) : null;
-        const auth = found ? await adapter.detectAuth(run) : { signedIn: false };
-        const install = await detectInstallMethod(adapter, harnessDetectDeps);
-        const described = describeAgent(adapter);
-        const npmUpdate =
-          install.method === "npm" && install.pkg
-            ? npmHarnessCommand(install.pkg, {
-                latest: true,
-                scripts: adapter.harness?.npmScripts !== false,
-              })
-            : null;
+        const live = {
+          ...adapter,
+          platform: process.platform,
+          ...(userPrefix ? { userNpmPrefix: userPrefix } : {}),
+          ...(allOverrides[adapter.id] ? { harnessOverrides: allOverrides[adapter.id] } : {}),
+        };
+        const found = live.custom
+          ? (await customCommandExists(live.bin))
+            ? live.bin.includes("/") || live.bin.includes("\\")
+              ? live.bin
+              : await which(live.bin)
+            : null
+          : await which(live.bin);
+        const versionArgv = live.customAcp?.versionArgv ?? live.harnessOverrides?.versionArgv;
+        const versionLine = found
+          ? await versionOf(
+              Array.isArray(versionArgv) && versionArgv[0] ? versionArgv[0] : live.bin,
+              Array.isArray(versionArgv) && versionArgv.length > 1
+                ? versionArgv.slice(1)
+                : ["--version"],
+            )
+          : null;
+        const auth = found
+          ? adapter.custom
+            ? { signedIn: true }
+            : await adapter.detectAuth(run)
+          : { signedIn: false };
+        const install = await detectInstallMethod(live, harnessDetectDeps);
+        const described = describeAgent(live);
+        const source = updateSourceLabel(install, live);
         const row = {
           ...described,
           // On PATH is installed (T3's rule). `--version` failing is not "missing".
@@ -154,26 +237,30 @@ export function createAgentStatus({ state, dataDir, emit }) {
           installMethod: install.method,
           ...(install.path ? { installPath: install.path } : {}),
           ...(install.pkg ? { npmPkg: install.pkg } : {}),
-          ...(install.miseTool
+          ...(install.npmPrefix ? { npmPrefix: install.npmPrefix } : {}),
+          ...(install.miseTool ? { miseTool: install.miseTool } : {}),
+          ...(install.brewItem ? { brewItem: install.brewItem } : {}),
+          ...(install.crate ? { crate: install.crate } : {}),
+          ...(install.toolName ? { toolName: install.toolName } : {}),
+          ...(install.updateArgv ? { updateArgv: install.updateArgv } : {}),
+          ...(install.installArgv ? { installArgv: install.installArgv } : {}),
+          ...(install.versionArgv ? { versionArgv: install.versionArgv } : {}),
+          ...(install.pacmanPkg ? { pacmanPkg: install.pacmanPkg } : {}),
+          ...(install.aurHelper ? { aurHelper: install.aurHelper } : {}),
+          ...(userPrefix ? { userNpmPrefix: userPrefix } : {}),
+          harness: overlayHarness(live, described, install),
+          ...(source ? { installSource: source } : {}),
+          ...(install.method === "pacman" || install.method === "aur"
             ? {
-                miseTool: install.miseTool,
-                harness: {
-                  ...described.harness,
-                  update: commandLine(miseUpdateCommand(adapter, install.miseTool)),
-                },
+                installNote: pacmanShadowMessage(
+                  live,
+                  install,
+                  userPrefix ? path.join(userPrefix, "bin", live.bin) : null,
+                ),
               }
             : {}),
-          ...(install.brewItem
-            ? {
-                brewItem: install.brewItem,
-                harness: {
-                  ...described.harness,
-                  update: commandLine(brewUpdateCommand(install.brewItem)),
-                },
-              }
-            : {}),
-          ...(npmUpdate && !install.miseTool && !install.brewItem
-            ? { harness: { ...described.harness, update: commandLine(npmUpdate) } }
+          ...(live.custom && install.method === "other" && !canUpdateInApp(install, live)
+            ? { updateHint: manualUpdateMessage(install, live) }
             : {}),
         };
         return row;
@@ -182,11 +269,7 @@ export function createAgentStatus({ state, dataDir, emit }) {
     if (generation !== statusGeneration) return state.agents;
     for (const row of results) {
       const previous = state.agents.find((agent) => agent.id === row.id);
-      if (
-        previous?.latestVersion &&
-        row.installed &&
-        !(adapters[row.id]?.harness.selfUpdates && row.installMethod === "other")
-      ) {
+      if (previous?.latestVersion && row.installed && canCheckLatest(row)) {
         row.latestVersion = previous.latestVersion;
         if (row.version && compareVersions(row.version, row.latestVersion) < 0)
           row.updateAvailable = true;
@@ -200,13 +283,7 @@ export function createAgentStatus({ state, dataDir, emit }) {
     emit("agents");
     // Background, non-blocking latest-version checks — next bootstrap poll picks them up.
     const checks = results.map(async (agent) => {
-      // A CLI that updates itself in place is never behind in a way ADE can fix.
-      if (
-        !agent.installed ||
-        adapters[agent.id]?.custom ||
-        (adapters[agent.id]?.harness.selfUpdates && agent.installMethod === "other")
-      )
-        return;
+      if (!canCheckLatest(agent)) return;
       const latest = await latestVersion(adapters[agent.id], run, {
         force: forceLatest,
         ...(agent.installMethod === "mise"
@@ -215,7 +292,7 @@ export function createAgentStatus({ state, dataDir, emit }) {
         ...(agent.installMethod === "brew"
           ? { brewItem: agent.brewItem, installedVersion: agent.version }
           : {}),
-        ...(agent.installMethod === "npm" && agent.npmPkg ? { pkg: agent.npmPkg } : {}),
+        ...(agent.npmPkg ? { pkg: agent.npmPkg } : {}),
       });
       if (generation !== statusGeneration) return;
       const current = state.agents.find((a) => a.id === agent.id);
@@ -237,6 +314,14 @@ export function createAgentStatus({ state, dataDir, emit }) {
     await Promise.all(checks);
     return results;
   }
+
+  function canCheckLatest(agent) {
+    if (!agent?.installed) return false;
+    if (agent.installMethod === "mise" || agent.installMethod === "brew") return true;
+    const pkg = agent.npmPkg || adapters[agent.id]?.harness?.pkg;
+    return typeof pkg === "string" && pkg.length > 0;
+  }
+
   // Write-then-rename: a reader (another ADE instance, or this one restarting) must never see a
   // truncated file, which would parse as "no cache" and re-probe every CLI.
   async function writeAgentsStatus(agents, fetchedAt) {
@@ -278,24 +363,36 @@ export function createAgentStatus({ state, dataDir, emit }) {
         .map((agent) => {
           const adapter = adapters[agent.id];
           const description = describeAgent(adapter);
-          const npmPkg = agent.npmPkg || adapter.harness?.pkg;
+          const install = installFromRow(agent);
+          const live = {
+            ...adapter,
+            platform: process.platform,
+            ...(agent.userNpmPrefix ? { userNpmPrefix: agent.userNpmPrefix } : {}),
+            ...(install.updateArgv || install.installArgv || install.versionArgv
+              ? { harnessOverrides: install }
+              : {}),
+          };
           const command =
             agent.installMethod === "mise"
-              ? miseUpdateCommand(adapter, agent.miseTool)
+              ? miseUpdateCommand(live, agent.miseTool)
               : agent.installMethod === "brew"
                 ? brewUpdateCommand(agent.brewItem)
-                : agent.installMethod === "npm" && npmPkg
-                  ? npmHarnessCommand(npmPkg, {
-                      latest: true,
-                      scripts: adapter.harness?.npmScripts !== false,
-                    })
-                  : null;
+                : updateCommandFor(install, live);
+          const installCmd = installCommandFor(install, live) ?? live.harness?.install;
+          const source = updateSourceLabel(install, live);
           return {
             ...agent,
             ...description,
-            ...(command
-              ? { harness: { ...description.harness, update: commandLine(command) } }
-              : {}),
+            harness: {
+              ...description.harness,
+              install: Array.isArray(installCmd)
+                ? commandLine(installCmd)
+                : description.harness?.install || "",
+              update: Array.isArray(command)
+                ? commandLine(command)
+                : description.harness?.update || "",
+            },
+            ...(source ? { installSource: source } : {}),
           };
         });
     }

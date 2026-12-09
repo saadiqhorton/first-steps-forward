@@ -35,7 +35,9 @@ test("a CLI on the npm global bin is installed even when --version fails", { ski
 
   process.env.HOME = home;
   process.env.USERPROFILE = home;
-  process.env.PATH = `${pathDir}${path.delimiter}${prev.PATH}`;
+  // Do not inherit the operator PATH: a real claude/codex/opencode on nvm
+  // would make those rows look installed.
+  process.env.PATH = `${pathDir}${path.delimiter}/usr/bin${path.delimiter}/bin`;
 
   writeFileSync(
     path.join(pathDir, "npm"),

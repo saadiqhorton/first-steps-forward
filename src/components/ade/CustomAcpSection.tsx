@@ -51,7 +51,12 @@ function asAgent(row: CustomAcpAgent, runtime?: Agent): Agent {
 
 export function AddCustomAcpButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="btn-quiet btn-sm shrink-0">
+    <button
+      type="button"
+      onClick={onClick}
+      data-testid="add-acp-harness"
+      className="btn-quiet btn-sm shrink-0"
+    >
       <Plus className="size-3.5" strokeWidth={1.5} aria-hidden />
       Add ACP harness
     </button>
