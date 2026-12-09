@@ -25,6 +25,8 @@ export interface Agent {
   latestVersion?: string;
   updateAvailable?: boolean;
   harness?: { install: string; update: string };
+  /** A user-added ACP command, not a built-in harness. */
+  custom?: boolean;
 }
 
 export interface Project {

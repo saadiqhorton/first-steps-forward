@@ -27,3 +27,6 @@ export const adapters = Object.fromEntries(
     .sort((a, b) => (a.order ?? 100) - (b.order ?? 100) || a.name.localeCompare(b.name))
     .map((adapter) => [adapter.id, adapter]),
 );
+
+/** Built-in adapter ids. Custom ACP harnesses must not reuse these. */
+export const builtinAdapterIds = new Set(Object.keys(adapters));

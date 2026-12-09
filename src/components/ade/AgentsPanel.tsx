@@ -1,21 +1,55 @@
 import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Pencil, Trash2 } from "lucide-react";
 import { HarnessDialog } from "@/components/ade/HarnessDialog";
 import { AgentLogo } from "@/components/ade/AgentLogo";
+import { AddCustomAcpButton, CustomAcpDialog } from "@/components/ade/CustomAcpDialog";
 import { request } from "@/lib/ade/api";
 import { SignInDialog } from "@/components/ade/SignInDialog";
+import {
+  CUSTOM_ACP_QUERY_KEY,
+  getCustomAcpAgents,
+  removeCustomAcpAgent,
+  type CustomAcpAgent,
+} from "@/lib/ade/customAcpApi";
 import type { Agent } from "@/lib/ade/types";
+import { askConfirm, warnUser } from "@/lib/ade/userNotices";
 import { useActiveProject, useAde, useAdeState } from "@/lib/ade/store";
 
 export function AgentsPanel() {
   const { setDefaultAgent } = useAde();
+  const client = useQueryClient();
   const agents = useAdeState((state) => state.agents);
   const project = useActiveProject();
+  const custom = useQuery({ queryKey: CUSTOM_ACP_QUERY_KEY, queryFn: getCustomAcpAgents });
+  const customById = new Map((custom.data?.agents ?? []).map((agent) => [agent.id, agent]));
   const [signing, setSigning] = useState<Agent | null>(null);
   const [harness, setHarness] = useState<{ agentId: string; kind: "install" | "update" } | null>(
     null,
   );
   const [checking, setChecking] = useState(false);
   const [checkError, setCheckError] = useState("");
+  const [dialog, setDialog] = useState<
+    { kind: "add" } | { kind: "edit"; agent: CustomAcpAgent } | null
+  >(null);
+  const refreshCustom = () => void client.invalidateQueries({ queryKey: CUSTOM_ACP_QUERY_KEY });
+
+  const removeCustom = async (agent: CustomAcpAgent) => {
+    const confirmed = await askConfirm({
+      title: `Remove ${agent.name}?`,
+      description:
+        "It leaves the harness picker. Environment values saved for it are deleted from this machine.",
+      confirmLabel: "Remove",
+    });
+    if (!confirmed) return;
+    try {
+      await removeCustomAcpAgent(agent.id);
+      refreshCustom();
+    } catch (cause) {
+      void warnUser(cause instanceof Error ? cause.message : "Could not remove this harness.");
+    }
+  };
+
   return (
     <>
       <div className="px-4 @lg:px-7 pt-6 pb-4 @container">
@@ -64,6 +98,11 @@ export function AgentsPanel() {
                 <div className="flex flex-wrap items-center gap-2">
                   <strong className="text-(length:--text-sm)">{a.name}</strong>
                   {a.version && <span className="font-mono text-2xs text-dim">{a.version}</span>}
+                  {a.custom && (
+                    <span className="rounded-sm px-1.5 py-0.5 font-mono text-2xs text-dim">
+                      Custom ACP
+                    </span>
+                  )}
                   <span
                     className={`rounded-sm px-1.5 py-0.5 font-mono text-2xs ${!a.installed ? "bg-ink/5 text-dim" : a.signedIn ? "bg-teal/15 text-teal-deep" : "bg-amber/15 text-amber-deep"}`}
                   >
@@ -78,7 +117,7 @@ export function AgentsPanel() {
                   </p>
                 )}
                 <p className="mt-2 text-xs leading-relaxed text-dim">{a.authNote}</p>
-                {!a.installed && (
+                {!a.installed && !a.custom && (
                   <a
                     href={a.installHint.match(/https?:\/\/\S+/)?.[0]}
                     target="_blank"
@@ -90,7 +129,7 @@ export function AgentsPanel() {
                 )}
               </div>
               <div className="flex shrink-0 flex-col items-end gap-2">
-                {!a.installed && a.harness && (
+                {!a.installed && a.harness && !a.custom && (
                   <button
                     type="button"
                     onClick={() => setHarness({ agentId: a.id, kind: "install" })}
@@ -100,6 +139,7 @@ export function AgentsPanel() {
                   </button>
                 )}
                 {a.updateAvailable &&
+                  !a.custom &&
                   (a.installMethod === "npm" ||
                     a.installMethod === "brew" ||
                     a.installMethod === "mise") && (
@@ -111,13 +151,13 @@ export function AgentsPanel() {
                       Update{a.latestVersion ? ` to ${a.latestVersion}` : ""}
                     </button>
                   )}
-                {a.updateAvailable && a.installMethod === "other" && (
+                {a.updateAvailable && a.installMethod === "other" && !a.custom && (
                   <span className="max-w-40 text-right text-caption text-dim">
                     Update available{a.latestVersion ? `: ${a.latestVersion}` : ""}. Update it where
                     it was installed.
                   </span>
                 )}
-                {a.installed && !a.signedIn && (
+                {a.installed && !a.signedIn && !a.custom && (
                   <button onClick={() => setSigning(a)} className="btn-amber btn-sm">
                     Set up
                   </button>
@@ -131,15 +171,53 @@ export function AgentsPanel() {
                     {project.defaultAgent === a.id ? `Default · ${project.name}` : `Make default`}
                   </button>
                 )}
+                {a.custom && customById.get(a.id) && (
+                  <div className="flex gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setDialog({ kind: "edit", agent: customById.get(a.id)! })}
+                      className="grid size-7 place-items-center rounded-lg text-dim transition-colors hover:bg-ink/[0.04] hover:text-ink"
+                      aria-label={`Edit ${a.name}`}
+                    >
+                      <Pencil className="size-3.5" strokeWidth={1.5} aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void removeCustom(customById.get(a.id)!)}
+                      className="grid size-7 place-items-center rounded-lg text-dim transition-colors hover:bg-ink/[0.04] hover:text-ink"
+                      aria-label={`Remove ${a.name}`}
+                    >
+                      <Trash2 className="size-3.5" strokeWidth={1.5} aria-hidden />
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </section>
         ))}
+        <div className="flex flex-wrap items-end justify-between gap-3 pt-4">
+          <div>
+            <div className="label-mono">Custom ACP</div>
+            <p className="mt-1 max-w-xl text-xs leading-relaxed text-dim">
+              Add a local command that speaks ACP. It appears in the harness picker next to the
+              built-ins and runs on the same streaming path.
+            </p>
+          </div>
+          <AddCustomAcpButton onClick={() => setDialog({ kind: "add" })} />
+        </div>
+        {custom.error && (
+          <p role="alert" className="text-xs text-danger">
+            {custom.error instanceof Error
+              ? custom.error.message
+              : "Could not load custom harnesses."}
+          </p>
+        )}
         <div className="card-panel p-4 text-xs leading-relaxed text-dim">
           <strong className="text-ink">Sign-in limitations are explicit:</strong> Codex offers a
           browser/device sign-in that ADE can start. OpenCode's interactive provider selector and
           Pi's `/login` require their own terminal UI; ADE does not fake these flows. Claude Code
-          signs in through its own CLI.
+          signs in through its own CLI. A custom ACP harness uses its own sign-in or the environment
+          variables you set here.
         </div>
         <p className="font-mono text-2xs text-dim">
           Loopback only · No ADE account · No hosted service
@@ -153,6 +231,7 @@ export function AgentsPanel() {
           onClose={() => setHarness(null)}
         />
       )}
+      <CustomAcpDialog target={dialog} onClose={() => setDialog(null)} onSaved={refreshCustom} />
     </>
   );
 }

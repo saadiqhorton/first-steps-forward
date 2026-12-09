@@ -54,6 +54,8 @@ import { workflows } from "./routes/workflows.mjs";
 import { skills } from "./routes/skills.mjs";
 import { connectors as connectorsRoute } from "./routes/connectors.mjs";
 import { connectorStore } from "./connectors.mjs";
+import { customAcp as customAcpRoute } from "./routes/custom-acp.mjs";
+import { customAcpStore } from "./custom-acp.mjs";
 import { createWorkspaceAssistant } from "./workspace-assistant.mjs";
 import { workspaceAssistant as workspaceAssistantRoute } from "./routes/workspaceAssistant.mjs";
 import { createWorkspaceHandoffs } from "./workspace-handoffs.mjs";
@@ -694,6 +696,11 @@ async function load() {
     await handoffs?.reconcile?.().catch(() => {});
     await organizationService?.reconcile?.().catch(() => {});
   } catch {}
+  try {
+    await customAcpStore(DATA_DIR).load();
+  } catch (error) {
+    console.warn("ADE could not load custom ACP harnesses:", error);
+  }
 }
 async function applyDiffToOpenSessions(project) {
   const diff = await getDiff(project);
@@ -970,6 +977,7 @@ const routes = [
   workflows,
   skills,
   connectorsRoute,
+  customAcpRoute,
   customizeRoute,
   updateRoute,
   shutdownRoute,
@@ -1054,7 +1062,7 @@ export async function handle(req, res) {
     parts[2] === "computer" &&
     ["import", "import-sources"].includes(parts[3]);
   if (
-    (["terminal", "editor", "skills", "connectors"].includes(parts[0]) ||
+    (["terminal", "editor", "skills", "connectors", "custom-acp"].includes(parts[0]) ||
       harnessRoute ||
       browserImportRoute) &&
     !(isLoopbackPeer(req) || tlsDeviceAccepted(req))

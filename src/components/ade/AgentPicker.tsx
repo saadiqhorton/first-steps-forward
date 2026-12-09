@@ -58,9 +58,12 @@ function writeCloseAfter(value: boolean) {
 }
 
 function agentStatus(agent: Agent): {
-  kind: "ready" | "signin" | "install" | "update" | "other-update";
+  kind: "ready" | "signin" | "install" | "update" | "other-update" | "missing";
   label: string;
 } {
+  if (agent.custom && (!agent.installed || agent.installMethod === "missing")) {
+    return { kind: "missing", label: "Command not found" };
+  }
   if (!agent.installed || agent.installMethod === "missing") {
     return { kind: "install", label: "Install" };
   }
