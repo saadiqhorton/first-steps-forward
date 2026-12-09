@@ -26,4 +26,7 @@ test("ci.yml and AGENTS.md both list the full local contract", () => {
   assert.match(workflow, /branches:\s*\[main\]/);
   assert.match(workflow, /contents:\s*read/);
   assert.match(workflow, /cancel-in-progress:\s*true/);
+  // Default Actions workspace is too long for Chromium's 107-byte socket.
+  assert.match(workflow, /REPO: \/home\/runner\/s/);
+  assert.match(workflow, /Move checkout to a short path/);
 });
