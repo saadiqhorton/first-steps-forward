@@ -96,6 +96,7 @@ export async function runCodexAppServerTurn(input, io, { args, env }) {
   const child = io.spawn("codex", ["app-server", ...args], { env, stdin: "pipe" });
   const log = (event) => io.emit({ type: "log", line: JSON.stringify(event) });
   const reply = createReplyStream();
+  const thought = createReplyStream();
   let threadId = "";
   let initialized = false;
   let usage;
@@ -108,13 +109,33 @@ export async function runCodexAppServerTurn(input, io, { args, env }) {
     // Sub-agents report on threads of their own; only this conversation is shown.
     if (!threadId || params?.threadId !== threadId) return;
     if (method === "item/agentMessage/delta") forward(reply.delta(String(params.delta ?? "")));
-    else if (method === "item/started" || method === "item/completed") {
+    else if (
+      method === "item/reasoning/textDelta" ||
+      method === "item/reasoning/summaryTextDelta"
+    ) {
+      const events = thought.delta(String(params.delta ?? ""));
+      forward(
+        events.map((event) =>
+          event.type === "text" ? { ...event, type: /** @type {const} */ ("thinking") } : event,
+        ),
+      );
+    } else if (method === "item/started" || method === "item/completed") {
       const item = execItem(params.item);
       if (!item) return;
       const done = method === "item/completed";
       if (item.type === "agent_message") {
         if (done) forward(reply.end(String(params.item.text ?? "")));
         else reply.begin();
+      }
+      if (item.type === "reasoning") {
+        if (done) {
+          const events = thought.end(String(params.item.text ?? params.item.summary ?? ""));
+          forward(
+            events.map((event) =>
+              event.type === "text" ? { ...event, type: /** @type {const} */ ("thinking") } : event,
+            ),
+          );
+        } else thought.begin();
       }
       log({ type: done ? "item.completed" : "item.started", item });
     } else if (method === "turn/started") log({ type: "turn.started" });

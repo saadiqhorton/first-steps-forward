@@ -23,6 +23,7 @@ async function turn(env = {}, options = {}, on = {}) {
   });
   const out = {
     texts: [],
+    thoughts: [],
     logs: [],
     notices: [],
     sessionIds: [],
@@ -54,6 +55,7 @@ async function turn(env = {}, options = {}, on = {}) {
       on: {
         sessionId: (value) => out.sessionIds.push(value),
         text: (text) => out.texts.push(text),
+        thinking: (text) => out.thoughts.push(text),
         log: (line) => out.logs.push(line),
         notice: (text) => out.notices.push(text),
         models: (models) => out.models.push(models),
@@ -179,6 +181,7 @@ test("a fresh turn: handshake, Build mode, streamed text, compact tool logs", as
   assert.equal(received.find((m) => m.method === "session/set_mode").params.modeId, "acceptEdits");
   assert.deepEqual(out.sessionIds, ["s-new"]);
   // Chunks are joined into whole messages around tool calls; other sessions' updates are dropped.
+  assert.deepEqual(out.thoughts, ["Considering"]);
   assert.deepEqual(out.texts, ["Hello", "\n\nDone."]);
   const toolLine = out.logs.map((l) => JSON.parse(l)).find((e) => e.type === "tool_call");
   assert.deepEqual(toolLine, {

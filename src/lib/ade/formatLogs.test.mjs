@@ -115,6 +115,26 @@ test("formatLogLine keeps plain ADE system lines", () => {
   assert.match(row?.title ?? "", /Stopped by user/);
 });
 
+test("a CLI heartbeat and Pi compaction keep the live status moving", () => {
+  assert.equal(
+    currentActivity([JSON.stringify({ type: "heartbeat", idleMs: 20000 })]),
+    "Still working",
+  );
+  assert.equal(
+    currentActivity([JSON.stringify({ type: "compaction_start", reason: "threshold" })]),
+    "Summarizing the conversation",
+  );
+  assert.equal(
+    currentActivity([
+      JSON.stringify({
+        type: "message_update",
+        assistantMessageEvent: { type: "thinking_delta", delta: "hmm" },
+      }),
+    ]),
+    "Thinking",
+  );
+});
+
 test("currentActivity uses the latest step in plain language", () => {
   assert.equal(currentActivity([]), "Starting");
   assert.equal(

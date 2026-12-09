@@ -70,6 +70,38 @@ function authResult(parsed) {
   };
 }
 
+/**
+ * OpenCode streams one JSON line per text/reasoning chunk. Keep the first of
+ * each so the live status still says Thinking / Writing a reply without
+ * evicting tool steps from the 500-line Activity log.
+ * @param {string} line
+ * @param {{ loggedThinking?: boolean, loggedText?: boolean }} [turn]
+ */
+export function opencodeKeepLog(line, turn = {}) {
+  if (!line.trim().startsWith("{")) return true;
+  try {
+    const event = JSON.parse(line);
+    const part = event?.part;
+    const reasoning =
+      event?.type === "reasoning" ||
+      part?.type === "reasoning" ||
+      (event?.type === "text" && part?.type === "reasoning");
+    if (reasoning) {
+      if (turn.loggedThinking) return false;
+      turn.loggedThinking = true;
+      return true;
+    }
+    if (event?.type === "text") {
+      if (turn.loggedText) return false;
+      turn.loggedText = true;
+      return true;
+    }
+    return true;
+  } catch {
+    return true;
+  }
+}
+
 /** Parse `opencode models` plain lines of `provider/model`. */
 export function parseOpencodeModels(stdout) {
   const ids = stdout
@@ -275,6 +307,7 @@ const run = defineCliAgent({
       computerEnv,
     ];
   },
+  keepLog: opencodeKeepLog,
   parse(line) {
     let event;
     try {
@@ -283,8 +316,14 @@ const run = defineCliAgent({
       return [];
     }
     const events = event.sessionID ? [{ type: "conversation", id: event.sessionID }] : [];
-    if (event.type === "text" && event.part?.text)
-      events.push({ type: "text", text: event.part.text });
+    const part = event.part;
+    const reasoning =
+      event.type === "reasoning" ||
+      part?.type === "reasoning" ||
+      (event.type === "text" && part?.type === "reasoning");
+    if (reasoning && typeof part?.text === "string" && part.text)
+      events.push({ type: "thinking", text: part.text });
+    else if (event.type === "text" && part?.text) events.push({ type: "text", text: part.text });
     if (event.type === "error")
       events.push({ type: "error", text: event.error?.message ?? "OpenCode reported an error." });
     return events;

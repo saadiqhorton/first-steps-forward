@@ -395,6 +395,7 @@ const PLAN_VERBS = {
  *   on: {
  *     sessionId(id: string): void,
  *     text(text: string, continues?: boolean): void,
+ *     thinking?(text: string, continues?: boolean): void,
  *     log(line: string): void,
  *     notice(text: string): void,
  *     prompting?(): void,
@@ -412,12 +413,17 @@ export async function runAcpTurn(options) {
   let sessionId = null;
   let replaying = false;
   let text = "";
+  let thought = "";
   let lastRun = "";
   let emitted = false;
+  let thoughtEmitted = false;
   /** Part of the current run of text has been sent; what follows continues it. */
   let open = false;
+  let thoughtOpen = false;
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let streamTimer;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let thoughtTimer;
   let declinedModeSwitch = false;
   let skippedUpdate = false;
   // Text runs between tool calls are separate paragraphs; ADE's message list
@@ -431,9 +437,25 @@ export async function runAcpTurn(options) {
     text = "";
   };
   const flush = () => {
+    // Thinking is always before the reply; flushing text first would put a
+    // buffered thought *after* Hello when a tool call arrives.
+    flushThought();
     stream();
     text = "";
     open = false;
+  };
+  const streamThought = () => {
+    clearTimeout(thoughtTimer);
+    thoughtTimer = undefined;
+    if (!on.thinking || !thought || (!thoughtOpen && !thought.trim())) return;
+    on.thinking(thoughtEmitted && !thoughtOpen ? `\n\n${thought}` : thought, thoughtOpen);
+    thoughtEmitted = thoughtOpen = true;
+    thought = "";
+  };
+  const flushThought = () => {
+    streamThought();
+    thought = "";
+    thoughtOpen = false;
   };
   const run = (kind) => {
     if (lastRun === kind) return;
@@ -569,9 +591,20 @@ export async function runAcpTurn(options) {
           streamTimer ??= setTimeout(stream, STREAM_MS);
         }
         return;
-      case "agent_thought_chunk":
+      case "agent_thought_chunk": {
         run("thinking");
+        const piece =
+          update.content?.type === "text" && typeof update.content.text === "string"
+            ? update.content.text
+            : typeof update.content?.text === "string"
+              ? update.content.text
+              : "";
+        if (piece && on.thinking) {
+          thought += piece;
+          thoughtTimer ??= setTimeout(streamThought, STREAM_MS);
+        }
         return;
+      }
       case "tool_call":
       case "tool_call_update":
         handleTool(update);

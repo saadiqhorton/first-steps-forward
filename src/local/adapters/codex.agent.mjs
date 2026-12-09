@@ -213,6 +213,10 @@ const exec = defineCliAgent({
     if (event.type === "thread.started") return [{ type: "conversation", id: event.thread_id }];
     if (event.type === "item.completed" && event.item?.type === "agent_message")
       return [{ type: "text", text: event.item.text ?? "" }];
+    if (event.type === "item.completed" && event.item?.type === "reasoning") {
+      const text = event.item.text ?? event.item.summary ?? "";
+      return text ? [{ type: "thinking", text }] : [];
+    }
     if (event.type === "error")
       return [{ type: "error", text: event.message ?? "Codex reported an error." }];
     return [];

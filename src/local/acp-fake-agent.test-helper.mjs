@@ -461,6 +461,10 @@ async function prompt(sessionId, params) {
       chunk(sessionId, "All done.");
       return { stopReason: "end_turn" };
     case "text":
+      update(sessionId, {
+        sessionUpdate: "agent_thought_chunk",
+        content: { type: "text", text: "Considering" },
+      });
       chunk(sessionId, "Hel");
       chunk(sessionId, "lo");
       update(sessionId, {
