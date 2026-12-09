@@ -389,7 +389,10 @@ export function createSelfUpdate({
       const st = await customize.status();
       const u = st.update;
       if (!u) {
-        if (handedOff || (sawDone && st.switch?.status === "restarting")) return;
+        // Customize cleared its attempt because the switch is restarting ADE: say so, rather than
+        // leaving the last "reapplying" up while the launcher takes over.
+        if (handedOff || (sawDone && st.switch?.status === "restarting"))
+          return set({ state: "restarting", waitingFor: 0 });
         // "Stay on the current version": Customize forgot the attempt and will not offer it again.
         if (st.stayedOn && compareVersions(st.version, st.stayedOn) <= 0) {
           const back = putBack ? await putBack() : null;
