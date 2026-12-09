@@ -862,11 +862,7 @@ export async function runAcpTurn(options) {
       );
   }
 
-  const prompt = await promptBlocks(
-    options.prompt,
-    options.images,
-    caps.promptCapabilities?.image,
-  );
+  const prompt = await promptBlocks(options.prompt, options.images, caps.promptCapabilities?.image);
   const canSteer = acpSteeringAdvertised(init);
   if (canSteer) {
     on.control?.({

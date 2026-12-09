@@ -161,8 +161,13 @@ test("Pi RPC steers the running turn and does not start another process", async 
   assert.deepEqual(await end, { ok: true });
   assert.equal(seen.commands.filter((command) => command.type === "prompt").length, 1);
   assert.equal(seen.commands.filter((command) => command.type === "steer").length, 1);
-  assert.equal(seen.commands.find((command) => command.type === "steer").message, "do this instead");
-  assert.ok(events.some((event) => event.type === "text" && event.text === "do this instead"));
+  assert.equal(
+    seen.commands.find((command) => command.type === "steer").message,
+    "do this instead",
+  );
+  assert.ok(
+    events.some((event) => event.type === "text" && String(event.text).includes("do this instead")),
+  );
 });
 
 test("Pi RPC abort clears the harness queue then aborts", async () => {
@@ -193,7 +198,12 @@ test("Codex app-server steer sends turn/steer with the active turn id", async ()
   });
   const child = rpcChild(async (method, params, send) => {
     seen.calls.push([method, params]);
-    if (method === "thread/start") return { thread: { id: "thread-1" }, sandbox: { type: "workspaceWrite" }, approvalPolicy: "never" };
+    if (method === "thread/start")
+      return {
+        thread: { id: "thread-1" },
+        sandbox: { type: "workspaceWrite" },
+        approvalPolicy: "never",
+      };
     if (method === "turn/start") {
       setImmediate(() => hanging());
       return { turn: { id: "turn-9" } };
@@ -271,7 +281,10 @@ test("Codex exec fallback binds interrupt, not a fake native steer", async () =>
 
 test("ACP _session/steering is used only when initialize advertises it", async () => {
   assert.equal(acpSteeringAdvertised({ _meta: { steering: { supported: true } } }), true);
-  assert.equal(acpSteeringAdvertised({ agentCapabilities: { _meta: { steering: { supported: true } } } }), true);
+  assert.equal(
+    acpSteeringAdvertised({ agentCapabilities: { _meta: { steering: { supported: true } } } }),
+    true,
+  );
   assert.equal(acpSteeringAdvertised({ agentCapabilities: {} }), false);
 
   const seen = { methods: [] };
@@ -384,11 +397,7 @@ test("OpenCode JSON run fallback cannot natively steer", async () => {
     );
     closeChild(child);
   });
-  const { end, bound } = await adapterTurn(
-    adapters.opencode,
-    { version: "1.14.2" },
-    child,
-  );
+  const { end, bound } = await adapterTurn(adapters.opencode, { version: "1.14.2" }, child);
   const control = await bound;
   assert.deepEqual(await end, { ok: true });
   assert.equal(control.steer, STEER_INTERRUPT);

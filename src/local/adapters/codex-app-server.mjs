@@ -143,8 +143,7 @@ export async function runCodexAppServerTurn(input, io, { args, env }) {
     } else if (method === "turn/started") {
       if (typeof params.turn?.id === "string") turnId = params.turn.id;
       log({ type: "turn.started" });
-    }
-    else if (method === "turn/plan/updated")
+    } else if (method === "turn/plan/updated")
       log({
         type: "item.completed",
         item: {

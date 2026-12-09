@@ -44,7 +44,10 @@ function waitingPreview(prompt: string) {
   return `${visible.slice(0, 139)}…`;
 }
 
-function queuedEntry(item: NonNullable<import("@/lib/ade/types").Session["queuedMessages"]>[number], index: number) {
+function queuedEntry(
+  item: NonNullable<import("@/lib/ade/types").Session["queuedMessages"]>[number],
+  index: number,
+) {
   if (typeof item === "string") return { id: `q${index}`, text: item };
   return { id: item.id, text: item.text || item.prompt };
 }
@@ -177,6 +180,8 @@ export function SessionView({ sessionId }: { sessionId: string }) {
       ? "Unavailable once complete"
       : undefined;
   const activeSelection = selection ?? selectionFromSession(session);
+  const liveSteer = session.steerMode ?? agent?.delivery?.steer;
+  const liveSteerNote = session.steerNote ?? agent?.delivery?.steerNote;
 
   const send = async (
     outgoing: string,
@@ -510,8 +515,8 @@ export function SessionView({ sessionId }: { sessionId: string }) {
             <div className="mb-3 rounded-md border border-line bg-paper px-4 py-3">
               <p className="text-xs font-medium text-ink">Waiting to send</p>
               <p className="mt-1 text-xs leading-5 text-dim">
-                These go out automatically when the current step finishes. Edit or remove one
-                before then.
+                These go out automatically when the current step finishes. Edit or remove one before
+                then.
               </p>
               <ul className="mt-2 space-y-2">
                 {session.queuedMessages?.map((item, index) => {
@@ -582,11 +587,17 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                               disabled={sending}
                               onClick={() => {
                                 setSendError(null);
-                                void steer(session.id, "", undefined, "remove", undefined, entry.id).catch(
-                                  (e) =>
-                                    setSendError(
-                                      `Couldn't remove the waiting message: ${e instanceof Error ? e.message : String(e)}`,
-                                    ),
+                                void steer(
+                                  session.id,
+                                  "",
+                                  undefined,
+                                  "remove",
+                                  undefined,
+                                  entry.id,
+                                ).catch((e) =>
+                                  setSendError(
+                                    `Couldn't remove the waiting message: ${e instanceof Error ? e.message : String(e)}`,
+                                  ),
                                 );
                               }}
                             >
@@ -668,8 +679,8 @@ export function SessionView({ sessionId }: { sessionId: string }) {
             sending={sending}
             error={sendError}
             onSend={send}
-            steerMode={session.steerMode ?? agent?.delivery?.steer}
-            steerNote={session.steerNote ?? agent?.delivery?.steerNote}
+            {...(liveSteer !== undefined ? { steerMode: liveSteer } : {})}
+            {...(liveSteerNote !== undefined ? { steerNote: liveSteerNote } : {})}
             {...(switchBlockReason ? { agentLocked: switchBlockReason } : {})}
           />
         </div>

@@ -744,11 +744,15 @@ test("ACP steering injects when advertised and otherwise stays interrupt-only", 
     rmSync(gateDir, { recursive: true, force: true });
   }
 
-  const { received: without } = await turn({}, {}, {
-    control(next) {
-      assert.equal(next.steer, "interrupt");
-      assert.equal(typeof next.sendSteer, "undefined");
+  const { received: without } = await turn(
+    {},
+    {},
+    {
+      control(next) {
+        assert.equal(next.steer, "interrupt");
+        assert.equal(typeof next.sendSteer, "undefined");
+      },
     },
-  });
+  );
   assert.ok(!without.some((message) => message.method === "_session/steering"));
 });

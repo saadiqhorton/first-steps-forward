@@ -20,41 +20,42 @@ async function until(check, label = "condition") {
 function hangingTurn() {
   /** @type {((value?: unknown) => void) | null} */
   let release = null;
-  /** @type {import("./adapters/kit.mjs").TurnIO | null} */
-  let io = null;
+  /** @type {(value?: unknown) => void} */
+  let resolveStarted = () => {};
   const started = new Promise((resolve) => {
-    hangingTurn.resolveStarted = resolve;
+    resolveStarted = resolve;
   });
-  const runTurn = async (_input, turnIo) => {
-    io = turnIo;
-    turnIo.bind?.({
-      steer: hangingTurn.steerMode,
-      sendSteer: async (prompt) => {
-        hangingTurn.steers.push(prompt);
-        if (hangingTurn.steerFails) return { ok: false, reason: "rejected" };
-        return { ok: true };
-      },
-    });
-    hangingTurn.resolveStarted?.();
-    if (hangingTurn.hold) {
-      await new Promise((resolve) => {
-        release = resolve;
-        turnIo.signal.addEventListener("abort", () => resolve(), { once: true });
+  const state = {
+    steers: /** @type {string[]} */ ([]),
+    steerMode: "native",
+    steerFails: false,
+    hold: true,
+    started,
+    release() {
+      state.hold = false;
+      release?.();
+    },
+    /** @type {(input: unknown, io: import("./adapters/kit.mjs").TurnIO) => Promise<{ ok: boolean }>} */
+    runTurn: async (_input, turnIo) => {
+      turnIo.bind?.({
+        steer: state.steerMode,
+        sendSteer: async (prompt) => {
+          state.steers.push(prompt);
+          if (state.steerFails) return { ok: false, reason: "rejected" };
+          return { ok: true };
+        },
       });
-    }
-    return { ok: !turnIo.signal.aborted };
+      resolveStarted();
+      if (state.hold) {
+        await new Promise((resolve) => {
+          release = resolve;
+          turnIo.signal.addEventListener("abort", () => resolve(), { once: true });
+        });
+      }
+      return { ok: !turnIo.signal.aborted };
+    },
   };
-  hangingTurn.steers = [];
-  hangingTurn.steerMode = "native";
-  hangingTurn.steerFails = false;
-  hangingTurn.hold = true;
-  hangingTurn.release = () => {
-    hangingTurn.hold = false;
-    release?.();
-  };
-  hangingTurn.started = started;
-  hangingTurn.io = () => io;
-  return runTurn;
+  return state;
 }
 
 function fixture(runTurn) {
@@ -91,16 +92,16 @@ function fixture(runTurn) {
 }
 
 test("native steer injects into the running turn and does not start another", async () => {
-  const runTurn = hangingTurn();
-  hangingTurn.steerMode = "native";
-  const { state, turns, start } = fixture(runTurn);
+  const hanging = hangingTurn();
+  hanging.steerMode = "native";
+  const { state, turns, start } = fixture(hanging.runTurn);
   const session = await start();
-  await hangingTurn.started;
+  await hanging.started;
   await turns.send(session, { text: "change course" }, "now");
-  assert.deepEqual(hangingTurn.steers, ["change course"]);
+  assert.deepEqual(hanging.steers, ["change course"]);
   assert.equal(session.steerNow, undefined);
   assert.equal(session.steerMode, "native");
-  hangingTurn.release();
+  hanging.release();
   await until(() => session.status === "ready", "native steer turn to settle");
   assert.equal(state.sessions[0].status, "ready");
 });
@@ -113,7 +114,9 @@ test("interrupt steer stops the run so the message is the next turn", async () =
     prompts.push(input.prompt);
     if (calls === 1) {
       io.bind?.({ steer: "interrupt" });
-      await new Promise((resolve) => io.signal.addEventListener("abort", () => resolve(), { once: true }));
+      await new Promise((resolve) =>
+        io.signal.addEventListener("abort", () => resolve(), { once: true }),
+      );
       return { ok: false, reason: "unfinished" };
     }
     return { ok: true };
@@ -128,26 +131,26 @@ test("interrupt steer stops the run so the message is the next turn", async () =
 });
 
 test("queue-only steer keeps send-now waiting instead of injecting or interrupting", async () => {
-  const runTurn = hangingTurn();
-  hangingTurn.steerMode = "none";
-  const { turns, start } = fixture(runTurn);
+  const hanging = hangingTurn();
+  hanging.steerMode = "none";
+  const { turns, start } = fixture(hanging.runTurn);
   const session = await start();
-  await hangingTurn.started;
+  await hanging.started;
   await turns.send(session, { text: "later please" }, "now");
-  assert.equal(hangingTurn.steers.length, 0);
+  assert.equal(hanging.steers.length, 0);
   assert.equal(session.steerNow, undefined);
   assert.equal(session.queuedMessages.length, 1);
   assert.equal(session.queuedMessages[0].text, "later please");
-  hangingTurn.release();
+  hanging.release();
   await until(() => session.status === "working" || session.status === "ready", "queued follow-up");
 });
 
 test("queued messages are editable and removable before they go out", async () => {
-  const runTurn = hangingTurn();
-  hangingTurn.steerMode = "interrupt";
-  const { turns, start } = fixture(runTurn);
+  const hanging = hangingTurn();
+  hanging.steerMode = "interrupt";
+  const { turns, start } = fixture(hanging.runTurn);
   const session = await start();
-  await hangingTurn.started;
+  await hanging.started;
   await turns.send(session, { text: "first waiting" }, "later");
   await turns.send(session, { text: "second waiting" }, "later");
   assert.equal(session.queuedMessages.length, 2);
@@ -158,21 +161,22 @@ test("queued messages are editable and removable before they go out", async () =
   await turns.removeQueued(session, second.id);
   assert.equal(session.queuedMessages.length, 1);
   assert.equal(session.queuedMessages[0].text, "first edited");
-  hangingTurn.release();
-  await until(() => session.status === "ready" || session.status === "working", "queue drain");
+  await turns.drop(session);
+  hanging.release();
+  await until(() => session.status === "ready", "turn settles with empty queue");
 });
 
 test("stop while messages are queued does not send them", async () => {
   const prompts = [];
-  const runTurn = hangingTurn();
-  hangingTurn.steerMode = "native";
+  const hanging = hangingTurn();
+  hanging.steerMode = "native";
   const wrapped = async (input, io) => {
     prompts.push(input.prompt);
-    return runTurn(input, io);
+    return hanging.runTurn(input, io);
   };
   const { turns, start } = fixture(wrapped);
   const session = await start();
-  await hangingTurn.started;
+  await hanging.started;
   await turns.send(session, { text: "waiting in line" }, "later");
   assert.equal(session.queuedMessages.length, 1);
   await turns.stop(session);

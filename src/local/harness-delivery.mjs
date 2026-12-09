@@ -25,15 +25,22 @@ export function steerNote(mode) {
  */
 export function normalizeQueue(queued = [], attachmentBatches = []) {
   return queued.map((item, index) => {
-    if (item && typeof item === "object" && typeof /** @type {{ prompt?: unknown }} */ (item).prompt === "string") {
-      const row = /** @type {{ id?: string, text?: string, prompt: string, attachments?: unknown[], messageId?: string, fileNote?: string }} */ (
-        item
-      );
+    if (
+      item &&
+      typeof item === "object" &&
+      typeof (/** @type {{ prompt?: unknown }} */ (item).prompt) === "string"
+    ) {
+      const row =
+        /** @type {{ id?: string, text?: string, prompt: string, attachments?: unknown[], messageId?: string, fileNote?: string }} */ (
+          item
+        );
       return {
         id: typeof row.id === "string" && row.id ? row.id : `q${index}`,
         text: typeof row.text === "string" ? row.text : row.prompt,
         prompt: row.prompt,
-        attachments: Array.isArray(row.attachments) ? row.attachments : (attachmentBatches[index] ?? []),
+        attachments: Array.isArray(row.attachments)
+          ? row.attachments
+          : (attachmentBatches[index] ?? []),
         ...(typeof row.messageId === "string" && row.messageId ? { messageId: row.messageId } : {}),
         ...(typeof row.fileNote === "string" ? { fileNote: row.fileNote } : {}),
       };

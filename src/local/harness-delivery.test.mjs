@@ -14,7 +14,12 @@ import {
 test("normalizeQueue keeps ids so a waiting message can be edited or dropped", () => {
   const queue = normalizeQueue(
     [
-      { id: "a", text: "fix the title", prompt: "fix the title", attachments: [{ path: "/a.png" }] },
+      {
+        id: "a",
+        text: "fix the title",
+        prompt: "fix the title",
+        attachments: [{ path: "/a.png" }],
+      },
       "also the footer",
     ],
     [[], [{ path: "/b.txt" }]],

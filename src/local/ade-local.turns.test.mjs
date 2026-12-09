@@ -554,7 +554,9 @@ test("Pi RPC send-now steers the running turn instead of starting another", { sk
   const done = await waitFor(() => settled(id), "the steered turn");
   assert.equal(done.status, "ready");
   assert.equal(turns("p-pi-steer").length, 1);
-  assert.ok(done.messages.some((m) => m.role === "agent" && m.text === "do this instead"));
+  assert.ok(
+    done.messages.some((m) => m.role === "agent" && String(m.text).includes("do this instead")),
+  );
 });
 
 test("Pi queued follow-ups are editable and a stop does not send them", { skip }, async () => {

@@ -158,7 +158,9 @@ if (isPiRpc) {
         out({
           type: "agent_end",
           willRetry: false,
-          messages: [{ role: "assistant", stopReason: "error", errorMessage: "Provider overloaded" }],
+          messages: [
+            { role: "assistant", stopReason: "error", errorMessage: "Provider overloaded" },
+          ],
         });
         out({ type: "agent_settled", aborted: false });
         process.exit(0);
@@ -173,7 +175,11 @@ if (isPiRpc) {
         out({ type: "tool_execution_end", toolName: "screenshot", result: "A".repeat(300_000) });
         if (scenario === "huge") {
           say(reply);
-          out({ type: "agent_end", willRetry: false, messages: [assistant({ stopReason: "stop" })] });
+          out({
+            type: "agent_end",
+            willRetry: false,
+            messages: [assistant({ stopReason: "stop" })],
+          });
         } else {
           out({
             type: "agent_end",
@@ -204,7 +210,9 @@ if (isPiRpc) {
       return;
     }
     if (command.type === "clear_queue") {
-      respond(id, "clear_queue", true, { data: { steering: steered ? [steered] : [], followUp: [] } });
+      respond(id, "clear_queue", true, {
+        data: { steering: steered ? [steered] : [], followUp: [] },
+      });
       steered = "";
       return;
     }
@@ -216,73 +224,73 @@ if (isPiRpc) {
   });
 } else {
   begin();
-if (scenario === "quota") {
-  process.stderr.write("Error: 429 rate limit exceeded. Please try again in 20s.\n");
-  process.exit(1);
-}
-if (scenario === "crash") {
-  process.stderr.write("Error: socket hang up\n");
-  process.exit(2);
-}
-if (scenario === "silent") process.exit(0);
-if (scenario === "silent-error") {
-  process.stderr.write("ProviderModelNotFoundError: Model not found: openai/nope\n");
-  process.exit(0);
-}
-if (scenario === "settled-error") {
-  out({
-    type: "agent_end",
-    willRetry: false,
-    messages: [{ role: "assistant", stopReason: "error", errorMessage: "Provider overloaded" }],
-  });
-  process.exit(0);
-}
-if (scenario === "permission")
-  process.stderr.write("permission requested: bash (rm -rf build); auto-rejecting\n");
-if (scenario === "gate") {
-  say("Working.");
-  // The CLI is spawned detached, so when the test runner dies mid-file this
-  // helper is re-parented and would wait forever. Give up then, and after a
-  // minute even with the runner alive.
-  const parent = process.ppid;
-  const started = Date.now();
-  const timer = setInterval(() => {
-    if (env.FAKE_CLI_GATE && existsSync(env.FAKE_CLI_GATE)) {
-      clearInterval(timer);
-      say(reply);
-      end();
-      process.exit(0);
-    }
-    if (process.ppid !== parent || Date.now() - started > 60_000) process.exit(3);
-  }, 20);
-} else if (scenario === "huge" || scenario === "huge-error") {
-  const assistant = (extra) => ({
-    role: "assistant",
-    content: [{ type: "text", text: "x".repeat(1_700_000) }],
-    ...extra,
-  });
-  // Pi repeats whole transcripts and tool payloads on single lines that reach megabytes.
-  out({ type: "tool_execution_end", toolName: "screenshot", result: "A".repeat(300_000) });
-  if (scenario === "huge") {
-    say(reply);
-    out({ type: "agent_end", willRetry: false, messages: [assistant({ stopReason: "stop" })] });
-  } else {
+  if (scenario === "quota") {
+    process.stderr.write("Error: 429 rate limit exceeded. Please try again in 20s.\n");
+    process.exit(1);
+  }
+  if (scenario === "crash") {
+    process.stderr.write("Error: socket hang up\n");
+    process.exit(2);
+  }
+  if (scenario === "silent") process.exit(0);
+  if (scenario === "silent-error") {
+    process.stderr.write("ProviderModelNotFoundError: Model not found: openai/nope\n");
+    process.exit(0);
+  }
+  if (scenario === "settled-error") {
     out({
       type: "agent_end",
       willRetry: false,
-      messages: [
-        assistant({
-          stopReason: "error",
-          errorMessage: "429 rate limit exceeded. Please try again in 20s.",
-        }),
-      ],
+      messages: [{ role: "assistant", stopReason: "error", errorMessage: "Provider overloaded" }],
     });
+    process.exit(0);
   }
-  // Exiting at once would cut the megabytes still queued on the pipe.
-  process.stdout.write("", () => process.exit(0));
-} else {
-  say(reply);
-  end();
-  process.exit(0);
-}
+  if (scenario === "permission")
+    process.stderr.write("permission requested: bash (rm -rf build); auto-rejecting\n");
+  if (scenario === "gate") {
+    say("Working.");
+    // The CLI is spawned detached, so when the test runner dies mid-file this
+    // helper is re-parented and would wait forever. Give up then, and after a
+    // minute even with the runner alive.
+    const parent = process.ppid;
+    const started = Date.now();
+    const timer = setInterval(() => {
+      if (env.FAKE_CLI_GATE && existsSync(env.FAKE_CLI_GATE)) {
+        clearInterval(timer);
+        say(reply);
+        end();
+        process.exit(0);
+      }
+      if (process.ppid !== parent || Date.now() - started > 60_000) process.exit(3);
+    }, 20);
+  } else if (scenario === "huge" || scenario === "huge-error") {
+    const assistant = (extra) => ({
+      role: "assistant",
+      content: [{ type: "text", text: "x".repeat(1_700_000) }],
+      ...extra,
+    });
+    // Pi repeats whole transcripts and tool payloads on single lines that reach megabytes.
+    out({ type: "tool_execution_end", toolName: "screenshot", result: "A".repeat(300_000) });
+    if (scenario === "huge") {
+      say(reply);
+      out({ type: "agent_end", willRetry: false, messages: [assistant({ stopReason: "stop" })] });
+    } else {
+      out({
+        type: "agent_end",
+        willRetry: false,
+        messages: [
+          assistant({
+            stopReason: "error",
+            errorMessage: "429 rate limit exceeded. Please try again in 20s.",
+          }),
+        ],
+      });
+    }
+    // Exiting at once would cut the megabytes still queued on the pipe.
+    process.stdout.write("", () => process.exit(0));
+  } else {
+    say(reply);
+    end();
+    process.exit(0);
+  }
 }

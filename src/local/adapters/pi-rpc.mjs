@@ -156,8 +156,7 @@ export async function runPiRpcTurn(spec, input, io) {
     });
     if (response?.success === false) {
       const text =
-        (typeof response.error === "string" && response.error) ||
-        "Pi rejected the prompt.";
+        (typeof response.error === "string" && response.error) || "Pi rejected the prompt.";
       io.emit({ type: "error", text, fatal: true });
       fatal = true;
     }

@@ -528,7 +528,8 @@ export function AdeProvider({ children }: { children: ReactNode }) {
         }
         // The message shows at once. The server keeps its id, so it stays the same row; a
         // refused one goes away again with the refetch. Queue edits do not add a row.
-        const optimistic = when !== "edit" && when !== "remove" && when !== "drop" && when !== "release";
+        const optimistic =
+          when !== "edit" && when !== "remove" && when !== "drop" && when !== "release";
         const messageId =
           optimistic && text && !attachmentIds?.length ? crypto.randomUUID?.() : undefined;
         if (messageId)

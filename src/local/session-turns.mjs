@@ -44,6 +44,8 @@ import {
 /** @typedef {import("./adapters/kit.mjs").TurnIO} TurnIO */
 /** @typedef {import("./adapters/kit.mjs").ComputerContext} ComputerContext */
 /** @typedef {{ runTurn: (input: TurnInput, io: TurnIO) => Promise<TurnEnd> }} AgentAdapter */
+/** @typedef {{ steer: string, note?: string, sendSteer?: (prompt: string, attachments: object[]) => Promise<{ ok: boolean, reason?: string }> }} TurnControl */
+/** @typedef {{ controller: AbortController, child?: import("node:child_process").ChildProcess, control?: TurnControl }} SessionSlot */
 /** @typedef {{ id: string, name: string, path: string, branch?: string, uncommittedFiles?: string[], missing?: boolean, workspaceInstructions?: string, color?: string | null, icon?: { kind: string, value: string } | null }} Project */
 /** @typedef {{ id: string, name: string, short?: string, installed?: boolean, signedIn?: boolean, version?: string, providers?: string[], account?: string, tools?: string }} AgentRow */
 /** @typedef {{ id: string, name: string, mime: string, size: number, kind: string, absPath: string, recording?: boolean }} ResolvedFile */
@@ -193,7 +195,7 @@ export function createSessionTurns({
   workspaceTools = () => undefined,
   connectors: listConnectors = () => [],
 }) {
-  /** @type {Map<string, { controller: AbortController, child?: import("node:child_process").ChildProcess }>} */
+  /** @type {Map<string, SessionSlot>} */
   const slots = new Map();
   /** Permission requests waiting on the user: request id → answer. */
   const waiters = new Map();
@@ -291,6 +293,10 @@ export function createSessionTurns({
     persistSoon(session);
   };
 
+  /**
+   * @param {Session} session
+   * @param {{ text: string, prompt: string, attachments?: object[], messageId?: string, fileNote?: string }} item
+   */
   const enqueue = (session, { text, prompt, attachments, messageId, fileNote }) => {
     const item = {
       id: randomUUID(),
@@ -300,7 +306,10 @@ export function createSessionTurns({
       ...(messageId ? { messageId } : {}),
       ...(fileNote ? { fileNote } : {}),
     };
-    session.queuedMessages = [...normalizeQueue(session.queuedMessages, session.queuedAttachments), item];
+    session.queuedMessages = [
+      ...normalizeQueue(session.queuedMessages, session.queuedAttachments),
+      item,
+    ];
     delete session.queuedAttachments;
     return item;
   };
@@ -335,7 +344,10 @@ export function createSessionTurns({
         prompt,
         attachments: attachmentBatches.flat(),
       });
-      recordLog(session, "This agent cannot take a message during the current turn. Follow-up queued until it finishes.");
+      recordLog(
+        session,
+        "This agent cannot take a message during the current turn. Follow-up queued until it finishes.",
+      );
       return;
     }
     if (mode === STEER_NATIVE && slot?.control?.sendSteer) {
@@ -375,7 +387,7 @@ export function createSessionTurns({
    * `settle` (the run's own outcome). A stopped or completed session keeps
    * its status. The slot passes straight to a next turn, or is released.
    * @param {Session} session
-   * @param {{ controller: AbortController, child?: import("node:child_process").ChildProcess }} slot
+   * @param {SessionSlot} slot
    * @param {() => void} settle
    * @param {() => ReturnType<typeof nextGoalTurn> | undefined} [nextGoal]
    */
@@ -513,7 +525,7 @@ export function createSessionTurns({
    * Run one turn in the slot it was given, then hand the slot on (afterRun).
    * Never rejects: every failure ends as a blocked session with a message.
    * @param {Session} session
-   * @param {{ controller: AbortController, child?: any }} slot
+   * @param {SessionSlot} slot
    * @param {{ prompt: string, continuing: boolean, attachments: object[], goalAttempt?: GoalAttempt }} input
    */
   async function runTurn(session, slot, { prompt, continuing, attachments, goalAttempt }) {
@@ -667,7 +679,7 @@ export function createSessionTurns({
         await afterRun(session, slot, () => setStatus(session, "ready"));
         return;
       }
-      io.bind({ steer: STEER_INTERRUPT });
+      io.bind?.({ steer: STEER_INTERRUPT });
       end = await adapter.runTurn(
         {
           projectPath: project.path,
