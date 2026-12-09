@@ -68,10 +68,15 @@ async function importedPackages(dir) {
     const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
     const add = (specifier) => {
       if (!specifier || !ts.isStringLiteralLike(specifier)) return;
-      if (!specifier.text.startsWith(".") && !path.isAbsolute(specifier.text)) {
-        const name = packageName(specifier.text);
-        if (!builtins.has(name)) found.add(name);
-      }
+      // Experimental Node builtins (node:sqlite) are not always in builtinModules.
+      if (
+        specifier.text.startsWith("node:") ||
+        specifier.text.startsWith(".") ||
+        path.isAbsolute(specifier.text)
+      )
+        return;
+      const name = packageName(specifier.text);
+      if (!builtins.has(name)) found.add(name);
     };
     const visit = (node) => {
       if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) add(node.moduleSpecifier);
