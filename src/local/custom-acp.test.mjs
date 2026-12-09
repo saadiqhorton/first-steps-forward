@@ -144,6 +144,40 @@ test("the store writes custom-acp-agents.json privately and registers adapters",
     assert.equal(bin, process.execPath);
     assert.deepEqual(args, [FAKE, "--profile", "acp"]);
     assert.equal(env.TOKEN, "store-secret-1");
+    assert.equal(target["custom-deepseek"].harness.install, null);
+  } finally {
+    done();
+  }
+});
+
+test("custom ACP stores optional install, update, and version argv", async () => {
+  const { dir, done } = tempDir("ade-custom-acp-argv-");
+  try {
+    const s = store(dir);
+    const created = await s.create({
+      name: "Argv",
+      command: process.execPath,
+      args: [FAKE],
+      installArgv: ["uv", "tool", "install", "dsh"],
+      updateArgv: ["uv", "tool", "upgrade", "dsh"],
+      versionArgv: ["dsh", "--version"],
+      npmPkg: "@example/dsh",
+    });
+    assert.deepEqual(created.installArgv, ["uv", "tool", "install", "dsh"]);
+    const view = publicCustomAcp(created);
+    assert.deepEqual(view.installArgv, ["uv", "tool", "install", "dsh"]);
+    assert.deepEqual(view.updateArgv, ["uv", "tool", "upgrade", "dsh"]);
+    assert.deepEqual(view.versionArgv, ["dsh", "--version"]);
+    assert.equal(view.npmPkg, "@example/dsh");
+    const updated = await s.update(created.id, {
+      name: created.name,
+      command: created.command,
+      args: created.args,
+      installArgv: [],
+      updateArgv: ["pipx", "upgrade", "dsh"],
+    });
+    assert.equal(updated.installArgv, undefined);
+    assert.deepEqual(updated.updateArgv, ["pipx", "upgrade", "dsh"]);
   } finally {
     done();
   }

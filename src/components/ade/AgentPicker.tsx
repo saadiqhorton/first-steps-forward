@@ -27,6 +27,7 @@ import type {
   OptionCapabilities,
   Permission,
 } from "@/lib/ade/types";
+import { pickerHarnessStatus } from "@/lib/ade/harnessStatus.mjs";
 
 const CLOSE_AFTER_KEY = "ade-picker-close-after";
 const OTHER = "__other__";
@@ -61,33 +62,7 @@ function agentStatus(agent: Agent): {
   kind: "ready" | "signin" | "install" | "update" | "other-update" | "missing";
   label: string;
 } {
-  if (agent.custom && (!agent.installed || agent.installMethod === "missing")) {
-    return { kind: "missing", label: "Command not found" };
-  }
-  if (!agent.installed || agent.installMethod === "missing") {
-    return { kind: "install", label: "Install" };
-  }
-  if (
-    agent.updateAvailable &&
-    (agent.installMethod === "npm" ||
-      agent.installMethod === "brew" ||
-      agent.installMethod === "mise")
-  ) {
-    return {
-      kind: "update",
-      label: agent.latestVersion ? `Update to ${agent.latestVersion}` : "Update",
-    };
-  }
-  if (agent.updateAvailable && agent.installMethod === "other") {
-    return {
-      kind: "other-update",
-      label: `Update${agent.latestVersion ? ` ${agent.latestVersion}` : ""} available · managed outside npm`,
-    };
-  }
-  if (!agent.signedIn) {
-    return { kind: "signin", label: agent.id === "opencode" ? "Sign in (optional)" : "Sign in" };
-  }
-  return { kind: "ready", label: "Ready" };
+  return pickerHarnessStatus(agent);
 }
 
 /** Chip label for the composer agent button. */

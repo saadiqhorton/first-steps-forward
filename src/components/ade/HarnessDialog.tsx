@@ -129,7 +129,15 @@ export function HarnessDialog({
             >
               {(job?.output ?? []).join("\n") || "Waiting for output…"}
             </pre>
-            <p className="mt-3 font-mono text-caption text-dim">
+            <p
+              className={`mt-3 font-mono text-caption ${
+                job?.status === "failed"
+                  ? "text-danger"
+                  : job?.status === "succeeded"
+                    ? "text-teal-deep"
+                    : "text-dim"
+              }`}
+            >
               Status: {job?.status ?? "running"}
               {typeof job?.exitCode === "number" ? ` · exit ${job.exitCode}` : ""}
             </p>

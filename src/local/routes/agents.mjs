@@ -1,8 +1,15 @@
 import { spawnCommand as spawn } from "../spawn.mjs";
 import { adapters } from "../adapters/index.mjs";
 import { optionCapabilities } from "../capabilities.mjs";
-import { miseUpdateCommand, npmHarnessCommand } from "../harness.mjs";
+import { miseUpdateCommand } from "../harness.mjs";
 import { brewUpdateCommand } from "../harness-brew.mjs";
+import {
+  canUpdateInApp,
+  installCommandFor,
+  installFromRow,
+  manualUpdateMessage,
+  updateCommandFor,
+} from "../harness-source.mjs";
 
 /** `/api/agents/*`: sign-in, install and update jobs, models and option capabilities. */
 export async function agents(ctx) {
@@ -110,31 +117,29 @@ export async function agents(ctx) {
           "This agent still has a running task. Wait until it stops before installing or updating.",
       });
     const method = agent?.installMethod ?? "missing";
+    const install = installFromRow(agent);
+    const adapter = adapters[agentId];
     if (kind === "install" && method !== "missing")
       return json(res, 409, {
         error: `${agent?.name ?? agentId} is already installed.`,
       });
-    if (kind === "update" && method !== "npm" && method !== "mise" && method !== "brew") {
-      if (method === "other")
-        return json(res, 409, {
-          error: `Installed outside npm, mise, and Homebrew at ${agent?.installPath ?? "unknown path"}; update it where you installed it.`,
-        });
+    if (kind === "update" && method === "missing")
       return json(res, 409, {
         error: `${agent?.name ?? agentId} is not installed yet. Install it first.`,
       });
-    }
+    if (kind === "update" && !canUpdateInApp(install))
+      return json(res, 409, {
+        error: agent?.updateHint || manualUpdateMessage(install, adapter),
+      });
     try {
       const command =
-        kind === "update" && method === "mise"
-          ? miseUpdateCommand(adapters[agentId], agent?.miseTool)
-          : kind === "update" && method === "brew"
-            ? brewUpdateCommand(agent?.brewItem)
-            : kind === "update" && method === "npm" && agent?.npmPkg
-              ? npmHarnessCommand(agent.npmPkg, {
-                  latest: true,
-                  scripts: adapters[agentId].harness?.npmScripts !== false,
-                })
-              : adapters[agentId].harness[kind];
+        kind === "install"
+          ? (installCommandFor(install, adapter) ?? adapter.harness?.install)
+          : method === "mise"
+            ? miseUpdateCommand(adapter, agent?.miseTool)
+            : method === "brew"
+              ? brewUpdateCommand(agent?.brewItem)
+              : (updateCommandFor(install, adapter) ?? adapter.harness?.update);
       if (!command)
         return json(res, 409, {
           error: "Unable to verify how this agent is managed. Refresh agent status and try again.",

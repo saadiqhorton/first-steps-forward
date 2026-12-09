@@ -138,6 +138,15 @@ function CustomAcpForm({
   const [command, setCommand] = useState(editing?.command ?? "");
   const [args, setArgs] = useState<string[]>(editing?.args?.length ? [...editing.args, ""] : [""]);
   const [cwd, setCwd] = useState(editing?.cwd ?? "");
+  const [installArgv, setInstallArgv] = useState<string[]>(
+    editing?.installArgv?.length ? [...editing.installArgv, ""] : [""],
+  );
+  const [updateArgv, setUpdateArgv] = useState<string[]>(
+    editing?.updateArgv?.length ? [...editing.updateArgv, ""] : [""],
+  );
+  const [versionArgv, setVersionArgv] = useState<string[]>(
+    editing?.versionArgv?.length ? [...editing.versionArgv, ""] : [""],
+  );
   const [env, setEnv] = useState<SecretRow[]>(
     editing ? [...savedSecrets(editing.env), emptySecret()] : [emptySecret()],
   );
@@ -151,14 +160,25 @@ function CustomAcpForm({
 
   const save = useMutation({
     mutationFn: async () => {
+      const compactArgv = (rows: string[]) =>
+        rows.map((arg) => arg.trimEnd()).filter((arg) => arg.length > 0);
       const payload: CustomAcpInput = {
         name: name.trim(),
         command: command.trim(),
-        args: args.map((arg) => arg.trimEnd()).filter((arg) => arg.length > 0),
+        args: compactArgv(args),
         env: secretPayload(env, !!editing),
       };
       if (cwd.trim()) payload.cwd = cwd.trim();
       else if (editing) payload.cwd = null;
+      const install = compactArgv(installArgv);
+      const update = compactArgv(updateArgv);
+      const version = compactArgv(versionArgv);
+      if (install.length) payload.installArgv = install;
+      else if (editing) payload.installArgv = [];
+      if (update.length) payload.updateArgv = update;
+      else if (editing) payload.updateArgv = [];
+      if (version.length) payload.versionArgv = version;
+      else if (editing) payload.versionArgv = [];
       return editing ? updateCustomAcpAgent(editing.id, payload) : addCustomAcpAgent(payload);
     },
     onMutate: () => {
@@ -242,6 +262,33 @@ function CustomAcpForm({
               />
             </Field>
             <ArgRows args={args} onChange={setArgs} disabled={locked} />
+            <ArgRows
+              args={installArgv}
+              onChange={setInstallArgv}
+              disabled={locked}
+              label="Install command"
+              itemName="Install command"
+              help="Optional argv ADE runs to install this harness. First item is the executable. Used when the command is missing, and as an override."
+              firstPlaceholder="uv"
+            />
+            <ArgRows
+              args={updateArgv}
+              onChange={setUpdateArgv}
+              disabled={locked}
+              label="Update command"
+              itemName="Update command"
+              help="Optional argv ADE runs to update this harness. Overrides the detected package manager. First item is the executable."
+              firstPlaceholder="uv"
+            />
+            <ArgRows
+              args={versionArgv}
+              onChange={setVersionArgv}
+              disabled={locked}
+              label="Version command"
+              itemName="Version command"
+              help="Optional argv that prints the installed version. Default is the harness command with --version."
+              firstPlaceholder="dsh"
+            />
             <Field
               label="Working directory"
               help="Optional. The agent process starts here; ACP still sees the project folder as the session cwd."
@@ -406,10 +453,18 @@ function ArgRows({
   args,
   onChange,
   disabled,
+  label = "Arguments",
+  help = "One argv item per row. Nothing is expanded by a shell.",
+  firstPlaceholder = "--profile",
+  itemName = "Argument",
 }: {
   args: string[];
   onChange: (args: string[]) => void;
   disabled: boolean;
+  label?: string;
+  help?: string;
+  firstPlaceholder?: string;
+  itemName?: string;
 }) {
   const update = (index: number, value: string) => {
     const next = args.map((arg, i) => (i === index ? value : arg));
@@ -422,18 +477,16 @@ function ArgRows({
   };
   return (
     <div className="grid gap-2">
-      <div className="label-mono">Arguments</div>
-      <p className="text-xs leading-normal text-(--text-secondary)">
-        One argv item per row. Nothing is expanded by a shell.
-      </p>
+      <div className="label-mono">{label}</div>
+      <p className="text-xs leading-normal text-(--text-secondary)">{help}</p>
       {args.map((arg, index) => (
         <div key={index} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
           <input
             className={MONO_INPUT}
             value={arg}
             onChange={(event) => update(index, event.target.value)}
-            placeholder={index === 0 ? "--profile" : "Next argument"}
-            aria-label={`Argument ${index + 1}`}
+            placeholder={index === 0 ? firstPlaceholder : "Next argument"}
+            aria-label={`${itemName} ${index + 1}`}
             spellCheck={false}
             disabled={disabled}
           />

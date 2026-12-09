@@ -14,6 +14,7 @@ import {
 } from "@/lib/ade/customAcpApi";
 import { listPhase, reduceRow, ROW_IDLE, type RowState } from "@/lib/ade/customAcpMachine.mjs";
 import type { Agent } from "@/lib/ade/types";
+import { canUpdateHarness, pickerHarnessStatus } from "@/lib/ade/harnessStatus.mjs";
 import { useActiveProject, useAde, useAdeState } from "@/lib/ade/store";
 
 export function AgentsPanel() {
@@ -126,7 +127,7 @@ export function AgentsPanel() {
                 )}
               </div>
               <div className="flex shrink-0 flex-col items-end gap-2">
-                {!a.installed && a.harness && (
+                {pickerHarnessStatus(a).kind === "install" && a.harness?.install && (
                   <button
                     type="button"
                     onClick={() => setHarness({ agentId: a.id, kind: "install" })}
@@ -135,22 +136,19 @@ export function AgentsPanel() {
                     Install
                   </button>
                 )}
-                {a.updateAvailable &&
-                  (a.installMethod === "npm" ||
-                    a.installMethod === "brew" ||
-                    a.installMethod === "mise") && (
-                    <button
-                      type="button"
-                      onClick={() => setHarness({ agentId: a.id, kind: "update" })}
-                      className="btn-quiet btn-sm"
-                    >
-                      Update{a.latestVersion ? ` to ${a.latestVersion}` : ""}
-                    </button>
-                  )}
-                {a.updateAvailable && a.installMethod === "other" && (
+                {a.updateAvailable && canUpdateHarness(a) && (
+                  <button
+                    type="button"
+                    onClick={() => setHarness({ agentId: a.id, kind: "update" })}
+                    className="btn-quiet btn-sm"
+                  >
+                    Update{a.latestVersion ? ` to ${a.latestVersion}` : ""}
+                  </button>
+                )}
+                {a.updateAvailable && !canUpdateHarness(a) && (
                   <span className="max-w-40 text-right text-caption text-dim">
-                    Update available{a.latestVersion ? `: ${a.latestVersion}` : ""}. Update it where
-                    it was installed.
+                    {a.updateHint ||
+                      `Update available${a.latestVersion ? `: ${a.latestVersion}` : ""}. Set an update command in settings.`}
                   </span>
                 )}
                 {a.installed && !a.signedIn && (

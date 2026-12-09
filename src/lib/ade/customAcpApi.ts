@@ -9,6 +9,10 @@ export type CustomAcpAgent = {
   command: string;
   args: string[];
   cwd?: string;
+  installArgv?: string[];
+  updateArgv?: string[];
+  versionArgv?: string[];
+  npmPkg?: string;
   env: CustomAcpEnvRef[];
   createdAt: number;
   updatedAt: number;
@@ -19,6 +23,10 @@ export type CustomAcpInput = {
   command: string;
   args?: string[];
   cwd?: string | null;
+  installArgv?: string[];
+  updateArgv?: string[];
+  versionArgv?: string[];
+  npmPkg?: string | null;
   env?: Record<string, string | null>;
 };
 

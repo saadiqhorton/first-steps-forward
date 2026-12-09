@@ -28,11 +28,30 @@ export interface Agent {
   signIn: { note: string; command?: string; device?: boolean; waiting?: string };
   carriesConversation: boolean;
   installHint: string;
-  installMethod?: "npm" | "brew" | "mise" | "other" | "missing";
+  installMethod?:
+    | "npm"
+    | "pnpm"
+    | "yarn"
+    | "bun"
+    | "volta"
+    | "brew"
+    | "mise"
+    | "native"
+    | "script"
+    | "cargo"
+    | "pipx"
+    | "uv"
+    | "winget"
+    | "scoop"
+    | "other"
+    | "missing";
   installPath?: string;
   brewItem?: { kind: "formula" | "cask"; name: string };
   latestVersion?: string;
   updateAvailable?: boolean;
+  updateHint?: string;
+  updateArgv?: string[];
+  installArgv?: string[];
   harness?: { install: string; update: string };
   /** A user-added ACP command, not a built-in harness. */
   custom?: boolean;

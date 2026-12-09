@@ -286,10 +286,8 @@ test("harness update is 409 when the agent was installed outside npm", async () 
   _setAgentsForTest(seedAgents);
   const res = await call("/api/agents/codex/update", {});
   assert.equal(res.status, 409);
-  assert.match(
-    res.json.error,
-    /Installed outside npm, mise, and Homebrew at \/opt\/codex\/bin\/codex/,
-  );
+  assert.match(res.json.error, /\/opt\/codex\/bin\/codex/);
+  assert.match(res.json.error, /update command \(argv\)/i);
 });
 
 test("a Homebrew-managed agent updates with its detected formula or cask", async () => {
@@ -384,12 +382,19 @@ test("an in-app update completes and prevents tasks from launching during instal
   await waitFor(() => settled(created.json.id), "the initial turn");
   _setAgentsForTest(seedAgents);
   const gate = path.join(home, "npm-update-gate");
-  const npm = path.join(binDir, "npm");
+  const pi = path.join(binDir, "pi");
+  const previousPi = readFileSync(pi, "utf8");
   writeFileSync(
-    npm,
-    '#!/bin/sh\nwhile [ ! -f "$FAKE_NPM_GATE" ]; do sleep 0.05; done\necho updated\n',
+    pi,
+    `#!/bin/sh
+if [ "$1" = "update" ]; then
+  while [ ! -f "$FAKE_NPM_GATE" ]; do sleep 0.05; done
+  echo updated
+  exit 0
+fi
+${previousPi}`,
   );
-  chmodSync(npm, 0o755);
+  chmodSync(pi, 0o755);
   process.env.FAKE_NPM_GATE = gate;
   try {
     const started = await call("/api/agents/pi/update", {});
@@ -427,7 +432,8 @@ test("an in-app update completes and prevents tasks from launching during instal
   } finally {
     writeFileSync(gate, "");
     delete process.env.FAKE_NPM_GATE;
-    rmSync(npm, { force: true });
+    writeFileSync(pi, previousPi);
+    chmodSync(pi, 0o755);
   }
 });
 
