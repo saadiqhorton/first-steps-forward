@@ -33,9 +33,9 @@ export function ensureTestTmp(repo = REPO) {
   return root;
 }
 
-/** Trace screenshots. Override with ADE_TRACE_ARTIFACTS (e.g. a cloud artifact dir). */
+/** Trace screenshots under gitignored test-tmp/. Override with ADE_TRACE_ARTIFACTS. */
 export function artifactsDir(repo = REPO) {
-  return process.env.ADE_TRACE_ARTIFACTS || path.join(repo, "artifacts");
+  return process.env.ADE_TRACE_ARTIFACTS || path.join(testTmpRoot(repo), "trace-shots");
 }
 
 /** Remove run folders left by crashed runs; recent ones may belong to a concurrent run. */

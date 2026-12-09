@@ -186,7 +186,7 @@ Counts are after coordinator verification. “Dropped” means ran, did not brea
 | 14  | ACP exit reported unfinished                   | map child exit onto `TurnEnd`                                        | `kit.lifecycle.test.mjs`                                                      |
 | 15  | Hang / heartbeat after abort                   | heartbeat honors AbortSignal; `lingerThenKill` SIGKILL               | `kit.lifecycle.test.mjs`, Pi RPC + ACP close                                  |
 
-Replay: `node scripts/stress-traces.mjs`. UI: `src/components/ade/agent-traces.integration.test.mjs` and `node scripts/playwright-traces.mjs`. Scratch lives under gitignored `test-tmp/`; screenshots default to gitignored `artifacts/` (`ADE_TRACE_ARTIFACTS` overrides).
+Replay: `node scripts/stress-traces.mjs`. UI: `src/components/ade/agent-traces.integration.test.mjs` and `node scripts/playwright-traces.mjs`. Scratch and screenshots live under gitignored `test-tmp/` (`ADE_TRACE_ARTIFACTS` overrides the screenshot dir).
 
 ## Verification (phase 2)
 

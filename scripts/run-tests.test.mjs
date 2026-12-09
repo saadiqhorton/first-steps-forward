@@ -33,9 +33,9 @@ test("npm test keeps its temp dir inside the project, not the system /tmp", () =
   const prev = process.env.ADE_TRACE_ARTIFACTS;
   delete process.env.ADE_TRACE_ARTIFACTS;
   try {
-    assert.equal(artifactsDir("/repo"), path.join("/repo", "artifacts"));
-    process.env.ADE_TRACE_ARTIFACTS = "/opt/cursor/artifacts";
-    assert.equal(artifactsDir("/repo"), "/opt/cursor/artifacts");
+    assert.equal(artifactsDir("/repo"), path.join("/repo", "test-tmp", "trace-shots"));
+    process.env.ADE_TRACE_ARTIFACTS = "/custom/shots";
+    assert.equal(artifactsDir("/repo"), "/custom/shots");
   } finally {
     if (prev === undefined) delete process.env.ADE_TRACE_ARTIFACTS;
     else process.env.ADE_TRACE_ARTIFACTS = prev;
@@ -125,10 +125,6 @@ test("agent-trace scripts keep HOME, fixtures, and screenshots inside the repo",
   ]) {
     const text = readFileSync(path.join(repo, rel), "utf8");
     assert.equal(text.includes("os.tmpdir()"), false, `${rel} uses os.tmpdir()`);
-    assert.equal(
-      text.includes("/opt/cursor/artifacts"),
-      false,
-      `${rel} hardcodes /opt/cursor/artifacts`,
-    );
+    assert.equal(text.includes("/opt/"), false, `${rel} hardcodes a /opt path`);
   }
 });
