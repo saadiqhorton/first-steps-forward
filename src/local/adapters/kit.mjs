@@ -106,10 +106,12 @@ import { QUEUE_NOTE, steerNote as deliverySteerNote } from "../harness-delivery.
  * @property {{ note: string, command?: string, device?: [string, string[]], waiting?: string }} signIn
  *   how the user signs in: a `command` to run in a terminal, or a `device`
  *   flow ADE starts itself (showing `waiting` while it runs)
- * @property {{ pkg: string, install: [string, string[]], update: [string, string[]], selfUpdates?: boolean, brews?: { kind: "formula" | "cask", name: string }[] }} harness
+ * @property {{ pkg: string, pkgs?: string[], npmScripts?: boolean, install: [string, string[]], update: [string, string[]], selfUpdates?: boolean, brews?: { kind: "formula" | "cask", name: string }[] }} harness
  *   how ADE installs and updates the CLI; `selfUpdates` when it updates itself;
- *   `brews` lists the Homebrew formula/cask identities that install this binary,
- *   so a Homebrew-owned executable is updated by `brew upgrade` instead of npm
+ *   `pkgs` extra npm names that still count as this agent; `npmScripts: false`
+ *   for installs that must pass `--ignore-scripts`; `brews` lists the Homebrew
+ *   formula/cask identities that install this binary, so a Homebrew-owned
+ *   executable is updated by `brew upgrade` instead of npm
  * @property {{ build: string, plan: string }} permissionNotes what Build and Plan mean for this agent
  * @property {{ effort?: string, speed?: string }} [notes] caveats shown beside effort and speed
  * @property {"native" | "interrupt" | "none"} [steer] how a follow-up joins a running turn

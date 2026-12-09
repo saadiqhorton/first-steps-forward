@@ -91,6 +91,8 @@ type Api = {
   ) => Promise<void>;
   harnessCommand: (agentId: AgentId, kind: "install" | "update") => string;
   startHarness: (agentId: AgentId, kind: "install" | "update") => Promise<HarnessJob>;
+  /** Force a CLI probe so the picker sees a finished install/update. */
+  refreshAgents: () => Promise<void>;
 
   signIn: (agentId: AgentId) => Promise<{ output?: string; running?: boolean }>;
   agentModels: (agentId: AgentId) => Promise<AgentModelsResult>;
@@ -607,6 +609,10 @@ export function AdeProvider({ children }: { children: ReactNode }) {
         const job = await request<HarnessJob>(`/api/agents/${agentId}/${kind}`, "POST");
         await refresh();
         return job;
+      },
+      refreshAgents: async () => {
+        await request("/api/agents");
+        await refresh();
       },
 
       signIn: (id) => request(`/api/agents/${id}/login`, "POST"),

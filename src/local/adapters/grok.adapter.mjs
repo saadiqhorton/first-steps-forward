@@ -2,6 +2,7 @@
 // kept out of automatic registration until ADE supports Grok's ACP model
 // dialect (its model list is in initialize._meta.modelState).
 import { defineAcpAgent } from "./kit.mjs";
+import { npmHarnessCommand } from "../harness.mjs";
 import { acpComputerServers } from "./computer-tools.mjs";
 import { MODEL_ID } from "../models.mjs";
 import { STEER_NATIVE } from "../harness-delivery.mjs";
@@ -47,8 +48,8 @@ const agent = defineAcpAgent({
   },
   harness: {
     pkg: "@xai-official/grok",
-    install: ["npm", ["install", "-g", "@xai-official/grok"]],
-    update: ["npm", ["install", "-g", "@xai-official/grok@latest"]],
+    install: npmHarnessCommand("@xai-official/grok"),
+    update: npmHarnessCommand("@xai-official/grok", { latest: true }),
     selfUpdates: true,
   },
   permissionNotes: {

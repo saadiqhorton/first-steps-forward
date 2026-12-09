@@ -2,6 +2,7 @@ import { codexComputerArgs } from "./computer-tools.mjs";
 import { codexConnectorWiring } from "./connector-wiring.mjs";
 import { runCodexAppServerTurn, AppServerUnavailable } from "./codex-app-server.mjs";
 import { defineCliAgent } from "./kit.mjs";
+import { npmHarnessCommand } from "../harness.mjs";
 import { MANUAL_HINT } from "../models.mjs";
 import { STEER_NATIVE } from "../harness-delivery.mjs";
 
@@ -57,8 +58,8 @@ const exec = defineCliAgent({
   },
   harness: {
     pkg: "@openai/codex",
-    install: ["npm", ["install", "-g", "@openai/codex"]],
-    update: ["npm", ["install", "-g", "@openai/codex@latest"]],
+    install: npmHarnessCommand("@openai/codex"),
+    update: npmHarnessCommand("@openai/codex", { latest: true }),
     brews: [{ kind: "cask", name: "codex" }],
   },
   // Four permission choices, matching the reference surface. `build` stays

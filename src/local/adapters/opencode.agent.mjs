@@ -1,5 +1,6 @@
 import { acpComputerServers, opencodeComputerEnv } from "./computer-tools.mjs";
 import { defineAcpAgent, defineCliAgent } from "./kit.mjs";
+import { npmHarnessCommand } from "../harness.mjs";
 import { MANUAL_HINT } from "../models.mjs";
 import { STEER_NATIVE } from "../harness-delivery.mjs";
 
@@ -170,10 +171,16 @@ const run = defineCliAgent({
     command: "opencode auth login",
   },
   harness: {
-    pkg: "opencode-ai",
-    install: ["npm", ["install", "-g", "opencode-ai"]],
-    update: ["npm", ["install", "-g", "opencode-ai@latest"]],
-    brews: [{ kind: "formula", name: "opencode" }],
+    // OpenCode 2's documented npm package. 1.x shipped as `opencode-ai`; ADE
+    // still recognises that tree so an existing 1.x global can be updated in place.
+    pkg: "@opencode/cli",
+    pkgs: ["opencode-ai"],
+    install: npmHarnessCommand("@opencode/cli"),
+    update: npmHarnessCommand("@opencode/cli", { latest: true }),
+    brews: [
+      { kind: "formula", name: "opencode" },
+      { kind: "formula", name: "anomalyco/tap/opencode-v2" },
+    ],
   },
   permissionNotes: {
     build: "Make changes using your configured OpenCode permissions.",

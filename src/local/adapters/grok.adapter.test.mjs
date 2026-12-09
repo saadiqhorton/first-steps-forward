@@ -4,8 +4,14 @@ import { grok, grokAuthenticated, parseGrokModels } from "./grok.adapter.mjs";
 
 test("Grok launches its own ACP agent and uses xAI's npm package", () => {
   assert.deepEqual(grok.command(), ["grok", ["agent", "stdio"]]);
-  assert.deepEqual(grok.harness.install, ["npm", ["install", "-g", "@xai-official/grok"]]);
-  assert.deepEqual(grok.harness.update, ["npm", ["install", "-g", "@xai-official/grok@latest"]]);
+  assert.deepEqual(grok.harness.install, [
+    "npm",
+    ["install", "-g", "--ignore-scripts=false", "@xai-official/grok"],
+  ]);
+  assert.deepEqual(grok.harness.update, [
+    "npm",
+    ["install", "-g", "--ignore-scripts=false", "@xai-official/grok@latest"],
+  ]);
   assert.deepEqual(grok.acpAuth().meta, { headless: true });
 });
 

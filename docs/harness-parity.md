@@ -16,7 +16,23 @@ T3's license was checked before this work. No T3 adapter source was copied. See 
 | Honest errors | quota / auth / model_not_found | `classifyFailure` + adapter `error` / `fatal` | per-harness coverage below |
 | Activity log | tool steps survive token streams | `keepLog` keeps the first thinking/text marker | none for Pi/OpenCode JSONL |
 
-Grok and Muse have adapter modules but are not auto-registered (`*.adapter.mjs` / `muse-draft.mjs`, not `*.agent.mjs`). They are out of the picker until ADE can represent their install/auth.
+Grok and Muse have adapter modules but are not auto-registered (`*.adapter.mjs` / `muse-draft.mjs`, not `*.agent.mjs`). They are out of the picker until ADE can represent their install/auth. Grok already has an npm harness (`@xai-official/grok`); Muse is a user-managed platform binary with no npm installer, so ADE must not invent one.
+
+## Install and update (harness picker)
+
+T3 treats a provider as installed when its binary is on `PATH`. ADE used to require a successful `--version` as well, so a present but fussy CLI looked missing; Install then 409'd because detection still saw it. Installed now means `which` finds the bin. `--version` only fills the version chip.
+
+npm global shims often land in a directory ADE's process did not have on `PATH`. After install/update (and before every probe) ADE prepends `npm bin -g` when that path is a real prefix (`…/lib/node_modules` → `…/bin`, never a probe stub like `$HOME/npm-root`). The picker then GET `/api/agents` so the row refreshes instead of waiting on the 60s bootstrap poll.
+
+Install argv comes from each adapter's current vendor docs. `npmHarnessCommand` passes `--ignore-scripts=false` unless the adapter sets `npmScripts: false` (Pi). A user-level `ignore-scripts=true` npmrc otherwise yields a dead Codex/Claude/OpenCode binary.
+
+| Harness | Detect | Install | Update | Notes |
+| --- | --- | --- | --- | --- |
+| Codex | `codex` on PATH; npm / brew cask `codex` / mise | `npm i -g --ignore-scripts=false @openai/codex` | same `@latest`, or `brew upgrade --cask codex`, or `mise upgrade --global --no-prune codex` | |
+| OpenCode | `opencode` on PATH; npm `@opencode/cli` **or** legacy `opencode-ai`; brew `opencode` or `anomalyco/tap/opencode-v2` | `npm i -g --ignore-scripts=false @opencode/cli` | updates the **detected** package (`opencode-ai@latest` for a 1.x tree) | ADE used to install/update the 1.x name only |
+| Pi | `pi` on PATH; npm / brew formula `pi-coding-agent` | `npm i -g --ignore-scripts @earendil-works/pi-coding-agent` | same `@latest` | scripts stay off per Pi docs |
+| Claude Code | `claude` on PATH; npm / brew cask `claude-code` | `npm i -g --ignore-scripts=false @anthropic-ai/claude-code` | same `@latest`; `selfUpdates` skips ADE update when install method is `other` | ACP bridge `claude-agent-acp` is a local `~/.ade/acp` prefix install, not the picker |
+| Grok / Muse | not in the picker | Grok: npm `@xai-official/grok` when registered; Muse: no ADE installer | — | |
 
 ## Pi (`pi --mode rpc`)
 

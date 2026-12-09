@@ -10,6 +10,10 @@ import {
   latestVersion,
   createHarnessJobs,
   miseUpdateCommand,
+  npmHarnessCommand,
+  npmGlobalBinFromRoot,
+  prependPath,
+  harnessNpmPackages,
 } from "./harness.mjs";
 
 function fakeChild() {
@@ -29,18 +33,23 @@ test("each agent adapter lists its npm install and vendor update argv", () => {
   );
   assert.deepEqual(HARNESS.codex, {
     pkg: "@openai/codex",
-    install: ["npm", ["install", "-g", "@openai/codex"]],
-    update: ["npm", ["install", "-g", "@openai/codex@latest"]],
+    install: ["npm", ["install", "-g", "--ignore-scripts=false", "@openai/codex"]],
+    update: ["npm", ["install", "-g", "--ignore-scripts=false", "@openai/codex@latest"]],
     brews: [{ kind: "cask", name: "codex" }],
   });
   assert.deepEqual(HARNESS.opencode, {
-    pkg: "opencode-ai",
-    install: ["npm", ["install", "-g", "opencode-ai"]],
-    update: ["npm", ["install", "-g", "opencode-ai@latest"]],
-    brews: [{ kind: "formula", name: "opencode" }],
+    pkg: "@opencode/cli",
+    pkgs: ["opencode-ai"],
+    install: ["npm", ["install", "-g", "--ignore-scripts=false", "@opencode/cli"]],
+    update: ["npm", ["install", "-g", "--ignore-scripts=false", "@opencode/cli@latest"]],
+    brews: [
+      { kind: "formula", name: "opencode" },
+      { kind: "formula", name: "anomalyco/tap/opencode-v2" },
+    ],
   });
   assert.deepEqual(HARNESS.pi, {
     pkg: "@earendil-works/pi-coding-agent",
+    npmScripts: false,
     install: ["npm", ["install", "-g", "--ignore-scripts", "@earendil-works/pi-coding-agent"]],
     update: [
       "npm",
@@ -51,11 +60,47 @@ test("each agent adapter lists its npm install and vendor update argv", () => {
   // Claude Code itself, not its ACP bridge (ADE sets that up on its own).
   assert.deepEqual(HARNESS.claude, {
     pkg: "@anthropic-ai/claude-code",
-    install: ["npm", ["install", "-g", "@anthropic-ai/claude-code"]],
-    update: ["npm", ["install", "-g", "@anthropic-ai/claude-code@latest"]],
+    install: ["npm", ["install", "-g", "--ignore-scripts=false", "@anthropic-ai/claude-code"]],
+    update: [
+      "npm",
+      ["install", "-g", "--ignore-scripts=false", "@anthropic-ai/claude-code@latest"],
+    ],
     selfUpdates: true,
     brews: [{ kind: "cask", name: "claude-code" }],
   });
+});
+
+test("npmHarnessCommand toggles scripts the way each CLI documents", () => {
+  assert.deepEqual(npmHarnessCommand("@openai/codex"), [
+    "npm",
+    ["install", "-g", "--ignore-scripts=false", "@openai/codex"],
+  ]);
+  assert.deepEqual(npmHarnessCommand("@opencode/cli", { latest: true }), [
+    "npm",
+    ["install", "-g", "--ignore-scripts=false", "@opencode/cli@latest"],
+  ]);
+  assert.deepEqual(npmHarnessCommand("@earendil-works/pi-coding-agent", { scripts: false }), [
+    "npm",
+    ["install", "-g", "--ignore-scripts", "@earendil-works/pi-coding-agent"],
+  ]);
+  assert.deepEqual(harnessNpmPackages(adapters.opencode), ["@opencode/cli", "opencode-ai"]);
+});
+
+test("npm global bin is derived only from a real node_modules root", () => {
+  assert.equal(
+    npmGlobalBinFromRoot("/home/u/.nvm/versions/node/v24/lib/node_modules"),
+    "/home/u/.nvm/versions/node/v24/bin",
+  );
+  assert.equal(
+    npmGlobalBinFromRoot("/Users/me/AppData/Roaming/npm/node_modules", { platform: "win32" }),
+    "/Users/me/AppData/Roaming/npm",
+  );
+  assert.equal(npmGlobalBinFromRoot("/tmp/ade-probe/npm-root"), null);
+  const env = { PATH: "/usr/bin" };
+  assert.equal(prependPath("/home/u/.nvm/versions/node/v24/bin", env), true);
+  assert.equal(env.PATH.startsWith("/home/u/.nvm/versions/node/v24/bin"), true);
+  assert.equal(prependPath("/home/u/.nvm/versions/node/v24/bin", env), false);
+  assert.equal(prependPath("relative", env), false);
 });
 
 test("commandLine joins bin and args, quoting args that contain spaces", () => {
@@ -106,6 +151,23 @@ test("detectInstallMethod reports missing, npm, and other", async () => {
   });
   assert.equal(npm.method, "npm");
   assert.equal(npm.path, "/home/u/.nvm/versions/node/v24/bin/codex");
+  assert.equal(npm.pkg, "@openai/codex");
+
+  const opencodeV1 = await detectInstallMethod(adapters.opencode, {
+    which: async () => "/home/u/.nvm/versions/node/v24/bin/opencode",
+    realpath: async () => `${npmRoot}/opencode-ai/bin/opencode`,
+    npmRoot: async () => npmRoot,
+  });
+  assert.equal(opencodeV1.method, "npm");
+  assert.equal(opencodeV1.pkg, "opencode-ai");
+
+  const opencodeV2 = await detectInstallMethod(adapters.opencode, {
+    which: async () => "/home/u/.nvm/versions/node/v24/bin/opencode",
+    realpath: async () => `${npmRoot}/@opencode/cli/bin/opencode`,
+    npmRoot: async () => npmRoot,
+  });
+  assert.equal(opencodeV2.method, "npm");
+  assert.equal(opencodeV2.pkg, "@opencode/cli");
 
   const other = await detectInstallMethod(adapters.opencode, {
     which: async () => "/usr/local/bin/opencode",
@@ -133,7 +195,17 @@ test("Windows npm shim is recognized only when it targets the expected global pa
     realpath: async (p) => p,
     readFile: async () => "%~dp0\\node_modules\\@openai\\codex\\bin\\codex.js",
   };
-  assert.equal((await detectInstallMethod(adapters.codex, deps)).method, "npm");
+  const npmShim = await detectInstallMethod(adapters.codex, deps);
+  assert.equal(npmShim.method, "npm");
+  assert.equal(npmShim.pkg, "@openai/codex");
+
+  const opencodeShim = await detectInstallMethod(adapters.opencode, {
+    ...deps,
+    which: async (bin) => (bin === "opencode" ? path.join(prefix, "opencode.cmd") : null),
+    readFile: async () => "%~dp0\\node_modules\\opencode-ai\\bin\\opencode.js",
+  });
+  assert.equal(opencodeShim.method, "npm");
+  assert.equal(opencodeShim.pkg, "opencode-ai");
   assert.equal(
     (
       await detectInstallMethod(adapters.codex, {
@@ -233,7 +305,7 @@ test("latestVersion caches successful checks for 15 minutes, retries failures, a
     assert.equal(options.timeout, 5000, "registry checks must not keep running indefinitely");
     calls.push([bin, ...args]);
     if (args[1] === "@openai/codex") return { code: 0, stdout: "0.159.2\n", stderr: "" };
-    if (args[1] === "opencode-ai") return { code: 1, stdout: "", stderr: "ERR" };
+    if (args[1] === "@opencode/cli") return { code: 1, stdout: "", stderr: "ERR" };
     return { code: 0, stdout: "1.0.0\n", stderr: "" };
   };
 
@@ -258,6 +330,20 @@ test("latestVersion caches successful checks for 15 minutes, retries failures, a
   assert.equal(calls.length, count + 1, "failed check retries after a minute");
   await latestVersion(adapters.codex, run, { now: 902_000, force: true });
   assert.equal(calls.length, count + 2, "manual check bypasses the cache");
+});
+
+test("latestVersion can query an alias npm package for an existing OpenCode 1.x install", async () => {
+  const seen = [];
+  const latest = await latestVersion(
+    adapters.opencode,
+    async (_bin, args) => {
+      seen.push(args[1]);
+      return { code: 0, stdout: "1.2.3\n" };
+    },
+    { pkg: "opencode-ai", force: true },
+  );
+  assert.equal(latest, "1.2.3");
+  assert.deepEqual(seen, ["opencode-ai"]);
 });
 
 test("Homebrew ownership is detected from the installed item's own file list", async () => {
@@ -367,7 +453,7 @@ test("createHarnessJobs lifecycle: idle → running → succeeded with exitCode"
   const jobs = createHarnessJobs({
     spawn: (bin, args, opts) => {
       assert.equal(bin, "npm");
-      assert.deepEqual(args, ["install", "-g", "@openai/codex"]);
+      assert.deepEqual(args, ["install", "-g", "--ignore-scripts=false", "@openai/codex"]);
       assert.deepEqual(opts, { stdio: ["ignore", "pipe", "pipe"] });
       child = fakeChild();
       return child;
@@ -381,7 +467,7 @@ test("createHarnessJobs lifecycle: idle → running → succeeded with exitCode"
   assert.equal(started.status, "running");
   assert.equal(started.agentId, "codex");
   assert.equal(started.kind, "install");
-  assert.equal(started.command, "npm install -g @openai/codex");
+  assert.equal(started.command, "npm install -g --ignore-scripts=false @openai/codex");
   assert.ok(started.startedAt);
   assert.equal(jobs.get("codex").status, "running");
 

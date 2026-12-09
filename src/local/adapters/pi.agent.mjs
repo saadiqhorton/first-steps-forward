@@ -6,6 +6,7 @@ import { createReplyStream } from "./reply-stream.mjs";
 import { defineCliAgent } from "./kit.mjs";
 import { runPiRpcTurn } from "./pi-rpc.mjs";
 import { STEER_NATIVE, steerNote } from "../harness-delivery.mjs";
+import { npmHarnessCommand } from "../harness.mjs";
 import { MANUAL_HINT } from "../models.mjs";
 
 /** @param {import("./kit.mjs").ComputerContext | null} computer */
@@ -61,19 +62,26 @@ export function piKeepLog(line, turn = {}) {
   if (!line.trim().startsWith("{")) return true;
   try {
     const event = JSON.parse(line);
+    // A Pi process can run several model turns (tool → next reply). Reset so
+    // the next thinking/text start still reaches the Activity pane.
+    if (event?.type === "turn_start" || event?.type === "agent_start") {
+      turn.loggedThinking = false;
+      turn.loggedText = false;
+      return true;
+    }
     if (event?.type !== "message_update") return true;
     const kind = event.assistantMessageEvent?.type ?? "";
-    if (kind.startsWith("thinking")) {
+    if (kind === "thinking_delta") {
       if (turn.loggedThinking) return false;
       turn.loggedThinking = true;
       return true;
     }
-    if (kind.startsWith("text")) {
+    if (kind === "text_delta") {
       if (turn.loggedText) return false;
       turn.loggedText = true;
       return true;
     }
-    // Stream errors and toolcall markers stay in the log.
+    // Starts, ends, stream errors, and tool markers stay in the log.
     return true;
   } catch {
     return true;
@@ -101,11 +109,9 @@ const piCli = defineCliAgent({
   },
   harness: {
     pkg: "@earendil-works/pi-coding-agent",
-    install: ["npm", ["install", "-g", "--ignore-scripts", "@earendil-works/pi-coding-agent"]],
-    update: [
-      "npm",
-      ["install", "-g", "--ignore-scripts", "@earendil-works/pi-coding-agent@latest"],
-    ],
+    npmScripts: false,
+    install: npmHarnessCommand("@earendil-works/pi-coding-agent", { scripts: false }),
+    update: npmHarnessCommand("@earendil-works/pi-coding-agent", { latest: true, scripts: false }),
     brews: [{ kind: "formula", name: "pi-coding-agent" }],
   },
   permissionNotes: {
