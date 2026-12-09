@@ -33,7 +33,7 @@ const megabytes = (bytes: number) => Math.round(bytes / 1_000_000);
 
 const DETAIL_ROW = "flex h-9 items-center justify-between gap-3 px-4";
 const DETAIL_LABEL = "min-w-0 truncate text-ui text-[var(--text-secondary)]";
-const DETAIL_VALUE = "shrink-0 font-mono text-xs tabular-nums text-ink";
+const DETAIL_VALUE = "shrink-0 font-mono text-xs tabular-nums text-foreground";
 type RecentBrowserUrl = { url: string; title?: string; favicon?: string; visitedAt?: number };
 
 /**
@@ -364,14 +364,14 @@ export function AgentComputerPane({
 
   const placeholder = (
     <div
-      className={`relative flex aspect-[16/10] flex-col rounded-xl border border-line bg-deck text-center text-deck-foreground ${dock === "side" ? "mx-3" : ""} @max-[20rem]/computer:aspect-auto`}
+      className={`relative flex aspect-[16/10] flex-col rounded-xl border border-border bg-deck text-center text-deck-foreground ${dock === "side" ? "mx-3" : ""} @max-[20rem]/computer:aspect-auto`}
     >
       <div className="flex-1 grid place-items-center px-5 py-6 @max-[20rem]/computer:px-4 @max-[20rem]/computer:py-5">
         <div className="relative w-full max-w-sm">
           <div className="mx-auto mb-3 grid place-items-center">
             {preparing || (!computer && !error) ? (
               <LoaderCircle
-                className="size-5 animate-spin text-amber-deep"
+                className="size-5 animate-spin text-primary-deep"
                 strokeWidth={1.5}
                 aria-hidden
               />
@@ -397,7 +397,7 @@ export function AgentComputerPane({
                 aria-valuenow={percent}
               >
                 <div
-                  className={`h-full rounded-full bg-amber transition-[width] duration-500 ${progress.unpacking ? "animate-pulse-soft" : ""}`}
+                  className={`h-full rounded-full bg-primary transition-[width] duration-500 ${progress.unpacking ? "animate-pulse-soft" : ""}`}
                   style={{ width: `${progress.unpacking ? 100 : percent}%` }}
                 />
               </div>
@@ -418,7 +418,7 @@ export function AgentComputerPane({
                 onClick={() => void copySetup()}
                 aria-label="Copy setup command"
                 title="Copy"
-                className="grid size-7 shrink-0 place-items-center rounded-lg text-deck-foreground/60 transition-colors hover:bg-deck-foreground/10 hover:text-deck-foreground focus-visible:outline-2 focus-visible:outline-amber"
+                className="grid size-7 shrink-0 place-items-center rounded-lg text-deck-foreground/60 transition-colors hover:bg-deck-foreground/10 hover:text-deck-foreground focus-visible:outline-2 focus-visible:outline-primary"
               >
                 {copied ? (
                   <Check className="size-4" strokeWidth={1.5} aria-hidden />
@@ -433,7 +433,7 @@ export function AgentComputerPane({
               type="button"
               onClick={() => void run("start")}
               disabled={busy}
-              className="btn-amber btn-sm mt-5 gap-2 px-4 disabled:opacity-50 @max-[20rem]/computer:w-full"
+              className="btn-amber btn-sm mt-5 gap-2 px-4  @max-[20rem]/computer:w-full"
             >
               {busy ? (
                 <LoaderCircle className="size-4 animate-spin" strokeWidth={1.5} aria-hidden />
@@ -448,7 +448,7 @@ export function AgentComputerPane({
               type="button"
               onClick={() => void refresh()}
               disabled={busy}
-              className="btn-quiet btn-sm mt-5 gap-2 px-4 disabled:opacity-50 @max-[20rem]/computer:w-full"
+              className="btn-quiet btn-sm mt-5 gap-2 px-4  @max-[20rem]/computer:w-full"
             >
               <RotateCw className="size-4" strokeWidth={1.5} aria-hidden />
               Check again
@@ -469,7 +469,7 @@ export function AgentComputerPane({
 
   const browserScreen =
     placement.place !== "dock" ? (
-      <div className="mx-3 flex flex-col items-start gap-3 rounded-xl border border-line bg-surface-muted p-4">
+      <div className="mx-3 flex flex-col items-start gap-3 rounded-xl border border-border bg-surface-muted p-4">
         <p className="text-ui text-[var(--text-secondary)]">
           {placement.place === "float" ? "Showing in floating window" : "Browser is hidden"}
         </p>
@@ -482,11 +482,11 @@ export function AgentComputerPane({
         </button>
       </div>
     ) : !browser.status ? (
-      <div className="mx-3 rounded-xl border border-line bg-surface-muted p-4 text-xs text-dim">
+      <div className="mx-3 rounded-xl border border-border bg-surface-muted p-4 text-xs text-muted-foreground">
         Checking the browser…
       </div>
     ) : !browser.status.available ? (
-      <div className="mx-3 rounded-xl border border-line bg-surface-muted p-4 text-xs leading-snug text-dim">
+      <div className="mx-3 rounded-xl border border-border bg-surface-muted p-4 text-xs leading-snug text-muted-foreground">
         {browser.status.reason ?? "The browser is not available yet."}
       </div>
     ) : (
@@ -502,8 +502,8 @@ export function AgentComputerPane({
           className="aspect-[16/10] w-full"
           emptyState={
             <div className="pointer-events-auto grid max-h-full w-full max-w-sm justify-items-center gap-3 overflow-y-auto py-4">
-              <Globe className="size-5 text-dim" strokeWidth={1.5} aria-hidden />
-              <p className="m-0 text-sm font-medium text-ink">No preview yet</p>
+              <Globe className="size-5 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+              <p className="m-0 text-sm font-medium text-foreground">No preview yet</p>
               {devServer ? (
                 <button
                   type="button"
@@ -513,24 +513,24 @@ export function AgentComputerPane({
                   Open local server · localhost:{devServer.port}
                 </button>
               ) : (
-                <p className="m-0 text-xs text-dim">
+                <p className="m-0 text-xs text-muted-foreground">
                   Enter a URL above, or start the project’s dev server to open it here.
                 </p>
               )}
               {localServers.length ? (
                 <div className="grid w-full gap-1 text-left">
-                  <p className="m-0 text-xs font-medium text-dim">Local servers</p>
+                  <p className="m-0 text-xs font-medium text-muted-foreground">Local servers</p>
                   {localServers.slice(0, 6).map((server) => (
                     <button
                       key={server.port}
                       type="button"
                       onClick={() => void openPreviewUrl(server.url)}
                       title={server.url}
-                      className="flex min-h-7.5 min-w-0 items-center gap-2 rounded-lg border border-line px-2 py-1.5 text-left text-xs leading-[normal] text-ink hover:bg-surface-muted"
+                      className="flex min-h-7.5 min-w-0 items-center gap-2 rounded-lg border border-border px-2 py-1.5 text-left text-xs leading-[normal] text-foreground hover:bg-surface-muted"
                     >
-                      <Globe className="size-4 shrink-0 text-dim" aria-hidden />
+                      <Globe className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                       <span className="truncate">{server.title || `localhost:${server.port}`}</span>
-                      <span className="ml-auto shrink-0 font-mono text-2xs text-dim">
+                      <span className="ml-auto shrink-0 font-mono text-2xs text-muted-foreground">
                         {server.processName ? `${server.processName} · ` : ""}
                         {server.port}
                       </span>
@@ -540,27 +540,27 @@ export function AgentComputerPane({
               ) : null}
               {recentUrls.length ? (
                 <div className="grid w-full gap-1 text-left">
-                  <p className="m-0 text-xs font-medium text-dim">Recently used</p>
+                  <p className="m-0 text-xs font-medium text-muted-foreground">Recently used</p>
                   {recentUrls.slice(0, 8).map(({ url, title, favicon, visitedAt }) => (
                     <div
                       key={url}
-                      className="flex min-w-0 items-center rounded-lg border border-line"
+                      className="flex min-w-0 items-center rounded-lg border border-border"
                     >
                       <button
                         type="button"
                         onClick={() => void openPreviewUrl(url)}
                         title={url}
-                        className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left text-xs text-ink hover:bg-surface-muted"
+                        className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left text-xs text-foreground hover:bg-surface-muted"
                       >
                         {favicon ? (
                           <img src={favicon} alt="" className="size-4 shrink-0 object-contain" />
                         ) : (
-                          <Globe className="size-4 shrink-0 text-dim" aria-hidden />
+                          <Globe className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                         )}
                         <span className="grid min-w-0 gap-0.5">
                           <span className="truncate">{title || url}</span>
                           {title || visitedAt ? (
-                            <span className="truncate text-2xs text-dim">
+                            <span className="truncate text-2xs text-muted-foreground">
                               {title ? url : ""}
                               {title && visitedAt ? " · " : ""}
                               {visitedAt ? new Date(visitedAt).toLocaleDateString() : ""}
@@ -572,7 +572,7 @@ export function AgentComputerPane({
                         type="button"
                         onClick={() => removeRecentUrl(url)}
                         aria-label={`Remove ${url} from history`}
-                        className="px-2 py-1.5 text-xs text-dim hover:text-ink"
+                        className="px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground"
                       >
                         ×
                       </button>
@@ -591,7 +591,7 @@ export function AgentComputerPane({
   const info = (
     <>
       <div className="px-4 pb-4">
-        <p className="mt-1 text-xs leading-snug text-dim">
+        <p className="mt-1 text-xs leading-snug text-muted-foreground">
           {running
             ? control
               ? "Your mouse and keyboard reach the agent's browser. Hand it back when you're done so you don't collide with the agent."
@@ -634,7 +634,7 @@ export function AgentComputerPane({
               type="button"
               onClick={() => void run("stop")}
               disabled={busy}
-              className="btn-quiet btn-sm disabled:opacity-50"
+              className="btn-quiet btn-sm "
             >
               Turn off
             </button>
@@ -642,10 +642,12 @@ export function AgentComputerPane({
         )}
       </div>
       <div className={dock === "bottom" ? "" : "mt-auto"}>
-        <div className="border-t border-line pb-2">
-          <div className="flex h-10 items-center gap-3 border-b border-line px-4">
+        <div className="border-t border-border pb-2">
+          <div className="flex h-10 items-center gap-3 border-b border-border px-4">
             <h3 className="label-section">Details</h3>
-            <span className="ml-auto text-xs text-dim">{session ? "this task" : "project"}</span>
+            <span className="ml-auto text-xs text-muted-foreground">
+              {session ? "this task" : "project"}
+            </span>
           </div>
           {computer && status !== "unavailable" && (
             <div className="flex flex-col gap-2 px-4 py-2">
@@ -658,7 +660,7 @@ export function AgentComputerPane({
                   onChange={(event) =>
                     void apply(computerProfile(project.id, event.target.value, session?.id))
                   }
-                  className="max-w-[60%] rounded border border-line bg-panel px-2 py-1 text-xs text-ink disabled:opacity-50"
+                  className="max-w-[60%] rounded border border-border bg-surface px-2 py-1 text-xs text-foreground "
                 >
                   {(
                     computer.profiles ?? [
@@ -762,8 +764,8 @@ export function AgentComputerPane({
                   </button>
                 ) : null}
               </div>
-              <details className="rounded border border-line px-2 py-1.5 text-xs text-dim">
-                <summary className="cursor-pointer text-ink">Use system passkeys</summary>
+              <details className="rounded border border-border px-2 py-1.5 text-xs text-muted-foreground">
+                <summary className="cursor-pointer text-foreground">Use system passkeys</summary>
                 <p className="mt-2 leading-relaxed">
                   For native passkey prompts, restart ADE with <code>ADE_BROWSER_HEADED=1</code> and
                   <code> ADE_BROWSER_EXECUTABLE</code> set to the absolute path of an installed full
@@ -807,13 +809,13 @@ export function AgentComputerPane({
                     }
                   }}
                 >
-                  <p className="text-xs text-dim">
+                  <p className="text-xs text-muted-foreground">
                     Copy browser cookies into the current tab's profile, including signed-in
                     sessions. Your system may ask to unlock its key store.
                   </p>
                   <select
                     aria-label="Browser profile to import from"
-                    className="rounded border border-line bg-panel px-2 py-1 text-xs"
+                    className="rounded border border-border bg-surface px-2 py-1 text-xs"
                     disabled={busy || !importSources.length}
                     value={importSource}
                     onChange={(event) => setImportSource(event.target.value)}
@@ -831,7 +833,7 @@ export function AgentComputerPane({
                     )}
                   </select>
                   {importMessage ? (
-                    <p role="status" className="text-xs text-dim">
+                    <p role="status" className="text-xs text-muted-foreground">
                       {importMessage}
                     </p>
                   ) : null}
@@ -839,7 +841,7 @@ export function AgentComputerPane({
                     <button
                       type="submit"
                       disabled={busy || !importSource}
-                      className="btn-amber btn-xs disabled:opacity-50"
+                      className="btn-amber btn-xs "
                     >
                       Import cookies
                     </button>
@@ -876,12 +878,12 @@ export function AgentComputerPane({
                     maxLength={48}
                     value={profileName}
                     onChange={(event) => setProfileName(event.target.value)}
-                    className="min-w-0 flex-1 rounded border border-line bg-paper px-2 py-1 text-xs"
+                    className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-1 text-xs"
                   />
                   <button
                     type="submit"
                     disabled={busy || !profileName.trim()}
-                    className="btn-amber btn-xs disabled:opacity-50"
+                    className="btn-amber btn-xs "
                   >
                     Save
                   </button>
@@ -901,7 +903,7 @@ export function AgentComputerPane({
               <span className={`${DETAIL_LABEL} shrink-0`}>Dev command</span>
               <span className="flex min-w-0 items-center gap-1">
                 <span
-                  className="min-w-0 truncate font-mono text-xs text-ink"
+                  className="min-w-0 truncate font-mono text-xs text-foreground"
                   title={devCommandTitle}
                 >
                   {devCommand.command}
@@ -911,7 +913,7 @@ export function AgentComputerPane({
                   onClick={() => void forgetCommand()}
                   disabled={forgetting}
                   title="ADE asks you again before the next start; a running server keeps running"
-                  className="h-6 shrink-0 rounded-xs px-2 text-xs text-dim transition-colors hover:text-ink disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-amber"
+                  className="h-6 shrink-0 rounded-xs px-2 text-xs text-muted-foreground transition-colors hover:text-foreground  focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   Forget
                 </button>
@@ -941,17 +943,17 @@ export function AgentComputerPane({
 
   return (
     <aside
-      className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto bg-panel @container/computer"
+      className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto bg-surface @container/computer"
       aria-label="Agent browser"
     >
-      <div className="flex min-h-11 items-center justify-between border-b border-line px-4 py-2 gap-3">
+      <div className="flex min-h-11 items-center justify-between border-b border-border px-4 py-2 gap-3">
         <div className="min-w-0">
           <div className="text-sm font-medium">Agent browser</div>
-          <div className="mt-0.5 truncate text-xs text-dim">{project.name}</div>
+          <div className="mt-0.5 truncate text-xs text-muted-foreground">{project.name}</div>
         </div>
         <span className="ml-3 inline-flex shrink-0 items-center gap-2 text-xs text-[var(--text-secondary)]">
           <span
-            className={`size-1.5 rounded-full ${running ? "bg-teal" : preparing ? "bg-amber animate-pulse-soft" : status === "error" ? "bg-danger" : "bg-dim/60"}`}
+            className={`size-1.5 rounded-full ${running ? "bg-teal" : preparing ? "bg-primary animate-pulse-soft" : status === "error" ? "bg-danger" : "bg-muted-foreground/60"}`}
             aria-hidden
           />
           {!computer

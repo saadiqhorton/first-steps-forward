@@ -13,13 +13,13 @@ export function SessionCard({ session, delay = 0 }: { session: SessionSummary; d
     <div className={`card-panel p-4 ${ring} animate-rise`} style={{ animationDelay: `${delay}ms` }}>
       <div className="mb-2 flex items-center gap-2">
         <StatusPill status={session.status} needsYou={needsYou(session)} />
-        <span className="font-mono text-2xs text-dim">
+        <span className="font-mono text-2xs text-muted-foreground">
           {agent?.short} · <TimeAgo at={session.updatedAt} />
         </span>
         <Link
           to="/sessions/$sessionId"
           params={{ sessionId: session.id }}
-          className="ml-auto font-mono text-caption text-dim hover:text-ink"
+          className="ml-auto font-mono text-caption text-muted-foreground hover:text-foreground"
         >
           Open →
         </Link>
@@ -31,7 +31,7 @@ export function SessionCard({ session, delay = 0 }: { session: SessionSummary; d
         {sessionTitle(session.displayRequest ?? session.request, 140)}
       </p>
       {session.status === "ready" && session.summary && (
-        <p className="mt-2 text-xs leading-snug text-dim">{session.summary}</p>
+        <p className="mt-2 text-xs leading-snug text-muted-foreground">{session.summary}</p>
       )}
     </div>
   );

@@ -17,7 +17,7 @@ import { changeDetail } from "./customizeText";
 export function Breadcrumb({ right }: { right?: ReactNode }) {
   return (
     <div className="flex items-center gap-2">
-      <Link to="/workspace" className="label-mono hover:text-ink">
+      <Link to="/workspace" className="label-mono hover:text-foreground">
         Workspace
       </Link>
       <span className="label-mono">/ customize</span>
@@ -51,10 +51,10 @@ export function ChangeHeader({
         : state.switch.status !== "idle"
           ? {
               text: AMBER_TEXT,
-              dot: `bg-amber ${state.switch.status === "pending" ? "" : "animate-pulse-soft"}`,
+              dot: `bg-primary ${state.switch.status === "pending" ? "" : "animate-pulse-soft"}`,
             }
           : runningWithoutChanges(state)
-            ? { text: "text-dim", dot: "bg-dim" }
+            ? { text: "text-muted-foreground", dot: "bg-muted-foreground" }
             : { text: "text-teal-deep", dot: "bg-teal" };
   const updateRow = updateRowFor(state, change.id);
   const doesNotFit = updateRow?.status === "needs-you";
@@ -64,7 +64,7 @@ export function ChangeHeader({
     : changeDetail(change, state);
   const started = Date.parse(change.createdAt);
   return (
-    <header className="shrink-0 border-b border-line px-4 pt-4 pb-3 @lg:px-7 @lg:pt-5 @lg:pb-4">
+    <header className="shrink-0 border-b border-border px-4 pt-4 pb-3 @lg:px-7 @lg:pt-5 @lg:pb-4">
       <div className="mx-auto w-full max-w-3xl">
         <Breadcrumb
           right={`started ${timeAgo(now, Number.isFinite(started) ? started : undefined) || "earlier"} · ${agent?.short ?? change.agentId}`}

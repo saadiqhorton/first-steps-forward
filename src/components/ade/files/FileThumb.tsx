@@ -24,7 +24,7 @@ const RESTING_WAVE = [
   0.3, 0.5, 0.42, 0.7, 0.55, 0.85, 0.6, 0.4, 0.65, 0.9, 0.5, 0.35, 0.6, 0.45, 0.3, 0.2,
 ];
 
-const PAGE = "h-[60px] w-[46px] overflow-hidden rounded-[3px] border border-line";
+const PAGE = "h-[60px] w-[46px] overflow-hidden rounded-[var(--radius-thumb)] border border-border";
 
 const CODE_EXTENSIONS = new Set(
   "ts tsx js jsx mjs cjs json jsonc html htm css scss sass less vue svelte astro py rb go rs java kt swift c h cc cpp hpp cs php lua sql graphql yml yaml toml xml ini lock".split(
@@ -74,7 +74,7 @@ function useNearViewport(ref: RefObject<Element | null>) {
 export function FolderThumb({ tone }: { tone: string }) {
   // Settling the tone into the page keeps the -deep tokens from glaring in dark mode and from
   // reading as near-black in light mode; the back panel is the same color a step darker.
-  const front = `color-mix(in oklab, ${tone} var(--folder-mix), var(--paper))`;
+  const front = `color-mix(in oklab, ${tone} var(--folder-mix), var(--background))`;
   return (
     <svg
       width="56"
@@ -101,7 +101,7 @@ function TextPage({ text }: { text: string }) {
     <div className={`${PAGE} bg-[var(--code-background)] px-[3px] py-[4px]`}>
       {/* Laid out at twice the size and scaled down, so the lines read as texture
           without hitting the browser's minimum font size. */}
-      <div className="w-[200%] origin-top-left scale-50 text-left font-mono text-[7px] leading-[1.35] whitespace-pre-wrap text-[var(--code-foreground)] [overflow-wrap:anywhere]">
+      <div className="w-[200%] origin-top-left scale-50 text-left font-mono text-[length:var(--text-thumb)] leading-[1.35] whitespace-pre-wrap text-[var(--code-foreground)] [overflow-wrap:anywhere]">
         {text}
       </div>
     </div>
@@ -117,26 +117,27 @@ function GenericPage({ name }: { name: string }) {
       <svg width="40" height="52" viewBox="0 0 40 52" aria-hidden className="absolute inset-0">
         <path
           d="M3.5.5H27L39.5 13v35.5a3 3 0 0 1-3 3h-33a3 3 0 0 1-3-3v-45a3 3 0 0 1 3-3Z"
-          style={{ fill: "var(--code-background)", stroke: "var(--line)" }}
+          style={{ fill: "var(--code-background)", stroke: "var(--border)" }}
         />
         <path
           d="M27 .5V10a3 3 0 0 0 3 3h9.5"
           style={{
-            fill: "color-mix(in oklab, var(--line) 55%, var(--code-background))",
-            stroke: "var(--line)",
+            fill: "color-mix(in oklab, var(--border) 55%, var(--code-background))",
+            stroke: "var(--border)",
             strokeLinejoin: "round",
           }}
         />
       </svg>
-      <span className="absolute inset-x-0 top-[17px] flex flex-col items-center gap-[5px] text-dim">
+      <span className="absolute inset-x-0 top-[17px] flex flex-col items-center gap-[5px] text-muted-foreground">
         <Glyph size={13} strokeWidth={1.75} aria-hidden />
-        <span className="font-mono text-[8px] leading-none">{tag}</span>
+        <span className="font-mono text-[length:var(--text-thumb-tag)] leading-none">{tag}</span>
       </span>
     </div>
   );
 }
 
-const FRAME = "max-h-16 max-w-16 rounded-[4px] border border-line object-contain";
+const FRAME =
+  "max-h-16 max-w-16 rounded-[var(--radius-workspace-4)] border border-border object-contain";
 
 function VideoThumb({ url, onFail }: { url: string; onFail: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -157,13 +158,13 @@ function VideoThumb({ url, onFail }: { url: string; onFail: () => void }) {
             className={`${FRAME} bg-deck`}
           />
           {duration != null && Number.isFinite(duration) && (
-            <span className="absolute right-1 bottom-1 rounded-[3px] bg-deck/85 px-1 font-mono text-3xs leading-[13px] text-deck-foreground">
+            <span className="absolute right-1 bottom-1 rounded-[var(--radius-thumb)] bg-deck/85 px-1 font-mono text-3xs leading-[13px] text-deck-foreground">
               {formatDuration(duration)}
             </span>
           )}
         </span>
       ) : (
-        <span className="h-10 w-16 rounded-[4px] border border-line bg-deck" />
+        <span className="h-10 w-16 rounded-[var(--radius-workspace-4)] border border-border bg-deck" />
       )}
     </div>
   );
@@ -233,7 +234,7 @@ function AudioThumb({ url, size }: { url: string; size: number }) {
     <div
       ref={ref}
       className={`${PAGE} flex items-center justify-center gap-px bg-[var(--code-background)] ${
-        playing ? "text-amber-deep" : "text-dim"
+        playing ? "text-primary-deep" : "text-muted-foreground"
       }`}
     >
       {bars.map((height, index) => (
@@ -299,7 +300,7 @@ export function SoundButton({
       aria-label={`${playing ? "Pause" : "Play"} ${entry.name}`}
       title={playing ? "Pause" : "Play"}
       onClick={() => toggleSound(url)}
-      className={`absolute top-[26px] left-1/2 grid size-7 -translate-x-1/2 place-items-center rounded-full bg-deck/85 text-deck-foreground transition-opacity group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-amber/50 focus-visible:outline-none [@media(hover:none)]:opacity-100 ${
+      className={`absolute top-[26px] left-1/2 grid size-7 -translate-x-1/2 place-items-center rounded-full bg-deck/85 text-deck-foreground transition-opacity group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none [@media(hover:none)]:opacity-100 ${
         playing ? "opacity-100" : "opacity-0"
       }`}
     >

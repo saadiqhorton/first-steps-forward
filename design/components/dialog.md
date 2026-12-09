@@ -18,8 +18,9 @@
 
 ## 4. Tokens used
 - Overlay: `bg-scrim` / `--scrim`, `z-50`
-- Content: `bg-background` / `--background`, border, `shadow-lg` → `--shadow-floating`
-- Close: opacity hover, `ring-ring` focus classes, and open accent wash utilities. `ring-ring` resolves through the transparent `--focus-ring` token, so it does not create a visible focus ring.
+- Content: `bg-background` / `--background`, border, `shadow-floating` / `--shadow-floating`, `sm:rounded-md`
+- Close: `size-7` hit target, `focus-visible:outline-primary`
+- Header: left-aligned, `gap-1.5` (no `text-center sm:text-left`)
 
 ## 5. Props/API
 - Root/Trigger/Close: Radix Dialog primitive props (`open`, `onOpenChange`, `asChild`, …)
@@ -27,7 +28,7 @@
 - `DialogHeader` / `DialogFooter`: `React.HTMLAttributes<HTMLDivElement>`
 
 ## 6. States
-- open / closed (`data-state` animations: fade + zoom)
+- open / closed (`motion-safe:animate-rise` on open; no shadcn zoom/fade)
 - overlay present while open; close button hover / focus / disabled
 - error: N/A (content-specific)
 

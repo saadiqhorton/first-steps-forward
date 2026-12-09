@@ -30,7 +30,7 @@ export function ActivityPanel({ session }: { session: Session }) {
 
   return (
     <aside
-      className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-panel"
+      className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-surface"
       aria-label="Activity"
     >
       <div className="space-y-6 px-4 py-4">
@@ -42,40 +42,40 @@ export function ActivityPanel({ session }: { session: Session }) {
                 Agent context · {session.manifest.relevantFiles.length} candidate files
               </summary>
               <dl className="mt-3 grid min-w-0 grid-cols-[minmax(90px,120px)_minmax(0,1fr)] gap-x-3 gap-y-2 [overflow-wrap:anywhere]">
-                <dt className="text-dim">Project</dt>
+                <dt className="text-muted-foreground">Project</dt>
                 <dd>
                   {session.manifest.project.name} · {session.manifest.project.branch}
                 </dd>
-                <dt className="text-dim">Agent</dt>
+                <dt className="text-muted-foreground">Agent</dt>
                 <dd>
                   {session.manifest.agent.id}
                   {session.manifest.agent.account ? ` · ${session.manifest.agent.account}` : ""}
                 </dd>
-                <dt className="text-dim">Model</dt>
+                <dt className="text-muted-foreground">Model</dt>
                 <dd>{session.manifest.agent.model ?? session.model ?? "agent default"}</dd>
-                <dt className="text-dim">Dev server at turn start</dt>
+                <dt className="text-muted-foreground">Dev server at turn start</dt>
                 <dd>{session.manifest.devServer ?? "Not recorded"}</dd>
-                <dt className="text-dim">Other services at turn start</dt>
+                <dt className="text-muted-foreground">Other services at turn start</dt>
                 <dd>{session.manifest.otherServices ?? "Not verified by ADE"}</dd>
               </dl>
-              <details className="mt-3 border-t border-line pt-2">
-                <summary className="cursor-pointer text-dim">
+              <details className="mt-3 border-t border-border pt-2">
+                <summary className="cursor-pointer text-muted-foreground">
                   Technical details · tools, safety rules, files
                 </summary>
-                <div className="mt-2 text-dim">Tools: {session.manifest.tools}</div>
+                <div className="mt-2 text-muted-foreground">Tools: {session.manifest.tools}</div>
                 <ul className="mt-2 list-disc space-y-1 pl-5 [overflow-wrap:anywhere]">
                   {session.manifest.constraints.map((constraint) => (
                     <li key={constraint}>{constraint}</li>
                   ))}
                 </ul>
-                <div className="mt-3 text-dim">Candidate files</div>
+                <div className="mt-3 text-muted-foreground">Candidate files</div>
                 <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed [overflow-wrap:anywhere]">
                   {session.manifest.relevantFiles.join("\n") || "(none listed)"}
                 </pre>
               </details>
             </details>
           ) : (
-            <p className="mt-2 text-xs text-dim">No agent context yet.</p>
+            <p className="mt-2 text-xs text-muted-foreground">No agent context yet.</p>
           )}
         </section>
 
@@ -83,7 +83,7 @@ export function ActivityPanel({ session }: { session: Session }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="label-section">
               Checks{" "}
-              <span className="font-mono font-normal tabular-nums text-dim">
+              <span className="font-mono font-normal tabular-nums text-muted-foreground">
                 {session.checks.length}
               </span>
             </h2>
@@ -101,18 +101,18 @@ export function ActivityPanel({ session }: { session: Session }) {
           <div className="mt-2">
             <ChecksList checks={session.checks} />
             {session.status === "blocked" ? (
-              <p className="mt-3 text-xs text-dim">
+              <p className="mt-3 text-xs text-muted-foreground">
                 Checks run once the session is ready to review. Clear the blocker above —
                 re-authenticate, switch agents, or send a follow-up — then run them here.
               </p>
             ) : null}
             {session.status === "working" || session.status === "verifying" ? (
-              <p className="mt-3 text-xs text-dim">
+              <p className="mt-3 text-xs text-muted-foreground">
                 Checks are available after this turn finishes and the session is ready to review.
               </p>
             ) : null}
             {session.status === "complete" || session.status === "stopped" ? (
-              <p className="mt-3 text-xs text-dim">
+              <p className="mt-3 text-xs text-muted-foreground">
                 Reopen or keep the session in “ready to review” to run project checks again.
               </p>
             ) : null}

@@ -30,7 +30,7 @@ Source: ADE `:root` in `src/styles.css` (overrides Arc `foundation.css`). `src/t
 | `--deck` | `oklch(0.18 0.006 70)` | Code/log/command surfaces (dark in both themes) |
 | `--deck-foreground` | `oklch(0.945 0.02 90)` | Text on deck |
 | `--scrim` | `oklch(0.18 0.006 70 / 0.45)` | Modal / overlay backdrop |
-| `--focus-ring` | `transparent` (Arc `foundation.css`) | No visible outline from rules that use this token |
+| `--focus-ring` | `var(--accent)` on ADE `:root` (Arc default is transparent) | Keyboard outline (WCAG 2.4.7) |
 | `--border-width-hairline` | `1px` | Default borders and rules |
 | `--border-width-thick` | `2px` | Emphasized outlines |
 | `--border-width-heavy` | `3px` | Rare high-emphasis edges |
@@ -42,7 +42,8 @@ Source: ADE `:root` in `src/styles.css` (overrides Arc `foundation.css`). `src/t
 - ADE remaps Layer 1 workbench hues under `:root[data-theme="dark"]`; the semantic names above follow automatically.
 - Dark highlights: paper/panel shift to warm charcoal; amber/teal lighten; borders darken; `--deck` stays near-black for code.
 - `--accent-foreground` remains dark ink in both themes (amber needs dark type on top).
-- `--focus-ring` stays `transparent` in both themes. Components that use Tailwind ring utilities with a separate color (for example `ring-amber/35`) can still draw a visible ring.
+- `--focus-ring` is `var(--accent)` on ADE `:root` in both themes (WCAG 2.4.7). Arc’s vendored default remains transparent; do not copy it into product UI.
+- ADE’s accent is amber-only. Arc still ships `data-accent="violet"` and `--arc-gradient*` as dead kit. Product code must not set those attributes or tokens.
 
 ## Do
 
@@ -54,4 +55,4 @@ Source: ADE `:root` in `src/styles.css` (overrides Arc `foundation.css`). `src/t
 
 - Don't use Layer 1 names (`--ink`, `--amber`, `--neutral-*`) in component CSS when a semantic name exists.
 - Don't hard-code hex/oklch for UI chrome — theme flips will break.
-- Don't draw custom focus outlines with `--focus-ring` expecting a visible ring (it resolves to nothing). Use an explicit semantic color where a component needs a visible ring.
+- Don't use Arc `--arc-gradient*` or `data-accent="violet"` in ADE product UI.

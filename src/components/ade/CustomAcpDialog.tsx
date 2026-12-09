@@ -21,7 +21,7 @@ import {
 import type { RequestError } from "@/lib/ade/api";
 
 const FIELD =
-  "h-10.5 w-full min-w-0 rounded-md border border-line bg-panel px-3 text-ink placeholder:text-dim/70 disabled:opacity-(--opacity-disabled)";
+  "h-[var(--control-height-md)] w-full min-w-0 rounded-md border border-border bg-surface px-3 text-foreground placeholder:text-muted-foreground/70 disabled:opacity-(--opacity-disabled)";
 const INPUT = `${FIELD} text-ui`;
 const MONO_INPUT = `${FIELD} font-mono text-(length:--text-xs)`;
 
@@ -108,7 +108,7 @@ export function CustomAcpDialog({
         if (!open && canCloseDialog(phase)) onClose();
       }}
     >
-      <DialogContent className="block max-h-[90vh] w-[calc(100vw-2rem)] max-w-xl gap-0 overflow-y-auto border-line bg-paper p-0 sm:rounded-md">
+      <DialogContent className="block max-h-[90vh] w-[calc(100vw-2rem)] max-w-xl gap-0 overflow-y-auto border-border bg-background p-0 sm:rounded-md">
         {target && (
           <CustomAcpForm
             key={target.kind === "edit" ? target.agent.id : "add"}
@@ -343,7 +343,7 @@ function DialogHeader({ state, editing }: { state: DialogState; editing: CustomA
   return (
     <>
       <DialogTitle className="pr-6 text-xl font-medium leading-snug">{title}</DialogTitle>
-      <DialogDescription className="mt-2 text-ui! leading-normal text-dim">
+      <DialogDescription className="mt-2 text-ui! leading-normal text-muted-foreground">
         {description}
       </DialogDescription>
     </>
@@ -362,13 +362,15 @@ function ValidatingPanel({
   const line = [command, ...args.filter((arg) => arg.trim())].join(" ");
   return (
     <div
-      className="mt-5 grid gap-3 rounded-lg border border-line bg-ink/[0.03] p-4"
+      className="mt-5 grid gap-3 rounded-lg border border-border bg-foreground/[0.03] p-4"
       data-state="validating"
     >
-      <TextShimmer as="p" className="text-ui text-dim">
+      <TextShimmer as="p" className="text-ui text-muted-foreground">
         {`${name || "This harness"} is starting. ADE waits up to 15 seconds for ACP initialize.`}
       </TextShimmer>
-      {line ? <p className="truncate font-mono text-(length:--text-xs) text-dim">{line}</p> : null}
+      {line ? (
+        <p className="truncate font-mono text-(length:--text-xs) text-muted-foreground">{line}</p>
+      ) : null}
     </div>
   );
 }
@@ -386,7 +388,7 @@ function FailurePanel({
   const Icon = copy.icon;
   return (
     <div
-      className="mt-5 grid gap-3 rounded-lg border border-line bg-ink/[0.03] p-4"
+      className="mt-5 grid gap-3 rounded-lg border border-border bg-foreground/[0.03] p-4"
       data-state="failed"
       data-failure={failure}
       role="alert"
@@ -397,7 +399,7 @@ function FailurePanel({
         </span>
         <div className="min-w-0">
           <p className="text-ui font-medium">{copy.title}</p>
-          <p className="mt-1 text-xs leading-relaxed text-dim">{copy.hint}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{copy.hint}</p>
           <p className="mt-2 font-mono text-(length:--text-xs) leading-relaxed text-danger">
             {message}
           </p>
@@ -413,13 +415,13 @@ function FailurePanel({
 function SavedPanel({ name, onClose }: { name: string; onClose: () => void }) {
   return (
     <div className="mt-5 grid gap-4" data-state="saved">
-      <div className="flex items-start gap-3 rounded-lg border border-line bg-teal/10 p-4">
+      <div className="flex items-start gap-3 rounded-lg border border-border bg-teal/10 p-4">
         <span className="grid size-8 shrink-0 place-items-center rounded-sm bg-teal/15 text-teal-deep">
           <Check className="size-4" strokeWidth={1.5} aria-hidden />
         </span>
         <div>
           <p className="text-ui font-medium">{name} is in the picker</p>
-          <p className="mt-1 text-xs leading-relaxed text-dim">
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
             Choose it on the next turn the same way you choose a built-in agent.
           </p>
         </div>
@@ -549,7 +551,7 @@ function SecretRows({
               onClick={() => remove(row)}
               aria-label="Remove variable"
               disabled={disabled}
-              className="grid size-7 place-items-center rounded-lg text-dim transition-colors hover:bg-ink/[0.04] hover:text-ink"
+              className="grid size-7 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
             >
               <X className="size-3.5" strokeWidth={1.5} aria-hidden />
             </button>

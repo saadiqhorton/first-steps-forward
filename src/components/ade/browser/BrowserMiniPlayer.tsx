@@ -57,7 +57,7 @@ const HANDLES: ReadonlyArray<{ direction: MiniPlayerResizeDirection; className: 
 ];
 
 const ICON_BUTTON =
-  "grid size-7 shrink-0 place-items-center rounded-full text-dim hover:bg-ink/[0.05] hover:text-ink focus-visible:outline-2 focus-visible:outline-amber";
+  "grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary";
 
 /** The main content area, which the floating player is kept inside. */
 function useShellBox(layoutKey: RightDock): Box | null {
@@ -197,7 +197,7 @@ function FloatingBrowser({ dock }: { dock: RightDock }) {
   return (
     <section
       aria-label="Agent browser, floating"
-      className="fixed flex select-none flex-col overflow-hidden bg-surface-muted ring-1 ring-line ring-inset shadow-lg"
+      className="fixed flex select-none flex-col overflow-hidden bg-surface-muted ring-1 ring-border ring-inset shadow-floating"
       style={{
         left: box.left + frame.x,
         top: box.top + frame.y,
@@ -210,13 +210,13 @@ function FloatingBrowser({ dock }: { dock: RightDock }) {
       <BrowserSurface mode="float" className="min-h-0 flex-1" />
 
       <div
-        className="group absolute top-2.5 right-2.5 z-[49] flex items-center gap-1.5"
+        className="group absolute top-2.5 right-2.5 z-[var(--z-chrome-49)] flex items-center gap-1.5"
         data-pill-open={pillOpen ? "" : undefined}
       >
         <div
           role="toolbar"
           aria-label="Floating browser controls"
-          className="pointer-events-none flex items-center gap-0.5 rounded-full bg-panel/90 p-0.5 opacity-0 ring-1 ring-line ring-inset shadow-lg backdrop-blur-xl transition-opacity duration-150 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 group-data-[pill-open]:pointer-events-auto group-data-[pill-open]:opacity-100 motion-reduce:transition-none"
+          className="pointer-events-none flex items-center gap-0.5 rounded-full bg-surface p-0.5 opacity-0 ring-1 ring-border ring-inset shadow-floating transition-opacity duration-150 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 group-data-[pill-open]:pointer-events-auto group-data-[pill-open]:opacity-100 motion-reduce:transition-none"
         >
           {preview.capture.recording ? (
             <button
@@ -278,7 +278,7 @@ function FloatingBrowser({ dock }: { dock: RightDock }) {
         >
           <span
             aria-hidden
-            className={`size-2 rounded-full ring-1 ring-paper/70 ring-inset shadow-sm transition-opacity duration-150 group-hover:opacity-0 group-data-[pill-open]:opacity-0 motion-reduce:transition-none ${controlling ? "bg-amber" : "bg-teal"}`}
+            className={`size-2 rounded-full ring-1 ring-background/70 ring-inset shadow-sm transition-opacity duration-150 group-hover:opacity-0 group-data-[pill-open]:opacity-0 motion-reduce:transition-none ${controlling ? "bg-primary" : "bg-teal"}`}
           />
         </div>
       </div>
@@ -288,7 +288,7 @@ function FloatingBrowser({ dock }: { dock: RightDock }) {
           key={direction}
           role="presentation"
           data-mini-resize={direction}
-          className={`absolute z-[49] touch-none ${className}`}
+          className={`absolute z-[var(--z-chrome-49)] touch-none ${className}`}
           onPointerDown={(event) => beginGesture(event, direction)}
           onPointerMove={moveGesture}
           onPointerUp={endGesture}

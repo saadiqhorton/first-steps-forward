@@ -356,9 +356,9 @@ export function ActivityLogs({
 
   let content: ReactNode;
   if (!displayLines.length) {
-    content = <p className="text-ui text-dim">No CLI output yet.</p>;
+    content = <p className="text-ui text-muted-foreground">No CLI output yet.</p>;
   } else if (!visibleGroups.length) {
-    content = <p className="text-ui text-dim">No activity events yet.</p>;
+    content = <p className="text-ui text-muted-foreground">No activity events yet.</p>;
   } else {
     content = (
       <div className="space-y-1.5">

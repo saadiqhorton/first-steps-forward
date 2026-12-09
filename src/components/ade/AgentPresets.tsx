@@ -149,11 +149,11 @@ export function AgentPresets({
   }
 
   return (
-    <div className="min-w-[720px] border-t border-line px-3 py-2">
+    <div className="min-w-0 w-full border-t border-border px-3 py-2">
       <div className="flex items-center justify-end gap-2">
         {presets.length > 0 && (
           <>
-            <label htmlFor="agent-preset" className="text-caption text-dim">
+            <label htmlFor="agent-preset" className="text-caption text-muted-foreground">
               Saved presets
             </label>
             <select
@@ -161,7 +161,7 @@ export function AgentPresets({
               value={selected}
               disabled={applying}
               onChange={(event) => setSelected(event.target.value)}
-              className="max-w-48 rounded-lg border border-line bg-panel px-2 py-1 text-caption"
+              className="max-w-48 rounded-lg border border-border bg-surface px-2 py-1 text-caption"
             >
               <option value="">Choose a preset</option>
               {presets.map((preset) => (
@@ -219,7 +219,7 @@ export function AgentPresets({
               onChange={(event) => setName(event.target.value)}
               maxLength={60}
               placeholder="Preset name"
-              className="w-36 rounded-lg border border-line bg-panel px-2 py-1 text-caption"
+              className="w-36 rounded-lg border border-border bg-surface px-2 py-1 text-caption"
               autoFocus
             />
             <button

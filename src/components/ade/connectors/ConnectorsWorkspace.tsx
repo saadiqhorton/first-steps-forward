@@ -95,7 +95,7 @@ export function ConnectorsWorkspace() {
     <main className="workspace-page @container">
       <div className="max-w-4xl">
         <div className="flex items-center gap-2">
-          <Link to="/workspace" className="label-mono hover:text-ink">
+          <Link to="/workspace" className="label-mono hover:text-foreground">
             Workspace
           </Link>
           <span className="label-mono">/ connectors</span>
@@ -103,7 +103,7 @@ export function ConnectorsWorkspace() {
         <div className="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
           <div className="min-w-0">
             <h1 className="text-lg font-medium leading-snug">Connectors</h1>
-            <p className="mt-1 text-ui leading-normal text-dim">
+            <p className="mt-1 text-ui leading-normal text-muted-foreground">
               MCP servers your agents can use. Choose whether Luna, your projects, or both get each
               one.
             </p>
@@ -124,15 +124,15 @@ export function ConnectorsWorkspace() {
             {message(error, "Could not load connectors.")}
           </p>
         ) : isPending ? (
-          <p className="card-panel p-4 text-ui text-dim">Loading connectors…</p>
+          <p className="card-panel p-4 text-ui text-muted-foreground">Loading connectors…</p>
         ) : connectors.length === 0 ? (
-          <p className="card-panel p-4 text-ui text-dim">
+          <p className="card-panel p-4 text-ui text-muted-foreground">
             No connectors yet. Add one of the services below, or any MCP server as a custom
             connector.
           </p>
         ) : (
           <>
-            <section className="card-panel divide-y divide-line overflow-hidden">
+            <section className="card-panel divide-y divide-border overflow-hidden">
               {connectors.map((connector) => (
                 <ConnectorRow
                   key={connector.id}
@@ -148,7 +148,7 @@ export function ConnectorsWorkspace() {
                 />
               ))}
             </section>
-            <p className="mt-2 text-caption leading-normal text-dim">
+            <p className="mt-2 text-caption leading-normal text-muted-foreground">
               Keys stay on this machine in ~/.ade and are never shown again.
             </p>
           </>
@@ -192,7 +192,9 @@ function PresetCard({
       </div>
       <p className="flex-1 text-xs leading-normal text-(--text-secondary)">{preset.description}</p>
       <div className="flex min-h-7 items-center justify-between gap-2">
-        <span className="font-mono text-2xs leading-[normal] text-dim">Key optional</span>
+        <span className="font-mono text-2xs leading-[normal] text-muted-foreground">
+          Key optional
+        </span>
         {added ? (
           <span className="inline-flex items-center gap-1 text-xs leading-[normal] text-teal-deep">
             <Check className="size-3.5" strokeWidth={1.5} aria-hidden />

@@ -261,8 +261,8 @@ export function FilesExplorer({
   };
 
   return (
-    <aside className="flex h-full min-h-0 min-w-0 flex-col border-r border-line bg-panel">
-      <div className="flex h-10 shrink-0 items-center justify-between border-b border-line px-3">
+    <aside className="flex h-full min-h-0 min-w-0 flex-col border-r border-border bg-surface">
+      <div className="flex h-10 shrink-0 items-center justify-between border-b border-border px-3">
         <h2 className="label-mono">Explorer</h2>
         <button
           type="button"
@@ -270,7 +270,7 @@ export function FilesExplorer({
           title="New file"
           aria-expanded={creating}
           onClick={() => setCreating((open) => !open)}
-          className="grid size-7 place-items-center rounded-lg text-dim hover:bg-ink/[0.04] hover:text-ink focus-visible:outline-2 focus-visible:outline-amber"
+          className="grid size-7 place-items-center rounded-lg text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
         >
           <Plus className="size-4" aria-hidden strokeWidth={2} />
         </button>
@@ -281,9 +281,9 @@ export function FilesExplorer({
             event.preventDefault();
             void submitCreate();
           }}
-          className="flex flex-wrap items-center gap-2 border-b border-line px-2 py-2"
+          className="flex flex-wrap items-center gap-2 border-b border-border px-2 py-2"
         >
-          <label className="ed-search w-full text-ink">
+          <label className="ed-search w-full text-foreground">
             <input
               aria-label="New file name"
               placeholder="name.txt"
@@ -301,7 +301,7 @@ export function FilesExplorer({
           <button
             type="submit"
             disabled={saving || !fileName.trim()}
-            className="shrink-0 font-mono text-caption text-ink hover:underline disabled:opacity-40"
+            className="shrink-0 font-mono text-caption text-foreground hover:underline disabled:opacity-40"
           >
             Create
           </button>
@@ -310,15 +310,17 @@ export function FilesExplorer({
       <button
         type="button"
         onClick={onGoHome}
-        className={`flex min-h-8.5 items-center gap-2 border-b border-line px-3 py-2 text-left font-mono text-caption leading-[normal] ${
-          homeActive ? "bg-amber/10 text-ink" : "text-dim hover:bg-ink/5 hover:text-ink"
+        className={`flex min-h-8.5 items-center gap-2 border-b border-border px-3 py-2 text-left font-mono text-caption leading-[normal] ${
+          homeActive
+            ? "bg-primary/10 text-foreground"
+            : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
         }`}
       >
         {homeActive ? <Check size={12} aria-hidden /> : <Folder size={12} aria-hidden />}
         Files home
       </button>
       <div className="flex min-h-0 flex-1 flex-col px-2 pt-2">
-        <label className="ed-search text-ink">
+        <label className="ed-search text-foreground">
           <Search size={13} aria-hidden />
           <input
             type="search"
@@ -354,7 +356,7 @@ export function FilesExplorer({
       {error && (
         <div
           role="alert"
-          className="shrink-0 border-t border-line px-3 py-2 font-mono text-2xs text-amber-deep"
+          className="shrink-0 border-t border-border px-3 py-2 font-mono text-2xs text-primary-deep"
         >
           {error}
         </div>

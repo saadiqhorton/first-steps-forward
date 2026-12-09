@@ -33,6 +33,7 @@
   --space-segment-label-gap: 6px;
   --space-segment-pad-x: 13px;
   --space-segment-pad-x-sm: 10px;
+  /* Deprecated aliases: prefer --space-* / --text-* / --radius-*. Frozen so workshops stay tokenized. */
   /* Workshop / harness micro spacing (exact prior px). */
   --space-px-5: 5px;
   --space-px-7: 7px;
@@ -55,6 +56,9 @@
   /* Workshop mono / chrome type below --text-xs. */
   --text-3xs: 9px;
   --text-2xs: 10px;
+  /* Deprecated aliases: prefer --text-ui / --text-sm / --text-lg. Frozen prior-px steps. */
+  --text-thumb: 7px;
+  --text-thumb-tag: 8px;
   /* Composer-reference workshop type (exact prior px). */
   --text-composer-13: 13px;
   --text-composer-15: 15px;
@@ -67,6 +71,10 @@
   --color-terminal-track: #171715;
   --color-terminal-thumb: #5a8179;
   --color-terminal-thumb-hover: #8dc4b7;
+  --color-terminal-fg: #e9ece3;
+  --color-terminal-selection: #79aaa455;
+  --color-terminal-bright: #9fb0aa;
+  --color-terminal-alert: #282320;
 
   /* Inset hairline used as a quiet border (btn-quiet) */
   --shadow-inset-hairline: inset 0 0 0 1px var(--border, oklch(0.86 0.03 85));
@@ -86,6 +94,8 @@
   --radius-sm: 0.5rem;
   --radius-lg: 0.75rem;
   --radius-xl: 1rem;
+  /* Deprecated aliases: prefer --radius-xs / --radius-sm. Frozen prior-px steps. */
+  --radius-thumb: 3px;
   /* Composer-reference workshop radii (exact prior px). */
   --radius-composer-4: 4px;
   --radius-composer-7: 7px;
@@ -121,6 +131,21 @@
   --z-raised: 1;
   --z-dropdown: 50;
   --z-veil: 2147483647;
+  /* Browser overlay stack (chrome above the page, below / above dropdown). */
+  --z-chrome-1: 1;
+  --z-chrome-2: 2;
+  --z-chrome-3: 3;
+  --z-chrome-4: 4;
+  --z-chrome-5: 5;
+  --z-chrome-6: 6;
+  --z-chrome-7: 7;
+  --z-chrome-10: 10;
+  --z-chrome-11: 11;
+  --z-chrome-12: 12;
+  --z-chrome-15: 15;
+  --z-chrome-16: 16;
+  --z-chrome-49: 49;
+  --z-chrome-60: 60;
 
   /* Opacity */
   --opacity-disabled: 0.52;
@@ -131,9 +156,9 @@
   --opacity-host-search-icon: 0.65;
   --opacity-host-placeholder: 0.55;
 
-  /* Hit / chrome sizes used by panel seams */
+  /* Hit / chrome sizes used by panel seams. Collapse control is a 24px WCAG 2.5.8 floor. */
   --size-hit-seam: 18px;
-  --size-hit-collapse: 20px;
+  --size-hit-collapse: 24px;
   /* Theme-switch icon-only control (Arc). */
   --size-theme-switch: 38px;
   --size-icon-md: 20px;
@@ -144,6 +169,8 @@
   --border-width-spinner: 1.5px;
   /* Spinner rotation period. */
   --duration-spin: 0.7s;
+  /* Soft status pulse (StatusPill). */
+  --duration-pulse: 1.6s;
 
   /* Process-key elevation (ADE) — values match current processes.css */
   --shadow-process-key: inset 0 1px 0 color-mix(in oklab, white 80%, transparent),
@@ -158,10 +185,12 @@
   --space-px-2: 2px;
   --space-px-10: 10px;
   --space-px-20: 20px;
+  /* Deprecated aliases: prefer --text-2xs / --text-caption / --text-ui. */
   --text-workspace-10: 10px;
   --text-workspace-11: 11px;
   --text-workspace-13: 13px;
   --text-workspace-20: 20px;
+  /* Deprecated aliases: prefer --radius-xs / --radius-sm. */
   --radius-workspace-4: 4px;
   --radius-workspace-6: 6px;
   --radius-workspace-8: 8px;

@@ -24,8 +24,10 @@ const BUTTON = "btn-sm min-h-[var(--control-height-md)] min-w-0 @lg:min-h-0";
 
 /** The one line that says where the change stands next to its buttons. */
 function StatusLine({ text, tone }: { text: string; tone: "quiet" | "danger" | "attention" }) {
-  const color = tone === "danger" ? "text-danger" : tone === "attention" ? AMBER_TEXT : "text-dim";
-  const dot = tone === "danger" ? "bg-danger" : tone === "attention" ? "bg-amber" : "bg-dim";
+  const color =
+    tone === "danger" ? "text-danger" : tone === "attention" ? AMBER_TEXT : "text-muted-foreground";
+  const dot =
+    tone === "danger" ? "bg-danger" : tone === "attention" ? "bg-primary" : "bg-muted-foreground";
   return (
     <p className={`flex min-w-0 items-center gap-2 text-xs leading-5 ${color}`} role="status">
       <span className={`size-1.5 shrink-0 rounded-full ${dot}`} aria-hidden />
@@ -59,7 +61,7 @@ function KeptCard({ change, state }: { change: Change; state: CustomizeState }) 
         <button
           type="button"
           onClick={() => setConfirm(true)}
-          className={`btn-quiet shrink-0 text-dim hover:text-ink ${BUTTON}`}
+          className={`btn-quiet shrink-0 text-muted-foreground hover:text-foreground ${BUTTON}`}
         >
           <Trash2 className="size-3.5" strokeWidth={1.5} aria-hidden />
           Remove from my ADE
@@ -104,8 +106,8 @@ export function ChangeActions({
 
   if (confirm)
     return (
-      <div className="rounded-md border border-line bg-surface-muted px-3 py-3" role="group">
-        <p className="text-ui text-ink">Undo “{change.title}”?</p>
+      <div className="rounded-md border border-border bg-surface-muted px-3 py-3" role="group">
+        <p className="text-ui text-foreground">Undo “{change.title}”?</p>
         <p className="mt-1 text-xs leading-5 text-[color:var(--text-secondary)]">
           {change.status === "working"
             ? "The agent stops and its work on this change is thrown away. Your ADE stays as it is."
@@ -155,7 +157,7 @@ export function ChangeActions({
       disabled={!!blocked || keep.isPending}
       title={blocked ?? "Add this change to your ADE"}
       onClick={() => keep.mutate(change.id)}
-      className={`${blocked ? "btn-quiet text-dim" : "btn-amber font-medium"} ${BUTTON} disabled:cursor-not-allowed disabled:opacity-60`}
+      className={`${blocked ? "btn-quiet text-muted-foreground" : "btn-amber font-medium"} ${BUTTON} disabled:cursor-not-allowed `}
     >
       {blocked ? (
         <Lock className="size-3.5" strokeWidth={1.5} aria-hidden />
@@ -252,7 +254,7 @@ export function ChangeActions({
         )}
       </div>
       {status && (
-        <div className="order-first min-w-0 @lg:order-none @lg:border-l @lg:border-line @lg:pl-3">
+        <div className="order-first min-w-0 @lg:order-none @lg:border-l @lg:border-border @lg:pl-3">
           <StatusLine text={status.text} tone={status.tone} />
         </div>
       )}

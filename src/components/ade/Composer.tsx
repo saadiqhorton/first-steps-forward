@@ -58,7 +58,7 @@ const MAX_FILES = 8;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_TURN_BYTES = 20 * 1024 * 1024;
 const toolButtonClass =
-  "grid size-9 shrink-0 place-items-center rounded-md bg-transparent text-dim transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/50 disabled:opacity-50 motion-reduce:transition-none";
+  "grid size-9 shrink-0 place-items-center rounded-md bg-transparent text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50  motion-reduce:transition-none";
 
 type PickerBox = { left: number; bottom: number; width: number; maxHeight: number };
 type ContextItem = ContextReference & { prompt?: string };
@@ -672,7 +672,7 @@ export function Composer({
 
   return (
     <div
-      className="card-panel relative overflow-visible has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-amber/35 has-[textarea:focus-visible]:ring-inset @container/composer"
+      className="card-panel relative overflow-visible has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-primary/35 has-[textarea:focus-visible]:ring-inset @container/composer"
       onDragEnter={onDragEnter}
       onDragLeave={onDragLeave}
       onDragOver={onDragOver}
@@ -683,7 +683,7 @@ export function Composer({
         dictation.stop();
       }}
     >
-      {extra ? <div className="border-b border-line px-4 py-3">{extra}</div> : null}
+      {extra ? <div className="border-b border-border px-4 py-3">{extra}</div> : null}
       {trigger && projectId && showSuggestions && (
         <ComposerSuggestions
           {...suggestions}
@@ -743,7 +743,7 @@ export function Composer({
           (workflow ? "Add instructions for this workflow (optional)" : placeholder)
         }
         rows={mode === "new" ? (compact ? 2 : 3) : 1}
-        className={`block w-full resize-none bg-transparent px-4 ${selectedItems.length ? "pt-2" : "pt-3"} pb-2 text-sm leading-5.5 placeholder:text-dim/70 focus-visible:outline-none disabled:opacity-60`}
+        className={`block w-full resize-none bg-transparent px-4 ${selectedItems.length ? "pt-2" : "pt-3"} pb-2 text-sm leading-5.5 placeholder:text-muted-foreground/70 focus-visible:outline-2 focus-visible:outline-primary `}
       />
       <ComposerAttachments
         drafts={drafts}
@@ -754,7 +754,7 @@ export function Composer({
         dragging={dragging}
       />
       {running ? (
-        <p className="px-4 pb-1 text-xs leading-5 text-dim">
+        <p className="px-4 pb-1 text-xs leading-5 text-muted-foreground">
           {steerNote ??
             (steerMode === "native"
               ? "Send now joins this step. Send later waits until it finishes."
@@ -797,18 +797,18 @@ export function Composer({
             aria-haspopup="dialog"
             aria-label="Choose agent"
             data-testid="choose-agent"
-            className="agent-chip btn-quiet flex min-w-0 max-w-[55%] items-center gap-2 px-3 py-1.5 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber/40 aria-expanded:bg-ink/[0.06]"
+            className="agent-chip btn-quiet flex min-w-0 max-w-[55%] items-center gap-2 px-3 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-primary aria-expanded:bg-foreground/[0.06]"
           >
             <span className="min-w-0 truncate">
               <span className="block truncate text-xs font-medium leading-4">{chip.title}</span>
-              <span className="block truncate font-mono text-xs leading-4 text-dim">
+              <span className="block truncate font-mono text-xs leading-4 text-muted-foreground">
                 {chip.subtitle}
               </span>
             </span>
           </button>
           {branch ? (
             <span
-              className="@max-[22rem]/composer:hidden flex min-w-0 flex-1 basis-0 items-center gap-1.5 font-mono text-xs text-dim"
+              className="@max-[22rem]/composer:hidden flex min-w-0 flex-1 basis-0 items-center gap-1.5 font-mono text-xs text-muted-foreground"
               title={`Branch ${branch}`}
             >
               <GitBranch className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
@@ -865,7 +865,7 @@ export function Composer({
                   onClick={() => void send("later")}
                   disabled={!canSend}
                   data-testid="send-later"
-                  className="btn-quiet btn-sm disabled:opacity-60"
+                  className="btn-quiet btn-sm "
                 >
                   Send later
                 </button>
@@ -875,7 +875,7 @@ export function Composer({
                     onClick={() => void send("now")}
                     disabled={!canSend}
                     data-testid="send-now"
-                    className="btn-amber btn-sm disabled:opacity-60"
+                    className="btn-amber btn-sm "
                   >
                     Send now
                   </button>
@@ -887,7 +887,7 @@ export function Composer({
                 onClick={() => void send()}
                 disabled={!canSend}
                 aria-label={sending ? "Sending" : "Send"}
-                className="btn-amber grid size-9 shrink-0 place-items-center disabled:opacity-60"
+                className="btn-amber grid size-9 shrink-0 place-items-center "
               >
                 <ArrowUp className="size-4" strokeWidth={1.5} aria-hidden />
               </button>
@@ -899,12 +899,15 @@ export function Composer({
       {dictation.status ? (
         <p
           role={dictation.status.kind === "error" ? "alert" : "status"}
-          className={`border-t border-line px-4 py-2 text-xs leading-5 ${dictation.status.kind === "error" ? "text-danger" : "text-dim"}`}
+          className={`border-t border-border px-4 py-2 text-xs leading-5 ${dictation.status.kind === "error" ? "text-danger" : "text-muted-foreground"}`}
         >
           {dictation.status.message}
         </p>
       ) : dictation.active ? (
-        <p role="status" className="border-t border-line px-4 py-2 text-xs leading-5 text-dim">
+        <p
+          role="status"
+          className="border-t border-border px-4 py-2 text-xs leading-5 text-muted-foreground"
+        >
           {dictation.phase === "starting"
             ? "Starting dictation…"
             : dictation.phase === "stopping"
@@ -915,7 +918,7 @@ export function Composer({
         </p>
       ) : null}
       {error ? (
-        <p role="alert" className="border-t border-line px-4 py-2 text-xs leading-5 text-danger">
+        <p role="alert" className="border-t border-border px-4 py-2 text-xs leading-5 text-danger">
           {error}
         </p>
       ) : null}

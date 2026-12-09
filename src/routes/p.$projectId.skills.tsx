@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { SkillsWorkspace } from "@/components/ade/skills/SkillsWorkspace";
 
 export const Route = createFileRoute("/p/$projectId/skills")({
-  head: () => ({ meta: [{ title: "Skills — ADE" }] }),
+  head: () => ({ meta: [{ title: "Skills: ADE" }] }),
   component: SkillsPage,
 });
 

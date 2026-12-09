@@ -6,7 +6,7 @@ import { useAdeState } from "@/lib/ade/store";
 export const Route = createFileRoute("/tasks/new")({
   head: () => ({
     meta: [
-      { title: "New task — ADE" },
+      { title: "New task: ADE" },
       { name: "description", content: "Start a real local coding-agent session." },
     ],
   }),

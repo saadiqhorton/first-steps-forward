@@ -4,7 +4,7 @@ import { readLastProject } from "@/lib/ade/navigation";
 import { useAdeState } from "@/lib/ade/store";
 
 export const Route = createFileRoute("/projects/add")({
-  head: () => ({ meta: [{ title: "Add project — ADE" }] }),
+  head: () => ({ meta: [{ title: "Add project: ADE" }] }),
   component: AddProjectRedirect,
 });
 

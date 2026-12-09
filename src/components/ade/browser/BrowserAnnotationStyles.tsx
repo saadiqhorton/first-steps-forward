@@ -47,7 +47,7 @@ export function BrowserAnnotationStyles({
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur();
         }}
-        className="min-w-0 rounded border border-line bg-paper p-1"
+        className="min-w-0 rounded border border-border bg-background p-1"
       />
     </label>
   );
@@ -80,7 +80,7 @@ export function BrowserAnnotationStyles({
               apply(other, `${next}px`);
             }
           }}
-          className="min-w-0 w-full rounded border border-line bg-paper p-1"
+          className="min-w-0 w-full rounded border border-border bg-background p-1"
         />
         <span>px</span>
       </span>
@@ -120,7 +120,7 @@ export function BrowserAnnotationStyles({
             onKeyDown={(event) => {
               if (event.key === "Enter") event.currentTarget.blur();
             }}
-            className="min-w-0 w-full rounded border border-line bg-paper p-1"
+            className="min-w-0 w-full rounded border border-border bg-background p-1"
           />
         </span>
       </label>
@@ -140,7 +140,7 @@ export function BrowserAnnotationStyles({
               : "inherit"
           }
           onChange={(event) => update("font-family", event.target.value)}
-          className="rounded border border-line bg-paper p-1"
+          className="rounded border border-border bg-background p-1"
         >
           {["inherit", "system-ui", "sans-serif", "serif", "monospace"].map((v) => (
             <option key={v}>{v}</option>
@@ -154,7 +154,7 @@ export function BrowserAnnotationStyles({
           aria-label="Font weight"
           value={values["font-weight"] ?? "400"}
           onChange={(event) => update("font-weight", event.target.value)}
-          className="rounded border border-line bg-paper p-1"
+          className="rounded border border-border bg-background p-1"
         >
           {["300", "400", "500", "600", "700", "800", "900"].map((v) => (
             <option key={v}>{v}</option>
@@ -183,7 +183,7 @@ export function BrowserAnnotationStyles({
         type="button"
         aria-pressed={locked}
         onClick={() => setLocked((value) => !value)}
-        className="justify-self-end rounded border border-line px-2 py-1"
+        className="justify-self-end rounded border border-border px-2 py-1"
       >
         {locked ? "Unlock aspect ratio" : "Lock aspect ratio"}
       </button>

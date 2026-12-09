@@ -39,6 +39,7 @@ export function ComposerAttachments({
         type="file"
         multiple
         className="sr-only"
+        aria-label="Attach files"
         disabled={disabled}
         onChange={(e) => {
           const list = e.target.files ? [...e.target.files] : [];
@@ -53,17 +54,17 @@ export function ComposerAttachments({
             return (
               <div
                 key={draft.key}
-                className="flex max-w-[220px] items-center gap-2 rounded-md border border-line bg-panel px-2 py-1.5"
+                className="flex max-w-[220px] items-center gap-2 rounded-md border border-border bg-surface px-2 py-1.5"
               >
                 {draft.previewUrl ? (
                   <img src={draft.previewUrl} alt="" className="size-10 rounded object-cover" />
                 ) : (
-                  <File className="size-4 shrink-0 text-dim" aria-hidden />
+                  <File className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                 )}
                 <span className="min-w-0 truncate text-(length:--text-xs)" title={name}>
                   {name}
                   {!draft.previewUrl ? (
-                    <span className="text-dim">
+                    <span className="text-muted-foreground">
                       {" "}
                       · {formatSize(recordingAttachment(draft.file)?.size ?? draft.file.size)}
                     </span>
@@ -84,7 +85,7 @@ export function ComposerAttachments({
         </div>
       ) : null}
       {dragging ? (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-[inherit] border border-amber/40 bg-amber/10 text-ui text-ink">
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-[inherit] border border-primary/40 bg-primary/10 text-ui text-foreground">
           Drop files to attach
         </div>
       ) : null}
@@ -110,9 +111,7 @@ export function ComposerAttachButton({
       disabled={disabled || atLimit}
       aria-label="Attach files"
       title={atLimit ? "Attachment limit reached" : "Attach files"}
-      className={
-        className ?? "btn-quiet grid size-9 shrink-0 place-items-center disabled:opacity-60"
-      }
+      className={className ?? "btn-quiet grid size-9 shrink-0 place-items-center "}
     >
       <Paperclip className="size-4" strokeWidth={1.5} aria-hidden />
     </button>

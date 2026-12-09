@@ -4,7 +4,7 @@ import { readLastProject } from "@/lib/ade/navigation";
 import { useAdeState } from "@/lib/ade/store";
 
 export const Route = createFileRoute("/agents")({
-  head: () => ({ meta: [{ title: "Agents — ADE" }] }),
+  head: () => ({ meta: [{ title: "Agents: ADE" }] }),
   component: AgentsRedirect,
 });
 

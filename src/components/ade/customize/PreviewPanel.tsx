@@ -80,7 +80,7 @@ export function PreviewPanel({
 
   if (change.status === "kept" || change.status === "removed")
     return (
-      <p className="text-ui text-dim">
+      <p className="text-ui text-muted-foreground">
         {change.status === "kept"
           ? "This change is part of your version now, so there is nothing separate to try."
           : "This change was removed."}
@@ -91,7 +91,7 @@ export function PreviewPanel({
     <div className={running ? "flex min-h-0 flex-1 flex-col gap-3" : "space-y-3"}>
       {preview.status === "running" && preview.url ? (
         <>
-          <p className="shrink-0 rounded-md border border-line bg-surface-muted px-3 py-2 text-ui leading-5 text-ink">
+          <p className="shrink-0 rounded-md border border-border bg-surface-muted px-3 py-2 text-ui leading-5 text-foreground">
             The sample project resets when the preview stops. Other folders you open are real and
             can be changed; the preview can also use credentials available to ADE.
           </p>
@@ -102,7 +102,7 @@ export function PreviewPanel({
             onExpand={onExpand}
           />
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-dim">
+            <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
               <span className="size-1.5 shrink-0 rounded-full bg-teal" aria-hidden />
               {TEST_DATA}
             </span>
@@ -150,28 +150,28 @@ function NotTried({
 }) {
   return (
     <div
-      className="flex flex-col overflow-hidden rounded-md border border-line"
+      className="flex flex-col overflow-hidden rounded-md border border-border"
       aria-label="Preview"
     >
       <div
-        className="flex h-10 shrink-0 items-center gap-1 border-b border-line bg-panel px-2"
+        className="flex h-10 shrink-0 items-center gap-1 border-b border-border bg-surface px-2"
         aria-hidden
       >
-        <span className="grid size-7 place-items-center text-dim opacity-40">
+        <span className="grid size-7 place-items-center text-muted-foreground opacity-40">
           <ArrowLeft className="size-4" strokeWidth={1.5} />
         </span>
-        <span className="grid size-7 place-items-center text-dim opacity-40">
+        <span className="grid size-7 place-items-center text-muted-foreground opacity-40">
           <ArrowRight className="size-4" strokeWidth={1.5} />
         </span>
-        <span className="grid size-7 place-items-center text-dim opacity-40">
+        <span className="grid size-7 place-items-center text-muted-foreground opacity-40">
           <RotateCw className="size-4" strokeWidth={1.5} />
         </span>
-        <span className="flex h-7 min-w-0 flex-1 items-center rounded-lg bg-paper px-3 font-mono text-xs text-dim ring-1 ring-line ring-inset">
+        <span className="flex h-7 min-w-0 flex-1 items-center rounded-lg bg-background px-3 font-mono text-xs text-muted-foreground ring-1 ring-border ring-inset">
           127.0.0.1:—
         </span>
       </div>
-      <div className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-3 bg-paper px-6 text-center">
-        <p className="text-ui font-medium text-ink">Try this change before you keep it</p>
+      <div className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-3 bg-background px-6 text-center">
+        <p className="text-ui font-medium text-foreground">Try this change before you keep it</p>
         <p className="max-w-xs text-xs leading-5 text-[color:var(--text-secondary)]">
           {allowed
             ? "Starts your changed ADE in a separate workspace with a disposable sample project."
@@ -211,7 +211,7 @@ function Starting({
   // Before the first step is known, the build step is the one under way.
   const current = preview.step === "start" ? 1 : 0;
   return (
-    <div className="rounded-md border border-line px-4 py-4">
+    <div className="rounded-md border border-border px-4 py-4">
       <ol className="space-y-3" aria-label="Starting your version">
         {STEPS.map((step, index) => {
           const done = index < current;
@@ -230,15 +230,17 @@ function Starting({
                 ) : active ? (
                   <LoaderCircle className="size-4 animate-spin text-teal" strokeWidth={1.5} />
                 ) : (
-                  <span className="size-2 rounded-full bg-line" />
+                  <span className="size-2 rounded-full bg-border" />
                 )}
               </span>
               <div className="min-w-0 flex-1">
-                <p className={`text-ui ${done || active ? "text-ink" : "text-dim"}`}>
+                <p
+                  className={`text-ui ${done || active ? "text-foreground" : "text-muted-foreground"}`}
+                >
                   {step.label}
                   <span className="sr-only">{done ? " (done)" : active ? " (running)" : ""}</span>
                 </p>
-                {note && <p className="text-xs text-dim">{note}</p>}
+                {note && <p className="text-xs text-muted-foreground">{note}</p>}
               </div>
             </li>
           );
@@ -271,7 +273,9 @@ function Failed({
         : null;
   return (
     <div className="rounded-md border border-danger/30 bg-danger/5 px-4 py-3" role="alert">
-      <p className="text-ui font-medium text-ink">{preview.error ?? "The preview stopped."}</p>
+      <p className="text-ui font-medium text-foreground">
+        {preview.error ?? "The preview stopped."}
+      </p>
       {where && <p className="mt-1 text-xs text-[color:var(--text-secondary)]">{where}</p>}
       {preview.output && (
         <pre className="mt-2 max-h-48 overflow-auto font-mono text-xs leading-5 whitespace-pre-wrap text-[color:var(--text-secondary)]">
@@ -316,7 +320,7 @@ function PreviewBrowser({
 }
 
 const ICON_BUTTON =
-  "grid size-11 shrink-0 place-items-center rounded-lg text-dim transition-colors hover:bg-ink/[0.04] hover:text-ink focus-visible:outline-2 focus-visible:outline-amber disabled:pointer-events-none disabled:opacity-40 lg:size-7";
+  "grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-40 lg:size-7";
 
 function PreviewSurface({
   url,
@@ -385,16 +389,16 @@ function PreviewSurface({
       : null);
   if (notice)
     return (
-      <div className="rounded-md border border-line bg-surface-muted px-4 py-3 text-xs leading-5 text-dim">
-        <p className="text-ink">The preview is running, but ADE's browser is not.</p>
+      <div className="rounded-md border border-border bg-surface-muted px-4 py-3 text-xs leading-5 text-muted-foreground">
+        <p className="text-foreground">The preview is running, but ADE's browser is not.</p>
         <p className="mt-1">{notice}</p>
         <p className="mt-1 font-mono">{url}</p>
       </div>
     );
   if (placement.place !== "dock")
     return (
-      <div className="flex items-center gap-3 rounded-md border border-line bg-surface-muted px-4 py-3">
-        <p className="text-xs text-dim">The preview is showing elsewhere.</p>
+      <div className="flex items-center gap-3 rounded-md border border-border bg-surface-muted px-4 py-3">
+        <p className="text-xs text-muted-foreground">The preview is showing elsewhere.</p>
         <button
           type="button"
           onClick={() => placement.setPlace("dock")}
@@ -406,7 +410,7 @@ function PreviewSurface({
     );
   if (!available)
     return (
-      <div className="flex items-center gap-2 rounded-md border border-line bg-surface-muted px-4 py-3 text-xs text-dim">
+      <div className="flex items-center gap-2 rounded-md border border-border bg-surface-muted px-4 py-3 text-xs text-muted-foreground">
         <LoaderCircle className="size-4 animate-spin text-teal" strokeWidth={1.5} aria-hidden />
         {status === "installing"
           ? "Installing ADE's browser. This happens once."
@@ -421,8 +425,8 @@ function PreviewSurface({
   const { host, rest } = splitAddress(shown);
   const takeBack = canOperate ? undefined : "Opening your version…";
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-line">
-      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-line bg-panel px-2 lg:h-10">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-border">
+      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border bg-surface px-2 lg:h-10">
         <button
           type="button"
           aria-label="Back"
@@ -460,10 +464,10 @@ function PreviewSurface({
         <p
           aria-label="Preview address"
           title={shown}
-          className="flex h-7 min-w-0 flex-1 items-center rounded-lg bg-paper px-3 font-mono text-xs ring-1 ring-line ring-inset"
+          className="flex h-7 min-w-0 flex-1 items-center rounded-lg bg-background px-3 font-mono text-xs ring-1 ring-border ring-inset"
         >
-          <span className="shrink-0 text-ink">{host}</span>
-          <span className="min-w-0 truncate text-dim">{rest}</span>
+          <span className="shrink-0 text-foreground">{host}</span>
+          <span className="min-w-0 truncate text-muted-foreground">{rest}</span>
         </p>
         {onExpand && (
           <button
@@ -485,7 +489,7 @@ function PreviewSurface({
         mode="dock"
         controlBanner={false}
         className="min-h-64 w-full flex-1"
-        emptyState={<p className="m-0 text-xs text-dim">Opening your version…</p>}
+        emptyState={<p className="m-0 text-xs text-muted-foreground">Opening your version…</p>}
       />
     </div>
   );

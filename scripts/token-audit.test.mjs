@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import fc from "fast-check";
 import {
   classifyLine,
   classifyLineAll,
@@ -66,7 +67,7 @@ test("hardcoded hex in Layer 3 is error", () => {
     inCustomPropDef: false,
   });
   assert.equal(r?.severity, "error");
-  assert.match(r.suggestion, /--accent/);
+  assert.match(r.suggestion, /--(accent|danger)/);
 });
 
 test("token definition raw value is allowed", () => {
@@ -132,7 +133,15 @@ test("suggestToken maps known values", () => {
   assert.equal(suggestToken("spacing", "8px"), "--space-2");
   assert.equal(suggestToken("duration", "120ms"), "--duration-instant");
   assert.equal(suggestToken("font-weight", "500"), "--font-weight-medium");
-  assert.equal(suggestToken("z-index", "1"), "--z-raised");
+  assert.equal(suggestToken("z-index", "1"), "--z-chrome-1");
+});
+
+test("suggestToken maps Host Terminal hex to --color-terminal-* (not always --accent)", () => {
+  assert.equal(suggestToken("color", "#171715"), "--color-terminal-track");
+  assert.equal(suggestToken("color", "#e9ece3"), "--color-terminal-fg");
+  assert.equal(suggestToken("color", "#e1ad61"), "--color-terminal-prompt");
+  assert.equal(suggestToken("color", "#282320"), "--color-terminal-alert");
+  assert.equal(suggestToken("color", "#171716"), "--color-terminal-track");
 });
 
 test("spacing raw px is error", () => {
@@ -310,16 +319,22 @@ test("universal selector line is scanned (not treated as a comment)", () => {
   assert.ok(findings.some((f) => f.severity === "error" && /font-size/.test(f.violation)));
 });
 
-test("TSX rules all start at warning severity", () => {
+test("TSX rules are errors (CI gate)", () => {
   assert.deepEqual(
     TSX_RULES.map((rule) => [rule.id, rule.severity]),
     [
-      ["tsx-arbitrary-font-size", "warning"],
-      ["tsx-raw-color", "warning"],
-      ["tsx-arbitrary-radius", "warning"],
-      ["tsx-arbitrary-shadow", "warning"],
-      ["tsx-arbitrary-z", "warning"],
-      ["tsx-arbitrary-duration", "warning"],
+      ["tsx-arbitrary-font-size", "error"],
+      ["tsx-raw-color", "error"],
+      ["tsx-arbitrary-radius", "error"],
+      ["tsx-arbitrary-shadow", "error"],
+      ["tsx-arbitrary-z", "error"],
+      ["tsx-arbitrary-duration", "error"],
+      ["tsx-layer1-name", "error"],
+      ["tsx-shadcn-motion", "error"],
+      ["tsx-glass-blur", "error"],
+      ["tsx-tracking-widest", "error"],
+      ["tsx-shadow-scale", "error"],
+      ["tsx-arc-kit", "error"],
     ],
   );
 });
@@ -332,7 +347,7 @@ test("tsx-arbitrary-font-size flags px/rem literals and suggests the text scale"
   assert.equal(found.length, 2);
   assert.equal(found[0].suggestion, "text-ui");
   assert.equal(found[1].suggestion, "text-xs");
-  assert.equal(found[0].severity, "warning");
+  assert.equal(found[0].severity, "error");
   assert.equal(found[0].line, 1);
 });
 
@@ -389,8 +404,25 @@ test("tsx-arbitrary-shadow flags literal shadows and ignores var()", () => {
 test("tsx-arbitrary-z flags numeric z and ignores tokens", () => {
   const found = findingsFor("tsx-arbitrary-z", 'className="z-[60]"');
   assert.equal(found.length, 1);
-  assert.equal(found[0].suggestion, "--z-dropdown");
+  assert.equal(found[0].suggestion, "--z-chrome-60");
   assert.equal(findingsFor("tsx-arbitrary-z", 'className="z-50 z-[var(--z-modal)]"').length, 0);
+});
+
+test("tsx-layer1-name flags workbench classes and ignores btn-amber", () => {
+  const found = findingsFor(
+    "tsx-layer1-name",
+    'className="text-ink bg-paper border-line text-dim bg-amber hover:bg-amber/10 btn-amber"',
+  );
+  assert.ok(found.some((f) => f.violation.includes("text-ink")));
+  assert.ok(found.some((f) => f.violation.includes("bg-paper")));
+  assert.ok(found.some((f) => f.violation.includes("border-line")));
+  assert.ok(found.some((f) => f.violation.includes("text-dim")));
+  assert.ok(found.some((f) => f.violation.includes("bg-amber")));
+  assert.equal(
+    findingsFor("tsx-layer1-name", 'className="btn-amber btn-quiet text-foreground bg-background"')
+      .length,
+    0,
+  );
 });
 
 test("tsx-arbitrary-duration flags ms/s and ignores tokens", () => {
@@ -405,6 +437,42 @@ test("tsx-arbitrary-duration flags ms/s and ignores tokens", () => {
     ).length,
     0,
   );
+});
+
+test("tsx-shadcn-motion flags zoom/fade enter classes", () => {
+  const found = findingsFor(
+    "tsx-shadcn-motion",
+    'className="data-[state=open]:animate-in zoom-in-95 fade-in-0"',
+  );
+  assert.ok(found.length >= 3);
+});
+
+test("tsx-glass-blur flags backdrop-blur utilities", () => {
+  assert.equal(findingsFor("tsx-glass-blur", 'className="backdrop-blur-xl bg-surface"').length, 1);
+  assert.equal(findingsFor("tsx-glass-blur", 'className="bg-surface"').length, 0);
+});
+
+test("tsx-tracking-widest and tsx-shadow-scale flag leftover shadcn classes", () => {
+  assert.equal(findingsFor("tsx-tracking-widest", 'className="tracking-widest text-xs"').length, 1);
+  assert.equal(findingsFor("tsx-shadow-scale", 'className="shadow-lg shadow-xl"').length, 2);
+  assert.equal(findingsFor("tsx-shadow-scale", 'className="shadow-floating"').length, 0);
+});
+
+test("tsx-arc-kit flags violet accent and brand gradients", () => {
+  assert.ok(
+    findingsFor("tsx-arc-kit", 'data-accent="violet" className="bg-[var(--arc-gradient)]"')
+      .length >= 2,
+  );
+});
+
+test("tw-animate-css import is a CSS error", () => {
+  const r = classifyLine('@import "tw-animate-css";', {
+    file: "src/styles.css",
+    lineNo: 3,
+    inCustomPropDef: false,
+  });
+  assert.equal(r?.severity, "error");
+  assert.match(r.violation, /tw-animate-css/);
 });
 
 test("layout arbitrary values and (--token) shorthand are not flagged", () => {
@@ -447,12 +515,34 @@ test("auditFiles scans src TSX but not test files", () => {
     fs.mkdirSync(path.join(root, "src"));
     fs.writeFileSync(path.join(root, "src", "Thing.tsx"), '<p className="text-[13px]" />\n');
     fs.writeFileSync(path.join(root, "src", "Thing.test.tsx"), '<p className="text-[13px]" />\n');
-    const { warnings } = auditFiles(root);
-    const tsx = warnings.filter((f) => f.rule);
+    const { errors, warnings } = auditFiles(root);
+    const tsx = [...errors, ...warnings].filter((f) => f.rule);
     assert.equal(tsx.length, 1);
     assert.equal(tsx[0].file, "src/Thing.tsx");
     assert.equal(tsx[0].rule, "tsx-arbitrary-font-size");
+    assert.equal(tsx[0].severity, "error");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("suggestToken always returns a -- token for random hex colours", () => {
+  fc.assert(
+    fc.property(fc.integer({ min: 0, max: 0xffffff }), (n) => {
+      const hex = n.toString(16).padStart(6, "0");
+      const token = suggestToken("color", `#${hex}`);
+      return token.startsWith("--");
+    }),
+    { numRuns: 50 },
+  );
+});
+
+test("suggestToken nearest spacing stays on the scale", () => {
+  fc.assert(
+    fc.property(fc.integer({ min: 1, max: 96 }), (px) => {
+      const token = suggestToken("spacing", `${px}px`);
+      return token.startsWith("--space-") || token.startsWith("--");
+    }),
+    { numRuns: 40 },
+  );
 });

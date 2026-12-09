@@ -40,6 +40,10 @@ dist-ssr
 
 # npm test temp (scripts/run-tests.mjs)
 test-tmp/
+**/evidence/
+*.evidence.json
+agent-transcripts/
+scratch-logs/
 
 # Local research, captures, and working notes
 /.untangle/

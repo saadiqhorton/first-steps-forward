@@ -54,8 +54,8 @@ export function ProjectsMenu({
       <DropdownMenuTrigger
         className={
           showActiveName
-            ? "inline-flex h-7 max-w-[14rem] items-center gap-1.5 rounded-lg px-2 text-ui leading-[normal] font-medium text-ink hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-amber"
-            : "inline-flex h-7 max-w-[14rem] items-center gap-1.5 rounded-lg px-2 text-ui leading-[normal] text-dim hover:bg-ink/[0.04] hover:text-ink focus-visible:outline-2 focus-visible:outline-amber"
+            ? "inline-flex h-7 max-w-[14rem] items-center gap-1.5 rounded-lg px-2 text-ui leading-[normal] font-medium text-foreground hover:bg-foreground/[0.04] focus-visible:outline-2 focus-visible:outline-primary"
+            : "inline-flex h-7 max-w-[14rem] items-center gap-1.5 rounded-lg px-2 text-ui leading-[normal] text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
         }
         aria-label="Projects menu"
       >
@@ -64,31 +64,35 @@ export function ProjectsMenu({
         </span>
         <ChevronDown className="size-3.5 shrink-0" aria-hidden />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-[16rem] border-line bg-panel">
+      <DropdownMenuContent align="end" className="min-w-[16rem] border-border bg-surface">
         {showActiveName && (
           <>
             {/* Phones hide the workspace links in the top bar; they live here instead. */}
             <DropdownMenuItem asChild>
               <Link to="/workspace/inbox" className="cursor-pointer gap-2 text-ui">
-                <Inbox className="size-4 text-dim" strokeWidth={1.5} aria-hidden />
+                <Inbox className="size-4 text-muted-foreground" strokeWidth={1.5} aria-hidden />
                 Inbox
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link to="/workspace/assistant" className="cursor-pointer gap-2 text-ui">
-                <MessageCircle className="size-4 text-dim" strokeWidth={1.5} aria-hidden />
+                <MessageCircle
+                  className="size-4 text-muted-foreground"
+                  strokeWidth={1.5}
+                  aria-hidden
+                />
                 Luna
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link to="/workspace/customize" className="cursor-pointer gap-2 text-ui">
-                <Wrench className="size-4 text-dim" strokeWidth={1.5} aria-hidden />
+                <Wrench className="size-4 text-muted-foreground" strokeWidth={1.5} aria-hidden />
                 Customize ADE
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link to="/workspace/connectors" className="cursor-pointer gap-2 text-ui">
-                <Plug className="size-4 text-dim" strokeWidth={1.5} aria-hidden />
+                <Plug className="size-4 text-muted-foreground" strokeWidth={1.5} aria-hidden />
                 Connectors
               </Link>
             </DropdownMenuItem>
@@ -107,8 +111,8 @@ export function ProjectsMenu({
               });
             }}
           >
-            <span className="text-ui font-medium text-ink">{p.name}</span>
-            <span className="max-w-[18rem] break-all font-mono text-2xs text-dim">
+            <span className="text-ui font-medium text-foreground">{p.name}</span>
+            <span className="max-w-[18rem] break-all font-mono text-2xs text-muted-foreground">
               {p.path}
               {p.missing ? " · missing" : ""}
             </span>

@@ -59,7 +59,7 @@ export function AgentLogo({ agent, className = "size-4" }: { agent: Agent; class
     return (
       <span
         aria-hidden
-        className={`grid shrink-0 place-items-center rounded bg-ink/10 text-3xs font-bold ${className}`}
+        className={`grid shrink-0 place-items-center rounded bg-foreground/10 text-3xs font-medium ${className}`}
       >
         {agent.short.slice(0, 1)}
       </span>
@@ -70,7 +70,7 @@ export function AgentLogo({ agent, className = "size-4" }: { agent: Agent; class
       aria-hidden
       focusable="false"
       viewBox={logo.viewBox}
-      className={`${className} shrink-0 text-ink`}
+      className={`${className} shrink-0 text-foreground`}
       xmlns="http://www.w3.org/2000/svg"
     >
       {logo.body}

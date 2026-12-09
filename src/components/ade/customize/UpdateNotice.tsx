@@ -22,7 +22,7 @@ const ROW: Record<UpdateChangeStatus, { label: string; text: string }> = {
   applied: { label: "Carried over", text: "text-teal-deep" },
   applying: { label: "Carrying over", text: "text-teal" },
   "needs-you": { label: "Needs you", text: AMBER_TEXT },
-  dropped: { label: "Left out", text: "text-dim" },
+  dropped: { label: "Left out", text: "text-muted-foreground" },
 };
 
 function RowMark({ status }: { status: UpdateChangeStatus }) {
@@ -37,10 +37,12 @@ function RowMark({ status }: { status: UpdateChangeStatus }) {
       />
     );
   if (status === "dropped")
-    return <Minus className="size-4 shrink-0 text-dim" strokeWidth={1.5} aria-hidden />;
+    return (
+      <Minus className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+    );
   return (
     <span className="grid size-4 shrink-0 place-items-center" aria-hidden>
-      <span className="size-1.5 rounded-full bg-amber" />
+      <span className="size-1.5 rounded-full bg-primary" />
     </span>
   );
 }
@@ -118,11 +120,11 @@ export function NeedsYouCard({
     <div
       className={
         framed
-          ? "rounded-md border border-line border-l-2 border-l-amber bg-surface-muted px-4 py-3"
-          : "border-t border-line px-4 py-3"
+          ? "rounded-md border border-border border-l-2 border-l-amber bg-surface-muted px-4 py-3"
+          : "border-t border-border px-4 py-3"
       }
     >
-      <p className="text-ui font-medium text-ink">
+      <p className="text-ui font-medium text-foreground">
         {change
           ? `“${change.title}” doesn't fit ${update.to}.`
           : `Your changes couldn't move to ${update.to}.`}
@@ -211,7 +213,7 @@ export function NeedsYouCard({
             >
               <span className="min-w-0 truncate">
                 <span className="block truncate text-xs leading-4 font-medium">{chip.title}</span>
-                <span className="block truncate font-mono text-xs leading-4 text-dim">
+                <span className="block truncate font-mono text-xs leading-4 text-muted-foreground">
                   {chip.subtitle}
                 </span>
               </span>
@@ -232,7 +234,7 @@ export function NeedsYouCard({
               Cancel
             </button>
           </div>
-          {unusableReason && <p className="text-xs text-dim">{unusableReason}</p>}
+          {unusableReason && <p className="text-xs text-muted-foreground">{unusableReason}</p>}
           {pickerOpen && (
             <AgentPicker
               value={selection}
@@ -243,7 +245,7 @@ export function NeedsYouCard({
           )}
         </div>
       )}
-      {missing && <p className="mt-2 text-xs text-dim">{NOT_HERE}</p>}
+      {missing && <p className="mt-2 text-xs text-muted-foreground">{NOT_HERE}</p>}
       {error && (
         <p className="mt-2 text-xs text-danger" role="alert">
           {error}
@@ -288,11 +290,11 @@ export function UpdateNotice({ state }: { state: CustomizeState }) {
     <section
       aria-label={`ADE ${update.to}`}
       role={needsYou ? "alert" : "status"}
-      className={`overflow-hidden rounded-md border border-line bg-surface-muted ${needsYou ? "border-l-2 border-l-amber" : ""}`}
+      className={`overflow-hidden rounded-md border border-border bg-surface-muted ${needsYou ? "border-l-2 border-l-amber" : ""}`}
     >
       <div className="flex min-h-10 items-center gap-3 px-4 py-2">
         <RowMark status={overallMark(update)} />
-        <p className="min-w-0 flex-1 truncate text-ui text-ink">
+        <p className="min-w-0 flex-1 truncate text-ui text-foreground">
           {done ? `On ADE ${update.to}` : `ADE ${update.to} is out`}
           <span className="text-[color:var(--text-secondary)]"> · {summary}</span>
         </p>
@@ -300,7 +302,7 @@ export function UpdateNotice({ state }: { state: CustomizeState }) {
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs text-dim transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-amber"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
         >
           Details
           <ChevronDown
@@ -311,25 +313,27 @@ export function UpdateNotice({ state }: { state: CustomizeState }) {
         </button>
       </div>
       {open && (
-        <div className="border-t border-line px-4 py-2">
+        <div className="border-t border-border px-4 py-2">
           <p className="text-xs leading-5 text-[color:var(--text-secondary)]">
             {done
               ? `Restart ADE to start using ${update.to}.`
               : `You're still on ${update.from} with your changes until this finishes.`}
           </p>
           {total > 0 && (
-            <ul className="mt-1 divide-y divide-line">
+            <ul className="mt-1 divide-y divide-border">
               {update.changes.map((change) => (
                 <li key={change.id} className="py-1.5">
                   <div className="flex items-center gap-3">
                     <RowMark status={change.status} />
-                    <span className="min-w-0 flex-1 truncate text-xs text-ink">{change.title}</span>
+                    <span className="min-w-0 flex-1 truncate text-xs text-foreground">
+                      {change.title}
+                    </span>
                     <span className={`shrink-0 text-xs ${ROW[change.status].text}`}>
                       {ROW[change.status].label}
                     </span>
                   </div>
                   {change.chosen && change.status === "applying" && (
-                    <p className="mt-0.5 pl-7 text-xs break-words text-dim">
+                    <p className="mt-0.5 pl-7 text-xs break-words text-muted-foreground">
                       Trying again with{" "}
                       {agents.find((agent) => agent.id === change.agentId)?.name ?? change.agentId}
                       {change.model ? ` · ${change.model}` : ""}
@@ -346,7 +350,7 @@ export function UpdateNotice({ state }: { state: CustomizeState }) {
       ))}
       {needsYou && !waiting.length && <NeedsYouCard update={update} />}
       {done && (
-        <div className="border-t border-line px-4 py-3">
+        <div className="border-t border-border px-4 py-3">
           <SwitchCard
             state={state}
             title={`Ready on ADE ${update.to}. Restart ADE to start using it.`}

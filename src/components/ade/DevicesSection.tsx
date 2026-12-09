@@ -15,7 +15,7 @@ import { askConfirm } from "@/lib/ade/userNotices";
 const COPIED_MS = 2000;
 
 const GHOST_BUTTON =
-  "btn-xs rounded-[var(--radius-control)] text-dim hover:bg-surface-muted hover:text-ink";
+  "btn-xs rounded-[var(--radius-control)] text-muted-foreground hover:bg-surface-muted hover:text-foreground";
 
 /** First 8 groups of 4 hex characters, whatever separators the server used. */
 function shortFingerprint(fingerprint: string): string {
@@ -104,7 +104,7 @@ export function DevicesSection() {
   return (
     <>
       <div className="label-section mb-2 mt-6">Devices</div>
-      <section className="card-panel divide-y divide-line" aria-label="Devices">
+      <section className="card-panel divide-y divide-border" aria-label="Devices">
         <div className="px-4 py-3">
           {hello.error ? (
             <p role="alert" className="text-xs leading-5 text-danger">
@@ -129,11 +129,13 @@ export function DevicesSection() {
               </button>
             </div>
           ) : (
-            <p className="text-xs leading-5 text-dim">Checking the ADE password...</p>
+            <p className="text-xs leading-5 text-muted-foreground">Checking the ADE password...</p>
           )}
           {info?.tls && info.fingerprint ? (
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-xs leading-5 text-dim">Certificate fingerprint</span>
+              <span className="text-xs leading-5 text-muted-foreground">
+                Certificate fingerprint
+              </span>
               <code className="font-mono text-xs leading-5" data-testid="fingerprint">
                 {shortFingerprint(info.fingerprint)}
               </code>
@@ -161,7 +163,7 @@ export function DevicesSection() {
         </div>
 
         {forbidden ? (
-          <p className="px-4 py-3 text-xs leading-5 text-dim">
+          <p className="px-4 py-3 text-xs leading-5 text-muted-foreground">
             Devices can be managed from this computer or a paired device.
           </p>
         ) : devices.error ? (
@@ -169,9 +171,9 @@ export function DevicesSection() {
             {messageOf(devices.error, "Could not load paired devices.")}
           </p>
         ) : devices.data && devices.data.length === 0 ? (
-          <p className="px-4 py-3 text-xs leading-5 text-dim">No paired devices.</p>
+          <p className="px-4 py-3 text-xs leading-5 text-muted-foreground">No paired devices.</p>
         ) : devices.data ? (
-          <ul className="divide-y divide-line" aria-label="Paired devices">
+          <ul className="divide-y divide-border" aria-label="Paired devices">
             {devices.data.map((device) => (
               <li
                 key={device.id}
@@ -182,10 +184,10 @@ export function DevicesSection() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="truncate text-sm font-medium">{device.name}</span>
                     {device.current ? (
-                      <span className="text-xs leading-5 text-dim">This device</span>
+                      <span className="text-xs leading-5 text-muted-foreground">This device</span>
                     ) : null}
                   </div>
-                  <div className="text-xs leading-5 text-dim">
+                  <div className="text-xs leading-5 text-muted-foreground">
                     Paired {pairedDate(device.createdAt)} · Last seen{" "}
                     {relativeTime(device.lastSeenAt)}
                   </div>
@@ -203,7 +205,7 @@ export function DevicesSection() {
             ))}
           </ul>
         ) : (
-          <p className="px-4 py-3 text-xs leading-5 text-dim">Loading devices...</p>
+          <p className="px-4 py-3 text-xs leading-5 text-muted-foreground">Loading devices...</p>
         )}
       </section>
       {actionError ? (

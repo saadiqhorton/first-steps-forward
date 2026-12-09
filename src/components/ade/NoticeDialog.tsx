@@ -59,10 +59,10 @@ export function NoticeDialogHost() {
         if (!next) finish(false);
       }}
     >
-      <AlertDialogContent className="w-[calc(100%-2rem)] max-w-lg gap-0 rounded-2xl border bg-surface-raised p-6 text-ink shadow-lg sm:rounded-2xl">
+      <AlertDialogContent className="w-[calc(100%-2rem)] max-w-lg gap-0 border bg-surface-raised p-6 text-foreground sm:rounded-md">
         <AlertDialogTitle className="text-xl font-medium">{current?.title ?? ""}</AlertDialogTitle>
         {current?.description ? (
-          <AlertDialogDescription className="mt-3 text-ui leading-relaxed text-dim">
+          <AlertDialogDescription className="mt-3 text-ui leading-relaxed text-muted-foreground">
             {current.description}
           </AlertDialogDescription>
         ) : null}

@@ -75,7 +75,7 @@ function FixPromptRow({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full min-w-0 items-center gap-2 text-left text-xs text-dim transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-amber"
+        className="flex w-full min-w-0 items-center gap-2 text-left text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
       >
         <Wrench className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden />
         <span className="min-w-0 flex-1">{line}</span>
@@ -86,7 +86,7 @@ function FixPromptRow({
         />
       </button>
       {open && (
-        <pre className="mt-2 max-h-60 overflow-auto rounded-md border border-line bg-paper p-3 font-mono text-xs leading-5 whitespace-pre-wrap break-words text-[color:var(--text-secondary)]">
+        <pre className="mt-2 max-h-60 overflow-auto rounded-md border border-border bg-background p-3 font-mono text-xs leading-5 whitespace-pre-wrap break-words text-[color:var(--text-secondary)]">
           {message.text}
         </pre>
       )}
@@ -114,7 +114,7 @@ function ResolvedAttempts({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full min-w-0 items-center gap-2 text-left text-xs text-dim transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-amber"
+        className="flex w-full min-w-0 items-center gap-2 text-left text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
       >
         <Wrench className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden />
         <span className="min-w-0 flex-1">
@@ -127,7 +127,7 @@ function ResolvedAttempts({
         />
       </button>
       {open && (
-        <div className="mt-2 space-y-3 border-l border-line pl-4">
+        <div className="mt-2 space-y-3 border-l border-border pl-4">
           {messages.map((message) => {
             const fix = fixPromptInfo(message);
             if (fix) n += 1;
@@ -177,7 +177,7 @@ export function ChangeConversation({ change }: { change: Change }) {
     >
       <div className="mx-auto w-full max-w-3xl space-y-3">
         {session.isPending && change.sessionId ? (
-          <p className="text-ui text-dim">Loading the conversation…</p>
+          <p className="text-ui text-muted-foreground">Loading the conversation…</p>
         ) : session.isError ? (
           <div className="rounded-md border border-danger/30 bg-danger/5 px-4 py-3 text-ui">
             The conversation could not be loaded:{" "}
@@ -208,7 +208,7 @@ export function ChangeConversation({ change }: { change: Change }) {
                   {fix ? (
                     <FixPromptRow message={message} info={fix} attempt={fixCount} />
                   ) : item.kind === "same" ? (
-                    <p className="py-1 text-xs text-dim">
+                    <p className="py-1 text-xs text-muted-foreground">
                       {agent?.short ?? "The agent"} answered the same again.
                     </p>
                   ) : (
@@ -234,7 +234,7 @@ export function ChangeConversation({ change }: { change: Change }) {
         ))}
 
         {busy && (
-          <div className="flex flex-wrap items-center gap-3 text-ui text-dim">
+          <div className="flex flex-wrap items-center gap-3 text-ui text-muted-foreground">
             <span className="size-1.5 animate-pulse-soft rounded-full bg-teal" aria-hidden />
             <TextShimmer>
               {change.status === "checking"
@@ -256,7 +256,7 @@ export function ChangeConversation({ change }: { change: Change }) {
         )}
 
         {change.status === "needs-you" && change.reason && (
-          <div className="rounded-md border border-amber/40 bg-amber/5 px-4 py-3 text-ui leading-5">
+          <div className="rounded-md border border-primary/40 bg-primary/5 px-4 py-3 text-ui leading-5">
             {change.reason}
           </div>
         )}

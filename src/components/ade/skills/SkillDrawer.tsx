@@ -199,19 +199,21 @@ export function SkillDrawer({
 
   return (
     <aside
-      className={`absolute inset-y-0 right-0 z-10 flex h-full flex-col border-l border-line bg-panel shadow-xl ${
+      className={`absolute inset-y-0 right-0 z-10 flex h-full flex-col border-l border-border bg-surface shadow-floating ${
         view === "files" ? "w-full max-w-4xl" : "w-full max-w-xl"
       }`}
       aria-label={`Skill ${skill.name}`}
     >
-      <header className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-4 py-3">
+      <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-3">
         <div className="min-w-0">
           <h2 className="truncate font-mono text-ui font-medium">{skill.name}</h2>
-          <p className="mt-0.5 truncate font-mono text-caption text-dim">{skill.location}</p>
+          <p className="mt-0.5 truncate font-mono text-caption text-muted-foreground">
+            {skill.location}
+          </p>
         </div>
         <button
           type="button"
-          className="grid size-7 shrink-0 place-items-center rounded-lg text-dim transition hover:bg-ink/[0.04] hover:text-ink"
+          className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition hover:bg-foreground/[0.04] hover:text-foreground"
           onClick={onClose}
           aria-label="Close skill"
         >
@@ -237,7 +239,7 @@ export function SkillDrawer({
           {skill.warnings.map((warning) => (
             <p
               key={warning}
-              className="mb-3 flex items-start gap-2 rounded-lg bg-amber/12 p-2 text-(length:--text-xs) text-amber-deep"
+              className="mb-3 flex items-start gap-2 rounded-lg bg-primary/12 p-2 text-(length:--text-xs) text-primary-deep"
             >
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               {warning}
@@ -245,10 +247,10 @@ export function SkillDrawer({
           ))}
 
           {skill.scope === "detected" && (
-            <p className="mb-3 flex items-start gap-2 rounded-lg bg-ink/[0.04] p-2 text-(length:--text-xs) text-dim">
+            <p className="mb-3 flex items-start gap-2 rounded-lg bg-foreground/[0.04] p-2 text-(length:--text-xs) text-muted-foreground">
               <Folder className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               ADE only found this skill in {skillRootLabel(skill).toLowerCase()}. It is read-only
-              here — copy it into this project&apos;s own ADE folder to change it.
+              here: copy it into this project&apos;s own ADE folder to change it.
             </p>
           )}
 
@@ -262,12 +264,12 @@ export function SkillDrawer({
                   id="skill-name"
                   value={name}
                   onChange={(event) => setName(event.target.value)}
-                  className="mt-2 w-full rounded-lg border border-line bg-paper px-3 py-2 font-mono text-ui"
+                  className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-ui"
                 />
                 {nameError ? (
                   <p className="mt-1 text-caption text-danger">{nameError}</p>
                 ) : (
-                  <p className="mt-1 text-caption text-dim">
+                  <p className="mt-1 text-caption text-muted-foreground">
                     Lowercase letters, numbers and single hyphens. The folder name follows it.
                   </p>
                 )}
@@ -282,12 +284,12 @@ export function SkillDrawer({
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
                   rows={4}
-                  className="mt-2 w-full resize-y rounded-lg border border-line bg-paper px-3 py-2 text-ui leading-relaxed"
+                  className="mt-2 w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-ui leading-relaxed"
                 />
                 {descriptionError ? (
                   <p className="mt-1 text-caption text-danger">{descriptionError}</p>
                 ) : (
-                  <p className="mt-1 text-caption text-dim">
+                  <p className="mt-1 text-caption text-muted-foreground">
                     Say what the skill does and when to use it. This is all an agent reads until the
                     skill turns on.
                   </p>
@@ -314,14 +316,14 @@ export function SkillDrawer({
                     onChange={(event) => setBody(event.target.value)}
                     rows={9}
                     placeholder="## Steps"
-                    className="mt-2 w-full resize-y rounded-lg border border-line bg-paper px-3 py-2 font-mono text-xs leading-relaxed"
+                    className="mt-2 w-full resize-y rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs leading-relaxed"
                   />
                 ) : (
-                  <div className="mt-2 min-h-40 rounded-lg border border-line bg-paper px-4 py-3">
+                  <div className="mt-2 min-h-40 rounded-lg border border-border bg-background px-4 py-3">
                     <MarkdownDocument content={body || "*Nothing written yet.*"} />
                   </div>
                 )}
-                <p className="mt-1 text-caption text-dim">
+                <p className="mt-1 text-caption text-muted-foreground">
                   The body of {SKILL_FILE}. Keep it short and move detail into references/.
                 </p>
               </section>
@@ -350,7 +352,7 @@ export function SkillDrawer({
                         onChange={(event) => updateMetadataRow(row.id, { key: event.target.value })}
                         placeholder="author"
                         aria-label="Metadata key"
-                        className="rounded-lg border border-line bg-paper px-2 py-1.5 font-mono text-(length:--text-xs)"
+                        className="rounded-lg border border-border bg-background px-2 py-1.5 font-mono text-(length:--text-xs)"
                       />
                       <input
                         value={row.value}
@@ -359,11 +361,11 @@ export function SkillDrawer({
                         }
                         placeholder="ade"
                         aria-label="Metadata value"
-                        className="rounded-lg border border-line bg-paper px-2 py-1.5 font-mono text-(length:--text-xs)"
+                        className="rounded-lg border border-border bg-background px-2 py-1.5 font-mono text-(length:--text-xs)"
                       />
                       <button
                         type="button"
-                        className="grid size-6 place-items-center rounded-lg text-dim transition hover:bg-danger/10 hover:text-danger"
+                        className="grid size-6 place-items-center rounded-lg text-muted-foreground transition hover:bg-danger/10 hover:text-danger"
                         aria-label={`Remove ${row.key || "metadata key"}`}
                         onClick={() => removeMetadataRow(row.id)}
                       >
@@ -372,7 +374,7 @@ export function SkillDrawer({
                     </div>
                   ))
                 ) : (
-                  <p className="text-caption text-dim">
+                  <p className="text-caption text-muted-foreground">
                     Extra key and value pairs, like an author or a version. Any key another client
                     uses is kept as it is.
                   </p>
@@ -425,7 +427,7 @@ export function SkillDrawer({
                   />
                 </div>
                 {docMode === "document" ? (
-                  <div className="rounded-lg border border-line bg-paper px-4 py-3">
+                  <div className="rounded-lg border border-border bg-background px-4 py-3">
                     <MarkdownDocument content={mockBody(skill) || "*No instructions yet.*"} />
                   </div>
                 ) : (
@@ -441,7 +443,7 @@ export function SkillDrawer({
                   <dl className="grid gap-0.5">
                     {Object.entries(skill.metadata).map(([key, value]) => (
                       <div key={key} className="flex gap-2 font-mono text-(length:--text-xs)">
-                        <dt className="shrink-0 text-dim">{key}</dt>
+                        <dt className="shrink-0 text-muted-foreground">{key}</dt>
                         <dd className="min-w-0">
                           <MetadataValue value={value} />
                         </dd>
@@ -458,23 +460,23 @@ export function SkillDrawer({
                     <div className="label-mono mb-1">
                       {SKILL_FILE_KINDS[kind as keyof typeof SKILL_FILE_KINDS]} · {files.length}
                     </div>
-                    <ul className="overflow-hidden rounded-lg border border-line">
+                    <ul className="overflow-hidden rounded-lg border border-border">
                       {files.map((file) => {
                         // SKILL.md is edited through the skill's own fields; a skill ADE
                         // only found has no fields to edit, so its row just reports itself.
                         const editableRow = file.path !== SKILL_FILE || skill.editable;
                         return (
-                          <li key={file.path} className="border-b border-line last:border-b-0">
+                          <li key={file.path} className="border-b border-border last:border-b-0">
                             <button
                               type="button"
                               disabled={!editableRow}
                               onClick={() =>
                                 file.path === SKILL_FILE ? onView("edit") : onOpenFile(file.path)
                               }
-                              className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left font-mono text-(length:--text-xs) transition not-disabled:hover:bg-ink/[0.04] disabled:cursor-default disabled:text-dim"
+                              className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left font-mono text-(length:--text-xs) transition not-disabled:hover:bg-foreground/[0.04] disabled:cursor-default disabled:text-muted-foreground"
                             >
                               <span className="min-w-0 flex-1 truncate">{file.path}</span>
-                              <span className="shrink-0 text-2xs text-dim">
+                              <span className="shrink-0 text-2xs text-muted-foreground">
                                 {file.path === SKILL_FILE && skill.editable
                                   ? "edit"
                                   : `${file.bytes} B`}
@@ -487,9 +489,11 @@ export function SkillDrawer({
                   </div>
                 ))}
                 {skill.files.length === 0 ? (
-                  <p className="text-(length:--text-xs) text-dim">This skill has no files yet.</p>
+                  <p className="text-(length:--text-xs) text-muted-foreground">
+                    This skill has no files yet.
+                  </p>
                 ) : null}
-                <p className="mt-3 text-caption text-dim">
+                <p className="mt-3 text-caption text-muted-foreground">
                   An agent loads the name and description first, the body when the task matches, and
                   these files only when the instructions ask for them.
                 </p>
@@ -499,7 +503,7 @@ export function SkillDrawer({
         </div>
       )}
 
-      <footer className="flex shrink-0 items-center gap-2 border-t border-line px-4 py-3">
+      <footer className="flex shrink-0 items-center gap-2 border-t border-border px-4 py-3">
         {view === "files" ? (
           <button type="button" className="btn-quiet btn-md" onClick={() => onView("details")}>
             Back to the skill
@@ -508,7 +512,7 @@ export function SkillDrawer({
           <>
             <button
               type="button"
-              className="btn-amber btn-md disabled:opacity-50"
+              className="btn-amber btn-md "
               disabled={!dirty || Boolean(nameError) || Boolean(descriptionError) || save.isPending}
               onClick={() => save.mutate()}
             >
@@ -558,7 +562,7 @@ export function SkillDrawer({
             <button type="button" className="btn-quiet btn-md" onClick={() => onView("files")}>
               View files
             </button>
-            <span className="ml-auto text-caption text-dim">Read-only</span>
+            <span className="ml-auto text-caption text-muted-foreground">Read-only</span>
           </>
         )}
       </footer>

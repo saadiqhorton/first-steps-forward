@@ -420,10 +420,10 @@ export function WorkspaceChat({ threadId }: { threadId?: string }) {
   return (
     <>
       <main className="workspace-chat workspace-assistant relative flex min-h-0 min-w-0 flex-1 flex-col @container">
-        <header className="relative shrink-0 border-b border-line px-4 pb-4 pt-5 @lg:px-7">
+        <header className="relative shrink-0 border-b border-border px-4 pb-4 pt-5 @lg:px-7">
           <div className="relative mx-auto w-full max-w-3xl">
             <div className="flex items-center gap-2">
-              <Link to="/workspace" className="label-mono hover:text-ink">
+              <Link to="/workspace" className="label-mono hover:text-foreground">
                 Workspace
               </Link>
               <span className="label-mono">/ Luna</span>
@@ -431,10 +431,10 @@ export function WorkspaceChat({ threadId }: { threadId?: string }) {
             <h1 className="mt-2 line-clamp-1 text-lg font-medium leading-snug">{title}</h1>
             <div className="mt-3 flex items-center gap-3">
               <span
-                className={`size-1.5 shrink-0 rounded-full ${running ? "animate-pulse-soft bg-teal" : thread?.status === "failed" ? "bg-danger" : "bg-line"}`}
+                className={`size-1.5 shrink-0 rounded-full ${running ? "animate-pulse-soft bg-teal" : thread?.status === "failed" ? "bg-danger" : "bg-border"}`}
                 aria-hidden
               />
-              <span className="min-w-0 truncate text-xs text-dim">
+              <span className="min-w-0 truncate text-xs text-muted-foreground">
                 {status}
                 {agentLabel ? ` · ${agentLabel}` : null} ·{" "}
                 {activeSelection.model ? (
@@ -492,10 +492,14 @@ export function WorkspaceChat({ threadId }: { threadId?: string }) {
             {historyOpen && (
               <div
                 ref={historyRef}
-                className="card-panel absolute right-0 top-[calc(100%-4px)] z-20 w-[min(380px,calc(100vw-2rem))] p-2 shadow-lg"
+                className="card-panel absolute right-0 top-[calc(100%-4px)] z-20 w-[min(380px,calc(100vw-2rem))] p-2 shadow-floating"
               >
-                <label className="flex items-center gap-2 border-b border-line px-2 pb-2">
-                  <History className="size-4 shrink-0 text-dim" strokeWidth={1.5} aria-hidden />
+                <label className="flex items-center gap-2 border-b border-border px-2 pb-2">
+                  <History
+                    className="size-4 shrink-0 text-muted-foreground"
+                    strokeWidth={1.5}
+                    aria-hidden
+                  />
                   <span className="sr-only">Search chat history</span>
                   <input
                     value={search}
@@ -507,7 +511,7 @@ export function WorkspaceChat({ threadId }: { threadId?: string }) {
                 </label>
                 <div className="max-h-[min(420px,60vh)] overflow-y-auto py-1">
                   {(threads.data?.threads ?? []).length === 0 && (
-                    <p className="px-2 py-3 text-xs text-dim">
+                    <p className="px-2 py-3 text-xs text-muted-foreground">
                       {search.trim() ? "No matching chats." : "No chats yet."}
                     </p>
                   )}
@@ -550,7 +554,7 @@ export function WorkspaceChat({ threadId }: { threadId?: string }) {
               <div className="flex justify-end">
                 <button
                   type="button"
-                  className="workspace-text-link text-xs disabled:opacity-60"
+                  className="workspace-text-link text-xs "
                   onClick={() => void catchMeUp()}
                 >
                   <Clock3 className="size-4" strokeWidth={1.5} aria-hidden />
@@ -563,7 +567,7 @@ export function WorkspaceChat({ threadId }: { threadId?: string }) {
               <div className="max-w-2xl">
                 <div className="card-panel px-4 py-3">
                   <div className="label-section mb-1">Luna</div>
-                  <p className="text-sm leading-5.5 text-ink">
+                  <p className="text-sm leading-5.5 text-foreground">
                     I can catch you up on what changed, start work in another project, or ask a
                     project how its work is going.
                   </p>
@@ -599,7 +603,7 @@ export function WorkspaceChat({ threadId }: { threadId?: string }) {
             ))}
 
             {running && (
-              <div className="flex flex-wrap items-center gap-3 text-ui text-dim">
+              <div className="flex flex-wrap items-center gap-3 text-ui text-muted-foreground">
                 <span className="size-1.5 animate-pulse-soft rounded-full bg-teal" aria-hidden />
                 <TextShimmer>Luna is working…</TextShimmer>
               </div>
@@ -608,11 +612,15 @@ export function WorkspaceChat({ threadId }: { threadId?: string }) {
             {catchup.length > 0 && (
               <div className="card-panel p-4">
                 <div className="flex items-center gap-2">
-                  <Clock3 className="size-4 shrink-0 text-dim" strokeWidth={1.5} aria-hidden />
+                  <Clock3
+                    className="size-4 shrink-0 text-muted-foreground"
+                    strokeWidth={1.5}
+                    aria-hidden
+                  />
                   <span className="text-sm font-medium">Since your last catch-up</span>
                   <button
                     type="button"
-                    className="ml-auto text-dim hover:text-ink"
+                    className="ml-auto text-muted-foreground hover:text-foreground"
                     aria-label="Dismiss catch-up"
                     onClick={() => setCatchup([])}
                   >
@@ -647,7 +655,7 @@ export function WorkspaceChat({ threadId }: { threadId?: string }) {
 
             {otherHandoffs.length > 0 && (
               <details className="card-panel px-4 py-3">
-                <summary className="cursor-pointer text-xs text-dim">
+                <summary className="cursor-pointer text-xs text-muted-foreground">
                   Project updates · {otherHandoffs.length}
                 </summary>
                 <div className="mt-2 space-y-2">
@@ -660,7 +668,7 @@ export function WorkspaceChat({ threadId }: { threadId?: string }) {
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-line px-4 py-4 @lg:px-7">
+        <div className="shrink-0 border-t border-border px-4 py-4 @lg:px-7">
           <div className="mx-auto w-full max-w-3xl">
             <div className="mb-3 flex flex-wrap items-center gap-3">
               <SegmentedControl
@@ -678,7 +686,7 @@ export function WorkspaceChat({ threadId }: { threadId?: string }) {
                   },
                 ]}
               />
-              <span className="min-w-0 truncate text-xs text-dim">
+              <span className="min-w-0 truncate text-xs text-muted-foreground">
                 {!workAvailable
                   ? `Work unavailable: ${workBlockedReason}`
                   : mode === "work"
@@ -737,25 +745,27 @@ function HistoryRow({
   const client = useQueryClient();
   const unread = (thread.readAt ?? 0) < (thread.updatedAt ?? 0);
   return (
-    <div className={`flex items-center gap-1 rounded-md px-1 ${active ? "bg-ink/[0.04]" : ""}`}>
+    <div
+      className={`flex items-center gap-1 rounded-md px-1 ${active ? "bg-foreground/[0.04]" : ""}`}
+    >
       <button
         type="button"
         className="flex min-h-12 min-w-0 flex-1 items-center gap-2 px-2 py-2 text-left lh-normal"
         onClick={onOpen}
       >
-        <span className={`size-1.5 shrink-0 rounded-full ${unread ? "bg-amber" : "bg-line"}`} />
+        <span className={`size-1.5 shrink-0 rounded-full ${unread ? "bg-primary" : "bg-border"}`} />
         <span className="min-w-0">
           <span className="block truncate text-xs font-medium lh-normal">
             {thread.title || "New chat"}
           </span>
-          <span className="block truncate text-caption text-dim">
+          <span className="block truncate text-caption text-muted-foreground">
             {thread.preview || "No reply yet"}
           </span>
         </span>
       </button>
       <button
         type="button"
-        className="grid size-8 shrink-0 place-items-center rounded-lg text-dim hover:bg-ink/[0.04] hover:text-ink"
+        className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground"
         aria-label={
           unread ? `Mark ${thread.title || "chat"} read` : `Mark ${thread.title || "chat"} unread`
         }
@@ -772,7 +782,7 @@ function HistoryRow({
       </button>
       <button
         type="button"
-        className="grid size-8 shrink-0 place-items-center rounded-lg text-dim hover:bg-ink/[0.04] hover:text-danger"
+        className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-foreground/[0.04] hover:text-danger"
         aria-label={`Delete ${thread.title || "chat"}`}
         onClick={async () => {
           if (!window.confirm("Delete this chat? Delivered project work continues.")) return;
@@ -799,9 +809,9 @@ function ApprovalCard({ handoff, onDone }: { handoff: Handoff; onDone: () => voi
     }
   };
   return (
-    <div className="card-panel border-amber/40 bg-amber/5 p-4">
+    <div className="card-panel border-primary/40 bg-primary/5 p-4">
       <div className="flex items-center gap-2 text-sm font-medium">
-        <Sparkles className="size-4 text-amber-deep" strokeWidth={1.5} aria-hidden />
+        <Sparkles className="size-4 text-primary-deep" strokeWidth={1.5} aria-hidden />
         Send to {handoff.targetProjectName || handoff.targetName || "project"}?
       </div>
       <p className="mt-1 text-ui leading-5 text-[color:var(--text-secondary)]">
@@ -814,12 +824,12 @@ function ApprovalCard({ handoff, onDone }: { handoff: Handoff; onDone: () => voi
         onChange={(event) => setDraft(event.target.value)}
         rows={2}
         aria-label="Request draft"
-        className="mt-2 w-full resize-none rounded-md border border-line bg-paper px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber/40"
+        className="mt-2 w-full resize-none rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
       />
       <div className="mt-2 flex flex-wrap gap-2">
         <button
           type="button"
-          className="btn-amber btn-sm disabled:opacity-60"
+          className="btn-amber btn-sm "
           disabled={busy || !draft.trim()}
           onClick={() => void decide("send")}
         >
@@ -828,7 +838,7 @@ function ApprovalCard({ handoff, onDone }: { handoff: Handoff; onDone: () => voi
         </button>
         <button
           type="button"
-          className="btn-quiet btn-sm disabled:opacity-60"
+          className="btn-quiet btn-sm "
           disabled={busy}
           onClick={() => void decide("decline")}
         >
@@ -844,7 +854,7 @@ function HandoffLine({ handoff }: { handoff: Handoff }) {
   const retryable = ["failed", "interrupted", "missing_target"].includes(handoff.status);
   return (
     <div className="flex items-start gap-2 text-xs leading-5">
-      <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-line" aria-hidden />
+      <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-border" aria-hidden />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">
@@ -859,7 +869,7 @@ function HandoffLine({ handoff }: { handoff: Handoff }) {
           {retryable && (
             <button
               type="button"
-              className="text-teal-deep underline underline-offset-2 disabled:opacity-60"
+              className="text-teal-deep underline underline-offset-2 "
               disabled={busy}
               onClick={async () => {
                 setBusy(true);
@@ -874,7 +884,9 @@ function HandoffLine({ handoff }: { handoff: Handoff }) {
             </button>
           )}
         </div>
-        <p className="text-dim">{handoff.answer || handoff.error || handoff.request}</p>
+        <p className="text-muted-foreground">
+          {handoff.answer || handoff.error || handoff.request}
+        </p>
       </div>
     </div>
   );

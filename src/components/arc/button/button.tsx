@@ -1,3 +1,5 @@
+// Quarantined: ADE product buttons are `btn-amber` / `btn-quiet` in src/styles.css.
+// This Arc Button is unused under src/ (ThemeSwitch still wraps it). Do not import for new UI.
 // @ts-nocheck -- vendored Arc source; it targets standard strict mode, not this repo's extra index and optional-property flags.
 "use client";
 

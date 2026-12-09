@@ -14,12 +14,12 @@ import { useAppPathname } from "@/lib/ade/useAppPathname";
 import { useTheme } from "@/lib/theme";
 
 const ICON_BUTTON =
-  "grid size-7 shrink-0 place-items-center rounded-lg text-dim transition-colors hover:bg-ink/[0.04] hover:text-ink focus-visible:outline-2 focus-visible:outline-amber";
+  "grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary";
 
 // Arc's ThemeSwitch is a bordered 38px secondary button whose styles live in an unlayered CSS
 // module, so these overrides need `!` to win. They make it the same ghost icon button as Settings.
 const THEME_SWITCH =
-  "contents [&>button]:size-7! [&>button]:min-h-7! [&>button]:min-w-7! [&>button]:rounded-lg! [&>button]:border-transparent! [&>button]:bg-transparent! [&>button]:text-dim! [&>button]:shadow-none! [&>button]:hover:bg-ink/[0.04]! [&>button]:hover:text-ink! [&>button]:focus-visible:outline-2! [&>button]:focus-visible:outline-offset-0! [&>button]:focus-visible:outline-amber! [&_svg]:size-4 [&_svg]:stroke-[1.5]";
+  "contents [&>button]:size-7! [&>button]:min-h-7! [&>button]:min-w-7! [&>button]:rounded-lg! [&>button]:border-transparent! [&>button]:bg-transparent! [&>button]:text-muted-foreground! [&>button]:shadow-none! [&>button]:hover:bg-foreground/[0.04]! [&>button]:hover:text-foreground! [&>button]:focus-visible:outline-2! [&>button]:focus-visible:outline-offset-0! [&>button]:focus-visible:outline-primary! [&_svg]:size-4 [&_svg]:stroke-[1.5]";
 
 /**
  * Active state comes from the real pathname, not `activeProps`: the SPA shell is prerendered at
@@ -62,10 +62,10 @@ export function TopBar({ isDesktop }: { isDesktop: boolean }) {
   const activeId = activeFromRoute ?? activeProjectId;
 
   return (
-    <header className="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-panel px-3 sm:px-4">
+    <header className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-surface px-3 sm:px-4">
       <Link
         to="/workspace"
-        className="heading-display shrink-0 text-xl text-ink hover:text-ink"
+        className="heading-display shrink-0 text-xl text-foreground hover:text-foreground"
         aria-label="ADE home"
         suppressHydrationWarning
       >
@@ -145,13 +145,15 @@ export function TopBar({ isDesktop }: { isDesktop: boolean }) {
                 params={{ projectId: p.id }}
                 aria-current={active ? "page" : undefined}
                 className={`relative isolate flex max-w-[calc(18ch+2.5rem)] min-h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-ui leading-[normal] transition-colors ${
-                  active ? "font-medium text-ink" : "text-dim hover:bg-ink/[0.04] hover:text-ink"
+                  active
+                    ? "font-medium text-foreground"
+                    : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground"
                 }`}
               >
                 {active && (
                   <GlideIndicator
                     id="top-bar-project"
-                    className="absolute inset-0 -z-10 rounded-lg bg-ink/[0.06]"
+                    className="absolute inset-0 -z-10 rounded-lg bg-foreground/[0.06]"
                   />
                 )}
                 {p.icon && /^(data:image\/|https?:)/i.test(p.icon) ? (
@@ -225,7 +227,7 @@ export function TopBar({ isDesktop }: { isDesktop: boolean }) {
         </span>
         {hydrated && !serviceAvailable && (
           <span className="hidden items-center gap-2 text-xs text-[var(--text-secondary)] sm:inline-flex">
-            <span className="size-1.5 shrink-0 rounded-full bg-amber" aria-hidden />
+            <span className="size-1.5 shrink-0 rounded-full bg-primary" aria-hidden />
             Local service disconnected
           </span>
         )}

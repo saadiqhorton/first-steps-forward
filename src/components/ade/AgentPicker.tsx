@@ -106,11 +106,11 @@ function RowButton({
       onClick={onClick}
       onFocus={onFocus}
       className={`flex w-full items-start gap-2 rounded-lg px-2 py-[5px] text-left text-ui leading-snug ${
-        selected ? "bg-amber/10" : "hover:bg-ink/5"
-      } ${disabled ? "cursor-not-allowed text-dim opacity-60" : ""}`}
+        selected ? "bg-primary/10" : "hover:bg-foreground/5"
+      } ${disabled ? "cursor-not-allowed text-muted-foreground opacity-60" : ""}`}
     >
       <span className="min-w-0 flex-1">{children}</span>
-      {selected && <Check className="mt-0.5 size-3.5 shrink-0 text-amber-deep" aria-hidden />}
+      {selected && <Check className="mt-0.5 size-3.5 shrink-0 text-primary-deep" aria-hidden />}
     </button>
   );
 }
@@ -426,7 +426,8 @@ export function AgentPicker({
   const modelManual =
     showOther || (!!value.model && !listedModels.some((m) => m.id === value.model));
   const pickerGrid =
-    "grid min-w-[720px] grid-cols-[minmax(10rem,1.3fr)_minmax(14rem,1.3fr)_minmax(7rem,.7fr)_minmax(6rem,.7fr)_minmax(8rem,1fr)] gap-px bg-line";
+    "grid min-w-0 w-full grid-cols-1 gap-px bg-border @[44rem]/picker:grid-cols-[minmax(10rem,1.3fr)_minmax(14rem,1.3fr)_minmax(7rem,.7fr)_minmax(6rem,.7fr)_minmax(8rem,1fr)]";
+  const stackLabel = "label-mono bg-surface px-3 py-2 @[44rem]/picker:hidden";
 
   return (
     <>
@@ -437,11 +438,11 @@ export function AgentPicker({
         data-testid="agent-picker"
         tabIndex={-1}
         onKeyDown={onPanelKeyDown}
-        className="card-panel w-[min(1080px,100%)] overflow-x-auto shadow-lg outline-none"
+        className="card-panel @container/picker w-[min(1080px,100%)] overflow-x-auto shadow-floating outline-none"
       >
-        <div className={`${pickerGrid} border-b border-line`}>
+        <div className={`${pickerGrid} hidden border-b border-border @[44rem]/picker:grid`}>
           {(["Agent", "Model", "Effort", "Speed", "Permissions"] as const).map((heading, i) => (
-            <div key={heading} className="bg-panel px-3 py-2">
+            <div key={heading} className="bg-surface px-3 py-2">
               <div className="label-mono">{heading}</div>
               {COLUMNS[i] === focusCol ? <span className="sr-only">Focused column</span> : null}
             </div>
@@ -451,11 +452,12 @@ export function AgentPicker({
         <div className={`${pickerGrid} max-h-[min(24rem,calc(100vh-7rem))] overflow-hidden`}>
           {/* Agent */}
           <div
-            className="min-h-0 overflow-y-auto bg-panel p-1.5"
+            className="min-h-0 overflow-y-auto bg-surface p-1.5"
             onFocusCapture={() => setFocusCol("agent")}
           >
+            <div className={stackLabel}>Agent</div>
             {agentLocked && (
-              <p className="mb-1 rounded-lg bg-amber/10 px-2 py-1.5 text-caption leading-snug">
+              <p className="mb-1 rounded-lg bg-primary/10 px-2 py-1.5 text-caption leading-snug">
                 {agentLocked}
               </p>
             )}
@@ -470,7 +472,7 @@ export function AgentPicker({
                   data-agent-kind={agent.custom ? "custom" : "builtin"}
                   data-agent-runtime={status.kind}
                   className={`mb-0.5 rounded-lg px-2 py-1.5 text-ui leading-snug ${
-                    selected ? "bg-amber/10" : "hover:bg-ink/5"
+                    selected ? "bg-primary/10" : "hover:bg-foreground/5"
                   } ${locked ? "opacity-60" : ""}`}
                 >
                   <button
@@ -491,16 +493,20 @@ export function AgentPicker({
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">{agent.name}</span>
                       {agent.custom ? (
-                        <span className="block font-mono text-2xs text-dim">Custom ACP</span>
+                        <span className="block font-mono text-2xs text-muted-foreground">
+                          Custom ACP
+                        </span>
                       ) : null}
                     </span>
-                    {agent.version && <span className="text-2xs text-dim">{agent.version}</span>}
+                    {agent.version && (
+                      <span className="text-2xs text-muted-foreground">{agent.version}</span>
+                    )}
                     {selected && (
-                      <Check className="size-3.5 shrink-0 text-amber-deep" aria-hidden />
+                      <Check className="size-3.5 shrink-0 text-primary-deep" aria-hidden />
                     )}
                   </button>
                   {status.kind !== "ready" && (
-                    <div className="ml-[22px] mt-0.5 font-mono text-2xs text-dim">
+                    <div className="ml-[22px] mt-0.5 font-mono text-2xs text-muted-foreground">
                       {status.kind === "signin" ? (
                         <button
                           type="button"
@@ -531,7 +537,7 @@ export function AgentPicker({
                           </button>
                           {agent.installSource ? (
                             <span
-                              className="mt-0.5 block font-mono text-2xs text-dim"
+                              className="mt-0.5 block font-mono text-2xs text-muted-foreground"
                               data-testid={`install-source-${agent.id}`}
                             >
                               {agent.installSource}
@@ -559,18 +565,21 @@ export function AgentPicker({
 
           {/* Model */}
           <div
-            className="flex min-h-0 flex-col bg-panel"
+            className="flex min-h-0 flex-col bg-surface"
             onFocusCapture={() => setFocusCol("model")}
           >
+            <div className={stackLabel}>Model</div>
             {modelsLoading ? (
-              <p className="px-3 py-2 font-mono text-caption text-dim">Reading model list…</p>
+              <p className="px-3 py-2 font-mono text-caption text-muted-foreground">
+                Reading model list…
+              </p>
             ) : models?.available ? (
               <>
-                <div className="shrink-0 border-b border-line p-1.5">
+                <div className="shrink-0 border-b border-border p-1.5">
                   <label className="relative block">
                     <span className="sr-only">Search models</span>
                     <Search
-                      className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-dim"
+                      className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground"
                       aria-hidden
                     />
                     <input
@@ -578,14 +587,16 @@ export function AgentPicker({
                       value={modelQuery}
                       onChange={(e) => setModelQuery(e.target.value)}
                       placeholder="Search models"
-                      className="w-full rounded-lg border border-line bg-paper py-1.5 pr-2 pl-8 font-mono text-caption placeholder:text-dim/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber/50"
+                      className="w-full rounded-lg border border-border bg-background py-1.5 pr-2 pl-8 font-mono text-caption placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/50"
                     />
                   </label>
                 </div>
                 <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-1.5">
                   {filteredModelRows.filter((row) => row.id !== OTHER).length === 0 &&
                   modelQuery.trim() ? (
-                    <p className="px-2 py-1.5 font-mono text-caption text-dim">No models match.</p>
+                    <p className="px-2 py-1.5 font-mono text-caption text-muted-foreground">
+                      No models match.
+                    </p>
                   ) : null}
                   {filteredModelRows.map((row, i) => (
                     <RowButton
@@ -623,16 +634,16 @@ export function AgentPicker({
                       }}
                       maxLength={256}
                       placeholder="e.g. provider/model-id"
-                      className="mt-1 w-full rounded-lg border border-line bg-paper px-2 py-1.5 font-mono text-caption placeholder:text-dim/70"
+                      className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1.5 font-mono text-caption placeholder:text-muted-foreground/70"
                     />
                   )}
                   {models.source === "bundled" && (
-                    <p className="mt-1 px-2 font-mono text-2xs text-dim">
+                    <p className="mt-1 px-2 font-mono text-2xs text-muted-foreground">
                       Offline bundled catalog — may omit newer models.
                     </p>
                   )}
                   {models.completeCatalog && (
-                    <p className="mt-1 px-2 font-mono text-2xs text-dim">
+                    <p className="mt-1 px-2 font-mono text-2xs text-muted-foreground">
                       The models this agent reports offering.
                     </p>
                   )}
@@ -658,9 +669,9 @@ export function AgentPicker({
                   }}
                   maxLength={256}
                   placeholder="e.g. provider/model-id"
-                  className="w-full rounded-lg border border-line bg-paper px-2 py-1.5 font-mono text-caption placeholder:text-dim/70"
+                  className="w-full rounded-lg border border-border bg-background px-2 py-1.5 font-mono text-caption placeholder:text-muted-foreground/70"
                 />
-                <p className="mt-2 rounded-lg bg-amber/10 px-2 py-1.5 text-caption leading-relaxed">
+                <p className="mt-2 rounded-lg bg-primary/10 px-2 py-1.5 text-caption leading-relaxed">
                   <span className="font-medium">
                     {REASON_TEXT[models?.reason ?? ""] ?? "Model listing is unavailable."}
                   </span>{" "}
@@ -673,9 +684,10 @@ export function AgentPicker({
 
           {/* Effort */}
           <div
-            className="min-h-0 overflow-y-auto bg-panel p-1.5"
+            className="min-h-0 overflow-y-auto bg-surface p-1.5"
             onFocusCapture={() => setFocusCol("effort")}
           >
+            <div className={stackLabel}>Effort</div>
             {effortRows.map((row, i) => (
               <RowButton
                 key={row.id || "default"}
@@ -695,7 +707,7 @@ export function AgentPicker({
               </RowButton>
             ))}
             {caps?.effortNote ? (
-              <p className="mt-1 px-2 font-mono text-2xs leading-snug text-dim">
+              <p className="mt-1 px-2 font-mono text-2xs leading-snug text-muted-foreground">
                 {caps.effortNote}
               </p>
             ) : null}
@@ -703,9 +715,10 @@ export function AgentPicker({
 
           {/* Speed */}
           <div
-            className="min-h-0 overflow-y-auto bg-panel p-1.5"
+            className="min-h-0 overflow-y-auto bg-surface p-1.5"
             onFocusCapture={() => setFocusCol("speed")}
           >
+            <div className={stackLabel}>Speed</div>
             {speedRows.map((row, i) => (
               <RowButton
                 key={row.id || "default"}
@@ -725,15 +738,18 @@ export function AgentPicker({
               </RowButton>
             ))}
             {caps?.speedNote ? (
-              <p className="mt-1 px-2 font-mono text-2xs leading-snug text-dim">{caps.speedNote}</p>
+              <p className="mt-1 px-2 font-mono text-2xs leading-snug text-muted-foreground">
+                {caps.speedNote}
+              </p>
             ) : null}
           </div>
 
           {/* Permissions */}
           <div
-            className="min-h-0 overflow-y-auto bg-panel p-1.5"
+            className="min-h-0 overflow-y-auto bg-surface p-1.5"
             onFocusCapture={() => setFocusCol("permission")}
           >
+            <div className={stackLabel}>Permissions</div>
             {permissionRows.map((row, i) => (
               <RowButton
                 key={row.id}
@@ -763,8 +779,10 @@ export function AgentPicker({
             if (closeAfter) onClose();
           }}
         />
-        <div className="flex min-w-[720px] items-start gap-4 border-t border-line px-3 py-2.5">
-          <p className="min-w-0 flex-1 text-xs leading-relaxed text-dim">{updateError || note}</p>
+        <div className="flex min-w-0 w-full items-start gap-4 border-t border-border px-3 py-2.5">
+          <p className="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground">
+            {updateError || note}
+          </p>
           <button
             type="button"
             disabled={checkingUpdates}
@@ -783,12 +801,12 @@ export function AgentPicker({
                 )
                 .finally(() => setCheckingUpdates(false));
             }}
-            className="flex shrink-0 items-center gap-1 text-(length:--text-xs) text-dim hover:text-ink disabled:opacity-50"
+            className="flex shrink-0 items-center gap-1 text-(length:--text-xs) text-muted-foreground hover:text-foreground "
           >
             <RefreshCw className={`size-3 ${checkingUpdates ? "animate-spin" : ""}`} aria-hidden />
             {checkingUpdates ? "Checking…" : "Check for updates"}
           </button>
-          <label className="flex shrink-0 items-center gap-2 text-(length:--text-xs) text-dim">
+          <label className="flex shrink-0 items-center gap-2 text-(length:--text-xs) text-muted-foreground">
             <input
               type="checkbox"
               checked={closeAfter}
@@ -797,7 +815,7 @@ export function AgentPicker({
                 setCloseAfter(next);
                 writeCloseAfter(next);
               }}
-              className="size-3.5 accent-[var(--amber)]"
+              className="size-3.5 accent-[var(--accent)]"
             />
             Close after selection
           </label>

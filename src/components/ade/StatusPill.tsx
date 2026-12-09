@@ -5,12 +5,12 @@ const MAP: Record<SessionStatus, { label: string; cls: string; dot: string; puls
   working: { label: "Working", cls: "text-teal", dot: "bg-teal", pulse: true },
   verifying: { label: "Verifying", cls: "text-teal", dot: "bg-teal", pulse: true },
   ready: { label: "Ready to review", cls: "text-teal-deep", dot: "bg-teal" },
-  complete: { label: "Complete", cls: "text-dim", dot: "bg-teal" },
-  stopped: { label: "Stopped", cls: "text-dim", dot: "bg-dim" },
+  complete: { label: "Complete", cls: "text-muted-foreground", dot: "bg-teal" },
+  stopped: { label: "Stopped", cls: "text-muted-foreground", dot: "bg-muted-foreground" },
   blocked: { label: "Blocked", cls: "text-danger", dot: "bg-danger" },
 };
 
-const NEEDS_YOU = { label: "Needs you", cls: "text-amber-deep", dot: "bg-amber" };
+const NEEDS_YOU = { label: "Needs you", cls: "text-primary-deep", dot: "bg-primary" };
 
 export function StatusPill({
   status,
