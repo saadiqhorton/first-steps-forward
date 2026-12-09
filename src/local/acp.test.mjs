@@ -428,6 +428,28 @@ test("rpc: answers requests, reports errors, and sets aside lines that are not J
   await assert.rejects(rpc.request("later", {}), /gone/);
 });
 
+test("rpc: drops an oversized unterminated record and flushes the last line", async () => {
+  const { JSONL_MAX_LINE } = await import("./jsonl.mjs");
+  const input = new PassThrough();
+  const output = new PassThrough();
+  const invalid = [];
+  const notices = [];
+  createRpc(input, output, {
+    onRequest: async () => ({}),
+    onNotification: (method) => notices.push(method),
+    onInvalid: (line) => invalid.push(line),
+  });
+  input.write("x".repeat(JSONL_MAX_LINE + 50));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(notices.length, 0);
+  assert.match(invalid[0] ?? "", /dropped/);
+  input.write('\n{"jsonrpc":"2.0","method":"session/update"}\n');
+  input.write('{"jsonrpc":"2.0","method":"session/update"}');
+  input.end();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(notices, ["session/update", "session/update"]);
+});
+
 test("tool names come from structured fields, never the free-text title", () => {
   assert.equal(
     toolNameOf({ name: "mcp__ade_computer__browser_click", title: "x" }),

@@ -46,3 +46,63 @@ test("legacy session logs migrate to JSONL and stay out of the workspace object"
     await rm(home, { recursive: true, force: true });
   }
 });
+
+test("a corrupt JSONL line is skipped so the rest of the log still loads", async () => {
+  const home = await mkdtemp(path.join(os.tmpdir(), "ade-session-logs-corrupt-"));
+  const directory = path.join(home, "session-logs");
+  const logs = createSessionLogs(directory);
+  try {
+    await logs.append("s1", "good-1");
+    const file = path.join(directory, "s1.jsonl");
+    const { writeFile, readFile } = await import("node:fs/promises");
+    const prior = await readFile(file, "utf8");
+    await writeFile(file, `${prior}NOT-JSON\n{"n":2,"text":"good-2"}\n   \n`);
+    const fresh = createSessionLogs(directory);
+    const result = await fresh.read("s1");
+    assert.deepEqual(
+      result.lines.map((item) => item.text),
+      ["good-1", "good-2"],
+    );
+  } finally {
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+test("leftover session.logs still migrate when JSONL already has records", async () => {
+  const home = await mkdtemp(path.join(os.tmpdir(), "ade-session-log-leftover-"));
+  const logs = createSessionLogs(path.join(home, "session-logs"));
+  try {
+    await logs.append("session-3", "heartbeat");
+    const sessions = [{ id: "session-3", logs: ["Context manifest: 1 candidate files"] }];
+    assert.equal(await logs.migrate(sessions), true);
+    assert.equal("logs" in sessions[0], false);
+    assert.deepEqual(
+      (await logs.read("session-3")).lines.map((item) => item.text),
+      ["heartbeat", "Context manifest: 1 candidate files"],
+    );
+  } finally {
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+test("append after a rejecting write does not crash Node with an unhandled rejection", async () => {
+  const home = await mkdtemp(path.join(os.tmpdir(), "ade-session-logs-unhandled-"));
+  const logs = createSessionLogs(path.join(home, "session-logs"));
+  const rejections = [];
+  const onUnhandled = (reason) => rejections.push(reason);
+  process.on("unhandledRejection", onUnhandled);
+  try {
+    await logs.append("s", "ok");
+    const file = path.join(home, "session-logs", "s.jsonl");
+    const { rm, mkdir } = await import("node:fs/promises");
+    await rm(file);
+    await mkdir(file);
+    const failed = logs.append("s", "next");
+    await assert.rejects(failed);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(rejections.length, 0, rejections.map(String).join("; "));
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+    await rm(home, { recursive: true, force: true });
+  }
+});

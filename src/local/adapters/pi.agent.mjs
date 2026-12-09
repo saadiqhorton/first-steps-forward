@@ -4,6 +4,7 @@ import path from "node:path";
 import { piComputerWiring } from "./computer-tools.mjs";
 import { createReplyStream } from "./reply-stream.mjs";
 import { defineCliAgent } from "./kit.mjs";
+import { jsonObject } from "../jsonl.mjs";
 import { runPiRpcTurn } from "./pi-rpc.mjs";
 import { STEER_NATIVE, steerNote } from "../harness-delivery.mjs";
 import { npmHarnessCommand } from "../harness.mjs";
@@ -255,13 +256,10 @@ const piCli = defineCliAgent({
     ];
   },
   parse(line, turn = {}) {
-    let event;
-    try {
-      event = JSON.parse(line);
-    } catch {
-      return [{ type: "text", text: line }];
-    }
-    if (event.type === "text" && event.text) return [{ type: "text", text: event.text }];
+    const event = jsonObject(line);
+    if (!event) return [];
+    if (event.type === "text" && typeof event.text === "string" && event.text)
+      return [{ type: "text", text: event.text }];
     // Pi emits message_end for the system preamble and the user's own prompt
     // too. Only assistant messages are agent output — reporting the prompt
     // back would fabricate a reply the agent never produced.

@@ -2,6 +2,7 @@ import { codexComputerArgs } from "./computer-tools.mjs";
 import { codexConnectorWiring } from "./connector-wiring.mjs";
 import { runCodexAppServerTurn, AppServerUnavailable } from "./codex-app-server.mjs";
 import { defineCliAgent } from "./kit.mjs";
+import { jsonObject } from "../jsonl.mjs";
 import { npmHarnessCommand } from "../harness.mjs";
 import { MANUAL_HINT } from "../models.mjs";
 import { STEER_NATIVE } from "../harness-delivery.mjs";
@@ -206,21 +207,25 @@ const exec = defineCliAgent({
         ];
   },
   parse(line) {
-    let event;
-    try {
-      event = JSON.parse(line);
-    } catch {
-      return [];
+    const event = jsonObject(line);
+    if (!event) return [];
+    if (event.type === "thread.started" && typeof event.thread_id === "string")
+      return [{ type: "conversation", id: event.thread_id }];
+    if (event.type === "item.completed" && event.item?.type === "agent_message") {
+      const text = event.item.text;
+      return typeof text === "string" && text ? [{ type: "text", text }] : [];
     }
-    if (event.type === "thread.started") return [{ type: "conversation", id: event.thread_id }];
-    if (event.type === "item.completed" && event.item?.type === "agent_message")
-      return [{ type: "text", text: event.item.text ?? "" }];
     if (event.type === "item.completed" && event.item?.type === "reasoning") {
-      const text = event.item.text ?? event.item.summary ?? "";
-      return text ? [{ type: "thinking", text }] : [];
+      const text = event.item.text ?? event.item.summary;
+      return typeof text === "string" && text ? [{ type: "thinking", text }] : [];
     }
     if (event.type === "error")
-      return [{ type: "error", text: event.message ?? "Codex reported an error." }];
+      return [
+        {
+          type: "error",
+          text: typeof event.message === "string" ? event.message : "Codex reported an error.",
+        },
+      ];
     return [];
   },
 });

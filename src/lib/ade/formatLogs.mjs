@@ -47,6 +47,7 @@
  *   deletions?: number,
  *   files?: string[],
  *   amends?: boolean,
+ *   reason?: string,
  * }} FormattedLog
  */
 
@@ -87,7 +88,8 @@
  *   | { type: "live", live: string | null }
  *   | { type: "tool_call", tool: string, callId?: string, kind?: ToolKind, input?: unknown,
  *       describe?: string, heading?: string, detail?: string, files?: string[],
- *       state?: "running" | "done" | "failed", quiet?: boolean, live?: string | null }
+ *       state?: "running" | "done" | "failed", quiet?: boolean, live?: string | null,
+ *       reason?: string }
  *   | { type: "tool_result", tool?: string, callId?: string, kind?: ToolKind, failed?: boolean,
  *       summary?: string, detail?: string, additions?: number, deletions?: number,
  *       files?: string[], amends?: boolean }} ActivityEvent
@@ -245,10 +247,21 @@ function unwrapToolPayload(value) {
   return obj;
 }
 
-/**
- * @param {unknown} value
- * @returns {string | undefined}
- */
+/** First non-empty line, cut for the pane. Never a file dump. */
+function firstLineOf(value) {
+  const t = asText(value).trim();
+  if (!t) return "";
+  return truncate(t.split(/\r?\n/, 1)[0], 200);
+}
+
+/** How many lines a successful read produced. */
+function countedLines(value) {
+  const t = asText(value);
+  if (!t) return 0;
+  const parts = t.split(/\n/);
+  return parts[parts.length - 1] === "" ? Math.max(parts.length - 1, 1) : parts.length;
+}
+
 function humanBody(value) {
   if (value == null) return undefined;
   if (typeof value === "string") {
@@ -449,9 +462,6 @@ function decodeToolResult(event) {
     result && Array.isArray(result.content)
       ? result.content.find((c) => c && typeof c === "object" && typeof c.text === "string")?.text
       : undefined;
-  const detail = humanBody(
-    resultPayload ?? event.output ?? event.result ?? event.content ?? event.part,
-  );
   const part = isRecord(event.part) ? event.part : null;
   const tool = asText(event.toolName);
   const callId = firstId(
@@ -464,11 +474,27 @@ function decodeToolResult(event) {
   );
   const failed = event.isError === true;
   const details = result && isRecord(result.details) ? result.details : null;
+  const kindName = toolKind(tool || "tool");
+  const payloadText = asText(resultPayload);
+  /** @type {string | undefined} */
+  let summary;
+  /** @type {string | undefined} */
+  let detail;
+  if (failed) {
+    summary = firstLineOf(payloadText) || undefined;
+    detail = summary;
+  } else if (kindName === "read") {
+    const n = countedLines(payloadText);
+    summary = n ? `${n} line${n === 1 ? "" : "s"}` : undefined;
+  } else {
+    detail = firstLineOf(payloadText) || humanBody(event.output ?? event.content ?? event.part);
+  }
   return {
     type: "tool_result",
     ...(tool ? { tool } : {}),
     ...(callId ? { callId } : {}),
     ...(failed ? { failed } : {}),
+    ...(summary ? { summary } : {}),
     ...(detail ? { detail } : {}),
     ...(failed ? {} : diffCounts(details?.diff)),
   };
@@ -656,12 +682,17 @@ function decodeOpenCode(event) {
     case "tool_use":
     case "tool": {
       const { tool, input, callId, status } = readToolCall(event);
+      const part = isRecord(event.part) ? event.part : null;
+      const state = part && isRecord(part.state) ? part.state : null;
+      const errorText =
+        status === "error" ? firstLineOf(asText(state?.error) || asText(state?.output)) : "";
       return {
         type: "tool_call",
         tool,
         ...(callId ? { callId } : {}),
         input,
         state: status === "completed" ? "done" : status === "error" ? "failed" : "running",
+        ...(errorText ? { reason: errorText } : {}),
       };
     }
     case "tool_output":
@@ -699,6 +730,7 @@ function decodeCodex(event) {
       const state = item && asText(item.status) === "failed" ? "failed" : "done";
       if (itemType === "command_execution" || itemType === "command") {
         const cmd = truncate(asText(item?.command ?? item?.cmd ?? item?.title), 160);
+        const failedOut = state === "failed" ? firstLineOf(item?.aggregated_output) : "";
         return {
           type: "tool_call",
           tool: itemType,
@@ -707,6 +739,7 @@ function decodeCodex(event) {
           heading: "Ran command",
           ...(cmd ? { detail: cmd } : {}),
           state,
+          ...(failedOut ? { reason: failedOut } : {}),
           live: BETWEEN,
         };
       }
@@ -732,15 +765,34 @@ function decodeCodex(event) {
         const message = truncate(asText(item?.message), 200);
         return { type: "error", title: message || "Codex reported an error" };
       }
-      if (itemType === "todo_list") {
+      if (itemType === "todo_list" || itemType === "plan") {
         const entries = Array.isArray(item?.items) ? item.items : [];
         const next = entries.find((entry) => entry && entry.completed !== true);
-        const step = next ? truncate(asText(next.text), 160) : "";
+        const step = next
+          ? truncate(asText(next.text ?? next.content), 160)
+          : truncate(asText(item?.text), 160);
         return { type: "plan", ...(step ? { step } : {}), live: null };
       }
-      // Reasoning is routine; any other finished item (an MCP call, a web search) is an action.
+      if (itemType === "web_search" || itemType === "webSearch") {
+        const query = truncate(asText(item?.query), 160);
+        return {
+          type: "tool_call",
+          tool: "web_search",
+          ...(callId ? { callId } : {}),
+          kind: "fetch",
+          heading: "Looked something up",
+          ...(query ? { detail: query } : {}),
+          state,
+          live: BETWEEN,
+        };
+      }
+      // Reasoning is routine; keep live "Thinking" so the last phrase is not "Starting".
       if (!itemType || itemType === "reasoning")
-        return { type: "lifecycle", title: itemType ? `Finished ${itemType}` : "Finished item" };
+        return {
+          type: "lifecycle",
+          title: itemType ? `Finished ${itemType}` : "Finished item",
+          ...(itemType === "reasoning" ? { live: "Thinking" } : {}),
+        };
       return {
         type: "tool_call",
         tool: itemType,
@@ -802,7 +854,12 @@ function decodeText(line) {
     /^Turn not started:/.test(trimmed) ||
     /^Stopped by user/.test(trimmed)
   )
-    return { type: "notice", tone: "system", title: truncate(trimmed, 220) };
+    return {
+      type: "notice",
+      tone: "system",
+      title: truncate(trimmed, 220),
+      ...(trimmed.startsWith("Stopped by user") ? { live: "Stopped" } : {}),
+    };
   // Other lines ADE writes itself. They are notices, though their tone has always been "output".
   if (
     /^agent switch:/.test(trimmed) ||
@@ -947,6 +1004,7 @@ function renderEvent(event) {
         ...(event.callId ? { callId: event.callId } : {}),
         ...(event.state ? { state: event.state } : {}),
         ...(event.files?.length ? { files: event.files } : {}),
+        ...(event.reason ? { reason: event.reason } : {}),
       };
     }
     case "tool_result": {

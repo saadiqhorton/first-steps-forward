@@ -11,6 +11,7 @@ const SKIP_PREFIXES = [
   "node_modules/",
   ".output/",
   ".pack/",
+  ".worktrees/",
   ".claude/worktrees/",
   "artifacts/shell-regression/static/assets/",
   // ADE Desktop build and test output (its source under desktop/renderer/ is audited).
@@ -653,6 +654,7 @@ export function auditFiles(rootDir) {
           entry.name === ".output" ||
           entry.name === ".pack" ||
           entry.name === ".git" ||
+          entry.name === ".worktrees" ||
           (entry.name === "worktrees" && rel.includes(".claude/"))
         ) {
           skipped.push(rel + "/");

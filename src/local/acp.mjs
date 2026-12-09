@@ -19,6 +19,7 @@ import {
 } from "./acp-activity.mjs";
 import { splitAcpServers } from "./adapters/connector-wiring.mjs";
 import { STEER_INTERRUPT, STEER_NATIVE, steerNote } from "./harness-delivery.mjs";
+import { JSONL_MAX_LINE, lines } from "./jsonl.mjs";
 
 export const ACP_PROTOCOL_VERSION = 1;
 export const ACP_STEER_METHOD = "_session/steering";
@@ -56,7 +57,6 @@ export class AcpError extends Error {
 export function createRpc(input, output, { onRequest, onNotification, onInvalid }) {
   let nextId = 1;
   let closed = null;
-  let buffer = "";
   const pending = new Map();
   // An agent that dies mid-write turns our next write into EPIPE; the close
   // path reports the exit, so the write error itself is not the story.
@@ -110,15 +110,12 @@ export function createRpc(input, output, { onRequest, onNotification, onInvalid 
     else waiter.resolve(message.result);
   };
   input.setEncoding?.("utf8");
-  input.on("data", (chunk) => {
-    buffer += chunk;
-    let newline;
-    while ((newline = buffer.indexOf("\n")) !== -1) {
-      const line = buffer.slice(0, newline).trim();
-      buffer = buffer.slice(newline + 1);
-      if (line) receive(line);
-    }
+  const stream = lines((line) => receive(line.trim()), {
+    maxLine: JSONL_MAX_LINE,
+    onDropped: (length) => onInvalid?.(`[dropped ${length}-byte JSON-RPC record]`),
   });
+  input.on("data", (chunk) => stream.push(chunk));
+  input.on("end", () => stream.flush());
   return {
     request(method, params) {
       if (closed) return Promise.reject(closed);

@@ -33,8 +33,11 @@ import { workspaceMcpScript } from "./computer-tools.mjs";
 import { listAcpModels, runAcpTurn } from "../acp.mjs";
 import { acpBridge } from "../acp-bridge.mjs";
 import { acpModelListing, cliModelListing, MANUAL_HINT, rememberAcpModels } from "../models.mjs";
-import { findOnPath, runCommand, spawnCommand, stopProcess } from "../spawn.mjs";
+import { findOnPath, runCommand, spawnCommand, lingerThenKill } from "../spawn.mjs";
 import { QUEUE_NOTE, steerNote as deliverySteerNote } from "../harness-delivery.mjs";
+import { lines } from "../jsonl.mjs";
+
+export { JSONL_MAX_LINE, jsonObject, lines } from "../jsonl.mjs";
 
 /**
  * One thing that happened during a turn.
@@ -161,25 +164,28 @@ export function describeAgent(agent) {
  * An unterminated record larger than `maxLine` is dropped so a hung writer cannot
  * grow the buffer without bound.
  */
-export const JSONL_MAX_LINE = 8 * 1024 * 1024;
-
 /**
  * While a turn's child is alive and silent, emit `{type:"heartbeat", idleMs}` so
  * the live status still shows the agent is working (long thinking, a stalled
  * provider, a hung child). Call `saw()` on stdout/stderr bytes and on any
- * user-visible event; call `stop()` when the turn settles.
+ * user-visible event; call `stop()` when the turn settles. An abort signal
+ * (Stop) silences the timer even if the child is still alive.
  * @param {import("node:child_process").ChildProcess} child
  * @param {(event: SessionEvent) => void} emit
  * @param {number} [heartbeatMs]
+ * @param {AbortSignal} [signal]
  */
-export function startTurnHeartbeat(child, emit, heartbeatMs = 15_000) {
+export function startTurnHeartbeat(child, emit, heartbeatMs = 15_000, signal) {
   let lastByte = Date.now();
   const ms = Number.isFinite(heartbeatMs) ? heartbeatMs : 15_000;
+  const stop = () => {
+    if (timer) clearInterval(timer);
+  };
   const timer =
     ms > 0
       ? setInterval(
           () => {
-            if (child.exitCode !== null || child.signalCode !== null) return;
+            if (child.exitCode !== null || child.signalCode !== null || signal?.aborted) return;
             const idleMs = Date.now() - lastByte;
             if (idleMs >= ms)
               emit({
@@ -191,53 +197,12 @@ export function startTurnHeartbeat(child, emit, heartbeatMs = 15_000) {
         )
       : null;
   timer?.unref?.();
+  signal?.addEventListener("abort", stop, { once: true });
   return {
     saw() {
       lastByte = Date.now();
     },
-    stop() {
-      if (timer) clearInterval(timer);
-    },
-  };
-}
-
-/**
- * Calls `onLine` for each complete, non-blank line, buffering partial ones.
- * @param {(line: string) => void} onLine
- * @param {{ maxLine?: number, onDropped?: (length: number) => void }} [options]
- */
-export function lines(onLine, { maxLine = JSONL_MAX_LINE, onDropped } = {}) {
-  let buffer = "";
-  let dropping = false;
-  return {
-    push(data) {
-      const chunk = data.toString();
-      let start = 0;
-      while (start < chunk.length) {
-        const newline = chunk.indexOf("\n", start);
-        const end = newline < 0 ? chunk.length : newline;
-        if (!dropping) {
-          if (buffer.length + end - start > maxLine) {
-            onDropped?.(buffer.length + end - start);
-            buffer = "";
-            dropping = true;
-          } else {
-            buffer += chunk.slice(start, end);
-          }
-        }
-        if (newline < 0) break;
-        if (!dropping && buffer.trim())
-          onLine(buffer.endsWith("\r") ? buffer.slice(0, -1) : buffer);
-        buffer = "";
-        dropping = false;
-        start = newline + 1;
-      }
-    },
-    flush() {
-      if (!dropping && buffer.trim()) onLine(buffer);
-      buffer = "";
-      dropping = false;
-    },
+    stop,
   };
 }
 
@@ -298,10 +263,15 @@ export function defineCliAgent(spec) {
           io.emit(event);
         }
       };
-      const beat = startTurnHeartbeat(child, io.emit, spec.heartbeatMs);
+      const beat = startTurnHeartbeat(child, io.emit, spec.heartbeatMs, io.signal);
       const stdout = lines((line) => {
         beat.saw();
-        const events = spec.parse(line, turn);
+        let events;
+        try {
+          events = spec.parse(line, turn);
+        } catch {
+          events = [];
+        }
         if (spec.keepLog?.(line, turn) !== false) io.emit({ type: "log", line });
         forward(events);
       });
@@ -440,7 +410,12 @@ export function defineAcpAgent(spec) {
         stdin: "pipe",
         ...(spec.spawnCwd ? { cwd: spec.spawnCwd } : {}),
       });
-      const beat = startTurnHeartbeat(child, io.emit, /** @type {any} */ (spec).heartbeatMs);
+      const beat = startTurnHeartbeat(
+        child,
+        io.emit,
+        /** @type {any} */ (spec).heartbeatMs,
+        io.signal,
+      );
       const stderr = lines((line) => {
         beat.saw();
         io.emit({ type: "log", line });
@@ -554,21 +529,24 @@ export function defineAcpAgent(spec) {
         end = { ok: false, reason: "unfinished" };
       }
       beat.stop();
-      // ADE ends the agent once the turn settles: close stdin, and SIGTERM
-      // its group if it lingers.
+      // ADE ends the agent once the turn settles: close stdin, SIGTERM if it
+      // lingers, SIGKILL if it ignores that (a hung child after Stop).
       child.stdin?.end();
-      const linger = setTimeout(() => {
-        if (child.exitCode === null && child.signalCode === null) stopProcess(child);
-      }, 3000);
-      linger.unref?.();
-      await done;
-      clearTimeout(linger);
+      const cancelLinger = lingerThenKill(child, {
+        termMs: io.signal.aborted ? 0 : 3000,
+      });
+      const exit = await done;
+      cancelLinger();
       stderr.flush();
       if (fallsBack()) return /** @type {any} */ (spec).fallback(input, io, failure);
       if (start.error) {
         io.emit({ type: "error", text: `${bin} failed to start: ${start.error.message}` });
         return { ok: false, reason: "spawn" };
       }
+      if (io.signal.aborted) return { ok: false, reason: "unfinished" };
+      // A child that exited mid-prompt is an exit, not ADE abort.
+      if (end?.ok === false && end.reason === "unfinished" && exit.code != null && exit.code !== 0)
+        return { ok: false, reason: "exit", exit: { code: exit.code, signal: exit.signal } };
       return end;
     },
   };

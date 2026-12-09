@@ -8,6 +8,112 @@ import {
   summarizeTool,
   truncate,
 } from "./formatLogs.mjs";
+import { groupActivityTurns } from "./activityTurns.mjs";
+
+test("a Pi read result is a line count, never file contents", () => {
+  const row = formatLogLine(
+    JSON.stringify({
+      type: "tool_execution_end",
+      toolCallId: "c1",
+      toolName: "read",
+      result: {
+        content: [{ type: "text", text: "export const secret = 'PASSWORD';\nconst x = 1;\n" }],
+      },
+      isError: false,
+    }),
+  );
+  assert.equal(row?.summary, "2 lines");
+  assert.equal(row?.body, "2 lines");
+  assert.ok(!String(row?.body).includes("PASSWORD"));
+  assert.ok(!String(row?.body).includes("export const"));
+});
+
+test("Codex completed reasoning keeps live status Thinking", () => {
+  assert.equal(
+    currentActivity([
+      JSON.stringify({ type: "thread.started" }),
+      JSON.stringify({
+        type: "item.completed",
+        item: { id: "item_0", type: "reasoning", text: "Looking" },
+      }),
+    ]),
+    "Thinking",
+  );
+});
+
+test("Codex plan and web_search are not quiet tools", () => {
+  const plan = formatLogLine(
+    JSON.stringify({
+      type: "item.completed",
+      item: { id: "p", type: "plan", text: "Run the checks" },
+    }),
+  );
+  assert.equal(plan?.kind, "plan");
+  const search = formatLogLine(
+    JSON.stringify({
+      type: "item.completed",
+      item: { id: "w", type: "web_search", query: "ade traces", status: "completed" },
+    }),
+  );
+  assert.equal(search?.kind, "fetch");
+  assert.match(search?.body ?? "", /ade traces/);
+});
+
+test("OpenCode and Codex failed commands keep the error's first line", () => {
+  const opencode = formatLogLine(
+    JSON.stringify({
+      type: "tool_use",
+      part: {
+        callID: "c",
+        tool: "bash",
+        state: { status: "error", input: { command: "cat missing.txt" }, error: "ENOENT: missing" },
+      },
+    }),
+  );
+  assert.equal(opencode?.state, "failed");
+  assert.equal(opencode?.reason, "ENOENT: missing");
+  const [turn] = groupActivityTurns(
+    formatSessionLogs([
+      "Context manifest: 1 candidate files, tools: bash",
+      JSON.stringify({
+        type: "tool_use",
+        part: {
+          callID: "c",
+          tool: "bash",
+          state: {
+            status: "error",
+            input: { command: "cat missing.txt" },
+            error: "cat: missing.txt: No such file",
+          },
+        },
+      }),
+    ]),
+  );
+  assert.equal(turn.items[0].reason, "cat: missing.txt: No such file");
+  const codex = formatLogLine(
+    JSON.stringify({
+      type: "item.completed",
+      item: {
+        id: "item_2",
+        type: "command_execution",
+        command: "cat missing.txt",
+        aggregated_output: "cat: missing.txt: No such file or directory\n",
+        status: "failed",
+      },
+    }),
+  );
+  assert.equal(codex?.reason, "cat: missing.txt: No such file or directory");
+});
+
+test("Stopped by user clears the Thinking live phrase", () => {
+  assert.equal(
+    currentActivity([
+      JSON.stringify({ type: "message_update", assistantMessageEvent: { type: "thinking_delta" } }),
+      "Stopped by user. Existing worktree changes are kept.",
+    ]),
+    "Stopped",
+  );
+});
 
 test("truncate shortens long strings", () => {
   assert.equal(truncate("abc", 10), "abc");

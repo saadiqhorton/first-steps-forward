@@ -17,6 +17,7 @@ export default tseslint.config(
       ".untangle/**",
       "tmp/**",
       "test-tmp/**",
+      ".worktrees/**",
       "cook/**",
       "cook-archive/**",
       "artifacts/**",
