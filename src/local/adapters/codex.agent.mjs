@@ -2,6 +2,7 @@ import { codexComputerArgs } from "./computer-tools.mjs";
 import { codexConnectorWiring } from "./connector-wiring.mjs";
 import { runCodexAppServerTurn, AppServerUnavailable } from "./codex-app-server.mjs";
 import { defineCliAgent } from "./kit.mjs";
+import { npmHarnessCommand } from "../harness.mjs";
 import { MANUAL_HINT } from "../models.mjs";
 
 /** @param {import("./kit.mjs").ComputerContext | null} computer */
@@ -56,8 +57,8 @@ const exec = defineCliAgent({
   },
   harness: {
     pkg: "@openai/codex",
-    install: ["npm", ["install", "-g", "@openai/codex"]],
-    update: ["npm", ["install", "-g", "@openai/codex@latest"]],
+    install: npmHarnessCommand("@openai/codex"),
+    update: npmHarnessCommand("@openai/codex", { latest: true }),
     brews: [{ kind: "cask", name: "codex" }],
   },
   // Four permission choices, matching the reference surface. `build` stays
@@ -213,6 +214,10 @@ const exec = defineCliAgent({
     if (event.type === "thread.started") return [{ type: "conversation", id: event.thread_id }];
     if (event.type === "item.completed" && event.item?.type === "agent_message")
       return [{ type: "text", text: event.item.text ?? "" }];
+    if (event.type === "item.completed" && event.item?.type === "reasoning") {
+      const text = event.item.text ?? event.item.summary ?? "";
+      return text ? [{ type: "thinking", text }] : [];
+    }
     if (event.type === "error")
       return [{ type: "error", text: event.message ?? "Codex reported an error." }];
     return [];

@@ -134,6 +134,8 @@ export interface Message {
   role: "user" | "agent" | "system";
   text: string;
   at: number;
+  /** Streamed reasoning; not the assistant's reply. */
+  kind?: "thinking";
   attachments?: MessageAttachment[];
   presentation?: MessagePresentation;
 }

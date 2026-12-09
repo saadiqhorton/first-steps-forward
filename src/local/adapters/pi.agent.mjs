@@ -4,6 +4,7 @@ import path from "node:path";
 import { piComputerWiring } from "./computer-tools.mjs";
 import { createReplyStream } from "./reply-stream.mjs";
 import { defineCliAgent } from "./kit.mjs";
+import { npmHarnessCommand } from "../harness.mjs";
 import { MANUAL_HINT } from "../models.mjs";
 
 /** @param {import("./kit.mjs").ComputerContext | null} computer */
@@ -48,23 +49,48 @@ export function parsePiModels(stdout) {
 }
 
 /**
- * Pi streams one `message_update` per thinking and text chunk. The chat already
- * shows that text, and a long reply would fill the Activity log's 500 lines and
- * push the tool steps out of it. Keep only the start of a thinking or text
- * block: the live status line still says what Pi is doing, and every tool call
- * and result stays in the log.
+ * Pi streams one `message_update` per thinking and text chunk. Streaming those
+ * into the 500-line Activity log would evict tool steps. Keep the first thinking
+ * or text marker of a turn so the live status still says what Pi is doing even
+ * when a provider skips `thinking_start` and only sends `thinking_delta`.
  * @param {string} line
+ * @param {{ loggedThinking?: boolean, loggedText?: boolean }} [turn]
  */
-export function piKeepLog(line) {
+export function piKeepLog(line, turn = {}) {
   if (!line.trim().startsWith("{")) return true;
   try {
     const event = JSON.parse(line);
+    // A Pi process can run several model turns (tool → next reply). Reset so
+    // the next thinking/text start still reaches the Activity pane.
+    if (event?.type === "turn_start" || event?.type === "agent_start") {
+      turn.loggedThinking = false;
+      turn.loggedText = false;
+      return true;
+    }
     if (event?.type !== "message_update") return true;
-    const kind = event.assistantMessageEvent?.type;
-    return kind === "thinking_start" || kind === "text_start";
+    const kind = event.assistantMessageEvent?.type ?? "";
+    if (kind === "thinking_delta") {
+      if (turn.loggedThinking) return false;
+      turn.loggedThinking = true;
+      return true;
+    }
+    if (kind === "text_delta") {
+      if (turn.loggedText) return false;
+      turn.loggedText = true;
+      return true;
+    }
+    // Starts, ends, stream errors, and tool markers stay in the log.
+    return true;
   } catch {
     return true;
   }
+}
+
+/** @param {import("./kit.mjs").SessionEvent[]} events */
+function asThinking(events) {
+  return events.map((event) =>
+    event.type === "text" ? { ...event, type: /** @type {const} */ ("thinking") } : event,
+  );
 }
 
 export const pi = defineCliAgent({
@@ -79,11 +105,9 @@ export const pi = defineCliAgent({
   },
   harness: {
     pkg: "@earendil-works/pi-coding-agent",
-    install: ["npm", ["install", "-g", "--ignore-scripts", "@earendil-works/pi-coding-agent"]],
-    update: [
-      "npm",
-      ["install", "-g", "--ignore-scripts", "@earendil-works/pi-coding-agent@latest"],
-    ],
+    npmScripts: false,
+    install: npmHarnessCommand("@earendil-works/pi-coding-agent", { scripts: false }),
+    update: npmHarnessCommand("@earendil-works/pi-coding-agent", { latest: true, scripts: false }),
     brews: [{ kind: "formula", name: "pi-coding-agent" }],
   },
   permissionNotes: {
@@ -242,10 +266,29 @@ export const pi = defineCliAgent({
     // back would fabricate a reply the agent never produced.
     // The reply as it is written: pi sends each piece, then the whole message again.
     turn.reply ??= createReplyStream();
-    if (event.type === "message_start") turn.reply.begin();
+    turn.thought ??= createReplyStream();
+    if (event.type === "message_start") {
+      turn.reply.begin();
+      turn.thought.begin();
+    }
     const update = event.type === "message_update" ? event.assistantMessageEvent : undefined;
+    if (update?.type === "thinking_start") {
+      turn.thought.begin();
+      return [];
+    }
+    if (update?.type === "thinking_delta" && typeof update.delta === "string")
+      return asThinking(turn.thought.delta(update.delta));
+    if (update?.type === "thinking_end")
+      return asThinking(turn.thought.end(typeof update.content === "string" ? update.content : ""));
     if (update?.type === "text_delta" && typeof update.delta === "string")
       return turn.reply.delta(update.delta);
+    if (update?.type === "error") {
+      const text =
+        (typeof update.error === "string" && update.error) ||
+        (typeof update.reason === "string" && update.reason) ||
+        "Pi's model stream reported an error.";
+      return [{ type: "error", text }];
+    }
     if (event.type === "message_end" && event.message?.role === "assistant") {
       const text = (event.message.content ?? [])
         .filter?.((part) => part.type === "text")
@@ -253,11 +296,11 @@ export const pi = defineCliAgent({
         .join("");
       return turn.reply.end(text ?? "");
     }
-    // Print mode's JSON path always exits 0, even when every retry failed and
-    // the run produced no answer. `agent_end` with willRetry === false is the
-    // settled point, so the last assistant message's error is the only
-    // failure signal ADE gets. A fatal error makes the turn end blocked
-    // instead of "ready to review" with no work done.
+    // JSON mode exits 0 even when every retry failed and the run produced no
+    // answer. `agent_end` with willRetry === false is the settled point, so the
+    // last assistant message's error is the only failure signal ADE gets. A
+    // fatal error makes the turn end blocked instead of "ready to review" with
+    // no work done.
     if (event.type === "agent_end" && event.willRetry === false) {
       const last = [...(event.messages ?? [])].reverse().find((m) => m.role === "assistant");
       if (last?.stopReason === "error")
@@ -269,6 +312,10 @@ export const pi = defineCliAgent({
           },
         ];
     }
+    // `agent_settled.aborted` is the JSON-mode interrupt/abort signal. Do not
+    // treat it as fatal: ADE stopping the turn also produces it.
+    if (event.type === "agent_settled" && event.aborted)
+      return [{ type: "notice", text: "Pi aborted the turn before finishing." }];
     return [];
   },
 });

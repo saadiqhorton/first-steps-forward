@@ -38,7 +38,9 @@ import { findOnPath, runCommand, spawnCommand, stopProcess } from "../spawn.mjs"
 /**
  * One thing that happened during a turn.
  * A `text` that `continues` is the next piece of the reply the last one began.
+ * `thinking` is streamed reasoning: shown as a live indicator, never as the reply.
  * @typedef {{ type: "text", text: string, continues?: boolean }
+ *   | { type: "thinking", text: string, continues?: boolean }
  *   | { type: "log", line: string }
  *   | { type: "notice", text: string }
  *   | { type: "error", text: string, fatal?: boolean }
@@ -101,10 +103,12 @@ import { findOnPath, runCommand, spawnCommand, stopProcess } from "../spawn.mjs"
  * @property {{ note: string, command?: string, device?: [string, string[]], waiting?: string }} signIn
  *   how the user signs in: a `command` to run in a terminal, or a `device`
  *   flow ADE starts itself (showing `waiting` while it runs)
- * @property {{ pkg: string, install: [string, string[]], update: [string, string[]], selfUpdates?: boolean, brews?: { kind: "formula" | "cask", name: string }[] }} harness
+ * @property {{ pkg: string, pkgs?: string[], npmScripts?: boolean, install: [string, string[]], update: [string, string[]], selfUpdates?: boolean, brews?: { kind: "formula" | "cask", name: string }[] }} harness
  *   how ADE installs and updates the CLI; `selfUpdates` when it updates itself;
- *   `brews` lists the Homebrew formula/cask identities that install this binary,
- *   so a Homebrew-owned executable is updated by `brew upgrade` instead of npm
+ *   `pkgs` extra npm names that still count as this agent; `npmScripts: false`
+ *   for installs that must pass `--ignore-scripts`; `brews` lists the Homebrew
+ *   formula/cask identities that install this binary, so a Homebrew-owned
+ *   executable is updated by `brew upgrade` instead of npm
  * @property {{ build: string, plan: string }} permissionNotes what Build and Plan mean for this agent
  * @property {{ effort?: string, speed?: string }} [notes] caveats shown beside effort and speed
  *
@@ -138,19 +142,88 @@ export function describeAgent(agent) {
   };
 }
 
-/** Calls `onLine` for each complete, non-blank line, buffering partial ones. */
-export function lines(onLine) {
+/**
+ * Split stdout/stderr on LF only (not U+2028/U+2029). JSONL CLIs (Pi) treat those
+ * Unicode separators as valid inside strings; Node's readline would corrupt them.
+ * An unterminated record larger than `maxLine` is dropped so a hung writer cannot
+ * grow the buffer without bound.
+ */
+export const JSONL_MAX_LINE = 8 * 1024 * 1024;
+
+/**
+ * While a turn's child is alive and silent, emit `{type:"heartbeat", idleMs}` so
+ * the live status still shows the agent is working (long thinking, a stalled
+ * provider, a hung child). Call `saw()` on stdout/stderr bytes and on any
+ * user-visible event; call `stop()` when the turn settles.
+ * @param {import("node:child_process").ChildProcess} child
+ * @param {(event: SessionEvent) => void} emit
+ * @param {number} [heartbeatMs]
+ */
+export function startTurnHeartbeat(child, emit, heartbeatMs = 15_000) {
+  let lastByte = Date.now();
+  const ms = Number.isFinite(heartbeatMs) ? heartbeatMs : 15_000;
+  const timer =
+    ms > 0
+      ? setInterval(
+          () => {
+            if (child.exitCode !== null || child.signalCode !== null) return;
+            const idleMs = Date.now() - lastByte;
+            if (idleMs >= ms)
+              emit({
+                type: "log",
+                line: JSON.stringify({ type: "heartbeat", idleMs }),
+              });
+          },
+          Math.min(ms, 5_000),
+        )
+      : null;
+  timer?.unref?.();
+  return {
+    saw() {
+      lastByte = Date.now();
+    },
+    stop() {
+      if (timer) clearInterval(timer);
+    },
+  };
+}
+
+/**
+ * Calls `onLine` for each complete, non-blank line, buffering partial ones.
+ * @param {(line: string) => void} onLine
+ * @param {{ maxLine?: number, onDropped?: (length: number) => void }} [options]
+ */
+export function lines(onLine, { maxLine = JSONL_MAX_LINE, onDropped } = {}) {
   let buffer = "";
+  let dropping = false;
   return {
     push(data) {
-      buffer += data.toString();
-      const parts = buffer.split(/\r?\n/);
-      buffer = parts.pop() ?? "";
-      for (const line of parts) if (line.trim()) onLine(line);
+      const chunk = data.toString();
+      let start = 0;
+      while (start < chunk.length) {
+        const newline = chunk.indexOf("\n", start);
+        const end = newline < 0 ? chunk.length : newline;
+        if (!dropping) {
+          if (buffer.length + end - start > maxLine) {
+            onDropped?.(buffer.length + end - start);
+            buffer = "";
+            dropping = true;
+          } else {
+            buffer += chunk.slice(start, end);
+          }
+        }
+        if (newline < 0) break;
+        if (!dropping && buffer.trim())
+          onLine(buffer.endsWith("\r") ? buffer.slice(0, -1) : buffer);
+        buffer = "";
+        dropping = false;
+        start = newline + 1;
+      }
     },
     flush() {
-      if (buffer.trim()) onLine(buffer);
+      if (!dropping && buffer.trim()) onLine(buffer);
       buffer = "";
+      dropping = false;
     },
   };
 }
@@ -171,12 +244,12 @@ export function exited(child) {
  *   agent's `command` merges in; harness-specific shape stays at the leaf.
  * - `parse(line, turn)` → the session events one stdout line carries; `turn` is an
  *   object of its own to remember things in until the process ends.
- * - `keepLog(line)` (optional) → whether the line belongs in the Activity log;
+ * - `keepLog(line, turn)` (optional) → whether the line belongs in the Activity log;
  *   return false for streaming deltas that would evict the steps around them.
  * - `stderr(line)` (optional) → session events a stderr line carries.
  * - `prepare(input)` (optional) runs before the process starts.
  * - `probeModels(run)` (optional) → the CLI's own model listing.
- * @template {{ command: (input: TurnInput) => any[], wireComputer?: (computer: ComputerContext | null) => ComputerWiring, parse: (line: string, turn?: any) => SessionEvent[], keepLog?: (line: string) => boolean, stderr?: (line: string) => SessionEvent[], prepare?: (input: TurnInput) => Promise<void> }} T
+ * @template {{ command: (input: TurnInput) => any[], wireComputer?: (computer: ComputerContext | null) => ComputerWiring, parse: (line: string, turn?: any) => SessionEvent[], keepLog?: (line: string, turn?: any) => boolean, stderr?: (line: string) => SessionEvent[], prepare?: (input: TurnInput) => Promise<void>, heartbeatMs?: number }} T
  * @param {T} spec
  */
 export function defineCliAgent(spec) {
@@ -208,25 +281,37 @@ export function defineCliAgent(spec) {
           io.emit(event);
         }
       };
+      const beat = startTurnHeartbeat(child, io.emit, spec.heartbeatMs);
       const stdout = lines((line) => {
+        beat.saw();
         const events = spec.parse(line, turn);
-        if (spec.keepLog?.(line) !== false) io.emit({ type: "log", line });
+        if (spec.keepLog?.(line, turn) !== false) io.emit({ type: "log", line });
         forward(events);
       });
       const stderr = lines((line) => {
+        beat.saw();
         io.emit({ type: "log", line });
         forward(spec.stderr?.(line));
       });
-      child.stdout?.on("data", stdout.push);
-      child.stderr?.on("data", stderr.push);
+      child.stdout?.on("data", (chunk) => {
+        beat.saw();
+        stdout.push(chunk);
+      });
+      child.stderr?.on("data", (chunk) => {
+        beat.saw();
+        stderr.push(chunk);
+      });
       const exit = await exited(child);
+      beat.stop();
       stdout.flush();
       stderr.flush();
       if (exit.error) {
         io.emit({ type: "error", text: `${bin} failed to start: ${exit.error.message}` });
         return { ok: false, reason: "spawn" };
       }
-      // Some CLIs (Pi print mode) exit 0 even when the provider rejected the
+      // ADE stopping the turn is not a CLI-reported failure.
+      if (io.signal.aborted) return { ok: false, reason: "unfinished" };
+      // Some CLIs (Pi JSON mode) exit 0 even when the provider rejected the
       // turn; their own settled failure is the only signal.
       if (fatal) return { ok: false, reason: "reported" };
       if (exit.code === 0) return { ok: true };
@@ -269,6 +354,8 @@ export async function acpLaunch(spec, { dataDir, onInstall }) {
  * - `answer(request, io)` (optional): answers its permission requests instead of the user.
  * - `fallback(input, io, error)` (optional): runs the turn another way when ACP failed before
  *   the prompt was sent.
+ * - `heartbeatMs` (optional): while the child is silent, emit a heartbeat so the live
+ *   status still shows the agent is working. Default 15s; `0` disables.
  * @template {{ id: string, name: string, bin: string, installHint: string, modes: { build: string[], plan: string[] }, command: (launch: any) => any[], bridge?: { pkg: string, version: string, bin: string, entry: string }, acpAuth?: () => {methods: string[], meta?: object, missingMessage?: string}, wireComputer?: (computer: ComputerContext | null) => ComputerWiring, sessionMeta?: (options: { computer: boolean, permission?: string, ephemeral?: boolean }) => object }} T
  * @param {T} spec
  */
@@ -331,7 +418,11 @@ export function defineAcpAgent(spec) {
       const [bin, args, env = {}] = spec.command(launch);
       // The agent takes the whole turn as JSON-RPC over stdin/stdout.
       const child = io.spawn(bin, args, { env, stdin: "pipe" });
-      const stderr = lines((line) => io.emit({ type: "log", line }));
+      const beat = startTurnHeartbeat(child, io.emit, /** @type {any} */ (spec).heartbeatMs);
+      const stderr = lines((line) => {
+        beat.saw();
+        io.emit({ type: "log", line });
+      });
       child.stderr?.on("data", stderr.push);
       const done = exited(child);
       const start = { error: /** @type {Error | null} */ (null) };
@@ -387,10 +478,22 @@ export function defineAcpAgent(spec) {
           on: {
             sessionId: (id) => io.emit({ type: "conversation", id }),
             defaultModel: (id) => io.emit({ type: "default-model", id }),
-            text: (text, continues) =>
-              io.emit({ type: "text", text, ...(continues ? { continues: true } : {}) }),
-            log: (line) => io.emit({ type: "log", line }),
-            notice: (text) => io.emit({ type: "notice", text }),
+            text: (text, continues) => {
+              beat.saw();
+              io.emit({ type: "text", text, ...(continues ? { continues: true } : {}) });
+            },
+            thinking: (text, continues) => {
+              beat.saw();
+              io.emit({ type: "thinking", text, ...(continues ? { continues: true } : {}) });
+            },
+            log: (line) => {
+              beat.saw();
+              io.emit({ type: "log", line });
+            },
+            notice: (text) => {
+              beat.saw();
+              io.emit({ type: "notice", text });
+            },
             prompting: () => (prompted = true),
             models: (models) =>
               /** @type {any} */ (spec).rememberModels !== false &&
@@ -427,6 +530,7 @@ export function defineAcpAgent(spec) {
           io.emit({ type: "error", text: error instanceof Error ? error.message : String(error) });
         end = { ok: false, reason: "unfinished" };
       }
+      beat.stop();
       // ADE ends the agent once the turn settles: close stdin, and SIGTERM
       // its group if it lingers.
       child.stdin?.end();

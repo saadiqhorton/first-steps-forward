@@ -63,6 +63,7 @@ test("otherwise ADE installs the pinned bridge once, without its bundled binary"
     const [bin, ...args] = npm.calls[0];
     assert.equal(bin, "npm");
     assert.ok(args.includes("--omit=optional"));
+    assert.ok(args.includes("--ignore-scripts=false"));
     assert.equal(args.at(-1), "@agentclientprotocol/claude-agent-acp@0.99.0");
     // Installed beside the final directory, then moved into place.
     assert.notEqual(args[args.indexOf("--prefix") + 1], bridgeDir(dataDir, spec));

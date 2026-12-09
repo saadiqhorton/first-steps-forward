@@ -14,6 +14,9 @@ import {
   createHarnessJobs,
   commandLine,
   miseUpdateCommand,
+  npmHarnessCommand,
+  npmGlobalBinFromRoot,
+  prependPath,
 } from "./harness.mjs";
 import { brewUpdateCommand } from "./harness-brew.mjs";
 
@@ -35,11 +38,11 @@ export function createAgentStatus({ state, dataDir, emit }) {
   let probeQueue = Promise.resolve();
   let lastProbeStartedAt = 0;
   const now = () => Date.now();
-  async function executable(bin) {
+  async function versionOf(bin) {
     const res = await run(bin, ["--version"], { timeout: 5000 });
-    return res.code === 0
-      ? (res.stdout || res.stderr).trim().split(/\r?\n/)[0].slice(0, 100)
-      : null;
+    if (res.code !== 0) return null;
+    const line = (res.stdout || res.stderr).trim().split(/\r?\n/)[0].slice(0, 100);
+    return line || null;
   }
   // The global npm root only changes when npm itself does, so one lookup serves every probe.
   // A failed lookup is retried, and a finished harness job clears it.
@@ -58,6 +61,17 @@ export function createAgentStatus({ state, dataDir, emit }) {
       });
     return npmRootLookup;
   }
+  async function ensureNpmGlobalBinOnPath() {
+    const root = await npmRoot();
+    let bin = null;
+    const listed = await run("npm", ["bin", "-g"], { timeout: 5000 });
+    if (listed.code === 0) {
+      const line = (listed.stdout || "").trim().split(/\r?\n/)[0]?.trim();
+      if (line && path.isAbsolute(line)) bin = line;
+    }
+    bin ??= npmGlobalBinFromRoot(root);
+    if (bin) prependPath(bin);
+  }
   const harnessDetectDeps = {
     which,
     npmRoot,
@@ -71,7 +85,10 @@ export function createAgentStatus({ state, dataDir, emit }) {
     onFinished: () => {
       clearModelsCache(dataDir, Object.keys(adapters));
       npmRootLookup = null;
-      agentStatus().catch(() => {});
+      ensureNpmGlobalBinOnPath()
+        .catch(() => {})
+        .then(() => agentStatus())
+        .catch(() => {});
     },
   });
 
@@ -84,27 +101,42 @@ export function createAgentStatus({ state, dataDir, emit }) {
   async function runAgentStatus({ forceLatest = false } = {}) {
     const generation = ++statusGeneration;
     lastProbeStartedAt = now();
+    await ensureNpmGlobalBinOnPath().catch(() => {});
     const results = await Promise.all(
       Object.values(adapters).map(async (adapter) => {
-        const version = await executable(adapter.bin);
-        const auth = version ? await adapter.detectAuth(run) : { signedIn: false };
+        const found = await which(adapter.bin);
+        const versionLine = found ? await versionOf(adapter.bin) : null;
+        const auth = found ? await adapter.detectAuth(run) : { signedIn: false };
         const install = await detectInstallMethod(adapter, harnessDetectDeps);
+        const described = describeAgent(adapter);
+        const npmUpdate =
+          install.method === "npm" && install.pkg
+            ? npmHarnessCommand(install.pkg, {
+                latest: true,
+                scripts: adapter.harness?.npmScripts !== false,
+              })
+            : null;
         const row = {
-          ...describeAgent(adapter),
-          installed: !!version,
+          ...described,
+          // On PATH is installed (T3's rule). `--version` failing is not "missing".
+          installed: !!found,
           // "codex-cli 0.158.0" and "2.1.307 (Claude Code)" both report the number.
-          ...(version
-            ? { version: version.match(/\d+(?:\.\d+)+\S*/)?.[0] ?? version.replace(/^.*?\s/, "") }
+          ...(versionLine
+            ? {
+                version:
+                  versionLine.match(/\d+(?:\.\d+)+\S*/)?.[0] ?? versionLine.replace(/^.*?\s/, ""),
+              }
             : {}),
           ...auth,
           carriesConversation: true,
           installMethod: install.method,
           ...(install.path ? { installPath: install.path } : {}),
+          ...(install.pkg ? { npmPkg: install.pkg } : {}),
           ...(install.miseTool
             ? {
                 miseTool: install.miseTool,
                 harness: {
-                  ...describeAgent(adapter).harness,
+                  ...described.harness,
                   update: commandLine(miseUpdateCommand(adapter, install.miseTool)),
                 },
               }
@@ -113,10 +145,13 @@ export function createAgentStatus({ state, dataDir, emit }) {
             ? {
                 brewItem: install.brewItem,
                 harness: {
-                  ...describeAgent(adapter).harness,
+                  ...described.harness,
                   update: commandLine(brewUpdateCommand(install.brewItem)),
                 },
               }
+            : {}),
+          ...(npmUpdate && !install.miseTool && !install.brewItem
+            ? { harness: { ...described.harness, update: commandLine(npmUpdate) } }
             : {}),
         };
         return row;
@@ -157,6 +192,7 @@ export function createAgentStatus({ state, dataDir, emit }) {
         ...(agent.installMethod === "brew"
           ? { brewItem: agent.brewItem, installedVersion: agent.version }
           : {}),
+        ...(agent.installMethod === "npm" && agent.npmPkg ? { pkg: agent.npmPkg } : {}),
       });
       if (generation !== statusGeneration) return;
       const current = state.agents.find((a) => a.id === agent.id);
@@ -217,13 +253,20 @@ export function createAgentStatus({ state, dataDir, emit }) {
       state.agents = cached.agents
         .filter((agent) => adapters[agent.id])
         .map((agent) => {
-          const description = describeAgent(adapters[agent.id]);
+          const adapter = adapters[agent.id];
+          const description = describeAgent(adapter);
+          const npmPkg = agent.npmPkg || adapter.harness?.pkg;
           const command =
             agent.installMethod === "mise"
-              ? miseUpdateCommand(adapters[agent.id], agent.miseTool)
+              ? miseUpdateCommand(adapter, agent.miseTool)
               : agent.installMethod === "brew"
                 ? brewUpdateCommand(agent.brewItem)
-                : null;
+                : agent.installMethod === "npm" && npmPkg
+                  ? npmHarnessCommand(npmPkg, {
+                      latest: true,
+                      scripts: adapter.harness?.npmScripts !== false,
+                    })
+                  : null;
           return {
             ...agent,
             ...description,

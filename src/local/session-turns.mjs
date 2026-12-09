@@ -114,7 +114,8 @@ export function addMessage(session, role, text, extra = {}) {
   if (!text.trim()) return undefined;
   if (role === "user") session.lastUserMessageAt = now();
   const last = session.messages.at(-1);
-  if (role === "agent" && last?.role === "agent" && now() - last.at < 1200) {
+  const sameKind = (last?.kind ?? "") === (extra.kind ?? "");
+  if (role === "agent" && last?.role === "agent" && sameKind && now() - last.at < 1200) {
     last.text += text;
     last.at = now();
   } else session.messages.push({ id: randomUUID(), role, text, at: now(), ...extra });
@@ -471,6 +472,8 @@ export function createSessionTurns({
       sawError: false,
       /** @type {{ id: string, role: string, text: string, at: number } | undefined} the agent message being written */
       reply: undefined,
+      /** @type {{ id: string, role: string, text: string, at: number } | undefined} streamed reasoning */
+      thought: undefined,
     };
     /** @type {TurnIO} */
     const io = {
@@ -489,6 +492,16 @@ export function createSessionTurns({
             const separator = event.continues ? "" : "\n";
             turn.goalResponse = (turn.goalResponse + separator + event.text).slice(-4096);
           }
+        } else if (event.type === "thinking") {
+          // Reasoning is not the reply and must not count as a finished answer.
+          if (event.continues && turn.thought) {
+            turn.thought.text += event.text;
+            turn.thought.at = now();
+            session.updatedAt = now();
+          } else
+            turn.thought =
+              addMessage(session, "agent", event.text, { kind: "thinking" }) ?? turn.thought;
+          if (turn.thought) messageStream.update(session.id, turn.thought);
         } else if (event.type === "log") {
           // The adapter already parsed the raw line; what is kept only needs the failure wording,
           // which sits in short lines or in the first 500 characters of a field.
@@ -642,7 +655,9 @@ export function createSessionTurns({
         // A process that never started has already said why.
         if (failed && !(!end.ok && end.reason === "spawn"))
           addMessage(session, "system", failureMessage(session, agent, kind, turn.texts, end));
-        session.summary = session.messages.filter((m) => m.role === "agent").at(-1)?.text;
+        session.summary = session.messages
+          .filter((m) => m.role === "agent" && m.kind !== "thinking")
+          .at(-1)?.text;
         session.updatedAt = now();
         session.checks = [
           {

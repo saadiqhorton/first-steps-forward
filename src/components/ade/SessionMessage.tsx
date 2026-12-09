@@ -10,6 +10,7 @@ import {
 import type { Message, MessageAttachment } from "@/lib/ade/types";
 import { AdeMarkdown } from "@/components/ade/AdeMarkdown";
 import { ContextPills } from "@/components/ade/ContextPills";
+import { TextShimmer } from "@/components/arc/text-shimmer/text-shimmer";
 
 function formatAttachmentSize(bytes: number) {
   const n = Number(bytes) || 0;
@@ -125,8 +126,32 @@ export const SessionMessage = memo(function SessionMessage({
   /** The message is still being written. */
   streaming?: boolean;
 }) {
-  const { role, attachments = [] } = message;
+  const { role, attachments = [], kind } = message;
   const text = role === "user" && message.presentation ? message.presentation.text : message.text;
+  // The same object until the project changes, so parsed Markdown is kept (see AdeMarkdown).
+  const components = useMemo(() => markdownComponents(projectId), [projectId]);
+  if (kind === "thinking") {
+    return (
+      <div className="min-w-0 max-w-[min(85%,100%)] border-l-2 border-line pl-3 text-ui leading-5 text-[color:var(--text-secondary)] [overflow-wrap:anywhere]">
+        {streaming ? (
+          <TextShimmer as="p" className="label-section mb-1">
+            Thinking
+          </TextShimmer>
+        ) : (
+          <div className="label-section mb-1 text-dim">Thought</div>
+        )}
+        <Collapsible defaultOpen={streaming}>
+          <CollapsibleTrigger className="rounded text-left text-xs text-dim underline underline-offset-2 [&[data-state=open]_.show]:hidden [&[data-state=closed]_.hide]:hidden">
+            <span className="show">Show thinking</span>
+            <span className="hide">Hide thinking</span>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="mt-2 min-w-0 overflow-hidden whitespace-pre-wrap break-words data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
+            {text}
+          </CollapsibleContent>
+        </Collapsible>
+      </div>
+    );
+  }
   const contextRow =
     role === "user" && message.presentation?.references.length ? (
       <div className="mb-2">
@@ -139,9 +164,6 @@ export const SessionMessage = memo(function SessionMessage({
   const collapseAgent = structured;
   const longUser = role === "user" && (text.length > 480 || lineCount > 8);
   const attachmentRow = attachments.length ? <AttachmentChips attachments={attachments} /> : null;
-
-  // The same object until the project changes, so parsed Markdown is kept (see AdeMarkdown).
-  const components = useMemo(() => markdownComponents(projectId), [projectId]);
 
   const content = structured ? (
     <pre className="max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-ink/5 p-3 font-mono text-xs leading-relaxed">

@@ -48,6 +48,7 @@ const CASES = [
     reasons: { 2: "ENOENT: no such file or directory, access '/home/user/project/.env'" },
     live: "Looking at the page",
     checkpoints: [
+      ['"thinking_delta"', "Thinking"],
       ['"toolName":"find"', "Reading the project"],
       ['"toolName":"edit"', "Updating Settings.tsx"],
     ],
