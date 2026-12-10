@@ -47,6 +47,11 @@ export async function runPiRpcTurn(spec, input, io) {
   const turn = {};
   const beat = startTurnHeartbeat(child, io.emit, spec.heartbeatMs, io.signal);
 
+  // interrupt() aborts the turn and stopProcess()s the child in the same tick.
+  // abortPi's clear_queue/abort writes then race a closed pipe (EPIPE). The exit
+  // path rejects pending waiters; the write error itself is not the story.
+  child.stdin?.on("error", () => {});
+
   const send = (record) => {
     const id = record.id ?? `ade-${nextId++}`;
     const payload = { ...record, id };
@@ -56,7 +61,16 @@ export async function runPiRpcTurn(spec, input, io) {
         return;
       }
       pending.set(id, { resolve, reject });
-      child.stdin.write(`${JSON.stringify(payload)}\n`);
+      try {
+        child.stdin.write(`${JSON.stringify(payload)}\n`, (error) => {
+          if (!error || !pending.has(id)) return;
+          pending.delete(id);
+          reject(new Error("Pi RPC process exited."));
+        });
+      } catch {
+        pending.delete(id);
+        reject(new Error("Pi RPC process exited."));
+      }
     });
   };
 
