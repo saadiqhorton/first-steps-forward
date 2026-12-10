@@ -15,6 +15,7 @@ test("ignoreSupersededStreamError keeps peer-gone errors from becoming uncaught"
   const onUncaught = (error) => uncaught.push(error);
   process.on("uncaughtException", onUncaught);
   try {
+    // synthetic-error: unit-testing the listener; a real pipe is not under test here
     stream.emit("error", Object.assign(new Error("write EPIPE"), { code: "EPIPE" }));
   } finally {
     process.off("uncaughtException", onUncaught);

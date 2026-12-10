@@ -18,7 +18,7 @@
     "test": "node scripts/run-tests.mjs",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
-    "lint": "eslint . && node scripts/check-swallowed-errors.mjs",
+    "lint": "eslint . && node scripts/check-swallowed-errors.mjs && node scripts/check-honest-tests.mjs",
     "format": "prettier --write .",
     "token-audit": "node scripts/token-audit.js",
     "tokens:export": "node scripts/export-tokens.mjs",

@@ -104,7 +104,10 @@ test("a share Tailscale refuses, cannot run, or never confirms is reported", asy
   await assert.rejects(
     shareOnTailnet(
       3000,
-      fakeTailscale((child) => child.emit("error", new Error("spawn ENOENT"))),
+      fakeTailscale((child) => {
+        // synthetic-error: fakeTailscale child has no real spawn; simulate ENOENT
+        child.emit("error", new Error("spawn ENOENT"));
+      }),
     ),
     /ENOENT/,
   );
