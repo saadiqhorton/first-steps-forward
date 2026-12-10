@@ -48,6 +48,11 @@ test("ci.yml and AGENTS.md both list the full local contract", () => {
   assert.match(workflow, /actions:\s*read/);
   assert.match(workflow, /npm run pr-failed-tests:check/);
   assert.match(workflow, /GITHUB_RUN_ATTEMPT:\s*\$\{\{\s*github\.run_attempt\s*\}\}/);
+  assert.match(workflow, /GITHUB_PR_NUMBER:\s*\$\{\{\s*github\.event\.pull_request\.number\s*\}\}/);
+  assert.match(
+    workflow,
+    /GITHUB_HEAD_REPOSITORY:\s*\$\{\{\s*github\.event\.pull_request\.head\.repo\.full_name\s*\}\}/,
+  );
   assert.match(workflow, /ADE_JUNIT_OUT:/);
   assert.match(workflow, /upload-artifact@/);
   assert.match(

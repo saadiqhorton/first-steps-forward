@@ -1,0 +1,44 @@
+{
+  "prNumber": 18,
+  "headRepo": "saadiqhorton/first-steps-forward",
+  "headBranch": "patch-1",
+  "currentRunId": 200,
+  "currentRunAttempt": 1,
+  "runs": [
+    {
+      "id": 100,
+      "html_url": "https://github.com/saadiqhorton/first-steps-forward/actions/runs/100",
+      "head_branch": "patch-1",
+      "head_repository": { "full_name": "other-user/first-steps-forward" },
+      "pull_requests": [{ "number": 99 }],
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "junit": "other-fork/junit.xml"
+        }
+      ]
+    },
+    {
+      "id": 200,
+      "html_url": "https://github.com/saadiqhorton/first-steps-forward/actions/runs/200",
+      "head_branch": "patch-1",
+      "head_repository": { "full_name": "saadiqhorton/first-steps-forward" },
+      "pull_requests": [{ "number": 18 }],
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}

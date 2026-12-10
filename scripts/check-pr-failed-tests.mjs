@@ -182,6 +182,34 @@ export function maxAttemptToInspect(run, { currentRunId = null, currentRunAttemp
 }
 
 /**
+ * Keep only workflow runs for this PR's head repo (and PR number when the run
+ * lists pull_requests). Branch name alone is not enough: two forks can both
+ * use `patch-1` / `main`.
+ * @param {any} run
+ * @param {{
+ *   prNumber?: number | string | null,
+ *   headRepo?: string | null,
+ *   headBranch?: string | null,
+ *   currentRunId?: number | string | null,
+ * }} ctx
+ */
+export function runBelongsToPr(
+  run,
+  { prNumber = null, headRepo = null, headBranch = null, currentRunId = null } = {},
+) {
+  if (currentRunId != null && Number(run.id) === Number(currentRunId)) return true;
+  if (headBranch && run.head_branch && run.head_branch !== headBranch) return false;
+  if (headRepo) {
+    const full = run.head_repository?.full_name || null;
+    if (full && full !== headRepo) return false;
+  }
+  if (prNumber != null && Array.isArray(run.pull_requests) && run.pull_requests.length > 0) {
+    return run.pull_requests.some((pr) => Number(pr.number) === Number(prNumber));
+  }
+  return true;
+}
+
+/**
  * @param {{
  *   uncovered: NamedFailure[],
  *   expired: LedgerEntry[],
@@ -261,8 +289,21 @@ export async function failuresFromFixture(fixtureDir) {
   const unnamed = [];
   const currentRunId = manifest.currentRunId ?? null;
   const currentRunAttempt = manifest.currentRunAttempt ?? null;
+  const prNumber = manifest.prNumber ?? null;
+  const headRepo = manifest.headRepo ?? null;
+  const headBranch = manifest.headBranch ?? null;
 
   for (const run of manifest.runs || []) {
+    if (
+      !runBelongsToPr(run, {
+        prNumber,
+        headRepo,
+        headBranch,
+        currentRunId,
+      })
+    ) {
+      continue;
+    }
     const attempts = normalizeFixtureAttempts(run);
     const maxAttempt = maxAttemptToInspect(
       { id: Number(run.id), run_attempt: Number(run.run_attempt) || attempts.length || 1 },
@@ -353,6 +394,8 @@ function dedupeFailures(rows) {
  *   token: string,
  *   currentRunId?: number | string | null,
  *   currentRunAttempt?: number | string | null,
+ *   prNumber?: number | string | null,
+ *   headRepo?: string | null,
  *   fetchImpl?: typeof fetch,
  * }} opts
  */
@@ -363,16 +406,27 @@ export async function failuresFromGithub({
   token,
   currentRunId = null,
   currentRunAttempt = null,
+  prNumber = null,
+  headRepo = null,
   fetchImpl = fetch,
 }) {
-  const runs = await listBranchCiRuns({
-    owner,
-    repo,
-    branch,
-    token,
-    fetchImpl,
-    currentRunId,
-  });
+  const runs = (
+    await listBranchCiRuns({
+      owner,
+      repo,
+      branch,
+      token,
+      fetchImpl,
+      currentRunId,
+    })
+  ).filter((run) =>
+    runBelongsToPr(run, {
+      prNumber,
+      headRepo,
+      headBranch: branch,
+      currentRunId,
+    }),
+  );
   /** @type {NamedFailure[]} */
   const failures = [];
   /** @type {UnnamedFailure[]} */
@@ -648,7 +702,7 @@ function printHelp() {
   node scripts/check-pr-failed-tests.mjs --branch <head-branch> [--repo owner/name]
 
 Env (CI): GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_HEAD_REF or GITHUB_REF_NAME,
-  GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT
+  GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_PR_NUMBER, GITHUB_HEAD_REPOSITORY
 Ledger: ci/flake-ledger.json (override with --ledger)
 `);
 }
@@ -689,6 +743,8 @@ async function main(argv = process.argv.slice(2)) {
       token,
       currentRunId: process.env.GITHUB_RUN_ID || null,
       currentRunAttempt: process.env.GITHUB_RUN_ATTEMPT || null,
+      prNumber: process.env.GITHUB_PR_NUMBER || null,
+      headRepo: process.env.GITHUB_HEAD_REPOSITORY || null,
     });
   }
 

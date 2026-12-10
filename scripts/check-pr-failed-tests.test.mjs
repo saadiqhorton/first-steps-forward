@@ -17,6 +17,7 @@ import {
   maxAttemptToInspect,
   pickAttemptArtifact,
   attemptRunUrl,
+  runBelongsToPr,
 } from "./check-pr-failed-tests.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -24,6 +25,7 @@ const script = path.join(root, "scripts", "check-pr-failed-tests.mjs");
 const fixture = path.join(root, "src", "local", "fixtures", "pr-16-earlier-failures");
 const rerunFixture = path.join(root, "src", "local", "fixtures", "pr-rerun-same-run-id");
 const unnamedFixture = path.join(root, "src", "local", "fixtures", "pr-failed-unnamed-attempt");
+const otherForkFixture = path.join(root, "src", "local", "fixtures", "pr-other-fork-same-branch");
 const ledger = path.join(root, "ci", "flake-ledger.json");
 const DICTATION = "dictation records from the chosen mic and writes speech at the caret";
 
@@ -87,6 +89,41 @@ test("pickAttemptArtifact prefers per-attempt names and legacy attempt-1 names",
   assert.equal(pickAttemptArtifact(artifacts, 9, 1)?.name, "test-results-9-1");
   assert.equal(pickAttemptArtifact(artifacts, 8, 1)?.name, "test-results-8");
   assert.equal(pickAttemptArtifact(artifacts, 8, 2), null);
+});
+
+test("runBelongsToPr rejects another fork's run with the same branch name", () => {
+  const ours = {
+    id: 200,
+    head_branch: "patch-1",
+    head_repository: { full_name: "saadiqhorton/first-steps-forward" },
+    pull_requests: [{ number: 18 }],
+  };
+  const theirs = {
+    id: 100,
+    head_branch: "patch-1",
+    head_repository: { full_name: "other-user/first-steps-forward" },
+    pull_requests: [{ number: 99 }],
+  };
+  const ctx = {
+    prNumber: 18,
+    headRepo: "saadiqhorton/first-steps-forward",
+    headBranch: "patch-1",
+  };
+  assert.equal(runBelongsToPr(ours, ctx), true);
+  assert.equal(runBelongsToPr(theirs, ctx), false);
+});
+
+test("other-fork same-branch failures are ignored for this PR", async () => {
+  const { failures, unnamed } = await failuresFromFixture(otherForkFixture);
+  assert.deepEqual(failures, []);
+  assert.deepEqual(unnamed, []);
+  const result = evaluatePrFailedTests({
+    failures,
+    unnamed,
+    ledger: [],
+    now: new Date("2026-12-10"),
+  });
+  assert.equal(result.ok, true, result.message);
 });
 
 test("PR #16 fixture lists the dictation failure on the real run URLs", async () => {
