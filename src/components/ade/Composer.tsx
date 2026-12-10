@@ -160,14 +160,26 @@ export function Composer({
   const [dictationAnchor, setDictationAnchor] = useState<{ before: string; after: string } | null>(
     null,
   );
-  const shownText =
-    dictation.active && dictationAnchor
-      ? composeDictation({
-          ...dictationAnchor,
-          finals: dictation.finals,
-          interim: dictation.interim,
-        }).text
-      : text;
+  // Caret to restore after a session ends; set during the render-time commit below.
+  const dictationCaretRef = useRef<number | null>(null);
+  // Keep the overlay until we commit, including the render where `active` first becomes false.
+  // Interim is already folded into finals by settleSession before idle.
+  const shownText = dictationAnchor
+    ? composeDictation({
+        ...dictationAnchor,
+        finals: dictation.finals,
+        interim: dictation.active ? dictation.interim : "",
+      }).text
+    : text;
+  // Commit the overlay in render when dictation ends. A deferred effect used to rewrite `text`
+  // after paint; under load that raced with clearing the field and the next start kept a stale
+  // mid-string caret (integration: "ship it now" landed inside "Hello … world").
+  if (dictationAnchor && !dictation.active) {
+    const result = composeDictation({ ...dictationAnchor, finals: dictation.finals });
+    dictationCaretRef.current = result.caret;
+    setDictationAnchor(null);
+    setText(result.text);
+  }
   const workflowPrompt =
     workflow?.prompt.trim() ??
     contextItems.find((item) => item.kind === "workflow")?.prompt?.trim() ??
@@ -188,19 +200,22 @@ export function Composer({
   ];
   const canSend = (!!shownText.trim() || !!workflowPrompt || contextItems.length > 0) && !disabled;
 
+  // While listening, mirror committed finals into `text` (interim stays overlay-only).
   useEffect(() => {
-    if (!dictationAnchor) return;
+    if (!dictationAnchor || !dictation.active) return;
     const result = composeDictation({ ...dictationAnchor, finals: dictation.finals });
     setText(result.text);
-    if (dictation.active) return;
-    setDictationAnchor(null);
-    requestAnimationFrame(() => {
-      const el = textareaRef.current;
-      if (!el) return;
-      el.focus();
-      el.setSelectionRange(result.caret, result.caret);
-    });
   }, [dictationAnchor, dictation.finals, dictation.active]);
+
+  useLayoutEffect(() => {
+    const caret = dictationCaretRef.current;
+    if (caret === null || dictationAnchor) return;
+    dictationCaretRef.current = null;
+    const el = textareaRef.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(caret, caret);
+  }, [dictationAnchor, text]);
 
   const { active: dictationActive, stop: stopDictation } = dictation;
   useEffect(() => {
@@ -214,9 +229,11 @@ export function Composer({
     }
     if (dictation.support?.ok) {
       const el = textareaRef.current;
-      const from = el?.selectionStart ?? text.length;
-      const to = el?.selectionEnd ?? text.length;
-      setDictationAnchor({ before: text.slice(0, from), after: text.slice(to) });
+      // Prefer the DOM value and caret; React `text` can lag a just-applied edit.
+      const value = el?.value ?? text;
+      const from = el?.selectionStart ?? value.length;
+      const to = el?.selectionEnd ?? value.length;
+      setDictationAnchor({ before: value.slice(0, from), after: value.slice(to) });
       setTrigger(null);
     }
     void dictation.start();
