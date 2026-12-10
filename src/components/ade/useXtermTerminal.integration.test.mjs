@@ -102,7 +102,9 @@ test(
     assert.equal(await page.evaluate(() => window.term.options.fontSize), 14);
     assert.equal(await page.evaluate(() => window.term.options.cursorStyle), "underline");
 
-    await page.evaluate(() => new Promise((resolve) => window.term.write("hello ade\r\n", resolve)));
+    await page.evaluate(
+      () => new Promise((resolve) => window.term.write("hello ade\r\n", resolve)),
+    );
     assert.match(await page.locator(".xterm-rows").innerText(), /hello ade/);
 
     await page.keyboard.type("ls");

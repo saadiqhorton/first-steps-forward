@@ -48,7 +48,6 @@ export function useXtermTerminal({ options, addons, listeners }: XtermTerminalPr
     const terminal = new Terminal({
       fontFamily: "operator mono,SFMono-Regular,Consolas,Liberation Mono,Menlo,monospace",
       fontSize: 14,
-      theme: { background: "#101420" },
       cursorStyle: "underline",
       cursorBlink: false,
       ...options,
