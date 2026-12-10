@@ -20,9 +20,7 @@ test("PR #11 formal/ models folder is banned", () => {
 });
 
 test("PR #12 browser-z-paint name is banned", () => {
-  const hit = bannedNameMatch(
-    "src/components/ade/browser/browser-z-paint.integration.test.mjs",
-  );
+  const hit = bannedNameMatch("src/components/ade/browser/browser-z-paint.integration.test.mjs");
   assert.ok(hit);
   assert.match(hit.message, /layer-order/);
 });
@@ -46,7 +44,14 @@ test("fixture with PR #11 and #12 names fails the audit", () => {
     writeFileSync(path.join(root, "scripts", "verify-formal.mjs"), "// bad\n");
     writeFileSync(path.join(root, "formal", "self-update-handoff", "x.tla"), "----\n");
     writeFileSync(
-      path.join(root, "src", "components", "ade", "browser", "browser-z-paint.integration.test.mjs"),
+      path.join(
+        root,
+        "src",
+        "components",
+        "ade",
+        "browser",
+        "browser-z-paint.integration.test.mjs",
+      ),
       "import test from 'node:test';\n",
     );
     writeFileSync(

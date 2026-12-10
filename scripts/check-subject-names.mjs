@@ -130,7 +130,8 @@ export function auditSubjectNames(repo = REPO) {
     const pkg = JSON.parse(readFileSync(path.join(repo, "package.json"), "utf8"));
     for (const script of Object.keys(pkg.scripts ?? {})) {
       const hit = bannedNameMatch(script);
-      if (hit) errors.push({ name: script, message: `package.json scripts.${script}: ${hit.message}` });
+      if (hit)
+        errors.push({ name: script, message: `package.json scripts.${script}: ${hit.message}` });
     }
   } catch {
     /* no package.json in fixture */

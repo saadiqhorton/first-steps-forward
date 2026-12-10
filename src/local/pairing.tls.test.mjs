@@ -422,7 +422,10 @@ test("removing a device ends its open SSE stream and WebSocket at once", async (
     );
     req.on("error", reject);
   });
-  ignoreSupersededStreamError(sse.res, "test waits on close; SSE error after revoke is not asserted");
+  ignoreSupersededStreamError(
+    sse.res,
+    "test waits on close; SSE error after revoke is not asserted",
+  );
   const sseClosed = new Promise((resolve) => sse.res.once("close", resolve));
   // A WebSocket: the stream server closes it for the bad token but waits for our reply, which
   // this raw client never sends, so the connection stays open until the device is removed.
