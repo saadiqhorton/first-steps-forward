@@ -302,19 +302,19 @@ The developer tools frontend is distributed by the `@chrome-devtools/devtools-ap
 - Package: [@tanstack/react-query on npm](https://www.npmjs.com/package/@tanstack/react-query/v/5.101.4)
 - License files: [LICENSE](https://unpkg.com/@tanstack/react-query@5.101.4/LICENSE)
 
-### @tanstack/react-router 1.170.18
+### @tanstack/react-router 1.171.0
 
 - Declared license: `MIT`
 - Copyright (c) 2021-present Tanner Linsley
-- Package: [@tanstack/react-router on npm](https://www.npmjs.com/package/@tanstack/react-router/v/1.170.18)
-- License files: [LICENSE](https://unpkg.com/@tanstack/react-router@1.170.18/LICENSE)
+- Package: [@tanstack/react-router on npm](https://www.npmjs.com/package/@tanstack/react-router/v/1.171.0)
+- License files: [LICENSE](https://unpkg.com/@tanstack/react-router@1.171.0/LICENSE)
 
-### @tanstack/react-start 1.168.32
+### @tanstack/react-start 1.170.1
 
 - Declared license: `MIT`
 - Copyright (c) 2021-present Tanner Linsley
-- Package: [@tanstack/react-start on npm](https://www.npmjs.com/package/@tanstack/react-start/v/1.168.32)
-- License files: [LICENSE](https://unpkg.com/@tanstack/react-start@1.168.32/LICENSE)
+- Package: [@tanstack/react-start on npm](https://www.npmjs.com/package/@tanstack/react-start/v/1.170.1)
+- License files: [LICENSE](https://unpkg.com/@tanstack/react-start@1.170.1/LICENSE)
 
 ### @xterm/addon-fit 0.11.0
 
