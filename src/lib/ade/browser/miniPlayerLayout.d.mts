@@ -17,7 +17,6 @@ export interface MiniPlayerFrame extends MiniPlayerPosition, MiniPlayerSize {}
 
 export const MINI_PLAYER_EDGE_GAP: number;
 export const MINI_PLAYER_CORNER_RADIUS: number;
-export const MINI_PLAYER_Z_INDEX: number;
 
 export function clampMiniPlayerPosition(
   position: MiniPlayerPosition,

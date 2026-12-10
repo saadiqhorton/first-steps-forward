@@ -26,7 +26,6 @@ Colours are not declared in `src/tokens.css`. Use the semantic names on `:root` 
 | `--font-mono` | `"IBM Plex Mono", ui-monospace, monospace` (ADE `@theme`) | Mono family |
 | `--font-weight-regular` | `400` | Regular weight |
 | `--font-weight-medium` | `500` | Medium weight |
-| `--font-weight-semibold` | `600` | Semibold weight |
 | `--text-3xs` / `text-3xs` | `9px` | Tiny mono / workshop chrome (Tailwind utility: font-size only) |
 | `--text-2xs` / `text-2xs` | `10px` | Dense mono labels (utility: font-size only) |
 | `text-caption` | `11px` | Captions, host-editor chrome (utility: font-size only) |
@@ -134,10 +133,16 @@ Colours are not declared in `src/tokens.css`. Use the semantic names on `:root` 
 | `--shadow-inset-hairline` | `inset 0 0 0 1px var(--border)` | Quiet inset border (btn-quiet) |
 | `--shadow-workspace-menu` | `0 8px 24px rgba(0, 0, 0, 0.12)` | Workspace menu elevation |
 | `--z-recessed` | `-1` | Behind parent |
-| `--z-raised` | `1` | Raised stack |
-| `--z-dropdown` | `50` | Dropdown |
-| `--z-veil` | `2147483647` | Veil |
+| `--z-raised` | `1` | Raised stack / in-surface base |
+| `--z-chrome-pointer` | `2` | Agent cursor above the page |
+| `--z-chrome-ui` | `3` | In-surface covers, banners, dialogs |
+| `--z-chrome-float` | `4` | Annotation toolbar / style panel |
 | `--z-workspace-menu` | `5` | Workspace menu |
+| `--z-chrome-front` | `6` | Notices, annotation editor, mini-player chrome |
+| `--z-chrome-player` | `48` | Floating mini player (below dropdown) |
+| `--z-dropdown` | `50` | Dropdown |
+| `--z-chrome-sheet` | `60` | Browser sheets (above dropdown) |
+| `--z-veil` | `2147483647` | Veil |
 
 ---
 

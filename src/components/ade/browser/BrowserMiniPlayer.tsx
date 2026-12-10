@@ -6,7 +6,6 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import {
   clampMiniPlayerPosition,
   MINI_PLAYER_CORNER_RADIUS,
-  MINI_PLAYER_Z_INDEX,
   resizeMiniPlayer,
   resolveMiniPlayerFrame,
   type MiniPlayerFrame,
@@ -197,20 +196,19 @@ function FloatingBrowser({ dock }: { dock: RightDock }) {
   return (
     <section
       aria-label="Agent browser, floating"
-      className="fixed flex select-none flex-col overflow-hidden bg-surface-muted ring-1 ring-border ring-inset shadow-floating"
+      className="fixed z-[var(--z-chrome-player)] flex select-none flex-col overflow-hidden bg-surface-muted ring-1 ring-border ring-inset shadow-floating"
       style={{
         left: box.left + frame.x,
         top: box.top + frame.y,
         width: frame.width,
         height: frame.height,
         borderRadius: MINI_PLAYER_CORNER_RADIUS,
-        zIndex: MINI_PLAYER_Z_INDEX,
       }}
     >
       <BrowserSurface mode="float" className="min-h-0 flex-1" />
 
       <div
-        className="group absolute top-2.5 right-2.5 z-[var(--z-chrome-49)] flex items-center gap-1.5"
+        className="group absolute top-2.5 right-2.5 z-[var(--z-chrome-front)] flex items-center gap-1.5"
         data-pill-open={pillOpen ? "" : undefined}
       >
         <div
@@ -288,7 +286,7 @@ function FloatingBrowser({ dock }: { dock: RightDock }) {
           key={direction}
           role="presentation"
           data-mini-resize={direction}
-          className={`absolute z-[var(--z-chrome-49)] touch-none ${className}`}
+          className={`absolute z-[var(--z-chrome-front)] touch-none ${className}`}
           onPointerDown={(event) => beginGesture(event, direction)}
           onPointerMove={moveGesture}
           onPointerUp={endGesture}

@@ -35,8 +35,6 @@ const CUSTOM_PROP_DEF = /^\s*--[\w-]+\s*:/;
 /** @type {Record<string, Array<[string, string]>>} */
 const SUGGESTION_MAPS = {
   color: [
-    ["#7747ff", "--accent"],
-    ["#5528ce", "--accent-strong"],
     ["#0562ef", "--teal-deep"],
     ["#f15f55", "--danger"],
     ["#0db879", "--success"],
@@ -110,27 +108,21 @@ const SUGGESTION_MAPS = {
     ["1600ms", "--duration-pulse"],
   ],
   "z-index": [
-    ["1", "--z-chrome-1"],
-    ["2", "--z-chrome-2"],
-    ["3", "--z-chrome-3"],
-    ["4", "--z-chrome-4"],
-    ["5", "--z-chrome-5"],
-    ["6", "--z-chrome-6"],
-    ["7", "--z-chrome-7"],
-    ["10", "--z-chrome-10"],
-    ["11", "--z-chrome-11"],
-    ["12", "--z-chrome-12"],
-    ["15", "--z-chrome-15"],
-    ["16", "--z-chrome-16"],
-    ["49", "--z-chrome-49"],
+    ["-1", "--z-recessed"],
+    ["1", "--z-raised"],
+    ["2", "--z-chrome-pointer"],
+    ["3", "--z-chrome-ui"],
+    ["4", "--z-chrome-float"],
+    ["5", "--z-workspace-menu"],
+    ["6", "--z-chrome-front"],
+    ["48", "--z-chrome-player"],
     ["50", "--z-dropdown"],
-    ["60", "--z-chrome-60"],
+    ["60", "--z-chrome-sheet"],
     ["2147483647", "--z-veil"],
   ],
   "font-weight": [
     ["400", "--font-weight-regular"],
     ["500", "--font-weight-medium"],
-    ["600", "--font-weight-semibold"],
   ],
   "font-size": [
     ["0.75rem", "--text-xs"],
@@ -348,7 +340,7 @@ export function isDefinitionAllowlisted(relPath, line) {
   const normalized = relPath.replaceAll("\\", "/");
   if (!DEFINITION_ALLOWLIST_FILES.has(normalized)) return false;
   if (CUSTOM_PROP_DEF.test(line)) return true;
-  // Single-line token maps: `:root[data-accent="violet"] { --accent: #7747ff; … }`
+  // Single-line token maps: `:root[data-accent="amber"] { --accent: #f3ad20; … }`
   if (
     (/^\s*:root(?:\[[^\]]*\])*\s*\{/.test(line) || /^\s*@theme\b[^{]*\{/.test(line)) &&
     /--[\w-]+\s*:/.test(line)
@@ -1047,6 +1039,59 @@ export function countTsxByRule(findings) {
 /**
  * @param {{ file: string, line: number, severity: string, violation: string, suggestion: string }} f
  */
+/**
+ * `--z-*` and `--font-weight-*` in tokens.css must be referenced as var(--name)
+ * in product CSS/TSX. Catches defined-but-never-used leftovers like a stray
+ * `--font-weight-semibold`. Frozen workshop aliases (`--space-px-*`, etc.) are
+ * out of scope: they are documented as deprecated, not live vocabulary.
+ * @param {string} rootDir
+ * @returns {string[]}
+ */
+export function findUnusedLiveTokens(rootDir) {
+  const cssPath = path.join(rootDir, "src", "tokens.css");
+  let css = "";
+  try {
+    css = fs.readFileSync(cssPath, "utf8");
+  } catch {
+    return [];
+  }
+  const names = [...css.matchAll(/^\s*(--(?:z|font-weight)-[\w-]+)\s*:/gm)].map(
+    (match) => match[1],
+  );
+  /** @type {string[]} */
+  const blobs = [];
+  /**
+   * @param {string} dir
+   */
+  function walk(dir) {
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const abs = path.join(dir, entry.name);
+      const rel = path.relative(rootDir, abs).replaceAll("\\", "/");
+      if (entry.isDirectory()) {
+        if (entry.name === "node_modules" || entry.name === ".git" || isSkippedPath(rel + "/")) {
+          continue;
+        }
+        walk(abs);
+        continue;
+      }
+      if (abs === cssPath) continue;
+      if (!/\.(?:css|tsx|ts|mjs|js)$/.test(entry.name)) continue;
+      if (entry.name.includes(".test.") || entry.name.endsWith(".d.ts")) continue;
+      blobs.push(fs.readFileSync(abs, "utf8"));
+    }
+  }
+  walk(path.join(rootDir, "src"));
+  walk(path.join(rootDir, "desktop", "renderer"));
+  const blob = blobs.join("\n");
+  return names.filter((name) => !blob.includes(`var(${name})`));
+}
+
 function formatFinding(f) {
   return `${f.file}:${f.line}: ${f.severity}: ${f.violation} → ${f.suggestion}`;
 }
@@ -1068,6 +1113,15 @@ function main() {
       severity: "error",
       violation: "tokens.json dump is stale or missing",
       suggestion: "node scripts/export-tokens.mjs",
+    });
+  }
+  for (const name of findUnusedLiveTokens(rootDir)) {
+    errors.push({
+      file: "src/tokens.css",
+      line: 1,
+      severity: "error",
+      violation: `unused live token ${name}`,
+      suggestion: `reference var(${name}) in product CSS/TSX or delete the token`,
     });
   }
   for (const f of [...errors, ...warnings]) {

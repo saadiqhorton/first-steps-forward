@@ -37,7 +37,6 @@ Rules:
 | `--font-family-mono` / `--font-mono` | `"IBM Plex Mono", ui-monospace, monospace` | Paths, ids, code snippets, figures |
 | `--font-weight-regular` | `400` | Default body |
 | `--font-weight-medium` | `500` | Labels, buttons, section titles |
-| `--font-weight-semibold` | `600` | Strong emphasis (sparingly) |
 | `--text-xs` | `0.75rem` | Meta, mono labels, dense chrome |
 | `--text-sm` | `0.875rem` | Default control / UI text |
 | `--text-base` | `1rem` | Comfortable body reading |

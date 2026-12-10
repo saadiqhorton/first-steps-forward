@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import fc from "fast-check";
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 import {
   classifyLine,
   classifyLineAll,
@@ -16,6 +19,7 @@ import {
   countTsxByRule,
   isTsxSourceFile,
   scanTsxText,
+  findUnusedLiveTokens,
 } from "./token-audit.js";
 
 /**
@@ -96,7 +100,7 @@ test("definition allowlist for foundation, tokens, styles", () => {
   assert.equal(
     isDefinitionAllowlisted(
       "src/components/arc/foundation.css",
-      ':root[data-accent="violet"] { --accent: #7747ff; --accent-strong: #5528ce; }',
+      ':root[data-accent="amber"] { --accent: #f3ad20; --accent-strong: #9c6300; }',
     ),
     true,
   );
@@ -122,18 +126,18 @@ test("definition allowlist for foundation, tokens, styles", () => {
 
 test("foundation single-line accent map is not a Layer 3 error", () => {
   const r = classifyLine(
-    ':root[data-accent="violet"] { --accent: #7747ff; --accent-strong: #5528ce; }',
-    { file: "src/components/arc/foundation.css", lineNo: 122, inCustomPropDef: false },
+    ':root[data-accent="amber"] { --accent: #f3ad20; --accent-strong: #9c6300; }',
+    { file: "src/components/arc/foundation.css", lineNo: 126, inCustomPropDef: false },
   );
   assert.equal(r, null);
 });
 
 test("suggestToken maps known values", () => {
-  assert.equal(suggestToken("color", "#7747ff"), "--accent");
+  assert.equal(suggestToken("color", "#f15f55"), "--danger");
   assert.equal(suggestToken("spacing", "8px"), "--space-2");
   assert.equal(suggestToken("duration", "120ms"), "--duration-instant");
   assert.equal(suggestToken("font-weight", "500"), "--font-weight-medium");
-  assert.equal(suggestToken("z-index", "1"), "--z-chrome-1");
+  assert.equal(suggestToken("z-index", "1"), "--z-raised");
 });
 
 test("suggestToken maps Host Terminal hex to --color-terminal-* (not always --accent)", () => {
@@ -362,10 +366,10 @@ test("tsx-arbitrary-font-size ignores tokens and standard classes", () => {
 test("tsx-raw-color flags arbitrary colour literals and inline style colours", () => {
   const found = findingsFor(
     "tsx-raw-color",
-    `<div className="bg-[#7747ff] hover:text-[rgb(1,2,3)] border-t-[oklch(0.2_0.1_20)]" style={{ color: "#ff00aa" }} />`,
+    `<div className="bg-[#f15f55] hover:text-[rgb(1,2,3)] border-t-[oklch(0.2_0.1_20)]" style={{ color: "#ff00aa" }} />`,
   );
   assert.equal(found.length, 4);
-  assert.equal(found[0].suggestion, "--accent");
+  assert.equal(found[0].suggestion, "--danger");
 });
 
 test("tsx-raw-color ignores var() colours and token classes", () => {
@@ -404,7 +408,7 @@ test("tsx-arbitrary-shadow flags literal shadows and ignores var()", () => {
 test("tsx-arbitrary-z flags numeric z and ignores tokens", () => {
   const found = findingsFor("tsx-arbitrary-z", 'className="z-[60]"');
   assert.equal(found.length, 1);
-  assert.equal(found[0].suggestion, "--z-chrome-60");
+  assert.equal(found[0].suggestion, "--z-chrome-sheet");
   assert.equal(findingsFor("tsx-arbitrary-z", 'className="z-50 z-[var(--z-modal)]"').length, 0);
 });
 
@@ -524,6 +528,10 @@ test("auditFiles scans src TSX but not test files", () => {
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("every --z-* and --font-weight-* token in tokens.css is used in product", () => {
+  assert.deepEqual(findUnusedLiveTokens(REPO), []);
 });
 
 test("suggestToken always returns a -- token for random hex colours", () => {

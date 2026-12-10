@@ -43,7 +43,7 @@ Source: ADE `:root` in `src/styles.css` (overrides Arc `foundation.css`). `src/t
 - Dark highlights: paper/panel shift to warm charcoal; amber/teal lighten; borders darken; `--deck` stays near-black for code.
 - `--accent-foreground` remains dark ink in both themes (amber needs dark type on top).
 - `--focus-ring` is `var(--accent)` on ADE `:root` in both themes (WCAG 2.4.7). Arc’s vendored default remains transparent; do not copy it into product UI.
-- ADE’s accent is amber-only. Arc still ships `data-accent="violet"` and `--arc-gradient*` as dead kit. Product code must not set those attributes or tokens.
+- ADE’s accent is amber-only. The vendored Arc `data-accent="violet"` maps and `--arc-gradient*` brand wash are gone from `foundation.css`. `tsx-arc-kit` still errors if product code reintroduces them.
 
 ## Do
 
@@ -55,4 +55,4 @@ Source: ADE `:root` in `src/styles.css` (overrides Arc `foundation.css`). `src/t
 
 - Don't use Layer 1 names (`--ink`, `--amber`, `--neutral-*`) in component CSS when a semantic name exists.
 - Don't hard-code hex/oklch for UI chrome — theme flips will break.
-- Don't use Arc `--arc-gradient*` or `data-accent="violet"` in ADE product UI.
+- Don't use `--arc-gradient*` or `data-accent="violet"` in ADE product UI (removed from the vendored kit; gated by `tsx-arc-kit`).

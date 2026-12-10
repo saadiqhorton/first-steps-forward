@@ -148,3 +148,22 @@ test("scratch shadcn motion, glass, and shadow-lg fail the audit", () => {
   assert.ok(errors.some((item) => item.rule === "tsx-shadow-scale"));
   assert.ok(errors.some((item) => item.rule === "tsx-arc-kit"));
 });
+
+test("z-index tokens are a short semantic stack, not numbered chrome layers", () => {
+  const css = read("src/tokens.css");
+  assert.doesNotMatch(css, /--z-chrome-\d+/);
+  assert.match(css, /--z-chrome-pointer:\s*2/);
+  assert.match(css, /--z-chrome-ui:\s*3/);
+  assert.match(css, /--z-chrome-float:\s*4/);
+  assert.match(css, /--z-chrome-front:\s*6/);
+  assert.match(css, /--z-chrome-player:\s*48/);
+  assert.match(css, /--z-chrome-sheet:\s*60/);
+});
+
+test("unused font-weight-semibold and Arc violet kit stay gone", () => {
+  assert.doesNotMatch(read("src/tokens.css"), /--font-weight-semibold/);
+  const foundation = read("src/components/arc/foundation.css");
+  assert.doesNotMatch(foundation, /data-accent="violet"/);
+  assert.doesNotMatch(foundation, /--arc-gradient/);
+  assert.doesNotMatch(foundation, /#7747ff/);
+});

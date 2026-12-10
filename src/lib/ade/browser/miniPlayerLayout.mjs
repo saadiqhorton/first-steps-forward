@@ -6,8 +6,6 @@
 
 export const MINI_PLAYER_EDGE_GAP = 12;
 export const MINI_PLAYER_CORNER_RADIUS = 12;
-// Above the pane content and below dialogs.
-export const MINI_PLAYER_Z_INDEX = 48;
 const DEFAULT_BOX = { width: 320, height: 320 };
 const MIN_SIZE = { width: 240, height: 150 };
 

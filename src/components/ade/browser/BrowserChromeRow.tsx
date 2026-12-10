@@ -1121,7 +1121,7 @@ export function BrowserChromeRow({
         <div
           role="dialog"
           aria-label={captureDraft.label}
-          className="fixed inset-x-3 bottom-3 z-[var(--z-chrome-60)] mx-auto max-w-lg rounded-xl border border-border bg-surface p-3 shadow-floating"
+          className="fixed inset-x-3 bottom-3 z-[var(--z-chrome-sheet)] mx-auto max-w-lg rounded-xl border border-border bg-surface p-3 shadow-floating"
         >
           <div className="mb-2 flex items-center justify-between text-xs font-medium">
             <span>{captureDraft.label}</span>
@@ -1247,7 +1247,7 @@ export function BrowserChromeRow({
           role="dialog"
           aria-modal="true"
           aria-label="Send browser annotation"
-          className="fixed inset-x-3 bottom-3 z-[var(--z-chrome-60)] mx-auto max-h-[85vh] max-w-lg overflow-y-auto rounded-xl border border-border bg-surface p-3 shadow-floating"
+          className="fixed inset-x-3 bottom-3 z-[var(--z-chrome-sheet)] mx-auto max-h-[85vh] max-w-lg overflow-y-auto rounded-xl border border-border bg-surface p-3 shadow-floating"
         >
           <div className="mb-2 flex items-center justify-between text-xs font-medium">
             <span>Send annotation to conversation</span>
