@@ -15,8 +15,6 @@ export default tseslint.config(
       "test-results/**",
       "playwright-report/**",
       "renderer/generated/**",
-      "e2e/**",
-      "test/**",
     ],
   },
   {
@@ -51,5 +49,13 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.browser } },
     plugins: { "react-hooks": reactHooks },
     rules: { ...reactHooks.configs.recommended.rules },
+  },
+  // Tests may intentionally no-op teardown; keep argv spawn and other rules on.
+  {
+    files: ["e2e/**/*.{ts,tsx,js,mjs}", "test/**/*.{ts,tsx,js,mjs}"],
+    rules: {
+      "no-empty": "off",
+      "ade/no-swallowed-error": "off",
+    },
   },
 );
