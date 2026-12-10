@@ -1,6 +1,6 @@
-// Chromium paint-order checks for BrowserSurface layers that can coexist after
-// the chrome z-index collapse. Uses elementFromPoint with pointer-events forced
-// on so pointer-events:none overlays still participate.
+// Chromium checks that overlapping browser chrome layers keep their intended
+// order. Uses elementFromPoint with pointer-events forced on so
+// pointer-events:none overlays still participate.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
@@ -19,10 +19,10 @@ const executablePath =
   );
 
 test(
-  "BrowserSurface collapsed z-index layers keep main's paint order at overlaps",
+  "overlapping browser chrome layers keep their intended order",
   { skip: !executablePath || !existsSync(executablePath), timeout: 90_000 },
   async (t) => {
-    const root = await mkdtemp(path.join(ensureTestTmp(), "zpaint-"));
+    const root = await mkdtemp(path.join(ensureTestTmp(), "layer-order-"));
     const source = path.resolve("src");
     await symlink(path.resolve("node_modules"), path.join(root, "node_modules"));
     await writeFile(
@@ -242,117 +242,123 @@ createRoot(document.getElementById("root")).render(<App />);
     await page.goto(server.resolvedUrls.local[0], { timeout: 60_000 });
     await page.locator("[data-browser-surface]").waitFor();
 
-    // 1) zoom notice over annotation editor
-    await page.getByRole("button", { name: "Region" }).click();
-    const surface = page.locator("[data-browser-surface]");
-    const box = await surface.boundingBox();
-    await page.mouse.move(box.x + 200, box.y + 200);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 320, box.y + 280);
-    await page.mouse.up();
-    await page.getByRole("group", { name: "Annotation feedback" }).waitFor();
-    await page.evaluate(() => window.fireZoom(1.5));
-    await page.getByRole("status").filter({ hasText: "%" }).waitFor();
-    assert.equal(await page.evaluate(() => window.moveEditorUnderZoom()), true);
-    await page.evaluate(() => window.forceHitTest());
-    const zoomLayer = await page.evaluate(() => {
-      const zoom = [...document.querySelectorAll('[role="status"]')].find((n) =>
-        /%/.test(n.textContent || ""),
-      );
-      const r = zoom.getBoundingClientRect();
-      return window.layerAt(r.left + r.width / 2, r.top + r.height / 2);
+    await t.test("zoom notice stays above the annotation editor", async () => {
+      await page.evaluate(() => window.setScenario("zoom-editor"));
+      await page.getByRole("button", { name: "Region" }).click();
+      const surface = page.locator("[data-browser-surface]");
+      const box = await surface.boundingBox();
+      await page.mouse.move(box.x + 200, box.y + 200);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 320, box.y + 280);
+      await page.mouse.up();
+      await page.getByRole("group", { name: "Annotation feedback" }).waitFor();
+      await page.evaluate(() => window.fireZoom(1.5));
+      await page.getByRole("status").filter({ hasText: "%" }).waitFor();
+      assert.equal(await page.evaluate(() => window.moveEditorUnderZoom()), true);
+      await page.evaluate(() => window.forceHitTest());
+      const zoomLayer = await page.evaluate(() => {
+        const zoom = [...document.querySelectorAll('[role="status"]')].find((n) =>
+          /%/.test(n.textContent || ""),
+        );
+        const r = zoom.getBoundingClientRect();
+        return window.layerAt(r.left + r.width / 2, r.top + r.height / 2);
+      });
+      assert.equal(zoomLayer, "zoom");
+      await page.evaluate(() => window.clearHitTest());
     });
-    assert.equal(zoomLayer, "zoom");
-    await page.evaluate(() => window.clearHitTest());
 
-    // 2) page dialog over driving banner
-    await page.evaluate(() => window.setScenario("dialog-banners"));
-    await page.getByLabel("Page dialog").waitFor();
-    await page.evaluate(() => window.forceHitTest());
-    const dialogLayer = await page.evaluate(() => {
-      const dialog = document.querySelector('[aria-label="Page dialog"]');
-      const stage = document.querySelector("[data-browser-surface]");
-      const banner = [...document.querySelectorAll("div")].find(
-        (n) =>
-          n.childElementCount <= 3 &&
-          (n.textContent || "").includes("You're driving") &&
-          n.getBoundingClientRect().height < 80,
-      );
-      const stageBox = stage.getBoundingClientRect();
-      const b = banner.getBoundingClientRect();
-      dialog.style.position = "absolute";
-      dialog.style.top = `${b.top - stageBox.top}px`;
-      dialog.style.left = `${b.left - stageBox.left}px`;
-      dialog.style.transform = "none";
-      const d = dialog.getBoundingClientRect();
-      const x = (Math.max(b.left, d.left) + Math.min(b.right, d.right)) / 2;
-      const y = (Math.max(b.top, d.top) + Math.min(b.bottom, d.bottom)) / 2;
-      return window.layerAt(x, y);
+    await t.test("page dialog stays above the driving banner", async () => {
+      await page.evaluate(() => window.setScenario("dialog-banners"));
+      await page.getByLabel("Page dialog").waitFor();
+      await page.evaluate(() => window.forceHitTest());
+      const dialogLayer = await page.evaluate(() => {
+        const dialog = document.querySelector('[aria-label="Page dialog"]');
+        const stage = document.querySelector("[data-browser-surface]");
+        const banner = [...document.querySelectorAll("div")].find(
+          (n) =>
+            n.childElementCount <= 3 &&
+            (n.textContent || "").includes("You're driving") &&
+            n.getBoundingClientRect().height < 80,
+        );
+        const stageBox = stage.getBoundingClientRect();
+        const b = banner.getBoundingClientRect();
+        dialog.style.position = "absolute";
+        dialog.style.top = `${b.top - stageBox.top}px`;
+        dialog.style.left = `${b.left - stageBox.left}px`;
+        dialog.style.transform = "none";
+        const d = dialog.getBoundingClientRect();
+        const x = (Math.max(b.left, d.left) + Math.min(b.right, d.right)) / 2;
+        const y = (Math.max(b.top, d.top) + Math.min(b.bottom, d.bottom)) / 2;
+        return window.layerAt(x, y);
+      });
+      assert.equal(dialogLayer, "page-dialog");
+      await page.evaluate(() => window.clearHitTest());
     });
-    assert.equal(dialogLayer, "page-dialog");
-    await page.evaluate(() => window.clearHitTest());
 
-    // 3) file chooser over driving banner
-    await page.evaluate(() => window.setScenario("chooser-banners"));
-    await page.getByLabel("Page file picker").waitFor();
-    await page.evaluate(() => window.forceHitTest());
-    const chooserLayer = await page.evaluate(() => {
-      const chooser = document.querySelector('[aria-label="Page file picker"]');
-      const stage = document.querySelector("[data-browser-surface]");
-      const banner = [...document.querySelectorAll("div")].find(
-        (n) =>
-          n.childElementCount <= 3 &&
-          (n.textContent || "").includes("You're driving") &&
-          n.getBoundingClientRect().height < 80,
-      );
-      const stageBox = stage.getBoundingClientRect();
-      const b = banner.getBoundingClientRect();
-      chooser.style.position = "absolute";
-      chooser.style.top = `${b.top - stageBox.top}px`;
-      chooser.style.left = `${b.left - stageBox.left}px`;
-      chooser.style.transform = "none";
-      const d = chooser.getBoundingClientRect();
-      const x = (Math.max(b.left, d.left) + Math.min(b.right, d.right)) / 2;
-      const y = (Math.max(b.top, d.top) + Math.min(b.bottom, d.bottom)) / 2;
-      return window.layerAt(x, y);
+    await t.test("file chooser stays above the driving banner", async () => {
+      await page.evaluate(() => window.setScenario("chooser-banners"));
+      await page.getByLabel("Page file picker").waitFor();
+      await page.evaluate(() => window.forceHitTest());
+      const chooserLayer = await page.evaluate(() => {
+        const chooser = document.querySelector('[aria-label="Page file picker"]');
+        const stage = document.querySelector("[data-browser-surface]");
+        const banner = [...document.querySelectorAll("div")].find(
+          (n) =>
+            n.childElementCount <= 3 &&
+            (n.textContent || "").includes("You're driving") &&
+            n.getBoundingClientRect().height < 80,
+        );
+        const stageBox = stage.getBoundingClientRect();
+        const b = banner.getBoundingClientRect();
+        chooser.style.position = "absolute";
+        chooser.style.top = `${b.top - stageBox.top}px`;
+        chooser.style.left = `${b.left - stageBox.left}px`;
+        chooser.style.transform = "none";
+        const d = chooser.getBoundingClientRect();
+        const x = (Math.max(b.left, d.left) + Math.min(b.right, d.right)) / 2;
+        const y = (Math.max(b.top, d.top) + Math.min(b.bottom, d.bottom)) / 2;
+        return window.layerAt(x, y);
+      });
+      assert.equal(chooserLayer, "file-chooser");
+      await page.evaluate(() => window.clearHitTest());
     });
-    assert.equal(chooserLayer, "file-chooser");
-    await page.evaluate(() => window.clearHitTest());
 
-    // 4) agent cursor over blank overlay
-    await page.evaluate(() => window.setScenario("cursor-blank"));
-    await page.locator("[data-agent-browser-cursor]").waitFor();
-    await page.getByText("No preview yet").waitFor();
-    await page.evaluate(() => window.forceHitTest());
-    const cursorLayer = await page.evaluate(() => {
-      const cursor = document.querySelector("[data-agent-browser-cursor]");
-      const r = cursor.getBoundingClientRect();
-      return window.layerAt(r.left + 8, r.top + 8);
+    await t.test("agent cursor stays above the blank-page overlay", async () => {
+      await page.evaluate(() => window.setScenario("cursor-blank"));
+      await page.locator("[data-agent-browser-cursor]").waitFor();
+      await page.getByText("No preview yet").waitFor();
+      await page.evaluate(() => window.forceHitTest());
+      const cursorLayer = await page.evaluate(() => {
+        const cursor = document.querySelector("[data-agent-browser-cursor]");
+        const r = cursor.getBoundingClientRect();
+        return window.layerAt(r.left + 8, r.top + 8);
+      });
+      assert.equal(cursorLayer, "cursor");
+      await page.evaluate(() => window.clearHitTest());
     });
-    assert.equal(cursorLayer, "cursor");
-    await page.evaluate(() => window.clearHitTest());
 
-    // 5) open dropdown over mini-player
-    await page.evaluate(() => window.setScenario("mini-dropdown"));
-    await page.getByLabel("Agent browser, floating").waitFor();
-    await page.getByRole("menu").waitFor();
-    await page.evaluate(() => {
-      const menu = document.querySelector("[role=menu]");
-      const player = document.querySelector('[aria-label="Agent browser, floating"]');
-      const p = player.getBoundingClientRect();
-      const wrap = menu.closest("[data-radix-popper-content-wrapper]") || menu.parentElement;
-      wrap.style.transform = "none";
-      wrap.style.position = "fixed";
-      wrap.style.left = `${p.left + 40}px`;
-      wrap.style.top = `${p.top + 40}px`;
-      wrap.style.zIndex = getComputedStyle(menu).zIndex;
+    await t.test("open dropdown stays above the floating mini player", async () => {
+      await page.evaluate(() => window.setScenario("mini-dropdown"));
+      await page.getByLabel("Agent browser, floating").waitFor();
+      await page.getByRole("menu").waitFor();
+      await page.evaluate(() => {
+        const menu = document.querySelector("[role=menu]");
+        const player = document.querySelector('[aria-label="Agent browser, floating"]');
+        const p = player.getBoundingClientRect();
+        const wrap = menu.closest("[data-radix-popper-content-wrapper]") || menu.parentElement;
+        wrap.style.transform = "none";
+        wrap.style.position = "fixed";
+        wrap.style.left = `${p.left + 40}px`;
+        wrap.style.top = `${p.top + 40}px`;
+        wrap.style.zIndex = getComputedStyle(menu).zIndex;
+      });
+      await page.evaluate(() => window.forceHitTest());
+      const menuLayer = await page.evaluate(() => {
+        const menu = document.querySelector("[role=menu]");
+        const r = menu.getBoundingClientRect();
+        return window.layerAt(r.left + 20, r.top + 12);
+      });
+      assert.equal(menuLayer, "dropdown-menu");
     });
-    await page.evaluate(() => window.forceHitTest());
-    const menuLayer = await page.evaluate(() => {
-      const menu = document.querySelector("[role=menu]");
-      const r = menu.getBoundingClientRect();
-      return window.layerAt(r.left + 20, r.top + 12);
-    });
-    assert.equal(menuLayer, "dropdown-menu");
   },
 );

@@ -1044,11 +1044,11 @@ export function countTsxByRule(findings) {
  * `--z-*` and `--font-weight-*` in tokens.css must be referenced as var(--name)
  * in product CSS/TSX. Catches defined-but-never-used leftovers like a stray
  * `--font-weight-semibold`. Frozen workshop aliases (`--space-px-*`, etc.) are
- * out of scope: they are documented as deprecated, not live vocabulary.
+ * out of scope: they are documented as deprecated, not product vocabulary.
  * @param {string} rootDir
  * @returns {string[]}
  */
-export function findUnusedLiveTokens(rootDir) {
+export function findUnusedStackingAndWeightTokens(rootDir) {
   const cssPath = path.join(rootDir, "src", "tokens.css");
   let css = "";
   try {
@@ -1116,12 +1116,12 @@ function main() {
       suggestion: "node scripts/export-tokens.mjs",
     });
   }
-  for (const name of findUnusedLiveTokens(rootDir)) {
+  for (const name of findUnusedStackingAndWeightTokens(rootDir)) {
     errors.push({
       file: "src/tokens.css",
       line: 1,
       severity: "error",
-      violation: `unused live token ${name}`,
+      violation: `defined but unused stacking/weight token ${name}`,
       suggestion: `reference var(${name}) in product CSS/TSX or delete the token`,
     });
   }

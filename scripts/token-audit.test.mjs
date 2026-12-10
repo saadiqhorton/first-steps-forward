@@ -19,7 +19,7 @@ import {
   countTsxByRule,
   isTsxSourceFile,
   scanTsxText,
-  findUnusedLiveTokens,
+  findUnusedStackingAndWeightTokens,
 } from "./token-audit.js";
 
 /**
@@ -530,8 +530,8 @@ test("auditFiles scans src TSX but not test files", () => {
   }
 });
 
-test("every --z-* and --font-weight-* token in tokens.css is used in product", () => {
-  assert.deepEqual(findUnusedLiveTokens(REPO), []);
+test("every stacking and font-weight token in tokens.css is used in product", () => {
+  assert.deepEqual(findUnusedStackingAndWeightTokens(REPO), []);
 });
 
 test("suggestToken always returns a -- token for random hex colours", () => {
