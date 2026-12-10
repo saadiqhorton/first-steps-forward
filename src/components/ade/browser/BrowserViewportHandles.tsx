@@ -181,7 +181,7 @@ export function BrowserViewportHandles({
       type="button"
       aria-label={`${label}. Use arrow keys to resize.`}
       title={label}
-      className={`absolute z-20 grid size-6 touch-none place-items-center rounded bg-panel/80 text-dim shadow ring-1 ring-line hover:text-ink focus-visible:outline-2 focus-visible:outline-amber ${cursor}`}
+      className={`absolute z-20 grid size-6 touch-none place-items-center rounded bg-surface/80 text-muted-foreground shadow ring-1 ring-border hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary ${cursor}`}
       style={style}
       onPointerDown={(event) => down(direction, event)}
       onPointerMove={move}
@@ -234,14 +234,14 @@ export function BrowserViewportHandles({
         "cursor-nwse-resize",
       )}
       {preview ? (
-        <div className="pointer-events-none absolute top-3 left-1/2 z-30 -translate-x-1/2 rounded bg-panel px-2 py-1 text-xs shadow">
+        <div className="pointer-events-none absolute top-3 left-1/2 z-30 -translate-x-1/2 rounded bg-surface px-2 py-1 text-xs shadow">
           {preview.width} × {preview.height}
         </div>
       ) : null}
       {error ? (
         <div
           role="alert"
-          className="absolute bottom-2 left-2 z-30 rounded bg-panel p-2 text-xs text-danger"
+          className="absolute bottom-2 left-2 z-30 rounded bg-surface p-2 text-xs text-danger"
         >
           {error}
         </div>

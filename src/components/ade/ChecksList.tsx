@@ -3,8 +3,8 @@ import type { Check, CheckStatus } from "@/lib/ade/types";
 const STYLE: Record<CheckStatus, { label: string; cls: string; glyph: string }> = {
   passed: { label: "Passed", cls: "text-teal", glyph: "✓" },
   failed: { label: "Failed", cls: "text-danger", glyph: "×" },
-  skipped: { label: "Skipped", cls: "text-dim", glyph: "–" },
-  not_run: { label: "Not run", cls: "text-amber-deep", glyph: "○" },
+  skipped: { label: "Skipped", cls: "text-muted-foreground", glyph: "–" },
+  not_run: { label: "Not run", cls: "text-primary-deep", glyph: "○" },
 };
 
 export function summarizeChecks(checks: Check[]) {
@@ -22,7 +22,7 @@ export function summarizeChecks(checks: Check[]) {
 
 export function ChecksList({ checks }: { checks: Check[] }) {
   if (!checks.length)
-    return <p className="text-(length:--text-xs) text-dim">Checks haven't run yet.</p>;
+    return <p className="text-(length:--text-xs) text-muted-foreground">Checks haven't run yet.</p>;
   const s = summarizeChecks(checks);
   const sharedSkipDetail =
     checks.length > 1 &&
@@ -33,20 +33,20 @@ export function ChecksList({ checks }: { checks: Check[] }) {
 
   return (
     <div>
-      <div className="mb-2 flex items-center gap-2 font-mono text-caption text-dim">
+      <div className="mb-2 flex items-center gap-2 font-mono text-caption text-muted-foreground">
         <span>{s.text}</span>
         <span
-          className={`ml-auto rounded-sm px-1.5 py-0.5 text-caption ${s.verified ? "bg-teal/15 text-teal-deep" : "bg-amber/15 text-amber-deep"}`}
+          className={`ml-auto rounded-sm px-1.5 py-0.5 text-caption ${s.verified ? "bg-teal/15 text-teal-deep" : "bg-primary/15 text-primary-deep"}`}
         >
           {s.verified ? "Verified by checks" : "Not fully verified"}
         </span>
       </div>
       {sharedSkipDetail ? (
-        <p className="mb-2 rounded-lg border border-line bg-paper px-3 py-2 text-ui leading-relaxed text-dim">
+        <p className="mb-2 rounded-lg border border-border bg-background px-3 py-2 text-ui leading-relaxed text-muted-foreground">
           {sharedSkipDetail}
         </p>
       ) : null}
-      <ul className="card-panel divide-y divide-line">
+      <ul className="card-panel divide-y divide-border">
         {checks.map((c) => {
           const st = STYLE[c.status];
           return (
@@ -58,7 +58,7 @@ export function ChecksList({ checks }: { checks: Check[] }) {
               <span className="ml-auto text-right">
                 <span className={`block text-caption font-medium ${st.cls}`}>{st.label}</span>
                 {!sharedSkipDetail && c.detail ? (
-                  <span className="block max-w-[520px] whitespace-pre-wrap break-words font-mono text-caption leading-snug text-dim">
+                  <span className="block max-w-[520px] whitespace-pre-wrap break-words font-mono text-caption leading-snug text-muted-foreground">
                     {c.detail}
                   </span>
                 ) : null}

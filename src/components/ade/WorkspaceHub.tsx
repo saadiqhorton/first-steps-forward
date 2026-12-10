@@ -29,12 +29,13 @@ import {
   type WorkspaceInboxItem,
 } from "@/lib/ade/workspaceApi";
 import { useAdeState } from "@/lib/ade/store";
+import { plainPreview, timeAgo as formatTimeAgo } from "@/lib/ade/timeAgo.mjs";
 import { useShell } from "@/components/ade/shellContext";
 import { DevicesSection } from "@/components/ade/DevicesSection";
 
 const card = "card-panel";
-const quietButton = "btn-quiet btn-sm gap-2 disabled:cursor-not-allowed disabled:opacity-50";
-const primaryButton = "btn-amber btn-sm gap-2 font-medium disabled:opacity-50";
+const quietButton = "btn-quiet btn-sm gap-2 disabled:cursor-not-allowed ";
+const primaryButton = "btn-amber btn-sm gap-2 font-medium ";
 const DEFAULT_VOICE: VoiceSettings = {
   chimeDuringDictation: true,
 };
@@ -50,15 +51,8 @@ function usePollingQuery<T>(key: unknown[], queryFn: () => Promise<T>, enabled =
   });
 }
 function timeAgo(at?: number) {
-  if (!at) return "Just now";
-  const mins = Math.max(0, Math.floor((Date.now() - at) / 60000));
-  return mins < 1
-    ? "Just now"
-    : mins < 60
-      ? `${mins}m ago`
-      : mins < 1440
-        ? `${Math.floor(mins / 60)}h ago`
-        : `${Math.floor(mins / 1440)}d ago`;
+  if (!at) return "just now";
+  return formatTimeAgo(Date.now(), at) || "just now";
 }
 function statusLabel(status: string) {
   return status.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
@@ -110,7 +104,7 @@ export function WorkspaceOverview() {
             <span className="label-mono">/ home</span>
           </div>
           <h1 className="mt-2 text-lg font-medium leading-snug">Home</h1>
-          <p className="mt-1 text-xs leading-5 text-dim">
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
             Projects, decisions and Luna in one local workspace.
           </p>
         </div>
@@ -135,9 +129,9 @@ export function WorkspaceOverview() {
             <span className="text-2xl font-medium leading-none tabular-nums">
               {inboxQuery.isPending || inboxQuery.isError ? "—" : inboxCount}
             </span>
-            <span className="text-xs text-dim">Inbox</span>
+            <span className="text-xs text-muted-foreground">Inbox</span>
           </span>
-          <ArrowUpRight className="size-4 text-dim" strokeWidth={1.5} aria-hidden />
+          <ArrowUpRight className="size-4 text-muted-foreground" strokeWidth={1.5} aria-hidden />
         </Link>
         <Link
           to="/workspace/projects"
@@ -147,9 +141,13 @@ export function WorkspaceOverview() {
             <span className="text-2xl font-medium leading-none tabular-nums">
               {sessions.filter((s) => ["working", "verifying", "queued"].includes(s.status)).length}
             </span>
-            <span className="text-xs text-dim">Active sessions</span>
+            <span className="text-xs text-muted-foreground">Active sessions</span>
           </span>
-          <ArrowUpRight className="size-4 shrink-0 text-dim" strokeWidth={1.5} aria-hidden />
+          <ArrowUpRight
+            className="size-4 shrink-0 text-muted-foreground"
+            strokeWidth={1.5}
+            aria-hidden
+          />
         </Link>
         <Link
           to="/workspace/assistant"
@@ -161,9 +159,9 @@ export function WorkspaceOverview() {
                 ? "—"
                 : (assistant?.threads?.length ?? 0)}
             </span>
-            <span className="text-xs text-dim">Luna chats</span>
+            <span className="text-xs text-muted-foreground">Luna chats</span>
           </span>
-          <ArrowUpRight className="size-4 text-dim" strokeWidth={1.5} aria-hidden />
+          <ArrowUpRight className="size-4 text-muted-foreground" strokeWidth={1.5} aria-hidden />
         </Link>
       </section>
       <div className="workspace-columns">
@@ -369,7 +367,7 @@ function ThreadCard({ thread }: { thread: AssistantThread }) {
       <span className={`status-dot ${thread.status}`} />
       <b>{thread.title || "New conversation"}</b>
       <small>
-        {thread.preview || statusLabel(thread.status)} · {timeAgo(thread.updatedAt)}
+        {plainPreview(thread.preview) || statusLabel(thread.status)} · {timeAgo(thread.updatedAt)}
       </small>
       {isThreadUnread(thread) && <span className="workspace-unread">New reply</span>}
     </Link>
@@ -498,7 +496,7 @@ export function WorkspaceInbox() {
             <span className="label-mono">/ inbox</span>
           </div>
           <h1 className="mt-2 text-lg font-medium leading-snug">Inbox</h1>
-          <p className="mt-1 text-xs leading-5 text-dim">
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
             Decisions, updates and work that needs a look.
           </p>
         </div>
@@ -582,7 +580,7 @@ export function WorkspaceInbox() {
             {bulkNotice && (
               <span
                 role="alert"
-                className={`text-xs ${bulkNotice.error ? "text-danger" : "text-dim"}`}
+                className={`text-xs ${bulkNotice.error ? "text-danger" : "text-muted-foreground"}`}
               >
                 {bulkNotice.text}
               </span>
@@ -599,7 +597,7 @@ export function WorkspaceInbox() {
         {inboxQuery.isError ? (
           <div className={`${card} workspace-empty`} role="alert">
             <span className="grid gap-0.5">
-              <b className="text-ui font-medium text-ink">Could not load the inbox</b>
+              <b className="text-ui font-medium text-foreground">Could not load the inbox</b>
               <span className="text-danger">
                 {inboxQuery.error instanceof Error
                   ? inboxQuery.error.message
@@ -616,7 +614,7 @@ export function WorkspaceInbox() {
           <div className={`${card} workspace-empty`}>
             <Check className="size-4 shrink-0 text-teal-deep" strokeWidth={1.5} aria-hidden />
             <span className="grid gap-0.5">
-              <b className="text-ui font-medium text-ink">
+              <b className="text-ui font-medium text-foreground">
                 {query || projectId ? "No conversations match" : "All caught up"}
               </b>
               <span>
@@ -882,19 +880,19 @@ export function WorkspaceSettings() {
     <main className="workspace-page @container">
       <div className="max-w-3xl">
         <div className="flex items-center gap-2">
-          <Link to="/workspace" className="label-mono hover:text-ink">
+          <Link to="/workspace" className="label-mono hover:text-foreground">
             Workspace
           </Link>
           <span className="label-mono">/ settings</span>
         </div>
         <h1 className="mt-2 text-lg font-medium leading-snug">Luna settings</h1>
-        <p className="mt-1 text-sm leading-5 text-dim">Choose how dictation sounds.</p>
+        <p className="mt-1 text-sm leading-5 text-muted-foreground">Choose how dictation sounds.</p>
         <div className="label-section mb-2 mt-6">Dictation</div>
-        <section className="card-panel divide-y divide-line">
+        <section className="card-panel divide-y divide-border">
           <label className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3">
             <span>
               <span className="block text-sm font-medium">Dictation chime</span>
-              <span className="block text-xs leading-5 text-dim">
+              <span className="block text-xs leading-5 text-muted-foreground">
                 Play a short cue when microphone capture starts.
               </span>
             </span>
@@ -1111,7 +1109,7 @@ export function WorkspaceProjects() {
             <span className="label-mono">/ projects</span>
           </div>
           <h1 className="mt-2 text-lg font-medium leading-snug">Projects</h1>
-          <p className="mt-1 text-xs leading-5 text-dim">
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
             A home for every codebase and the work happening inside it.
           </p>
         </div>

@@ -29,7 +29,7 @@
 ## 4. Tokens used
 
 - Panel/border utilities (`border-line` / `--border`, `text-dim` / `--text-muted`)
-- Focus ring: amber (`ring-amber/35` on panel when textarea focused)
+- Focus: textarea `focus-visible:outline-2 focus-visible:outline-primary`; panel may use `ring-primary/35`
 - Danger text for `error`; disabled opacity on controls
 
 ## 5. Props/API
@@ -45,7 +45,7 @@
 ## 6. States
 
 - default, focus-within (panel ring), dragging files, sending, disabled (`disabledReason` / `!draftReady`)
-- running turn (Send later always; Send now when the harness can steer or interrupt; copy from `steerNote`), suggestions open, agent picker open
+- running turn (Send later always; Send now when the harness can steer or interrupt; copy from `steerNote`). After stop, the same queue is SessionView "Waiting to send" with Send these / Don't send. Same `btn-amber` / `btn-quiet` `btn-sm`.
 - error (footer `role="alert"`)
 - dictating: textarea `readOnly`, live interim text shown at the caret captured on start, finals committed into the draft; Escape, the mic button, sending, unmount, or the composer becoming disabled stops it
 
@@ -70,4 +70,4 @@ import { Composer } from "@/components/ade/Composer";
 
 ## 8. Cross-references
 
-- Related: SessionMessage, AgentPicker, ContextPills, BrowserChrome (feedback attach), SegmentedControl (Luna's Chat/Work control sits above the composer)
+- Related: SessionView (steer/queue), SessionMessage, AgentPicker, ComposerAttachments, DictationControl, ContextPills

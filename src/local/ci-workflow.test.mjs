@@ -1,7 +1,7 @@
 // The GitHub Actions suite must stay the same commands AGENTS.md requires before "done".
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -29,4 +29,13 @@ test("ci.yml and AGENTS.md both list the full local contract", () => {
   // Default Actions workspace is too long for Chromium's 107-byte socket.
   assert.match(workflow, /REPO: \/home\/runner\/s/);
   assert.match(workflow, /Move checkout to a short path/);
+  assert.match(workflow, /ADE_REQUIRE_BROWSER: "1"/);
+  assert.match(workflow, /ADE_TEST_CHROMIUM=\$chrome/);
+});
+
+test("CI Chromium is present when ADE_REQUIRE_BROWSER=1", () => {
+  if (process.env.ADE_REQUIRE_BROWSER !== "1") return;
+  const chrome = process.env.ADE_TEST_CHROMIUM;
+  assert.ok(chrome, "ADE_TEST_CHROMIUM must be set when ADE_REQUIRE_BROWSER=1");
+  assert.equal(existsSync(chrome), true, `Chromium missing at ${chrome}`);
 });

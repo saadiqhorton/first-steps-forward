@@ -35,17 +35,20 @@ export function BrowserUnreachable({
   }
   const code = /ERR_[A-Z_]+/.exec(error.description)?.[0] ?? error.description;
   return (
-    <div className="absolute inset-0 z-[4] overflow-y-auto bg-paper text-ink" role="alert">
+    <div
+      className="absolute inset-0 z-[var(--z-chrome-4)] overflow-y-auto bg-background text-foreground"
+      role="alert"
+    >
       <div className="mx-auto flex min-h-full w-full max-w-xl flex-col px-6 py-8">
-        <FileWarning className="mb-5 size-10 text-dim" aria-hidden />
-        <h2 className="mb-3 text-xl font-semibold">This site can’t be reached</h2>
-        <p className="text-sm text-dim">
-          <span className="font-semibold text-ink">{host}</span>:{" "}
+        <FileWarning className="mb-5 size-10 text-muted-foreground" aria-hidden />
+        <h2 className="mb-3 text-xl font-medium">This site can’t be reached</h2>
+        <p className="text-sm text-muted-foreground">
+          <span className="font-medium text-foreground">{host}</span>:{" "}
           {ERROR_MESSAGES[code] ?? (code || "Network error")}.
         </p>
         {showDetails ? (
-          <div className="mt-5 rounded-md border border-line bg-panel p-3 text-xs text-dim">
-            <p className="mb-2 font-medium text-ink">Try:</p>
+          <div className="mt-5 rounded-md border border-border bg-surface p-3 text-xs text-muted-foreground">
+            <p className="mb-2 font-medium text-foreground">Try:</p>
             <ul className="list-disc space-y-1 pl-4">
               <li>Checking your connection</li>
               <li>Confirming the development server is running</li>
@@ -53,7 +56,7 @@ export function BrowserUnreachable({
             </ul>
           </div>
         ) : null}
-        <p className="mt-6 text-xs text-dim">{code || "ERR_FAILED"}</p>
+        <p className="mt-6 text-xs text-muted-foreground">{code || "ERR_FAILED"}</p>
         <div className="mt-auto flex gap-2 pt-6">
           <button
             type="button"

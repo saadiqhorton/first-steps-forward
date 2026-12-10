@@ -6,7 +6,7 @@ import { mkdtempSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } 
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const DEFAULT_PATTERNS = ["src/**/*.test.mjs", "scripts/run-tests.test.mjs"];
+export const DEFAULT_PATTERNS = ["src/**/*.test.mjs", "scripts/**/*.test.mjs"];
 const STALE_MS = 12 * 60 * 60 * 1000;
 const RUN_DIR = /^[A-Za-z0-9]{6}$/;
 // Linux caps a Unix socket path at 107 bytes, and Chromium puts its singleton socket at

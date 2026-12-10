@@ -1,4 +1,4 @@
-import { Pencil, Plus, SquareTerminal, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { TextShimmer } from "@/components/arc/text-shimmer/text-shimmer";
 import type { CustomAcpAgent } from "@/lib/ade/customAcpApi";
 import {
@@ -11,7 +11,7 @@ import type { Agent } from "@/lib/ade/types";
 import { AgentLogo } from "@/components/ade/AgentLogo";
 
 const ICON_BUTTON =
-  "grid size-7 shrink-0 place-items-center rounded-lg text-dim transition-colors hover:bg-ink/[0.04] hover:text-ink";
+  "grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground";
 
 function commandLine(agent: CustomAcpAgent) {
   return [agent.command, ...(agent.args ?? [])].join(" ");
@@ -26,8 +26,9 @@ function envSummary(agent: CustomAcpAgent) {
 
 function runtimeCopy(kind: RuntimeKind): { label: string; className: string } {
   if (kind === "ready") return { label: "Ready", className: "bg-teal/15 text-teal-deep" };
-  if (kind === "missing") return { label: "Command not found", className: "bg-ink/5 text-dim" };
-  return { label: "Status unknown", className: "bg-ink/5 text-dim" };
+  if (kind === "missing")
+    return { label: "Command not found", className: "bg-foreground/5 text-muted-foreground" };
+  return { label: "Status unknown", className: "bg-foreground/5 text-muted-foreground" };
 }
 
 function asAgent(row: CustomAcpAgent, runtime?: Agent): Agent {
@@ -89,11 +90,11 @@ export function CustomAcpSection({
   onRetry: () => void;
 }) {
   return (
-    <section className="grid gap-3" data-custom-acp-list={phase}>
+    <section id="custom-acp" className="grid gap-3" data-custom-acp-list={phase}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="label-mono">Custom ACP</div>
-          <p className="mt-1 max-w-xl text-xs leading-relaxed text-dim">
+          <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">
             A local command that speaks ACP. It appears in the picker next to the built-in agents
             and runs on the same streaming path.
           </p>
@@ -104,7 +105,7 @@ export function CustomAcpSection({
       {phase === "error" ? <ListError message={errorMessage} onRetry={onRetry} /> : null}
       {phase === "empty" ? <ListEmpty onAdd={onAdd} /> : null}
       {phase === "ready" ? (
-        <div className="card-panel divide-y divide-line overflow-hidden">
+        <div className="card-panel divide-y divide-border overflow-hidden">
           {agents.map((agent) => (
             <CustomAcpRow
               key={agent.id}
@@ -126,10 +127,10 @@ export function CustomAcpSection({
 function ListLoading() {
   return (
     <div className="card-panel px-4 py-6" data-state="loading">
-      <TextShimmer as="p" className="text-ui text-dim">
+      <TextShimmer as="p" className="text-ui text-muted-foreground">
         Reading saved harnesses
       </TextShimmer>
-      <p className="mt-2 text-xs leading-relaxed text-dim">
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
         ADE is loading the custom ACP commands stored on this machine.
       </p>
     </div>
@@ -141,7 +142,7 @@ function ListError({ message, onRetry }: { message?: string | undefined; onRetry
     <div className="card-panel grid gap-3 p-4" data-state="error" role="alert">
       <div>
         <p className="text-ui font-medium text-danger">Could not load custom harnesses</p>
-        <p className="mt-1 text-xs leading-relaxed text-dim">
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
           {message || "The local service did not return the saved ACP commands."}
         </p>
       </div>
@@ -155,12 +156,9 @@ function ListError({ message, onRetry }: { message?: string | undefined; onRetry
 function ListEmpty({ onAdd }: { onAdd: () => void }) {
   return (
     <div className="card-panel grid justify-items-start gap-3 p-5" data-state="empty">
-      <span className="grid size-8 place-items-center rounded-sm bg-ink/5 text-dim">
-        <SquareTerminal className="size-4" strokeWidth={1.5} aria-hidden />
-      </span>
       <div>
         <p className="text-ui font-medium">No custom ACP harnesses yet</p>
-        <p className="mt-1 max-w-md text-xs leading-relaxed text-dim">
+        <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
           Add a local command that speaks the Agent Client Protocol on stdin and stdout. ADE starts
           it with an argument array, never a shell.
         </p>
@@ -195,7 +193,7 @@ function CustomAcpRow({
     return (
       <div className="grid gap-3 px-4 py-4" data-state="confirming" data-harness={agent.id}>
         <p className="text-ui font-medium">Remove {agent.name}?</p>
-        <p className="text-xs leading-relaxed text-dim">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           It leaves the picker. Environment values saved for it are deleted from this machine.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -213,7 +211,7 @@ function CustomAcpRow({
   if (row.phase === "removing") {
     return (
       <div className="px-4 py-4" data-state="removing" data-harness={agent.id}>
-        <TextShimmer as="p" className="text-ui text-dim">
+        <TextShimmer as="p" className="text-ui text-muted-foreground">
           {`Removing ${agent.name}`}
         </TextShimmer>
       </div>
@@ -229,7 +227,7 @@ function CustomAcpRow({
         role="alert"
       >
         <p className="text-ui font-medium text-danger">Could not remove {agent.name}</p>
-        <p className="text-xs leading-relaxed text-dim">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           {row.message || "The local service did not delete this harness."}
         </p>
         <div className="flex flex-wrap gap-2">
@@ -250,15 +248,17 @@ function CustomAcpRow({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <strong className="text-(length:--text-sm)">{agent.name}</strong>
-          <span className="rounded-sm px-1.5 py-0.5 font-mono text-2xs text-dim">Custom ACP</span>
+          <span className="rounded-sm px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">
+            Custom ACP
+          </span>
           <span className={`rounded-sm px-1.5 py-0.5 font-mono text-2xs ${status.className}`}>
             {status.label}
           </span>
         </div>
-        <p className="mt-1 truncate font-mono text-(length:--text-xs) text-dim">
+        <p className="mt-1 truncate font-mono text-(length:--text-xs) text-muted-foreground">
           {commandLine(agent)}
         </p>
-        <p className="mt-1 text-xs leading-relaxed text-dim">{envSummary(agent)}</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{envSummary(agent)}</p>
       </div>
       <div className="flex shrink-0 gap-1">
         <button

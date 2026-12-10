@@ -24,8 +24,8 @@ export function RemoveConfirm({
 }) {
   const remove = useCustomizeAction((id: string) => removeChange(id));
   return (
-    <div className="rounded-md border border-line bg-surface-muted px-3 py-3" role="group">
-      <p className="text-ui text-ink">Remove “{change.title}” from your ADE?</p>
+    <div className="rounded-md border border-border bg-surface-muted px-3 py-3" role="group">
+      <p className="text-ui text-foreground">Remove “{change.title}” from your ADE?</p>
       <p className="mt-1 text-xs leading-5 text-[color:var(--text-secondary)]">
         It is taken out of your version. You can ask for it again later.
       </p>
@@ -74,12 +74,14 @@ export function KeptList({
     <section aria-label="Kept changes" className="space-y-3">
       <div className="flex items-baseline gap-2">
         <h2 className="label-section">Kept in your ADE</h2>
-        {kept.length > 0 && <span className="text-xs text-dim tabular-nums">{kept.length}</span>}
+        {kept.length > 0 && (
+          <span className="text-xs text-muted-foreground tabular-nums">{kept.length}</span>
+        )}
       </div>
       {without && <StockNotice flag={state.current.withoutChanges} compact />}
       {switching && <SwitchCard state={state} />}
       {kept.length > 0 && (
-        <ul className="card-panel divide-y divide-line overflow-hidden">
+        <ul className="card-panel divide-y divide-border overflow-hidden">
           {kept.map((change) => {
             const files = `${change.files.length} file${change.files.length === 1 ? "" : "s"}`;
             if (confirming === change.id)
@@ -95,24 +97,24 @@ export function KeptList({
             return (
               <li key={change.id} className="flex items-center gap-3 px-3 py-2.5">
                 <CircleCheck
-                  className={`size-4 shrink-0 ${without ? "text-dim" : "text-teal"}`}
+                  className={`size-4 shrink-0 ${without ? "text-muted-foreground" : "text-teal"}`}
                   strokeWidth={1.5}
                   aria-hidden
                 />
                 <div className="min-w-0 flex-1">
                   {change.id === currentId ? (
-                    <p className="truncate text-ui text-ink">{change.title}</p>
+                    <p className="truncate text-ui text-foreground">{change.title}</p>
                   ) : (
                     <Link
                       to="/workspace/customize/$changeId"
                       params={{ changeId: change.id }}
-                      className="block truncate text-ui text-ink hover:underline"
+                      className="block truncate text-ui text-foreground hover:underline"
                       title={change.request}
                     >
                       {change.title}
                     </Link>
                   )}
-                  <p className="truncate text-xs text-dim tabular-nums">
+                  <p className="truncate text-xs text-muted-foreground tabular-nums">
                     Kept {changeDate(now, change.keptAt ?? change.updatedAt)} · {files}
                   </p>
                 </div>
@@ -120,7 +122,7 @@ export function KeptList({
                   type="button"
                   onClick={() => setConfirming(change.id)}
                   aria-label={`Remove “${change.title}”`}
-                  className="btn-quiet btn-sm min-h-[var(--control-height-md)] shrink-0 text-dim hover:text-ink lg:min-h-0"
+                  className="btn-quiet btn-sm min-h-[var(--control-height-md)] shrink-0 text-muted-foreground hover:text-foreground lg:min-h-0"
                 >
                   <Trash2 className="size-3.5" strokeWidth={1.5} aria-hidden />
                   Remove

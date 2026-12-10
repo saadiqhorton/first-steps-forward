@@ -75,7 +75,7 @@ export function WorkflowEditor({
         {editing ? "Edit workflow" : fromBuiltIn ? "Customize workflow" : "New workflow"}
       </h2>
       {fromBuiltIn && !editing ? (
-        <p className="text-(length:--text-xs) text-dim">
+        <p className="text-(length:--text-xs) text-muted-foreground">
           Saving creates your own copy under Yours. The built-in stays unchanged.
         </p>
       ) : null}
@@ -90,7 +90,7 @@ export function WorkflowEditor({
           onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
           maxLength={80}
           required
-          className="mt-2 w-full rounded-lg border border-line bg-paper px-3 py-2 text-ui"
+          className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-ui"
         />
       </div>
 
@@ -103,7 +103,7 @@ export function WorkflowEditor({
           value={draft.description}
           onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))}
           maxLength={200}
-          className="mt-2 w-full rounded-lg border border-line bg-paper px-3 py-2 text-ui"
+          className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-ui"
         />
       </div>
 
@@ -117,7 +117,7 @@ export function WorkflowEditor({
           onChange={(e) => setDraft((d) => ({ ...d, prompt: e.target.value }))}
           rows={8}
           required
-          className="mt-2 w-full resize-y rounded-lg border border-line bg-paper px-3 py-2 font-mono text-xs leading-relaxed"
+          className="mt-2 w-full resize-y rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs leading-relaxed"
         />
       </div>
 
@@ -140,7 +140,7 @@ export function WorkflowEditor({
                 return { ...d, agentId: value as AgentId };
               });
             }}
-            className="mt-2 w-full rounded-lg border border-line bg-paper px-3 py-2 text-ui"
+            className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-ui"
           >
             <option value="">Any / default</option>
             {agents.map((agent) => (
@@ -168,7 +168,7 @@ export function WorkflowEditor({
                 return { ...d, permission: value as Permission };
               });
             }}
-            className="mt-2 w-full rounded-lg border border-line bg-paper px-3 py-2 text-ui"
+            className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-ui"
           >
             <option value="">Default</option>
             <option value="build">Build</option>

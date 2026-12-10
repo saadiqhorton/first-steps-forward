@@ -6,12 +6,12 @@ import { useAdeState } from "@/lib/ade/store";
 export const Route = createFileRoute("/history")({
   head: () => ({
     meta: [
-      { title: "History — ADE" },
+      { title: "History: ADE" },
       {
         name: "description",
         content: "Search and reopen past agent sessions across all your projects.",
       },
-      { property: "og:title", content: "History — ADE" },
+      { property: "og:title", content: "History: ADE" },
       { property: "og:description", content: "Every task session, kept and searchable." },
     ],
   }),

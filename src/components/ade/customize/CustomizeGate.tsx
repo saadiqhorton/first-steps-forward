@@ -5,7 +5,7 @@ import { Breadcrumb } from "./ChangeHeader";
 
 function Frame({
   status,
-  dot = "bg-dim",
+  dot = "bg-muted-foreground",
   children,
 }: {
   status: string;
@@ -14,9 +14,9 @@ function Frame({
 }) {
   return (
     <>
-      <header className="shrink-0 border-b border-line px-4 pt-5 pb-4 @lg:px-7">
+      <header className="shrink-0 border-b border-border px-4 pt-5 pb-4 @lg:px-7">
         <Breadcrumb />
-        <p className="mt-3 flex items-center gap-2 text-xs text-dim">
+        <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
           <span className={`size-1.5 shrink-0 rounded-full ${dot}`} aria-hidden />
           {status}
         </p>
@@ -44,7 +44,7 @@ export function CustomizeGate({
   if (hydrated && !serviceAvailable)
     return (
       <Frame status="Local service disconnected">
-        <p className="text-ui text-dim">
+        <p className="text-ui text-muted-foreground">
           ADE's local service is not answering. Customize ADE needs it.
         </p>
       </Frame>
@@ -52,7 +52,7 @@ export function CustomizeGate({
   if (query.isPending)
     return (
       <Frame status="Loading">
-        <p className="text-ui text-dim">Loading your changes…</p>
+        <p className="text-ui text-muted-foreground">Loading your changes…</p>
       </Frame>
     );
   if (query.isError) {
@@ -61,12 +61,12 @@ export function CustomizeGate({
       <Frame status="Not available">
         <div className="card-panel flex max-w-3xl items-start gap-3 p-5" role="alert">
           <CircleAlert
-            className="mt-0.5 size-4 shrink-0 text-amber-deep"
+            className="mt-0.5 size-4 shrink-0 text-primary-deep"
             strokeWidth={1.5}
             aria-hidden
           />
           <div className="min-w-0">
-            <p className="text-ui font-medium text-ink">
+            <p className="text-ui font-medium text-foreground">
               {missing ? "This ADE can't customize itself yet" : "Customize ADE could not load"}
             </p>
             <p className="mt-1 text-ui leading-5 text-[color:var(--text-secondary)]">
@@ -94,12 +94,14 @@ export function CustomizeGate({
       <Frame status="Not available">
         <div className="card-panel flex max-w-3xl items-start gap-3 p-5" role="alert">
           <CircleAlert
-            className="mt-0.5 size-4 shrink-0 text-amber-deep"
+            className="mt-0.5 size-4 shrink-0 text-primary-deep"
             strokeWidth={1.5}
             aria-hidden
           />
           <div className="min-w-0">
-            <p className="text-ui font-medium text-ink">Customization isn't available here</p>
+            <p className="text-ui font-medium text-foreground">
+              Customization isn't available here
+            </p>
             <p className="mt-1 text-ui leading-5 text-[color:var(--text-secondary)]">
               {state.unavailableReason ?? "ADE could not find its own source to copy."}
             </p>

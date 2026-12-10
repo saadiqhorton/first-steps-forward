@@ -77,7 +77,7 @@ export function ModelPicker({
       }}
       maxLength={256}
       placeholder="e.g. provider/model-id"
-      className="mt-2 w-full rounded-md border border-line bg-panel px-3 py-2 font-mono text-ui placeholder:text-dim/70"
+      className="mt-2 w-full rounded-md border border-border bg-surface px-3 py-2 font-mono text-ui placeholder:text-muted-foreground/70"
     />
   );
   return (
@@ -86,7 +86,9 @@ export function ModelPicker({
         Model
       </label>
       {loading ? (
-        <p className="mt-2 font-mono text-caption text-dim">Reading {agentName}'s model list…</p>
+        <p className="mt-2 font-mono text-caption text-muted-foreground">
+          Reading {agentName}'s model list…
+        </p>
       ) : result?.available ? (
         <>
           <select
@@ -105,7 +107,7 @@ export function ModelPicker({
                 onChange(next);
               }
             }}
-            className="mt-2 w-full rounded-md border border-line bg-panel px-3 py-2 text-ui"
+            className="mt-2 w-full rounded-md border border-border bg-surface px-3 py-2 text-ui"
           >
             <option value="">Default (agent's configured model)</option>
             {(result.models ?? []).map((m) => (
@@ -118,11 +120,11 @@ export function ModelPicker({
           </select>
           {selectValue === OTHER && manualInput}
           {result.source === "bundled" && (
-            <p className="mt-1 font-mono text-caption text-dim">
+            <p className="mt-1 font-mono text-caption text-muted-foreground">
               Served from the CLI's offline bundled catalog — it may omit newer models.
             </p>
           )}
-          <p className="mt-1 text-caption leading-relaxed text-dim">
+          <p className="mt-1 text-caption leading-relaxed text-muted-foreground">
             {result.note ??
               (result.completeCatalog ? (
                 <>
@@ -142,7 +144,7 @@ export function ModelPicker({
       ) : (
         <>
           {manualInput}
-          <p className="mt-2 rounded-lg bg-amber/10 px-3 py-2 text-xs leading-relaxed">
+          <p className="mt-2 rounded-lg bg-primary/10 px-3 py-2 text-xs leading-relaxed">
             <span className="font-medium">
               {REASON_TEXT[result?.reason ?? ""] ?? "Model listing is unavailable."}
             </span>{" "}

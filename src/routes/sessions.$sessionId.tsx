@@ -3,7 +3,7 @@ import { Link, createFileRoute, notFound, useNavigate } from "@tanstack/react-ro
 import { useAdeState } from "@/lib/ade/store";
 
 export const Route = createFileRoute("/sessions/$sessionId")({
-  head: () => ({ meta: [{ title: "Work session — ADE" }] }),
+  head: () => ({ meta: [{ title: "Work session: ADE" }] }),
   component: SessionRedirect,
   notFoundComponent: () => (
     <main className="grid flex-1 place-items-center">

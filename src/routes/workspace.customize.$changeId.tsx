@@ -37,11 +37,11 @@ function ChangeRoute() {
               className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden @container ${paneVisibility(pane !== "changes")}`}
             >
               <CustomizeFrame status="Not found">
-                <p className="text-ui text-dim">
+                <p className="text-ui text-muted-foreground">
                   This change is not here anymore. It may have been undone.{" "}
                   <Link
                     to="/workspace/customize"
-                    className="text-ink underline-offset-2 hover:underline"
+                    className="text-foreground underline-offset-2 hover:underline"
                   >
                     Start a new change
                   </Link>
@@ -163,8 +163,8 @@ function ChangeView({ change, state }: { change: Change; state: CustomizeState }
         <ChangeConversation change={change} />
         {/* One bottom area. Wide: actions above the composer. Phones: the composer, then the
             actions under it within thumb reach. */}
-        <div className="flex shrink-0 flex-col border-t border-line bg-paper @lg:bg-transparent">
-          <div className="order-last px-3 pb-3 @lg:order-none @lg:border-b @lg:border-line @lg:px-7 @lg:py-3">
+        <div className="flex shrink-0 flex-col border-t border-border bg-background @lg:bg-transparent">
+          <div className="order-last px-3 pb-3 @lg:order-none @lg:border-b @lg:border-border @lg:px-7 @lg:py-3">
             <div className="mx-auto w-full max-w-3xl">
               <ChangeActions
                 change={change}

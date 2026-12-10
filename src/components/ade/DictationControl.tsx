@@ -15,9 +15,9 @@ import type { Dictation } from "@/lib/ade/dictation/useDictation";
 
 const DEFAULT_MIC = "default";
 const chevronClass =
-  "grid h-9 w-5 shrink-0 place-items-center rounded-md bg-transparent text-dim transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/50 disabled:opacity-50 aria-expanded:bg-ink/[0.06] motion-reduce:transition-none";
+  "grid h-9 w-7 shrink-0 place-items-center rounded-md bg-transparent text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary  aria-expanded:bg-foreground/[0.06] motion-reduce:transition-none";
 const listeningClass =
-  "relative grid size-9 shrink-0 place-items-center rounded-md bg-amber/15 text-amber transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/50 motion-reduce:transition-none";
+  "relative grid size-9 shrink-0 place-items-center rounded-md bg-primary/15 text-primary transition-colors focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none";
 
 /** Mic toggle plus a microphone picker for the composer's tool group. */
 export function DictationControl({
@@ -47,7 +47,7 @@ export function DictationControl({
         <Mic className="size-4" strokeWidth={1.5} aria-hidden />
         {active ? (
           <span
-            className="absolute top-1.5 right-1.5 size-1.5 animate-pulse-soft rounded-full bg-amber"
+            className="absolute top-1.5 right-1.5 size-1.5 animate-pulse-soft rounded-full bg-primary"
             aria-hidden
           />
         ) : null}
@@ -66,7 +66,9 @@ export function DictationControl({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-64 max-w-[calc(100vw-2rem)]">
-            <DropdownMenuLabel className="text-xs text-dim">Microphone</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-xs text-muted-foreground">
+              Microphone
+            </DropdownMenuLabel>
             <DropdownMenuRadioGroup
               value={dictation.selectedMic || DEFAULT_MIC}
               onValueChange={(value) => dictation.selectMic(value === DEFAULT_MIC ? "" : value)}
@@ -81,7 +83,7 @@ export function DictationControl({
                 : null}
             </DropdownMenuRadioGroup>
             {dictation.savedMicMissing ? (
-              <p className="px-2 py-1.5 text-xs leading-5 text-dim">
+              <p className="px-2 py-1.5 text-xs leading-5 text-muted-foreground">
                 Your saved microphone isn't connected. Dictation uses the system default until it's
                 back.
               </p>
@@ -91,15 +93,20 @@ export function DictationControl({
                 {dictation.mics.length && !dictation.labelsHidden ? (
                   <>
                     <DropdownMenuSeparator />
-                    <DropdownMenuLabel className="text-xs text-dim">Connected</DropdownMenuLabel>
+                    <DropdownMenuLabel className="text-xs text-muted-foreground">
+                      Connected
+                    </DropdownMenuLabel>
                     {dictation.mics.map((mic) => (
-                      <p key={mic.id} className="truncate px-2 py-1 text-xs leading-5 text-dim">
+                      <p
+                        key={mic.id}
+                        className="truncate px-2 py-1 text-xs leading-5 text-muted-foreground"
+                      >
                         {mic.label}
                       </p>
                     ))}
                   </>
                 ) : null}
-                <p className="px-2 py-1.5 text-xs leading-5 text-dim">
+                <p className="px-2 py-1.5 text-xs leading-5 text-muted-foreground">
                   Here the browser dictates from the device's current microphone. Switch it in this
                   device's sound or Bluetooth settings.
                 </p>
@@ -108,7 +115,7 @@ export function DictationControl({
             {dictation.labelsHidden ? (
               <>
                 <DropdownMenuSeparator />
-                <p className="px-2 py-1.5 text-xs leading-5 text-dim">
+                <p className="px-2 py-1.5 text-xs leading-5 text-muted-foreground">
                   Allow microphone access to see mic names.
                 </p>
                 <DropdownMenuItem
@@ -162,7 +169,7 @@ export function DictationSpeechPrompt({
     case "absent":
       body = (
         <>
-          <p className="font-medium text-ink">Dictation needs a speech model</p>
+          <p className="font-medium text-foreground">Dictation needs a speech model</p>
           <p>
             ADE Desktop turns your voice into text on this computer, so audio never leaves it. It
             needs a one-time download of the {status.modelName.toLowerCase()} (
@@ -193,9 +200,9 @@ export function DictationSpeechPrompt({
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={percent}
-            className="mt-2 h-1 w-full overflow-hidden rounded-full bg-ink/10"
+            className="mt-2 h-1 w-full overflow-hidden rounded-full bg-foreground/10"
           >
-            <div className="h-full bg-amber" style={{ width: `${percent}%` }} />
+            <div className="h-full bg-primary" style={{ width: `${percent}%` }} />
           </div>
         </>
       );
@@ -209,7 +216,7 @@ export function DictationSpeechPrompt({
     case "error":
       body = (
         <>
-          <p className="font-medium text-ink">The speech model didn't download</p>
+          <p className="font-medium text-foreground">The speech model didn't download</p>
           <p className="text-danger">{status.message}</p>
         </>
       );
@@ -245,7 +252,7 @@ export function DictationSpeechPrompt({
     <div
       role="group"
       aria-label="Dictation speech model"
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-4 py-2 text-xs leading-5 text-dim"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-2 text-xs leading-5 text-muted-foreground"
     >
       <div role="status" className="min-w-0 flex-1 basis-64">
         {body}

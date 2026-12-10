@@ -89,7 +89,7 @@ export function SkillsWorkspace({ projectId }: { projectId: string }) {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <h1 className="heading-display text-2xl @lg/workflows:text-3xl">Skills</h1>
-              <p className="mt-3 max-w-[62ch] text-ui text-dim">
+              <p className="mt-3 max-w-[62ch] text-ui text-muted-foreground">
                 Instructions an agent loads on demand. ADE keeps its own skills in{" "}
                 <code className="font-mono text-(length:--text-xs)">.ade/skills</code>, so nothing
                 depends on another client&apos;s folders. Import a <code>.skill</code> package or a
@@ -122,7 +122,7 @@ export function SkillsWorkspace({ projectId }: { projectId: string }) {
             />
             <div className="relative min-w-40 flex-1">
               <Search
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-dim"
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden
               />
               <input
@@ -131,13 +131,13 @@ export function SkillsWorkspace({ projectId }: { projectId: string }) {
                 onChange={(event) => setQueryText(event.target.value)}
                 placeholder="Search skills"
                 aria-label="Search skills"
-                className="w-full rounded-lg border border-line bg-paper py-2 pr-3 pl-9 text-ui text-ink placeholder:text-dim focus-visible:outline-2 focus-visible:outline-amber"
+                className="w-full rounded-lg border border-border bg-background py-2 pr-3 pl-9 text-ui text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary"
               />
             </div>
           </div>
 
           {query.isPending ? (
-            <TextShimmer as="p" className="mt-8 text-ui text-dim">
+            <TextShimmer as="p" className="mt-8 text-ui text-muted-foreground">
               Loading skills…
             </TextShimmer>
           ) : shown.length ? (
@@ -152,7 +152,7 @@ export function SkillsWorkspace({ projectId }: { projectId: string }) {
               ))}
             </div>
           ) : (
-            <p className="mt-8 text-ui text-dim">
+            <p className="mt-8 text-ui text-muted-foreground">
               {skills.length === 0
                 ? "No skills yet. Import a package, or write one here."
                 : "No skills match this search."}
@@ -207,7 +207,7 @@ export function SkillsWorkspace({ projectId }: { projectId: string }) {
       {notice ? (
         <div
           role="status"
-          className="pointer-events-none absolute right-4 bottom-4 z-30 rounded-lg border border-line bg-panel px-3 py-2 text-ui shadow-lg"
+          className="pointer-events-none absolute right-4 bottom-4 z-30 rounded-lg border border-border bg-surface px-3 py-2 text-ui shadow-floating"
         >
           {notice}
         </div>

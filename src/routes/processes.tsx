@@ -6,12 +6,12 @@ import { useAdeState } from "@/lib/ade/store";
 export const Route = createFileRoute("/processes")({
   head: () => ({
     meta: [
-      { title: "Processes — ADE" },
+      { title: "Processes: ADE" },
       {
         name: "description",
         content: "Every server and long job ADE started for this project, with its output.",
       },
-      { property: "og:title", content: "Processes — ADE" },
+      { property: "og:title", content: "Processes: ADE" },
       {
         property: "og:description",
         content: "Every local process, grouped by the conversation that started it.",

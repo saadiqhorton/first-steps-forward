@@ -27,10 +27,10 @@ export function SetupPanel({ setup }: { setup: CustomizeSetup }) {
 
   return (
     <section className="card-panel w-full max-w-2xl p-6">
-      <span className="grid size-10 place-items-center rounded-lg border border-line bg-paper text-dim">
+      <span className="grid size-10 place-items-center rounded-lg border border-border bg-background text-muted-foreground">
         <Wrench className="size-4" strokeWidth={1.5} aria-hidden />
       </span>
-      <h2 className="mt-4 text-base font-medium text-ink">Make ADE work the way you do</h2>
+      <h2 className="mt-4 text-base font-medium text-foreground">Make ADE work the way you do</h2>
       <p className="mt-2 text-ui leading-5 text-[color:var(--text-secondary)]">
         Describe a feature, a tool or a behavior change and an agent builds it in a private copy of
         ADE. You try it first, and keep it only if you like it. Colors and layout stay as designed.
@@ -42,7 +42,11 @@ export function SetupPanel({ setup }: { setup: CustomizeSetup }) {
           <ul className="mt-2 space-y-1.5 text-ui leading-5 text-[color:var(--text-secondary)]">
             {SETUP_FACTS.map((fact) => (
               <li key={fact} className="flex items-start gap-2.5">
-                <Check className="mt-0.5 size-4 shrink-0 text-dim" strokeWidth={1.5} aria-hidden />
+                <Check
+                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                  strokeWidth={1.5}
+                  aria-hidden
+                />
                 <span className="min-w-0">{fact}</span>
               </li>
             ))}
@@ -56,7 +60,7 @@ export function SetupPanel({ setup }: { setup: CustomizeSetup }) {
             <Download className="size-4" strokeWidth={1.5} aria-hidden />
             {start.isPending ? "Starting…" : "Set up customization"}
           </button>
-          <p className="mt-2 text-xs text-dim">It takes a few minutes.</p>
+          <p className="mt-2 text-xs text-muted-foreground">It takes a few minutes.</p>
         </>
       )}
 
@@ -76,11 +80,13 @@ export function SetupPanel({ setup }: { setup: CustomizeSetup }) {
                   ) : active && running ? (
                     <LoaderCircle className="size-4 animate-spin text-teal" strokeWidth={1.5} />
                   ) : (
-                    <span className="size-2 rounded-full bg-line" />
+                    <span className="size-2 rounded-full bg-border" />
                   )}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className={`text-ui ${done || active ? "text-ink" : "text-dim"}`}>
+                  <p
+                    className={`text-ui ${done || active ? "text-foreground" : "text-muted-foreground"}`}
+                  >
                     {step.label}
                     {failed && <span className="text-danger"> · stopped here</span>}
                     <span className="sr-only">
@@ -89,7 +95,7 @@ export function SetupPanel({ setup }: { setup: CustomizeSetup }) {
                   </p>
                   {active && running && setup.progress && (
                     <div className="mt-2 max-w-md">
-                      <div className="h-1 overflow-hidden rounded-full bg-ink/[0.08]">
+                      <div className="h-1 overflow-hidden rounded-full bg-foreground/[0.08]">
                         {setup.progress.total ? (
                           <div
                             className="h-full rounded-full bg-teal transition-[width]"
@@ -101,7 +107,7 @@ export function SetupPanel({ setup }: { setup: CustomizeSetup }) {
                           <div className="h-full w-1/3 animate-pulse-soft rounded-full bg-teal" />
                         )}
                       </div>
-                      <p className="mt-1 truncate font-mono text-xs text-dim">
+                      <p className="mt-1 truncate font-mono text-xs text-muted-foreground">
                         {setup.progress.label}
                       </p>
                     </div>
@@ -115,7 +121,7 @@ export function SetupPanel({ setup }: { setup: CustomizeSetup }) {
 
       {setup.status === "failed" && (
         <div className="mt-5 rounded-md border border-danger/30 bg-danger/5 px-4 py-3" role="alert">
-          <p className="text-ui font-medium text-ink">Setup stopped</p>
+          <p className="text-ui font-medium text-foreground">Setup stopped</p>
           {setup.error && (
             <pre className="mt-2 max-h-48 overflow-auto font-mono text-xs leading-5 whitespace-pre-wrap text-[color:var(--text-secondary)]">
               {setup.error}

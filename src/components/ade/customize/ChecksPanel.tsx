@@ -21,10 +21,11 @@ function CheckIcon({ status }: { status: ChangeCheck["status"] }) {
   if (status === "failed") return <CircleX className={`${cls} text-danger`} strokeWidth={1.5} />;
   if (status === "running")
     return <LoaderCircle className={`${cls} animate-spin text-teal`} strokeWidth={1.5} />;
-  if (status === "skipped") return <CircleMinus className={`${cls} text-dim`} strokeWidth={1.5} />;
+  if (status === "skipped")
+    return <CircleMinus className={`${cls} text-muted-foreground`} strokeWidth={1.5} />;
   return (
     <span className={`${cls} grid place-items-center`}>
-      <span className="size-3 rounded-full border border-dim/60" />
+      <span className="size-3 rounded-full border border-muted-foreground/60" />
     </span>
   );
 }
@@ -59,7 +60,7 @@ function FailedCheck({ check }: { check: ChangeCheck }) {
     >
       <div className="flex items-center gap-3">
         <CheckIcon status="failed" />
-        <span className="min-w-0 flex-1 truncate text-ui font-medium text-ink">
+        <span className="min-w-0 flex-1 truncate text-ui font-medium text-foreground">
           {checkLabel(check)}
         </span>
         <span className="shrink-0 text-xs text-danger tabular-nums">
@@ -67,7 +68,7 @@ function FailedCheck({ check }: { check: ChangeCheck }) {
         </span>
       </div>
       {excerpt.length > 0 && (
-        <pre className="mt-3 max-h-48 overflow-auto rounded-md border border-line bg-paper px-3 py-2 font-mono text-xs leading-5 whitespace-pre-wrap break-words text-ink">
+        <pre className="mt-3 max-h-48 overflow-auto rounded-md border border-border bg-background px-3 py-2 font-mono text-xs leading-5 whitespace-pre-wrap break-words text-foreground">
           {excerpt.join("\n")}
         </pre>
       )}
@@ -76,7 +77,7 @@ function FailedCheck({ check }: { check: ChangeCheck }) {
           type="button"
           onClick={() => setFull((v) => !v)}
           aria-expanded={full}
-          className="mt-2 inline-flex items-center gap-1 text-xs text-dim transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-amber"
+          className="mt-2 inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
         >
           <ChevronRight
             className={`size-3.5 transition-transform motion-reduce:transition-none ${full ? "rotate-90" : ""}`}
@@ -87,7 +88,7 @@ function FailedCheck({ check }: { check: ChangeCheck }) {
         </button>
       )}
       {full && (
-        <pre className="mt-2 max-h-72 overflow-auto rounded-md border border-line bg-paper p-3 font-mono text-xs leading-5 whitespace-pre-wrap break-words text-[color:var(--text-secondary)]">
+        <pre className="mt-2 max-h-72 overflow-auto rounded-md border border-border bg-background p-3 font-mono text-xs leading-5 whitespace-pre-wrap break-words text-[color:var(--text-secondary)]">
           {check.output?.replace(ANSI, "")}
         </pre>
       )}
@@ -105,7 +106,7 @@ export function ChecksPanel({ change }: { change: Change }) {
 
   if (!change.checks.length)
     return (
-      <p className="text-ui text-dim">
+      <p className="text-ui text-muted-foreground">
         {change.status === "working"
           ? "Checks run when the agent finishes."
           : "No checks have run for this change."}
@@ -121,7 +122,7 @@ export function ChecksPanel({ change }: { change: Change }) {
           ))}
         </div>
       )}
-      <ul className="divide-y divide-line">
+      <ul className="divide-y divide-border">
         {rest.map((check) => {
           const expandable = !!check.output?.trim();
           const expanded = expandable && open === check.id;
@@ -130,16 +131,16 @@ export function ChecksPanel({ change }: { change: Change }) {
               <CheckIcon status={check.status} />
               <span className="sr-only">{check.status}</span>
               <span
-                className={`min-w-0 flex-1 truncate text-ui ${check.status === "pending" || check.status === "skipped" ? "text-dim" : "text-ink"}`}
+                className={`min-w-0 flex-1 truncate text-ui ${check.status === "pending" || check.status === "skipped" ? "text-muted-foreground" : "text-foreground"}`}
               >
                 {checkLabel(check)}
               </span>
-              <span className="min-w-0 shrink truncate text-xs text-dim tabular-nums">
+              <span className="min-w-0 shrink truncate text-xs text-muted-foreground tabular-nums">
                 {[check.summary, duration(check.durationMs)].filter(Boolean).join(" · ")}
               </span>
               {expandable && (
                 <ChevronRight
-                  className={`size-3.5 shrink-0 text-dim transition-transform motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`}
+                  className={`size-3.5 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`}
                   strokeWidth={1.5}
                   aria-hidden
                 />
@@ -154,7 +155,7 @@ export function ChecksPanel({ change }: { change: Change }) {
                   onClick={() => setOpen(expanded ? null : check.id)}
                   aria-expanded={expanded}
                   title={check.summary}
-                  className="flex min-h-9 w-full items-center gap-3 py-1.5 text-left transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-amber"
+                  className="flex min-h-9 w-full items-center gap-3 py-1.5 text-left transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   {row}
                 </button>
@@ -164,7 +165,7 @@ export function ChecksPanel({ change }: { change: Change }) {
                 </div>
               )}
               {expanded && (
-                <pre className="mb-3 max-h-72 overflow-auto rounded-md border border-line bg-paper p-3 font-mono text-xs leading-5 whitespace-pre-wrap text-[color:var(--text-secondary)]">
+                <pre className="mb-3 max-h-72 overflow-auto rounded-md border border-border bg-background p-3 font-mono text-xs leading-5 whitespace-pre-wrap text-[color:var(--text-secondary)]">
                   {check.output?.replace(ANSI, "")}
                 </pre>
               )}
@@ -174,7 +175,7 @@ export function ChecksPanel({ change }: { change: Change }) {
       </ul>
 
       {change.status === "fixing" && (
-        <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-dim">
+        <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-muted-foreground">
           <LoaderCircle
             className="mt-0.5 size-3.5 shrink-0 animate-spin"
             strokeWidth={1.5}
@@ -185,7 +186,7 @@ export function ChecksPanel({ change }: { change: Change }) {
         </p>
       )}
       {change.status === "failed" && (
-        <p className="mt-3 text-xs leading-5 text-dim">
+        <p className="mt-3 text-xs leading-5 text-muted-foreground">
           The agent tried twice and a check still fails. Ask it to try again, or undo the change.
         </p>
       )}

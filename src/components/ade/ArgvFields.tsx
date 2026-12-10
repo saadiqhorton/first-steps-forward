@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 
 const MONO_INPUT =
-  "h-10.5 w-full min-w-0 rounded-md border border-line bg-panel px-3 font-mono text-(length:--text-xs) text-ink placeholder:text-dim/70 disabled:opacity-(--opacity-disabled)";
+  "h-[var(--control-height-md)] w-full min-w-0 rounded-md border border-border bg-surface px-3 font-mono text-(length:--text-xs) text-foreground placeholder:text-muted-foreground/70 disabled:opacity-(--opacity-disabled)";
 
 export function ArgvFields({
   args,
@@ -50,7 +50,7 @@ export function ArgvFields({
               onClick={() => remove(index)}
               aria-label={`Remove argument ${index + 1}`}
               disabled={disabled}
-              className="grid size-7 place-items-center rounded-lg text-dim transition-colors hover:bg-ink/[0.04] hover:text-ink"
+              className="grid size-7 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
             >
               <X className="size-3.5" strokeWidth={1.5} aria-hidden />
             </button>

@@ -1,37 +1,47 @@
 # Dialog
 
 ## 1. Metadata
+
 - **Name:** Dialog
 - **Category:** UI / overlay
 - **Status:** active
 - **Source:** `src/components/ui/dialog.tsx` (Radix Dialog)
 
 ## 2. Overview
+
 - When to use: Modal flows that need overlay, focus trap, and title/description semantics.
 - When not to use: Non-modal popovers (DropdownMenu); inline expanders (Collapsible).
 
 ## 3. Anatomy
+
 - `Dialog` (Root) / `DialogTrigger` / `DialogPortal` / `DialogClose`
 - `DialogOverlay` (scrim)
-- `DialogContent` (centered panel + built-in close X)
+- `DialogContent` (centered panel + built-in close X; `showClose={false}` when the footer already dismisses)
 - `DialogHeader`, `DialogFooter`, `DialogTitle`, `DialogDescription`
 
 ## 4. Tokens used
+
 - Overlay: `bg-scrim` / `--scrim`, `z-50`
-- Content: `bg-background` / `--background`, border, `shadow-lg` → `--shadow-floating`
-- Close: opacity hover, `ring-ring` focus classes, and open accent wash utilities. `ring-ring` resolves through the transparent `--focus-ring` token, so it does not create a visible focus ring.
+- Content: `bg-background` / `--background`, border, `shadow-floating` / `--shadow-floating`, `sm:rounded-md`
+- Close: `size-7 min-h-7 leading-[normal]` hit target, `aria-label="Close"` on the control (no `sr-only` text node), `focus-visible:outline-primary`
+- Overlay: `data-ade-overlay` so Composer’s outside-click handler ignores portaled scrims
+- Header: left-aligned, `gap-1.5` (no `text-center sm:text-left`)
 
 ## 5. Props/API
+
 - Root/Trigger/Close: Radix Dialog primitive props (`open`, `onOpenChange`, `asChild`, …)
 - `DialogOverlay` / `DialogContent` / `DialogTitle` / `DialogDescription`: forward refs + `className` + primitive props
+- `DialogContent` also takes `showClose` (default `true`)
 - `DialogHeader` / `DialogFooter`: `React.HTMLAttributes<HTMLDivElement>`
 
 ## 6. States
-- open / closed (`data-state` animations: fade + zoom)
+
+- open / closed (`motion-safe:animate-rise` on open; no shadcn zoom/fade)
 - overlay present while open; close button hover / focus / disabled
 - error: N/A (content-specific)
 
 ## 7. Code example
+
 ```tsx
 import {
   Dialog,
@@ -50,8 +60,9 @@ import {
       <DialogTitle>Agents</DialogTitle>
     </DialogHeader>
   </DialogContent>
-</Dialog>
+</Dialog>;
 ```
 
 ## 8. Cross-references
+
 - Related: Shell dialogs, Skill import/transfer dialogs, DropdownMenu

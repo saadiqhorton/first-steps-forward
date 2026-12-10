@@ -61,11 +61,11 @@ export function SkillTransferDialog({ projectId, skill, onClose, onDone }: Props
       <div
         role="dialog"
         aria-label="Move or copy skill"
-        className="w-full max-w-md overflow-hidden rounded-xl border border-line bg-panel shadow-xl"
+        className="w-full max-w-md overflow-hidden rounded-md border border-border bg-surface shadow-floating"
       >
         <div className="px-4 pt-4">
-          <h2 className="text-[15px] font-medium">Move or copy</h2>
-          <p className="mt-0.5 font-mono text-caption text-dim">{skill.location}</p>
+          <h2 className="text-[length:var(--text-composer-15)] font-medium">Move or copy</h2>
+          <p className="mt-0.5 font-mono text-caption text-muted-foreground">{skill.location}</p>
         </div>
 
         <div className="px-4 py-4">
@@ -78,20 +78,22 @@ export function SkillTransferDialog({ projectId, skill, onClose, onDone }: Props
                 onClick={() => setRootId(entry.id)}
                 className={`rounded-md border px-3 py-2 text-left transition ${
                   rootId === entry.id
-                    ? "border-amber bg-amber/10"
-                    : "border-line hover:border-ink/25"
+                    ? "border-primary bg-primary/10"
+                    : "border-border hover:border-foreground/25"
                 }`}
               >
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="text-ui">{entry.label}</span>
-                  <span className="font-mono text-caption text-dim">{entry.path}</span>
+                  <span className="font-mono text-caption text-muted-foreground">{entry.path}</span>
                 </span>
-                <span className="mt-0.5 block text-(length:--text-xs) text-dim">{entry.hint}</span>
+                <span className="mt-0.5 block text-(length:--text-xs) text-muted-foreground">
+                  {entry.hint}
+                </span>
               </button>
             ))}
           </div>
 
-          <p className="mt-3 text-(length:--text-xs) text-dim">
+          <p className="mt-3 text-(length:--text-xs) text-muted-foreground">
             {movable ? (
               <>
                 <ArrowRightLeft className="mr-1 inline size-3 align-[-1px]" aria-hidden />
@@ -113,13 +115,13 @@ export function SkillTransferDialog({ projectId, skill, onClose, onDone }: Props
           ) : null}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-line px-4 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
           <button type="button" className="btn-quiet btn-md" onClick={onClose}>
             Cancel
           </button>
           <button
             type="button"
-            className="btn-quiet btn-md disabled:opacity-50"
+            className="btn-quiet btn-md "
             onClick={() => copy.mutate()}
             disabled={!rootId || busy}
           >
@@ -127,7 +129,7 @@ export function SkillTransferDialog({ projectId, skill, onClose, onDone }: Props
           </button>
           <button
             type="button"
-            className="btn-amber btn-md disabled:opacity-50"
+            className="btn-amber btn-md "
             onClick={() => move.mutate()}
             disabled={!rootId || busy || !movable}
             title={movable ? undefined : "ADE will not delete a folder it does not own"}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Agent } from "@/lib/ade/types";
 import { useAde } from "@/lib/ade/store";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 export function SignInDialog({ agent, onClose }: { agent: Agent; onClose: () => void }) {
   const { signIn, refresh } = useAde();
@@ -25,11 +26,6 @@ export function SignInDialog({ agent, onClose }: { agent: Agent; onClose: () => 
     }, 1000);
     return () => window.clearInterval(timer);
   }, [started, agent.id, refresh]);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
   const begin = async () => {
     try {
       setStarted(true);
@@ -43,18 +39,18 @@ export function SignInDialog({ agent, onClose }: { agent: Agent; onClose: () => 
     }
   };
   return (
-    <div
-      className="fixed inset-0 z-50 grid place-items-center bg-scrim p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="signin-title"
+    <Dialog
+      open
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
     >
-      <div className="w-full max-w-lg rounded-2xl border bg-surface-raised p-6 shadow-lg animate-rise">
-        <h2 id="signin-title" className="text-xl font-medium">
-          Sign in to {agent.name}
-        </h2>
-        <p className="mt-3 text-ui leading-relaxed">{agent.authNote}</p>
-        <p className="mt-2 text-xs leading-relaxed text-dim">
+      <DialogContent className="max-w-lg gap-0 border bg-surface-raised p-6 sm:rounded-md">
+        <DialogTitle className="text-xl font-medium">Sign in to {agent.name}</DialogTitle>
+        <DialogDescription className="mt-3 text-ui leading-relaxed text-foreground">
+          {agent.authNote}
+        </DialogDescription>
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
           ADE does not receive or store credentials. Provider/model usage may be billed by your
           provider.
         </p>
@@ -70,7 +66,7 @@ export function SignInDialog({ agent, onClose }: { agent: Agent; onClose: () => 
             )}
           </>
         ) : (
-          <div className="mt-4 rounded-lg bg-amber/10 p-3 text-xs leading-relaxed">
+          <div className="mt-4 rounded-lg bg-primary/10 p-3 text-xs leading-relaxed">
             <p>{agent.signIn?.note ?? agent.authNote}</p>
             {agent.signIn?.command && <p className="mt-2 font-mono">{agent.signIn.command}</p>}
           </div>
@@ -86,7 +82,7 @@ export function SignInDialog({ agent, onClose }: { agent: Agent; onClose: () => 
             {agent.signIn?.device && running ? "Close (continues)" : "Done"}
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -106,10 +106,12 @@ export function FolderBrowser({
   return (
     <div className="flex w-full flex-col px-6 pb-6 pt-6 pr-12" aria-label="Choose a project folder">
       <div className="shrink-0 space-y-1 text-left">
-        <div className="label-mono text-caption font-normal tracking-wide text-dim">
+        <div className="label-mono text-caption font-normal tracking-wide text-muted-foreground">
           Choose a folder
         </div>
-        <p className="font-mono text-(length:--text-xs) break-all text-ink">{current || "…"}</p>
+        <p className="font-mono text-(length:--text-xs) break-all text-foreground">
+          {current || "…"}
+        </p>
       </div>
 
       <div className="mt-3 flex shrink-0 items-center gap-2">
@@ -129,7 +131,7 @@ export function FolderBrowser({
         >
           New folder
         </button>
-        <label className="ml-auto flex items-center gap-1.5 font-mono text-caption text-dim">
+        <label className="ml-auto flex items-center gap-1.5 font-mono text-caption text-muted-foreground">
           <input
             type="checkbox"
             checked={showHidden}
@@ -158,7 +160,7 @@ export function FolderBrowser({
               onChange={(e) => setNewName(e.target.value)}
               aria-label="New folder name"
               placeholder="New folder name"
-              className="min-w-0 flex-1 rounded-lg border border-line bg-panel px-3 py-1.5 font-mono text-ui placeholder:text-dim/70"
+              className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-1.5 font-mono text-ui placeholder:text-muted-foreground/70"
             />
             <button
               type="submit"
@@ -174,13 +176,15 @@ export function FolderBrowser({
 
       {/* Explicit max-height keeps Use/Cancel visible; flex-1 alone can push
           the footer past the parent dialog's max-height and clip it. */}
-      <div className="mt-2 max-h-[min(50vh,22rem)] min-h-[12rem] overflow-y-auto overscroll-contain rounded-lg border border-line bg-paper">
+      <div className="mt-2 max-h-[min(50vh,22rem)] min-h-[12rem] overflow-y-auto overscroll-contain rounded-lg border border-border bg-background">
         {loading ? (
-          <p className="px-3 py-3 text-(length:--text-xs) text-dim">Reading folders…</p>
+          <p className="px-3 py-3 text-(length:--text-xs) text-muted-foreground">
+            Reading folders…
+          </p>
         ) : error ? (
           <p className="px-3 py-3 text-(length:--text-xs) text-danger">{error}</p>
         ) : dirs.length === 0 ? (
-          <p className="px-3 py-3 text-(length:--text-xs) text-dim">
+          <p className="px-3 py-3 text-(length:--text-xs) text-muted-foreground">
             No subfolders here — you can use this folder as-is.
           </p>
         ) : (
@@ -190,7 +194,7 @@ export function FolderBrowser({
                 <button
                   type="button"
                   onClick={() => void load(dir.path)}
-                  className="w-full truncate px-3 py-1.5 text-left font-mono text-ui hover:bg-ink/[0.04]"
+                  className="w-full truncate px-3 py-1.5 text-left font-mono text-ui hover:bg-foreground/[0.04]"
                 >
                   {dir.name}/
                 </button>
@@ -201,7 +205,7 @@ export function FolderBrowser({
       </div>
 
       {error && !loading && current && (
-        <p className="mt-2 shrink-0 text-caption text-dim">
+        <p className="mt-2 shrink-0 text-caption text-muted-foreground">
           You can still use the folder shown above if it is the right one.
         </p>
       )}

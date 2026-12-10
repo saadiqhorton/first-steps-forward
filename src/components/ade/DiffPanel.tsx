@@ -8,7 +8,7 @@ export function DiffPanel({ session }: { session: Session }) {
 
   return (
     <aside
-      className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-panel"
+      className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-surface"
       aria-label="Diff"
     >
       <div className="space-y-6 px-4 py-4">

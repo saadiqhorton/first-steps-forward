@@ -21,6 +21,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "token-audit": "node scripts/token-audit.js",
+    "tokens:export": "node scripts/export-tokens.mjs",
     "desktop": "node scripts/desktop.mjs dev",
     "desktop:dist": "node scripts/desktop.mjs dist",
     "desktop:check": "npm --prefix desktop run check"
@@ -67,7 +68,6 @@
     "remark-gfm": "^4.0.1",
     "tailwind-merge": "^3.5.0",
     "tailwindcss": "^4.2.1",
-    "tw-animate-css": "^1.3.4",
     "vite-tsconfig-paths": "^6.0.2",
     "ws": "8.21.1",
     "yauzl": "^3.4.0",
@@ -85,6 +85,7 @@
     "eslint-plugin-prettier": "^5.2.6",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
+    "fast-check": "^4.11.0",
     "globals": "^15.15.0",
     "nitro": "3.0.260603-beta",
     "prettier": "^3.7.3",

@@ -10,7 +10,7 @@ import { processesQuery } from "@/lib/ade/queries";
  * ADE checkout, read-only.
  */
 export const Route = createFileRoute("/p/$projectId/processes")({
-  head: () => ({ meta: [{ title: "ADE processes — ADE" }] }),
+  head: () => ({ meta: [{ title: "ADE processes: ADE" }] }),
   component: AdeProcessesPage,
 });
 
@@ -21,16 +21,13 @@ function AdeProcessesPage() {
   const ade = query.data?.ade ?? null;
 
   return (
-    <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-paper">
+    <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-background">
       <div className="mx-auto flex min-h-full w-full max-w-3xl items-center px-5 py-10 @lg:px-8">
         <div className="w-full">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
-              <div className="font-mono text-(length:--text-xs) text-dim">ADE</div>
-              <h1 className="mt-2 font-display text-2xl tracking-normal @lg:text-[28px]">
-                ADE processes
-              </h1>
-              <p className="mt-3 max-w-[56ch] text-ui leading-relaxed text-dim">
+              <h1 className="font-display text-2xl tracking-normal">ADE processes</h1>
+              <p className="mt-3 max-w-[56ch] text-ui leading-relaxed text-muted-foreground">
                 The app you are in, and any other ADE running the ADE checkout. This page is the
                 same in every project; agent servers and watchers stay in the right-pane Processes
                 tab, with their output and controls.
@@ -55,9 +52,9 @@ function AdeProcessesPage() {
 
           <section
             aria-label="ADE processes"
-            className="mt-8 overflow-hidden rounded-xl border border-line bg-panel"
+            className="mt-8 overflow-hidden rounded-xl border border-border bg-surface"
           >
-            <div className="flex items-baseline gap-2 border-b border-line px-4 py-2.5 text-(length:--text-xs) text-dim">
+            <div className="flex items-baseline gap-2 border-b border-border px-4 py-2.5 text-(length:--text-xs) text-muted-foreground">
               <span className="font-medium">ADE on this machine</span>
               <span className="ml-auto font-mono text-caption">Read only</span>
             </div>
@@ -72,20 +69,20 @@ function AdeProcessesPage() {
                 />
               ))}
               {!ade ? (
-                <p className="px-3 py-3 text-(length:--text-xs) text-dim">
+                <p className="px-3 py-3 text-(length:--text-xs) text-muted-foreground">
                   {query.isPending
                     ? "Reading ADE processes…"
                     : "ADE isn't reporting its processes."}
                 </p>
               ) : !ade.unmanaged.length ? (
-                <p className="px-3 py-3 font-mono text-caption leading-relaxed text-dim">
+                <p className="px-3 py-3 font-mono text-caption leading-relaxed text-muted-foreground">
                   No other ADE servers are running the ADE checkout
                 </p>
               ) : null}
             </div>
           </section>
 
-          <p className="mt-3 max-w-[56ch] font-mono text-caption leading-relaxed text-dim">
+          <p className="mt-3 max-w-[56ch] font-mono text-caption leading-relaxed text-muted-foreground">
             Open uses ADE's browser; use Open in external browser there for a separate window.
             Nothing here is stoppable from this page, and Stop all never touches these rows.
           </p>

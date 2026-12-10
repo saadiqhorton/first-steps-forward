@@ -31,7 +31,7 @@ const joinPath = (parent: string, name: string) =>
   `${parent.replace(/[\\/]+$/, "")}${parent.includes("\\") ? "\\" : "/"}${name}`;
 
 const inputClass =
-  "w-full rounded-lg border border-line bg-panel px-3 py-2.5 text-ui placeholder:text-dim/70";
+  "w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-ui placeholder:text-muted-foreground/70";
 
 export function AddProjectForm({
   onDone,
@@ -177,25 +177,25 @@ export function AddProjectForm({
         >
           <TabsTrigger
             value="folder"
-            className="min-h-9 min-w-0 px-2 text-xs leading-[normal] focus-visible:ring-amber/60 focus-visible:ring-offset-paper sm:px-3 sm:text-sm"
+            className="min-h-9 min-w-0 px-2 text-xs leading-[normal] focus-visible:ring-primary/60 focus-visible:ring-offset-paper sm:px-3 sm:text-sm"
           >
             Existing folder
           </TabsTrigger>
           <TabsTrigger
             value="clone"
-            className="min-h-9 min-w-0 px-2 text-xs leading-[normal] focus-visible:ring-amber/60 focus-visible:ring-offset-paper sm:px-3 sm:text-sm"
+            className="min-h-9 min-w-0 px-2 text-xs leading-[normal] focus-visible:ring-primary/60 focus-visible:ring-offset-paper sm:px-3 sm:text-sm"
           >
             Clone from GitHub
           </TabsTrigger>
           <TabsTrigger
             value="new"
-            className="min-h-9 min-w-0 px-2 text-xs leading-[normal] focus-visible:ring-amber/60 focus-visible:ring-offset-paper sm:px-3 sm:text-sm"
+            className="min-h-9 min-w-0 px-2 text-xs leading-[normal] focus-visible:ring-primary/60 focus-visible:ring-offset-paper sm:px-3 sm:text-sm"
           >
             New folder
           </TabsTrigger>
         </TabsList>
       </Tabs>
-      <p className="mt-3 text-ui text-dim">{DESCRIPTIONS[mode]}</p>
+      <p className="mt-3 text-ui text-muted-foreground">{DESCRIPTIONS[mode]}</p>
 
       {mode === "folder" && (
         <>
@@ -262,11 +262,11 @@ export function AddProjectForm({
             className={`mt-2 ${inputClass}`}
           />
           {parent.trim() && cloneFolder && (
-            <p className="mt-3 break-all font-mono text-caption text-dim">
+            <p className="mt-3 break-all font-mono text-caption text-muted-foreground">
               → {joinPath(parent.trim(), cloneFolder)}
             </p>
           )}
-          <p className="mt-3 text-caption text-dim">
+          <p className="mt-3 text-caption text-muted-foreground">
             Private repository? Sign in once with <code className="font-mono">gh auth login</code>{" "}
             or use an SSH address — ADE never asks for or stores a password.
           </p>
@@ -289,7 +289,7 @@ export function AddProjectForm({
             className={`mt-2 ${inputClass}`}
           />
           {parent.trim() && newFolder && (
-            <p className="mt-3 break-all font-mono text-caption text-dim">
+            <p className="mt-3 break-all font-mono text-caption text-muted-foreground">
               → {joinPath(parent.trim(), newFolder)}
             </p>
           )}

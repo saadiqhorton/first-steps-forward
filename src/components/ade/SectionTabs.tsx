@@ -60,20 +60,22 @@ export function SectionTabs() {
 
   const linkClass = (active: boolean) =>
     `relative isolate inline-flex shrink-0 items-center gap-1.5 min-h-7 rounded-lg px-2.5 py-1 text-ui leading-[normal] transition-colors ${
-      active ? "font-medium text-ink" : "text-dim hover:bg-ink/[0.04] hover:text-ink"
+      active
+        ? "font-medium text-foreground"
+        : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground"
     }`;
   const highlight = (
     <GlideIndicator
       id="section-tab"
       spring="snappy"
-      className="absolute inset-0 -z-10 rounded-lg bg-ink/[0.06]"
+      className="absolute inset-0 -z-10 rounded-lg bg-foreground/[0.06]"
     />
   );
 
   return (
     <nav
       aria-label="Project sections"
-      className="flex h-9 shrink-0 items-center gap-1 overflow-x-auto border-b border-line bg-paper px-3 [scrollbar-width:none] sm:px-4 [&::-webkit-scrollbar]:hidden"
+      className="flex h-9 min-w-0 shrink-0 items-center gap-1 overflow-x-auto overscroll-x-contain border-b border-border bg-background px-3 [mask-image:linear-gradient(to_right,transparent,black_var(--space-3),black_calc(100%-var(--space-3)),transparent)] [scrollbar-width:thin] sm:px-4"
     >
       <Link
         to="/p/$projectId/conversations"
@@ -86,7 +88,7 @@ export function SectionTabs() {
         {activeSection === "conversations" && highlight}
         Conversations
         {needsInput > 0 && (
-          <span className="rounded bg-amber/20 px-1.5 py-0.5 font-mono text-2xs text-amber-deep">
+          <span className="rounded bg-primary/20 px-1.5 py-0.5 font-mono text-2xs text-primary-deep">
             {needsInput}
           </span>
         )}

@@ -30,7 +30,7 @@ export function RightPaneTabs(props: {
     <div
       role="tablist"
       aria-label="Right panel"
-      className="@container/tabs min-w-0 flex h-9 shrink-0 items-center gap-0.5 border-b border-line bg-panel overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="@container/tabs min-w-0 flex h-9 shrink-0 items-center gap-0.5 border-b border-border bg-surface overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {tabs.map(({ id, label, Icon }) => {
         const isActive = tab === id;
@@ -56,7 +56,7 @@ export function RightPaneTabs(props: {
               onClick={() => onSelect(id)}
               title={label}
               aria-label={isActive ? undefined : label}
-              className={`relative inline-flex h-9 shrink-0 items-center gap-1.5 px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-amber ${isActive ? "text-ink" : "text-dim hover:text-ink"}`}
+              className={`relative inline-flex h-9 shrink-0 items-center gap-1.5 px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-primary ${isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
             >
               <Icon className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
               <span
@@ -69,14 +69,14 @@ export function RightPaneTabs(props: {
                 {label}
               </span>
               {id === "processes" && processCount > 0 ? (
-                <span className="font-mono text-caption tabular-nums text-amber-deep">
+                <span className="font-mono text-caption tabular-nums text-primary-deep">
                   {processCount}
                 </span>
               ) : null}
               {isActive && (
                 <GlideIndicator
                   id="right-pane-tab"
-                  className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-ink"
+                  className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-foreground"
                 />
               )}
             </button>
@@ -87,7 +87,7 @@ export function RightPaneTabs(props: {
                 title="Close terminal"
                 onClick={onCloseTerminal}
                 disabled={terminalClosing}
-                className="mx-1 grid size-5 shrink-0 place-items-center rounded-xs text-dim transition-colors hover:bg-ink/[0.04] hover:text-ink focus-visible:outline-2 focus-visible:outline-amber disabled:opacity-40"
+                className="mx-1 grid size-7 shrink-0 place-items-center rounded-xs text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-40"
               >
                 <X className="size-3.5" strokeWidth={1.5} aria-hidden />
               </button>

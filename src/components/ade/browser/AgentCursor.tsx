@@ -57,7 +57,7 @@ export function AgentCursor({
 
   return (
     <div
-      className="pointer-events-none absolute top-0 left-0 z-[3] transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none"
+      className="pointer-events-none absolute top-0 left-0 z-[var(--z-chrome-3)] transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none"
       style={{
         opacity: agentBrowserCursorOpacity(active, controller),
         transform: `translate3d(${place.left}px, ${place.top}px, 0)`,
@@ -77,12 +77,12 @@ export function AgentCursor({
           <svg viewBox="0 0 18 20" className="block size-[18px] overflow-visible" aria-hidden>
             <path
               d="M2 1.5 L2 15.5 L5.8 12.2 L8.4 18 L10.9 16.9 L8.3 11.2 L13.6 11.2 Z"
-              className="fill-teal stroke-paper"
+              className="fill-teal stroke-background"
               strokeWidth={1.2}
               strokeLinejoin="round"
             />
           </svg>
-          <span className="mt-3 rounded-full bg-teal px-1.5 py-0.5 text-2xs leading-none font-semibold whitespace-nowrap text-paper">
+          <span className="mt-3 rounded-full bg-teal px-1.5 py-0.5 text-2xs leading-none font-medium whitespace-nowrap text-background">
             Agent
           </span>
         </div>

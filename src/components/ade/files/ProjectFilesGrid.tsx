@@ -40,7 +40,7 @@ export function ProjectFilesGrid({
               type="button"
               title={entry.path}
               onClick={() => (folder ? onOpenFolder(entry.path) : onOpenFile(entry.path))}
-              className="flex w-full flex-col items-center gap-1.5 rounded-[var(--radius-control)] px-1.5 pt-2 pb-2.5 text-center transition-colors hover:bg-ink/[0.04] focus-visible:ring-2 focus-visible:ring-amber/50 focus-visible:outline-none"
+              className="flex w-full flex-col items-center gap-1.5 rounded-[var(--radius-control)] px-1.5 pt-2 pb-2.5 text-center transition-colors hover:bg-foreground/[0.04] focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
             >
               <span
                 className={`flex h-16 w-full items-center justify-center ${
@@ -60,7 +60,7 @@ export function ProjectFilesGrid({
                   />
                 )}
               </span>
-              <span className="line-clamp-2 max-w-full text-xs leading-4 text-ink [overflow-wrap:anywhere]">
+              <span className="line-clamp-2 max-w-full text-xs leading-4 text-foreground [overflow-wrap:anywhere]">
                 {entry.name}
                 {folder && <span className="sr-only">, folder</span>}
               </span>
@@ -74,7 +74,7 @@ export function ProjectFilesGrid({
                 aria-label={`Delete ${entry.path}`}
                 title="Delete file"
                 onClick={() => onRemoveFile(entry.path)}
-                className="absolute top-1 right-1 grid size-6 place-items-center rounded-lg text-dim opacity-0 transition-opacity group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 hover:bg-ink/[0.06] hover:text-danger focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-amber/50 focus-visible:outline-none [@media(hover:none)]:opacity-100"
+                className="absolute top-1 right-1 grid size-6 place-items-center rounded-lg text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 hover:bg-foreground/[0.06] hover:text-danger focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none [@media(hover:none)]:opacity-100"
               >
                 <Trash2 size={12} aria-hidden />
               </button>

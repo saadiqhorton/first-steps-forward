@@ -178,7 +178,9 @@ Colours are not declared in `src/tokens.css`. Use the semantic names on `:root` 
 
 ---
 
-## Pixel spacing (`--space-px-*`)
+## Pixel spacing (`--space-px-*`) — deprecated aliases
+
+Frozen prior-px steps. Prefer `--space-*`. Do not add new `--space-px-*`, `--text-composer-*`, `--text-workspace-*`, `--radius-workspace-*`, or `--radius-composer-*` names. Machine-readable dump: `design/tokens.json` (`node scripts/export-tokens.mjs`).
 
 Defined in `src/tokens.css`. Exact prior px values for workshop and harness chrome; prefer `--space-*` scale tokens in product UI.
 
@@ -260,7 +262,7 @@ The Doop canvas "ADE Design System" uses Tailwind-namespace names, so its frames
 - Code's `--color-accent` is the shadcn hover fill (`--surface-muted`), not amber, so the canvas does not use that name for amber.
 - Spacing: the canvas `--spacing-N` matches `--space-N` in value (for example `--spacing-4` = `--space-4` = 1rem).
 - Radius, type, leading, tracking and font names are the same on the canvas as in code.
-- The canvas `--color-focus-ring` has an amber value, but `--focus-ring` is `transparent` in code. Do not treat the canvas value as a real focus ring.
+- ADE `--focus-ring` is `var(--accent)` so keyboard outlines are visible. The canvas `--color-focus-ring` should match.
 
 ## Foundations map
 

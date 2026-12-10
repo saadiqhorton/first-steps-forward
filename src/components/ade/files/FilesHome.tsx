@@ -25,7 +25,7 @@ type Props = {
 };
 
 const ICON_BUTTON =
-  "grid size-7 shrink-0 place-items-center rounded-lg text-dim transition-colors hover:bg-ink/[0.04] hover:text-ink focus-visible:ring-2 focus-visible:ring-amber/50 focus-visible:outline-none";
+  "grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none";
 
 const NO_DOCUMENTS: ProjectDocument[] = [];
 const NO_ENTRIES: EditorEntry[] = [];
@@ -109,19 +109,21 @@ export function FilesHome({
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 @lg:px-6 @container">
       {error && (
-        <p role="alert" className="mb-4 font-mono text-(length:--text-xs) text-amber-deep">
+        <p role="alert" className="mb-4 font-mono text-(length:--text-xs) text-primary-deep">
           {error}
         </p>
       )}
 
       <section>
-        <h2 className="text-ui font-medium text-ink">Documents</h2>
+        <h2 className="text-ui font-medium text-foreground">Documents</h2>
         {loadingDocs ? (
-          <TextShimmer as="p" className="mt-3 text-ui text-dim">
+          <TextShimmer as="p" className="mt-3 text-ui text-muted-foreground">
             Loading documents…
           </TextShimmer>
         ) : documents.length === 0 ? (
-          <p className="mt-3 text-ui text-dim">No Markdown documents in this project yet.</p>
+          <p className="mt-3 text-ui text-muted-foreground">
+            No Markdown documents in this project yet.
+          </p>
         ) : (
           <div className="mt-3 grid gap-3 grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]">
             {documents.map((doc, i) => {
@@ -131,7 +133,7 @@ export function FilesHome({
                   type="button"
                   key={doc.path}
                   onClick={() => onOpenFile(doc.path)}
-                  className="card-panel flex min-h-[140px] animate-rise flex-col gap-3 p-4 text-left transition-colors hover:border-amber/50"
+                  className="card-panel flex min-h-[140px] animate-rise flex-col gap-3 p-4 text-left transition-colors hover:border-primary/50"
                   style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}
                   title={doc.path}
                 >
@@ -139,12 +141,14 @@ export function FilesHome({
                     {preview ? (
                       <MarkdownDocument content={preview} compact />
                     ) : (
-                      <p className="text-caption text-dim">No preview</p>
+                      <p className="text-caption text-muted-foreground">No preview</p>
                     )}
                   </div>
-                  <div className="flex items-baseline justify-between gap-2 border-t border-line pt-2">
-                    <span className="truncate font-mono text-caption text-ink">{doc.name}</span>
-                    <span className="shrink-0 font-mono text-2xs text-dim">
+                  <div className="flex items-baseline justify-between gap-2 border-t border-border pt-2">
+                    <span className="truncate font-mono text-caption text-foreground">
+                      {doc.name}
+                    </span>
+                    <span className="shrink-0 font-mono text-2xs text-muted-foreground">
                       {timeAgo(now, doc.modifiedAt)}
                     </span>
                   </div>
@@ -157,14 +161,14 @@ export function FilesHome({
 
       <section className="mt-8">
         <div className="flex min-w-0 items-center gap-2">
-          <h2 className="shrink-0 text-ui font-medium text-ink">Project files</h2>
+          <h2 className="shrink-0 text-ui font-medium text-foreground">Project files</h2>
           <nav aria-label="Folder path" className="flex min-w-0 flex-wrap items-center gap-0.5">
             <button
               type="button"
               onClick={() => openFolder("")}
               aria-current={cwd === "" ? "location" : undefined}
               title={cwd ? `Back to ${projectName}` : projectName}
-              className="flex min-h-6 min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-ui leading-[normal] text-ink transition-colors hover:bg-ink/[0.04] focus-visible:ring-2 focus-visible:ring-amber/50 focus-visible:outline-none"
+              className="flex min-h-6 min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-ui leading-[normal] text-foreground transition-colors hover:bg-foreground/[0.04] focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
             >
               <span
                 className={`grid size-5 shrink-0 place-items-center rounded-xs font-mono text-xs font-medium ${colors.bg} ${colors.fg}`}
@@ -181,13 +185,17 @@ export function FilesHome({
               const last = index === crumbs.length - 1;
               return (
                 <span key={path} className="flex min-w-0 items-center gap-0.5">
-                  <ChevronRight size={12} aria-hidden className="shrink-0 text-dim opacity-50" />
+                  <ChevronRight
+                    size={12}
+                    aria-hidden
+                    className="shrink-0 text-muted-foreground opacity-50"
+                  />
                   <button
                     type="button"
                     onClick={() => openFolder(path)}
                     aria-current={last ? "location" : undefined}
-                    className={`max-w-[12rem] truncate rounded-lg px-1.5 py-0.5 text-ui transition-colors hover:bg-ink/[0.04] hover:text-ink focus-visible:ring-2 focus-visible:ring-amber/50 focus-visible:outline-none ${
-                      last ? "text-ink" : "text-dim"
+                    className={`max-w-[12rem] truncate rounded-lg px-1.5 py-0.5 text-ui transition-colors hover:bg-foreground/[0.04] hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none ${
+                      last ? "text-foreground" : "text-muted-foreground"
                     }`}
                   >
                     {part}
@@ -238,23 +246,23 @@ export function FilesHome({
                   setFileName("");
                 }
               }}
-              className="min-w-0 flex-1 rounded-lg border border-line bg-paper px-2.5 py-1.5 font-mono text-(length:--text-xs) text-ink placeholder:text-dim focus-visible:ring-2 focus-visible:ring-amber/50 focus-visible:outline-none"
+              className="min-w-0 flex-1 rounded-lg border border-border bg-background px-2.5 py-1.5 font-mono text-(length:--text-xs) text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
             />
             <button
               type="submit"
               disabled={saving || !fileName.trim()}
-              className="shrink-0 font-mono text-caption text-ink hover:underline disabled:opacity-40"
+              className="shrink-0 font-mono text-caption text-foreground hover:underline disabled:opacity-40"
             >
               Create
             </button>
           </form>
         )}
         {loadingDir ? (
-          <TextShimmer as="p" className="mt-4 text-ui text-dim">
+          <TextShimmer as="p" className="mt-4 text-ui text-muted-foreground">
             Loading files…
           </TextShimmer>
         ) : entries.length === 0 ? (
-          <p className="mt-4 text-ui text-dim">
+          <p className="mt-4 text-ui text-muted-foreground">
             {cwd ? "This folder is empty." : "This project folder is empty."}
           </p>
         ) : (

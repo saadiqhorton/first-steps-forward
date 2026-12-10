@@ -51,7 +51,7 @@ Before you edit, list what the change can affect: files, APIs, data, tests, docs
 2. **Isolation:** Use sandbox, fixture, or generated copies. Remap `HOME`/`USERPROFILE` before importing the local service. Do not point migrators, debug scripts, or ad-hoc tools at live `~/.ade`.
 3. **Spawn:** Start child processes with argv arrays via existing spawn helpers.
 4. **One ADE bind:** Default port `3100` is shared by `npm run dev` and installed `ade`. Do not start a second listener without an explicit alternate port.
-5. **Pointers:** Local service changes live under `src/local/` (`ade-local.mjs`, `routes/`, area modules). CLI adapters live under `src/local/adapters/`. Product and safety detail on demand: `README.md`, `docs/adr/`. Harness install/update/chat proof: `.agents/skills/verify-ade-harnesses/` (identical real-file mirror at `.cursor/skills/verify-ade-harnesses/`).
+5. **Pointers:** Local service changes live under `src/local/` (`ade-local.mjs`, `routes/`, area modules). CLI adapters live under `src/local/adapters/`. Product and safety detail on demand: `README.md`, `docs/adr/`. Harness install/update/chat proof: `.agents/skills/verify-ade-harnesses/`. Design-token drift proof: `.agents/skills/verify-ade-design-system/` (identical real-file mirrors under `.cursor/skills/`).
 
 ## 2. Automate recurring corrections
 
@@ -76,7 +76,7 @@ npm test
 npm run desktop:check
 ```
 
-`npm test` (`scripts/run-tests.mjs`) gives each run a temp dir in the repo's gitignored `test-tmp/` (cut off from the repo's `.git` and `package.json`) and deletes it. Keep all ADE work, logs and scratch inside this repo; never use the system `/tmp` or `~/.cache`. While iterating, `npm test -- <changed test files>` is fine. Before claiming done, run the full set above. `npm run desktop` and `desktop:dist` (`scripts/desktop.mjs`) are for people, not checks. No lighter shortcut that can pass while the full suite fails. If you change these scripts or their selection logic, update this file in the same change.
+`npm test` (`scripts/run-tests.mjs`) runs `src/**/*.test.mjs` and `scripts/**/*.test.mjs`. Each run gets a temp dir in the repo's gitignored `test-tmp/` (cut off from the repo's `.git` and `package.json`) and deletes it. Keep all ADE work, logs and scratch inside this repo; never use the system `/tmp` or `~/.cache`. While iterating, `npm test -- <changed test files>` is fine. Before claiming done, run the full set above. `npm run desktop` and `desktop:dist` (`scripts/desktop.mjs`) are for people, not checks. No lighter shortcut that can pass while the full suite fails. If you change these scripts or their selection logic, update this file in the same change.
 
 ## Design tokens (UI)
 
@@ -86,7 +86,7 @@ Before writing or modifying any UI code, read the relevant design file in `desig
 
 When an agent makes a meaningful mistake, including one caused by a prompt or instruction, add a regression test (or an automated check) that would have failed. The next agent should hit that check, not a verbal reminder. Adapter/CLI decoding and `HOME` isolation mistakes are high-value checks here.
 
-When proving ADE can install, update, chat, steer, or queue a coding harness, follow `.agents/skills/verify-ade-harnesses/SKILL.md`. Codex, Claude Code, OpenCode, Pi, and Cursor all use that copy.
+When proving ADE can install, update, chat, steer, or queue a coding harness, follow `.agents/skills/verify-ade-harnesses/SKILL.md`. When proving tokens and `design/` match the code, follow `.agents/skills/verify-ade-design-system/SKILL.md`.
 
 Write tests for the behavior users rely on, not a pile of weak smoke tests. Do not delete or weaken a test that caught a real agent mistake.
 

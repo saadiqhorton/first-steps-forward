@@ -298,13 +298,13 @@ export const STATUS_META: Record<ChangeStatus, { label: string; tone: Tone }> = 
  * is mixed toward ink; dark theme keeps the plain token.
  */
 export const AMBER_TEXT =
-  "text-[color-mix(in_oklab,var(--amber-deep)_72%,var(--ink))] dark:text-amber-deep";
+  "text-[color-mix(in_oklab,var(--amber-deep)_72%,var(--foreground))] dark:text-primary-deep";
 
 export const TONE_CLASS: Record<Tone, { text: string; dot: string; pulse: boolean }> = {
   busy: { text: "text-teal", dot: "bg-teal", pulse: true },
-  attention: { text: AMBER_TEXT, dot: "bg-amber", pulse: false },
+  attention: { text: AMBER_TEXT, dot: "bg-primary", pulse: false },
   danger: { text: "text-danger", dot: "bg-danger", pulse: false },
-  quiet: { text: "text-dim", dot: "bg-dim", pulse: false },
+  quiet: { text: "text-muted-foreground", dot: "bg-muted-foreground", pulse: false },
 };
 
 /** Top-bar dot: teal while an agent or checks run, amber when the user has something to do. */

@@ -32,7 +32,7 @@ export function AssistantActivityPanel({
 }) {
   return (
     <aside
-      className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-panel"
+      className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-surface"
       aria-label="Activity"
     >
       <div className="space-y-6 px-4 py-4">
@@ -40,15 +40,15 @@ export function AssistantActivityPanel({
           <h2 className="label-section">Agent context</h2>
           <div className="card-panel mt-2 px-4 py-3 text-xs">
             <dl className="grid min-w-0 grid-cols-[minmax(90px,120px)_minmax(0,1fr)] gap-x-3 gap-y-2 [overflow-wrap:anywhere]">
-              <dt className="text-dim">Agent</dt>
+              <dt className="text-muted-foreground">Agent</dt>
               <dd>{agentName || agentId || "Not selected yet"}</dd>
-              <dt className="text-dim">Model</dt>
+              <dt className="text-muted-foreground">Model</dt>
               <dd className="font-mono">{model || "agent default"}</dd>
-              <dt className="text-dim">Mode</dt>
+              <dt className="text-muted-foreground">Mode</dt>
               <dd>{mode === "work" ? "Work" : "Chat"}</dd>
-              <dt className="text-dim">Workspace</dt>
+              <dt className="text-muted-foreground">Workspace</dt>
               <dd className="font-mono">{workspacePath || "Not started yet"}</dd>
-              <dt className="text-dim">Status</dt>
+              <dt className="text-muted-foreground">Status</dt>
               <dd>{status}</dd>
             </dl>
           </div>
@@ -60,7 +60,7 @@ export function AssistantActivityPanel({
             {trace.count ? (
               <ActivityLogs lines={trace.lines} live={live} />
             ) : (
-              <p className="text-ui text-dim">No agent activity yet.</p>
+              <p className="text-ui text-muted-foreground">No agent activity yet.</p>
             )}
           </div>
         </section>

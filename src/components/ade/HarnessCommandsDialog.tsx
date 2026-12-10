@@ -47,12 +47,12 @@ export function HarnessCommandsDialog({ agent, onClose }: { agent: Agent; onClos
         if (!open && !saving) onClose();
       }}
     >
-      <DialogContent className="block max-h-[90vh] w-[calc(100vw-2rem)] max-w-xl gap-0 overflow-y-auto border-line bg-paper p-0 sm:rounded-md">
+      <DialogContent className="block max-h-[90vh] w-[calc(100vw-2rem)] max-w-xl gap-0 overflow-y-auto border-border bg-background p-0 sm:rounded-md">
         <form onSubmit={(event) => void save(event)} className="p-6">
           <DialogTitle className="pr-6 text-xl font-medium leading-snug">
             Commands for {agent.name}
           </DialogTitle>
-          <DialogDescription className="mt-2 text-ui! leading-normal text-dim">
+          <DialogDescription className="mt-2 text-ui! leading-normal text-muted-foreground">
             Optional. ADE already knows how to install and update this harness. Set argv here only
             to override that. First item is the executable, one item per argument. Nothing is
             expanded by a shell.

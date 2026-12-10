@@ -34,7 +34,7 @@ export type ConnectorDialogTarget =
   | { kind: "edit"; connector: Connector; preset?: ConnectorPreset | undefined };
 
 const FIELD =
-  "h-10.5 w-full min-w-0 rounded-md border border-line bg-panel px-3 text-ink placeholder:text-dim/70 read-only:text-dim";
+  "h-[var(--control-height-md)] w-full min-w-0 rounded-md border border-border bg-surface px-3 text-foreground placeholder:text-muted-foreground/70 read-only:text-muted-foreground";
 const INPUT = `${FIELD} text-ui`;
 const MONO_INPUT = `${FIELD} font-mono text-(length:--text-xs)`;
 
@@ -89,7 +89,7 @@ export function ConnectorDialog({
 }) {
   return (
     <Dialog open={target !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="block max-h-[90vh] w-[calc(100vw-2rem)] max-w-xl gap-0 overflow-y-auto border-line bg-paper p-0 sm:rounded-md">
+      <DialogContent className="block max-h-[90vh] w-[calc(100vw-2rem)] max-w-xl gap-0 overflow-y-auto border-border bg-background p-0 sm:rounded-md">
         {target && <ConnectorForm target={target} projects={projects} onClose={onClose} />}
       </DialogContent>
     </Dialog>
@@ -214,13 +214,13 @@ function ConnectorForm({
     >
       <div className="flex items-center gap-3 pr-6">
         {logo && (
-          <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-sm border border-line bg-panel">
+          <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-sm border border-border bg-surface">
             <img src={logo} alt="" className="size-5 object-contain" />
           </span>
         )}
         <DialogTitle className="text-xl font-medium leading-snug">{title}</DialogTitle>
       </div>
-      <DialogDescription className="mt-2 text-ui! leading-normal text-dim">
+      <DialogDescription className="mt-2 text-ui! leading-normal text-muted-foreground">
         {description}
       </DialogDescription>
 
@@ -500,7 +500,7 @@ function SecretRows({
               type="button"
               onClick={() => remove(row)}
               aria-label={`Remove ${noun}`}
-              className="grid size-7 place-items-center rounded-lg text-dim transition-colors hover:bg-ink/[0.04] hover:text-ink"
+              className="grid size-7 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
             >
               <X className="size-3.5" strokeWidth={1.5} aria-hidden />
             </button>

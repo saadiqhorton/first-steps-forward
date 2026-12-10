@@ -167,7 +167,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
   }
   if (!session)
     return (
-      <div className="grid h-full place-items-center text-sm text-dim" role="status">
+      <div className="grid h-full place-items-center text-sm text-muted-foreground" role="status">
         {detailQuery.error ? "Could not load this conversation" : "Loading conversation…"}
       </div>
     );
@@ -335,17 +335,17 @@ export function SessionView({ sessionId }: { sessionId: string }) {
   return (
     <>
       <main className="flex min-h-0 min-w-0 flex-1 flex-col @container">
-        <header className="shrink-0 border-b border-line px-4 @lg:px-7 pt-5 pb-4">
+        <header className="shrink-0 border-b border-border px-4 @lg:px-7 pt-5 pb-4">
           <div className="flex items-center gap-2">
             <Link
               to="/p/$projectId/conversations"
               params={{ projectId: project.id }}
-              className="label-mono hover:text-ink"
+              className="label-mono hover:text-foreground"
             >
               {project.name}
             </Link>
             <span className="label-mono">/ task</span>
-            <span className="ml-auto font-mono text-xs text-dim">
+            <span className="ml-auto font-mono text-xs text-muted-foreground">
               started <TimeAgo at={session.createdAt} /> · {agent?.short ?? session.agentId}
             </span>
           </div>
@@ -356,13 +356,14 @@ export function SessionView({ sessionId }: { sessionId: string }) {
             {sessionTitle(session.displayRequest ?? session.request)}
           </h1>
           {session.criteria && (
-            <p className="mt-1 line-clamp-2 text-xs text-dim" title={session.criteria}>
-              <strong className="font-medium text-ink/70">Done when:</strong> {session.criteria}
+            <p className="mt-1 line-clamp-2 text-xs text-muted-foreground" title={session.criteria}>
+              <strong className="font-medium text-foreground/70">Done when:</strong>{" "}
+              {session.criteria}
             </p>
           )}
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <StatusPill status={session.status} size="md" needsYou={needsYou(session)} />
-            <span className="text-xs text-dim">
+            <span className="text-xs text-muted-foreground">
               {agent?.name ?? session.agentId} ·{" "}
               {session.model ? <span className="font-mono">{session.model}</span> : "agent default"}
             </span>
@@ -377,7 +378,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                   type="button"
                   onClick={() => void markComplete()}
                   disabled={completing}
-                  className="btn-quiet btn-sm disabled:opacity-60"
+                  className="btn-quiet btn-sm "
                 >
                   {completing ? "Completing…" : "Mark complete"}
                 </button>
@@ -429,7 +430,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
           {running && (
             <div
               data-testid="turn-activity"
-              className="flex flex-wrap items-center gap-3 text-ui text-dim"
+              className="flex flex-wrap items-center gap-3 text-ui text-muted-foreground"
             >
               <span className="size-1.5 animate-pulse-soft rounded-full bg-teal" aria-hidden />
               <TextShimmer>
@@ -440,9 +441,10 @@ export function SessionView({ sessionId }: { sessionId: string }) {
               </button>
             </div>
           )}
-          {session.status === "blocked" && (
+          {(session.status === "blocked" ||
+            (session.status === "stopped" && session.failureKind)) && (
             <div
-              className={`rounded-md border px-4 py-3 text-ui leading-5 [&_strong]:font-medium ${session.failureKind && session.failureKind !== "process" ? "border-amber/40 bg-amber/5" : "border-danger/30 bg-danger/5"}`}
+              className={`rounded-md border px-4 py-3 text-ui leading-5 [&_strong]:font-medium ${session.failureKind && session.failureKind !== "process" ? "border-primary/40 bg-primary/5" : "border-danger/30 bg-danger/5"}`}
             >
               {session.failureKind === "provider_quota" ? (
                 <>
@@ -462,14 +464,15 @@ export function SessionView({ sessionId }: { sessionId: string }) {
               ) : session.failureKind === "provider_unavailable" ? (
                 <>
                   <strong>Provider unavailable.</strong> The agent reported that its provider could
-                  not be used. ADE does not manage provider credentials — check this CLI's own
-                  provider setup on the Agents (settings). Nothing in the project changed.
+                  not be used. ADE does not manage provider credentials: check this CLI's own
+                  provider setup in Agents settings. Nothing in the project changed.
                 </>
               ) : session.failureKind === "auth_expired" ? (
                 <>
                   <strong>Sign-in rejected.</strong> The agent's credentials were refused or
-                  expired. Re-authenticate with this CLI's own sign-in flow (Agents (settings) → Set
-                  up); ADE never collects tokens. Nothing in the project changed; your task is kept.
+                  expired. Re-authenticate with this CLI's own sign-in flow (Agents settings, then
+                  Set up). ADE never collects tokens. Nothing in the project changed; your task is
+                  kept.
                 </>
               ) : session.failureKind === "context_overflow" ? (
                 <>
@@ -488,7 +491,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
           )}
           {session.status === "ready" && (
             <div className="card-panel p-4">
-              <div className="flex items-center gap-2 text-sm font-medium text-ink">
+              <div className="flex items-center gap-2 text-sm font-medium text-foreground">
                 <span className="size-1.5 rounded-full bg-teal" aria-hidden />
                 Ready to review
               </div>
@@ -501,11 +504,11 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                   type="button"
                   disabled={checksBusy}
                   onClick={() => void runProjectChecks()}
-                  className="btn-amber btn-sm disabled:opacity-60"
+                  className="btn-amber btn-sm "
                 >
                   {checksBusy ? "Running…" : "Run project checks"}
                 </button>
-                <span className="text-xs text-dim">
+                <span className="text-xs text-muted-foreground">
                   Or use Mark complete in the header when the result looks right
                 </span>
               </div>
@@ -513,14 +516,14 @@ export function SessionView({ sessionId }: { sessionId: string }) {
           )}
         </div>
 
-        <div className="shrink-0 border-t border-line px-4 @lg:px-7 py-4">
+        <div className="shrink-0 border-t border-border px-4 @lg:px-7 py-4">
           {(session.queuedMessages?.length ?? 0) > 0 && (
             <div
               data-testid="queued-messages"
-              className="mb-3 rounded-md border border-line bg-paper px-4 py-3"
+              className="mb-3 rounded-md border border-border bg-background px-4 py-3"
             >
-              <p className="text-xs font-medium text-ink">Waiting to send</p>
-              <p className="mt-1 text-xs leading-5 text-dim">
+              <p className="text-xs font-medium text-foreground">Waiting to send</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
                 These go out automatically when the current step finishes. Edit or remove one before
                 then.
               </p>
@@ -529,19 +532,19 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                   const entry = queuedEntry(item, index);
                   const editing = editingQueueId === entry.id;
                   return (
-                    <li key={entry.id} className="text-ui text-dim">
+                    <li key={entry.id} className="text-ui text-muted-foreground">
                       {editing ? (
                         <div className="space-y-2">
                           <textarea
                             value={editingQueueText}
                             onChange={(event) => setEditingQueueText(event.target.value)}
                             rows={2}
-                            className="block w-full resize-none rounded-md border border-line bg-transparent px-3 py-2 text-sm leading-5 text-ink focus-visible:outline-none"
+                            className="block w-full resize-none rounded-md border border-border bg-transparent px-3 py-2 text-sm leading-5 text-foreground focus-visible:outline-2 focus-visible:outline-primary"
                           />
                           <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
-                              className="btn-amber btn-sm disabled:opacity-60"
+                              className="btn-amber btn-sm "
                               disabled={sending || !editingQueueText.trim()}
                               onClick={() => {
                                 setSendError(null);
@@ -620,7 +623,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                 {!running && (
                   <button
                     type="button"
-                    className="btn-amber btn-sm disabled:opacity-60"
+                    className="btn-amber btn-sm "
                     disabled={sending}
                     onClick={() => {
                       setSendError(null);

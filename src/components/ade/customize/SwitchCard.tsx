@@ -17,7 +17,7 @@ const START_COMMAND = "npx @dezignerdrugz/ade";
 
 function Command({ children }: { children: string }) {
   return (
-    <code className="rounded-xs border border-line bg-paper px-1.5 py-0.5 font-mono text-xs text-ink">
+    <code className="rounded-xs border border-border bg-background px-1.5 py-0.5 font-mono text-xs text-foreground">
       {children}
     </code>
   );
@@ -64,17 +64,25 @@ export function StockNotice({
   if (compact)
     return (
       <p className="flex min-w-0 items-start gap-2 text-xs leading-5 text-[color:var(--text-secondary)]">
-        <CircleAlert className="mt-0.5 size-3.5 shrink-0 text-dim" strokeWidth={1.5} aria-hidden />
+        <CircleAlert
+          className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+          strokeWidth={1.5}
+          aria-hidden
+        />
         <span className="min-w-0">
-          <span className="text-ink">Running without your changes.</span> {detail}
+          <span className="text-foreground">Running without your changes.</span> {detail}
         </span>
       </p>
     );
   return (
-    <div className="flex items-start gap-3 rounded-md border border-line bg-surface-muted px-4 py-3">
-      <CircleAlert className="mt-0.5 size-4 shrink-0 text-dim" strokeWidth={1.5} aria-hidden />
+    <div className="flex items-start gap-3 rounded-md border border-border bg-surface-muted px-4 py-3">
+      <CircleAlert
+        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+        strokeWidth={1.5}
+        aria-hidden
+      />
       <div className="min-w-0 text-xs leading-5 text-[color:var(--text-secondary)]">
-        <p className="text-ui text-ink">Running without your changes</p>
+        <p className="text-ui text-foreground">Running without your changes</p>
         <p className="mt-0.5">{detail}</p>
       </div>
     </div>
@@ -103,8 +111,8 @@ export function SwitchCard({
   const command = s.command ?? START_COMMAND;
   if (s.status === "pending" || s.status === "preparing")
     return (
-      <div className="rounded-md border border-amber/40 bg-amber/5 px-4 py-3" role="status">
-        <p className="flex items-center gap-2 text-ui font-medium text-ink">
+      <div className="rounded-md border border-primary/40 bg-primary/5 px-4 py-3" role="status">
+        <p className="flex items-center gap-2 text-ui font-medium text-foreground">
           <CircleCheck className="size-4 shrink-0 text-teal" strokeWidth={1.5} aria-hidden />
           {title}
         </p>
@@ -143,7 +151,7 @@ export function SwitchCard({
   if (s.status === "waiting" || s.status === "restarting")
     return (
       <div
-        className="flex items-start gap-3 rounded-md border border-line bg-surface-muted px-4 py-3"
+        className="flex items-start gap-3 rounded-md border border-border bg-surface-muted px-4 py-3"
         role="status"
       >
         <LoaderCircle
@@ -152,7 +160,7 @@ export function SwitchCard({
           aria-hidden
         />
         <div className="min-w-0">
-          <p className="text-ui text-ink">
+          <p className="text-ui text-foreground">
             {s.status === "restarting"
               ? "Restarting ADE…"
               : s.waitingFor
@@ -171,7 +179,7 @@ export function SwitchCard({
   if (s.status === "failed")
     return (
       <div className="rounded-md border border-danger/30 bg-danger/5 px-4 py-3" role="alert">
-        <p className="text-ui font-medium text-ink">
+        <p className="text-ui font-medium text-foreground">
           {s.step === "build"
             ? "Your version couldn't be built, so ADE stays as it is."
             : "Your version didn't start, so ADE went back."}
@@ -238,7 +246,7 @@ export function RestartOverlay() {
   if (!restarting) return null;
   return (
     <div
-      className="absolute inset-0 z-[var(--z-raised)] grid place-items-center bg-paper/80 px-4 backdrop-blur-sm"
+      className="absolute inset-0 z-[var(--z-raised)] grid place-items-center bg-scrim px-4"
       role="status"
       aria-live="polite"
     >
@@ -249,7 +257,7 @@ export function RestartOverlay() {
           aria-hidden
         />
         <div className="min-w-0">
-          <p className="text-ui font-medium text-ink">Restarting ADE…</p>
+          <p className="text-ui font-medium text-foreground">Restarting ADE…</p>
           <p className="mt-1 text-xs leading-5 text-[color:var(--text-secondary)]">
             {slow ? (
               <>

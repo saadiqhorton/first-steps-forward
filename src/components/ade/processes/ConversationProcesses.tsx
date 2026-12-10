@@ -18,10 +18,10 @@ function shortCommand(command: string) {
 
 function tone(status: LocalProcess["status"]) {
   if (status === "running") return "bg-teal";
-  if (status === "unverified") return "bg-amber";
+  if (status === "unverified") return "bg-primary";
   if (status === "failed") return "bg-danger";
-  if (status === "starting" || status === "stopping") return "bg-amber";
-  return "bg-dim";
+  if (status === "starting" || status === "stopping") return "bg-primary";
+  return "bg-muted-foreground";
 }
 
 /**
@@ -86,7 +86,7 @@ export function ConversationProcesses({ sessionId }: { sessionId: string }) {
               disabled={busy}
               title={label}
               aria-label={label}
-              className="process-key inline-flex h-8 max-w-full items-center gap-2 pl-2 pr-3 text-(length:--text-xs) text-ink disabled:opacity-60"
+              className="process-key inline-flex h-8 max-w-full items-center gap-2 pl-2 pr-3 text-(length:--text-xs) text-foreground "
             >
               <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${tone(proc.status)}`} />
               {busy ? (
@@ -96,9 +96,17 @@ export function ConversationProcesses({ sessionId }: { sessionId: string }) {
                   aria-hidden
                 />
               ) : live ? (
-                <Terminal className="size-3.5 shrink-0 text-dim" strokeWidth={1.75} aria-hidden />
+                <Terminal
+                  className="size-3.5 shrink-0 text-muted-foreground"
+                  strokeWidth={1.75}
+                  aria-hidden
+                />
               ) : (
-                <Play className="size-3.5 shrink-0 text-dim" strokeWidth={1.75} aria-hidden />
+                <Play
+                  className="size-3.5 shrink-0 text-muted-foreground"
+                  strokeWidth={1.75}
+                  aria-hidden
+                />
               )}
               <span className="max-w-[18ch] truncate font-mono tracking-normal">{command}</span>
             </button>
@@ -108,7 +116,7 @@ export function ConversationProcesses({ sessionId }: { sessionId: string }) {
                 onClick={() => requestPreviewOpen(address)}
                 title={`Open ${address}`}
                 aria-label={`Open ${address}`}
-                className="inline-flex h-8 max-w-[24ch] items-center gap-2 rounded-md px-1.5 font-mono text-(length:--text-xs) text-dim transition-colors hover:bg-ink/[0.04] hover:text-ink"
+                className="inline-flex h-8 max-w-[24ch] items-center gap-2 rounded-md px-1.5 font-mono text-(length:--text-xs) text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
               >
                 <Globe className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
                 <span className="truncate tracking-normal">

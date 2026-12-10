@@ -15,7 +15,7 @@ import type { GoalCommand } from "@/shared/goal-command.mjs";
 const NO_WORKFLOWS: Workflow[] = [];
 
 /** Neutral notes above the composer: informational, not a call to action. */
-const noteClass = "rounded-md border border-line bg-surface-muted px-4 py-3 text-ui leading-5";
+const noteClass = "rounded-md border border-border bg-surface-muted px-4 py-3 text-ui leading-5";
 
 function initialGoalContext(text: string, condition: string) {
   const start = text.indexOf("/goal");
@@ -225,7 +225,7 @@ export function NewTaskForm({
         <button
           type="button"
           onClick={() => setCriteriaOpen((v) => !v)}
-          className="label-section inline-flex items-center gap-1 transition-colors hover:text-ink"
+          className="label-section inline-flex items-center gap-1 transition-colors hover:text-foreground"
           aria-expanded={criteriaOpen}
         >
           Acceptance criteria (optional)
@@ -242,15 +242,15 @@ export function NewTaskForm({
             onChange={(e) => setCriteria(e.target.value)}
             rows={2}
             placeholder="How will you know it's done? Leave blank to let the agent choose a reasonable approach."
-            className="mt-2 w-full resize-y rounded-md border border-line bg-paper px-3 py-2 text-ui leading-relaxed placeholder:text-dim/70"
+            className="mt-2 w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-ui leading-relaxed placeholder:text-muted-foreground/70"
           />
         )}
       </div>
       {!!project.uncommittedFiles.length && (
-        <div className="rounded-md border border-line bg-surface-muted p-4">
-          <div className="flex items-center gap-2 text-ui font-medium text-ink">
+        <div className="rounded-md border border-border bg-surface-muted p-4">
+          <div className="flex items-center gap-2 text-ui font-medium text-foreground">
             <TriangleAlert
-              className="size-4 shrink-0 text-amber-deep"
+              className="size-4 shrink-0 text-primary-deep"
               strokeWidth={1.5}
               aria-hidden
             />
@@ -261,14 +261,14 @@ export function NewTaskForm({
             overwrite them. They're marked as yours in the diff, and ADE never stashes, resets or
             restores files on its own.
           </p>
-          <ul className="mt-3 max-h-40 overflow-y-auto font-mono text-xs text-dim">
+          <ul className="mt-3 max-h-40 overflow-y-auto font-mono text-xs text-muted-foreground">
             {project.uncommittedFiles.map((f) => (
               <li key={f} className="truncate" title={f}>
                 {f}
               </li>
             ))}
           </ul>
-          <label className="mt-3 flex items-start gap-2 text-ui leading-5 text-ink">
+          <label className="mt-3 flex items-start gap-2 text-ui leading-5 text-foreground">
             <input
               type="checkbox"
               checked={ackDirty}
@@ -314,9 +314,9 @@ export function NewTaskForm({
     <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto @container">
       <div className="flex w-full max-w-3xl flex-col px-4 py-6 @lg:px-7 @lg:py-10">
         <h1 className="heading-display text-2xl @lg:text-3xl">What are you working on?</h1>
-        <p className="mt-3 text-ui text-dim">
+        <p className="mt-3 text-ui text-muted-foreground">
           Describe a change, or use{" "}
-          <code className="rounded-xs border border-line bg-paper px-1.5 py-0.5 font-mono text-xs text-ink">
+          <code className="rounded-xs border border-border bg-background px-1.5 py-0.5 font-mono text-xs text-foreground">
             /goal &lt;condition&gt;
           </code>{" "}
           to work toward an observable outcome.
@@ -331,7 +331,7 @@ export function NewTaskForm({
               <Link
                 to="/p/$projectId/workflows"
                 params={{ projectId }}
-                className="inline-flex items-center gap-1.5 text-dim underline-offset-2 transition-colors hover:text-ink hover:underline"
+                className="inline-flex items-center gap-1.5 text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
               >
                 Browse all workflows
                 <ArrowRight className="size-4" strokeWidth={1.5} aria-hidden />
@@ -340,7 +340,7 @@ export function NewTaskForm({
                 to="/p/$projectId/workflows"
                 params={{ projectId }}
                 search={{ new: true }}
-                className="inline-flex items-center gap-1.5 text-dim underline-offset-2 transition-colors hover:text-ink hover:underline"
+                className="inline-flex items-center gap-1.5 text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
               >
                 <Plus className="size-4" strokeWidth={1.5} aria-hidden />
                 New workflow

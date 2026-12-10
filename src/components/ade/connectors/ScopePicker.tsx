@@ -53,7 +53,7 @@ export function ScopePicker({
       />
       <p className="text-xs leading-normal text-(--text-secondary)">{HINTS[value.mode]}</p>
       {value.mode !== "luna" && (
-        <fieldset className="mt-1 grid gap-2 rounded-md border border-line bg-panel p-3">
+        <fieldset className="mt-1 grid gap-2 rounded-md border border-border bg-surface p-3">
           <legend className="sr-only">Which projects</legend>
           <label className="flex cursor-pointer items-center gap-2 text-ui leading-normal">
             <input
@@ -80,7 +80,9 @@ export function ScopePicker({
             aria-disabled={value.pick === "all" || undefined}
           >
             {projects.length === 0 && (
-              <p className="text-xs text-dim">No projects yet. Add one from the top bar.</p>
+              <p className="text-xs text-muted-foreground">
+                No projects yet. Add one from the top bar.
+              </p>
             )}
             {projects.map((project) => (
               <label

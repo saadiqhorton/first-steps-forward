@@ -3,5 +3,5 @@ import { ConnectorsWorkspace } from "@/components/ade/connectors/ConnectorsWorks
 
 export const Route = createFileRoute("/workspace/connectors")({
   component: ConnectorsWorkspace,
-  head: () => ({ meta: [{ title: "Connectors — ADE" }] }),
+  head: () => ({ meta: [{ title: "Connectors: ADE" }] }),
 });

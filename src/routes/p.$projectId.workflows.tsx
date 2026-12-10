@@ -37,7 +37,7 @@ const FILTERS: { id: WorkflowFilter; label: string }[] = [
 ];
 
 export const Route = createFileRoute("/p/$projectId/workflows")({
-  head: () => ({ meta: [{ title: "Workflows — ADE" }] }),
+  head: () => ({ meta: [{ title: "Workflows: ADE" }] }),
   validateSearch: (search: Record<string, unknown>): WorkflowsSearch => {
     const raw = search["new"];
     const isNew = raw === true || raw === "true" || raw === "1" || raw === 1 ? true : undefined;
@@ -133,7 +133,7 @@ function WorkflowsPage() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
         <div className="mx-auto w-full max-w-4xl px-4 py-6 @lg/workflows:px-7 @lg/workflows:py-8">
           <h1 className="heading-display text-2xl @lg/workflows:text-3xl">Workflows</h1>
-          <p className="mt-3 text-ui text-dim">
+          <p className="mt-3 text-ui text-muted-foreground">
             Reusable prompts that attach to the start screen composer as a token. They never
             auto-send.
           </p>
@@ -155,7 +155,7 @@ function WorkflowsPage() {
 
           <div className="relative mt-4">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-dim"
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
             />
             <input
@@ -164,19 +164,19 @@ function WorkflowsPage() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search"
               aria-label="Search workflows"
-              className="w-full rounded-lg border border-line bg-paper py-2 pr-3 pl-9 text-ui text-ink placeholder:text-dim focus-visible:outline-2 focus-visible:outline-amber"
+              className="w-full rounded-lg border border-border bg-background py-2 pr-3 pl-9 text-ui text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary"
             />
           </div>
 
           <div className="mt-8 space-y-8">
             {loading ? (
-              <TextShimmer as="p" className="text-ui text-dim">
+              <TextShimmer as="p" className="text-ui text-muted-foreground">
                 Loading workflows…
               </TextShimmer>
             ) : null}
 
             {emptyResults ? (
-              <p className="text-ui text-dim">
+              <p className="text-ui text-muted-foreground">
                 {workflows.length === 0 ? "No workflows yet." : "No workflows match this filter."}
               </p>
             ) : null}
@@ -247,13 +247,13 @@ function WorkflowsPage() {
         {showPane ? (
           <MotionPane
             key="workflow-pane"
-            className="absolute inset-y-0 right-0 z-10 w-full max-w-md shadow-xl flex h-full min-h-0 shrink-0 flex-col border-l border-line bg-panel @3xl/workflows:static @3xl/workflows:z-auto @3xl/workflows:w-[min(28rem,45%)] @3xl/workflows:max-w-none @3xl/workflows:shadow-none"
+            className="absolute inset-y-0 right-0 z-10 w-full max-w-md shadow-floating flex h-full min-h-0 shrink-0 flex-col border-l border-border bg-surface @3xl/workflows:static @3xl/workflows:z-auto @3xl/workflows:w-[min(28rem,45%)] @3xl/workflows:max-w-none @3xl/workflows:shadow-none"
           >
             {editor !== null ? (
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 <Suspense
                   fallback={
-                    <div className="grid place-items-center py-10 font-mono text-(length:--text-xs) text-dim">
+                    <div className="grid place-items-center py-10 font-mono text-(length:--text-xs) text-muted-foreground">
                       Loading editor…
                     </div>
                   }

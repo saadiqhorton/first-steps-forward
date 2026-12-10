@@ -76,14 +76,14 @@ const workbenchTheme = EditorView.theme({
   },
   ".cm-gutterElement": { padding: "0 7px 0 5px" },
   ".cm-activeLine": {
-    backgroundColor: "color-mix(in oklab, var(--amber) 8%, var(--code-background))",
+    backgroundColor: "color-mix(in oklab, var(--accent) 8%, var(--code-background))",
   },
   ".cm-activeLineGutter": {
-    backgroundColor: "color-mix(in oklab, var(--amber) 14%, var(--code-gutter))",
+    backgroundColor: "color-mix(in oklab, var(--accent) 14%, var(--code-gutter))",
     color: "var(--text-secondary)",
   },
   ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": {
-    backgroundColor: "color-mix(in oklab, var(--amber) 38%, var(--code-background)) !important",
+    backgroundColor: "color-mix(in oklab, var(--accent) 38%, var(--code-background)) !important",
   },
   ".cm-cursor": { borderLeftColor: "var(--accent)" },
   "&.cm-focused": { outline: "none" },
