@@ -11,9 +11,11 @@ on:
 permissions:
   contents: read
 
+# Cancel superseded PR runs only. Never cancel push-to-main: that hid the
+# fb4131a suite when 0.1.27 landed on top (run 48470747015).
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # FAIL from check-pr-body.sh blocks; WARN is allowed. Body is only read from
@@ -51,6 +53,29 @@ jobs:
           # Intentional: args are only fixed flags from the allowlist above.
           # shellcheck disable=SC2086
           sh "${checker}" ${args} "${body_file}"
+
+  # Fail when earlier completed CI runs on this PR's head branch had test
+  # failures that are not covered by a non-expired ci/flake-ledger.json entry.
+  pr-failed-tests:
+    name: Earlier PR failures
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check earlier PR test failures
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_HEAD_REF: ${{ github.head_ref }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: npm run pr-failed-tests:check
 
   check:
     name: Full suite
@@ -136,11 +161,20 @@ jobs:
           USERPROFILE: /home/runner/s/test-tmp/ci-home
           PORT: "0"
           ADE_REQUIRE_BROWSER: "1"
+          ADE_JUNIT_OUT: /home/runner/s/test-tmp/ci-artifacts/junit.xml
         run: |
-          mkdir -p "$HOME"
+          mkdir -p "$HOME" "$(dirname "$ADE_JUNIT_OUT")"
           test -n "$ADE_TEST_CHROMIUM"
           test -x "$ADE_TEST_CHROMIUM"
           npm test
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ github.run_id }}
+          path: /home/runner/s/test-tmp/ci-artifacts/junit.xml
+          if-no-files-found: ignore
 
       - name: Desktop check
         working-directory: /home/runner/s

@@ -4,10 +4,17 @@ ADE is published to npm as `@dezignerdrugz/ade`. The package is staged from this
 `scripts/package.mjs`, not from the root `package.json` (that is the Lovable development
 manifest), and contains only what the Node server needs at runtime.
 
-1. Bump `version` in the root `package.json` (and the matching root entries in
+**Version bumps go through a pull request.** Do not push a release commit straight to `main`.
+`npm run package` and `prepublishOnly` (`main-ci-green:check`) refuse to proceed unless the
+GitHub CI workflow for the exact HEAD commit completed with `success` on a push to `main`
+(skipped, cancelled, or in-progress counts as failure).
+
+1. Open a PR that bumps `version` in the root `package.json` (and the matching root entries in
    `package-lock.json`). npm never accepts the same version twice.
    Bump `desktop/package.json` and its lock to the same version: ADE and ADE Desktop release
    together, and the installer names and `latest*.yml` take the version from there.
+   Merge only after CI on the PR is green, then wait for the push-to-`main` CI run to finish
+   successfully on the merge commit.
 2. Build and pack:
 
    ```sh

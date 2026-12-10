@@ -19,6 +19,7 @@ import {
   runTests,
   socketPathFits,
   sweepStale,
+  testArgv,
   testTmpRoot,
   tmpEnv,
 } from "./run-tests.mjs";
@@ -113,6 +114,19 @@ test("stale run folders from crashed runs are swept; recent ones are kept", () =
 test("this checkout's run folders leave room for Chromium's singleton socket", () => {
   assert.equal(socketPathFits(path.join(testTmpRoot(), "aB3xYz")), true);
   assert.equal(socketPathFits("/" + "x".repeat(70)), false);
+});
+
+test("ADE_JUNIT_OUT adds a junit reporter destination beside spec", () => {
+  const out = path.join(testTmpRoot(), "ci-artifacts", "junit.xml");
+  const argv = testArgv(["scripts/name-after-what.test.mjs"], out);
+  assert.deepEqual(argv.slice(0, 5), [
+    "--test",
+    "--test-reporter=spec",
+    "--test-reporter-destination=stdout",
+    "--test-reporter=junit",
+    `--test-reporter-destination=${out}`,
+  ]);
+  assert.deepEqual(testArgv(["a.test.mjs"], null), ["--test", "a.test.mjs"]);
 });
 
 test("agent-trace scripts keep HOME, fixtures, and screenshots inside the repo", () => {

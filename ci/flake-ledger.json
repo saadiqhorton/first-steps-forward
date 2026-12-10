@@ -1,0 +1,10 @@
+{
+  "entries": [
+    {
+      "test": "dictation records from the chosen mic and writes speech at the caret",
+      "reason": "Intermittent Web Speech / mic integration flake: failed on PR CI then passed on retry (PRs #11 and #16), later failed on main.",
+      "expires": "2026-12-24",
+      "issue": "https://github.com/saadiqhorton/first-steps-forward/issues/17"
+    }
+  ]
+}
