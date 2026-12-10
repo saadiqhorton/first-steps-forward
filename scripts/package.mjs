@@ -2,13 +2,16 @@
 // `npm pack` there. The repo's package.json is the Lovable/dev manifest (the whole React
 // toolchain), so the package gets its own: only what the Node server imports at runtime, pinned
 // to the versions package-lock.json resolved. It ships the SPA build, not the Nitro server bundle.
-import { spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
+import crossSpawn from "cross-spawn";
 import { promises as fs } from "node:fs";
 import { builtinModules } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { assertNoSecrets, stageSelfSource } from "./self-source.mjs";
+import { checkMainCiGreen, resolveHeadSha } from "./check-main-ci-green.mjs";
+import { releaseTarball, tarballDigest } from "./release-artifact.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const packDir = path.join(root, ".pack");
@@ -95,18 +98,26 @@ async function importedPackages(dir) {
   return [...found].sort();
 }
 
-async function main() {
-  // Same gate as prepublishOnly: do not pack a release unless main CI is green
-  // for this exact HEAD commit (skipped/cancelled/in-progress count as failure).
-  const green = spawnSync(process.execPath, [rel("scripts", "check-main-ci-green.mjs")], {
+function assertReleaseSource(sha) {
+  const status = execFileSync("git", ["status", "--porcelain", "--untracked-files=normal"], {
     cwd: root,
-    stdio: "inherit",
-    shell: false,
-    env: process.env,
+    encoding: "utf8",
   });
-  if (green.status !== 0) {
+  if (status || resolveHeadSha(root) !== sha) {
+    throw new Error("Packaging requires a clean checkout at the original HEAD.");
+  }
+}
+
+async function main() {
+  const sha = resolveHeadSha(root);
+  assertReleaseSource(sha);
+  if (!(await checkMainCiGreen(sha)).ok) {
     throw new Error("main-ci-green:check failed; refuse to package until main CI is green.");
   }
+
+  const build = crossSpawn.sync("npm", ["run", "build"], { cwd: root, stdio: "inherit" });
+  if (build.status !== 0) throw build.error ?? new Error("npm run build failed");
+  assertReleaseSource(sha);
 
   const rootManifest = JSON.parse(await fs.readFile(rel("package.json"), "utf8"));
   const lock = JSON.parse(await fs.readFile(rel("package-lock.json"), "utf8"));
@@ -158,14 +169,17 @@ async function main() {
   await stageSelfSource(root, path.join(stage, SELF_SOURCE));
 
   // --ignore-scripts: nothing in the staged tree needs a lifecycle script to pack.
-  const pack = spawnSync("npm", ["pack", "--ignore-scripts", "--pack-destination", packDir], {
+  const pack = crossSpawn.sync("npm", ["pack", "--ignore-scripts", "--pack-destination", packDir], {
     cwd: stage,
     stdio: "inherit",
     shell: false,
   });
   if (pack.status !== 0) throw new Error("npm pack failed");
-  const tarball = (await fs.readdir(packDir)).find((name) => name.endsWith(".tgz"));
-  console.log(`\nPackage: ${path.join(".pack", tarball)}`);
+  assertReleaseSource(sha);
+  const tarball = releaseTarball(root, rootManifest.version);
+  const sha256 = await tarballDigest(tarball);
+  await fs.writeFile(`${tarball}.json`, `${JSON.stringify({ sha, sha256 })}\n`);
+  console.log(`\nPackage: ${path.relative(root, tarball)}`);
 }
 
 main().catch((error) => {

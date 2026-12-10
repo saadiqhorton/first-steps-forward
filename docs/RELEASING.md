@@ -1,13 +1,13 @@
 # Releasing
 
 ADE is published to npm as `@dezignerdrugz/ade`. The package is staged from this repository by
-`scripts/package.mjs`, not from the root `package.json` (that is the Lovable development
-manifest), and contains only what the Node server needs at runtime.
+`scripts/package.mjs` and contains only what the Node server needs at runtime.
+The root `package.json` is the private Lovable development manifest.
 
 **Version bumps go through a pull request.** Do not push a release commit straight to `main`.
-`npm run package` and `prepublishOnly` (`main-ci-green:check`) refuse to proceed unless the
-GitHub CI workflow for the exact HEAD commit completed with `success` on a push to `main`
-(skipped, cancelled, or in-progress counts as failure).
+`npm run package` and `npm run release` each check that GitHub CI completed with
+`success` on a push to `main` for the exact HEAD commit. Set `GITHUB_TOKEN` or
+`GH_TOKEN` with read access to Actions before running either command.
 
 **PR CI also gates earlier failures.** The `Earlier PR failures` job blocks when a test failed
 on commit X and later passed on the same SHA (retry / re-run hide), unless that test is in
@@ -28,13 +28,14 @@ the PR description job) and re-runs on `pull_request` `edited`.
    npm run package
    ```
 
-   This builds the app, stages it in `.pack/stage`, and writes `.pack/dezignerdrugz-ade-<version>.tgz`.
+   Start from a clean checkout of the successful commit. This builds the app, stages
+   it in `.pack/stage`, and writes `.pack/dezignerdrugz-ade-<version>.tgz` alongside a
+   `.tgz.json` receipt containing the source commit and the tarball's SHA-256 digest.
    The package also ships ADE's own tracked source as `self-source/` (about +1.4 MB packed), which
    Customize ADE copies and later re-applies kept changes onto; packaging fails if it holds a
    `.env*`, `.pem`, `.key`, `settings.local.json` or `remote-token` file (`scripts/self-source.mjs`).
-   `self-source/` is built from `git ls-files`, so **commit everything that belongs in the release
-   before running `npm run package`**: untracked files are left out silently, and the packaged ADE
-   would be missing them.
+   `self-source/` is built from `git ls-files`, so commit everything that belongs in the release
+   before running `npm run package`.
 
 3. Optionally try the tarball the way users will run it:
 
@@ -42,14 +43,19 @@ the PR description job) and re-runs on `pull_request` `edited`.
    npx --yes --package ./.pack/dezignerdrugz-ade-<version>.tgz ade
    ```
 
-4. Publish, signed in to npm as `dezignerdrugz` (`npm login`):
+4. Publish from the same HEAD using your existing npm user config or environment-based
+   npm authentication.
 
    ```sh
-   npm publish .pack/dezignerdrugz-ade-<version>.tgz --access public
+   npm run release
    ```
 
-   Run this in your own terminal. npm asks you to approve the publish in the browser (two-factor
-   authentication), and it cannot do that from a non-interactive shell. After the upload, npm
+   Release checks main CI again and validates the tarball receipt before uploading the
+   verified bytes. Rebuild with `npm run package` if either artifact is missing or stale.
+   Direct root `npm publish` runs `prepublishOnly` before the registry version check and
+   exits with instructions to use `npm run release`. The root manifest stays private.
+   For interactive npm authentication, run release in your own terminal so you can approve
+   the publish in the browser. After the upload, npm
    processes the package for a few minutes before the new version is installable; until then
    `npm view @dezignerdrugz/ade` may show a `0.0.0-stage` placeholder.
 
@@ -82,5 +88,5 @@ its own OS (GitHub builds Linux and Windows for you, below) and is unsigned for 
    machine, commit the folder here, and push `PKGBUILD`, `.SRCINFO`, `ade-desktop.desktop`,
    `ade-desktop.sh`, `ade-desktop.png` and `LICENSE` to `ssh://aur@aur.archlinux.org/ade-desktop-bin.git`
    (your AUR account). The tarball is not byte-reproducible, so upload the one you checksummed.
-5. Order: commit, `npm run package`, `npm publish` (above), then push the tag, so the
+5. Run `npm run package` and `npm run release` before pushing the tag so the
    `@dezignerdrugz/ade` version that desktop users are told about is already installable.
