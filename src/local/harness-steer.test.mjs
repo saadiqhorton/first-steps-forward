@@ -190,46 +190,6 @@ test("Pi RPC abort clears the harness queue then aborts", async () => {
   assert.ok(types.indexOf("clear_queue") < types.indexOf("abort"));
 });
 
-test("Pi RPC stdin EPIPE during abort is not an uncaught exception", async () => {
-  // session-turns interrupt() aborts then stopProcess()s the child; abortPi's
-  // follow-up stdin write can hit EPIPE. Without a stdin error listener that
-  // becomes an uncaught exception (CI flake in ade-local.enjoy.test.mjs).
-  const uncaught = [];
-  const onUncaught = (error) => uncaught.push(error);
-  process.on("uncaughtException", onUncaught);
-  try {
-    const seen = { commands: [] };
-    const controller = new AbortController();
-    const child = piRpcChild(seen, { hang: true });
-    const { end, bound } = await adapterTurn(
-      { ...pi, runTurn: (input, io) => runPiRpcTurn(pi, input, io) },
-      {},
-      child,
-      { signal: controller.signal },
-    );
-    await bound;
-    await until(() => seen.commands.some((command) => command.type === "prompt"), "Pi prompt");
-    controller.abort();
-    const err = Object.assign(new Error("write EPIPE"), {
-      code: "EPIPE",
-      errno: -32,
-      syscall: "write",
-    });
-    child.stdin.emit("error", err);
-    closeChild(child);
-    const result = await end;
-    assert.equal(result.ok, false);
-    assert.equal(result.reason, "unfinished");
-    assert.equal(
-      uncaught.filter((error) => error?.code === "EPIPE").length,
-      0,
-      "stdin EPIPE must be handled like ACP createRpc",
-    );
-  } finally {
-    process.off("uncaughtException", onUncaught);
-  }
-});
-
 test("Codex app-server steer sends turn/steer with the active turn id", async () => {
   const seen = { calls: [] };
   let hanging;

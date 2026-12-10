@@ -47,10 +47,29 @@ export async function runPiRpcTurn(spec, input, io) {
   const turn = {};
   const beat = startTurnHeartbeat(child, io.emit, spec.heartbeatMs, io.signal);
 
+  const pipeClosed = (error) =>
+    error?.code === "EPIPE" ||
+    error?.code === "ERR_STREAM_DESTROYED" ||
+    error?.code === "ECONNRESET";
+
   // interrupt() aborts the turn and stopProcess()s the child in the same tick.
-  // abortPi's clear_queue/abort writes then race a closed pipe (EPIPE). The exit
-  // path rejects pending waiters; the write error itself is not the story.
-  child.stdin?.on("error", () => {});
+  // abortPi's clear_queue/abort writes then race a closed pipe. ACP's createRpc
+  // attaches an output error listener so the write does not become an uncaught
+  // exception; here every stdin error rejects pending waiters (pipe-closed →
+  // "Pi RPC process exited.", anything else also emitted on the turn).
+  const failStdin = (error) => {
+    finished = true;
+    const text = pipeClosed(error)
+      ? "Pi RPC process exited."
+      : error instanceof Error
+        ? error.message
+        : String(error);
+    for (const waiter of pending.values()) waiter.reject(new Error(text));
+    pending.clear();
+    markSettled();
+    if (!pipeClosed(error) && !io.signal.aborted && !settled) io.emit({ type: "error", text });
+  };
+  child.stdin?.on("error", failStdin);
 
   const send = (record) => {
     const id = record.id ?? `ade-${nextId++}`;
@@ -65,11 +84,21 @@ export async function runPiRpcTurn(spec, input, io) {
         child.stdin.write(`${JSON.stringify(payload)}\n`, (error) => {
           if (!error || !pending.has(id)) return;
           pending.delete(id);
-          reject(new Error("Pi RPC process exited."));
+          reject(
+            new Error(
+              pipeClosed(error) ? "Pi RPC process exited." : error.message || String(error),
+            ),
+          );
+          if (!pipeClosed(error) && !io.signal.aborted && !settled)
+            io.emit({ type: "error", text: error.message || String(error) });
         });
-      } catch {
+      } catch (error) {
         pending.delete(id);
-        reject(new Error("Pi RPC process exited."));
+        reject(
+          new Error(pipeClosed(error) ? "Pi RPC process exited." : error.message || String(error)),
+        );
+        if (!pipeClosed(error) && !io.signal.aborted && !settled)
+          io.emit({ type: "error", text: error.message || String(error) });
       }
     });
   };
