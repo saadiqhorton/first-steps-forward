@@ -51,6 +51,30 @@ export async function runPiRpcTurn(spec, input, io) {
   // into a closed pipe (EPIPE). Exit rejects pending waiters.
   ignorePeerGoneErrors(child.stdin);
 
+  const pipeClosed = (error) =>
+    error?.code === "EPIPE" ||
+    error?.code === "ERR_STREAM_DESTROYED" ||
+    error?.code === "ECONNRESET";
+
+  // interrupt() aborts the turn and stopProcess()s the child in the same tick.
+  // abortPi's clear_queue/abort writes then race a closed pipe. ACP's createRpc
+  // attaches an output error listener so the write does not become an uncaught
+  // exception; here every stdin error rejects pending waiters (pipe-closed →
+  // "Pi RPC process exited.", anything else also emitted on the turn).
+  const failStdin = (error) => {
+    finished = true;
+    const text = pipeClosed(error)
+      ? "Pi RPC process exited."
+      : error instanceof Error
+        ? error.message
+        : String(error);
+    for (const waiter of pending.values()) waiter.reject(new Error(text));
+    pending.clear();
+    markSettled();
+    if (!pipeClosed(error) && !io.signal.aborted && !settled) io.emit({ type: "error", text });
+  };
+  child.stdin?.on("error", failStdin);
+
   const send = (record) => {
     const id = record.id ?? `ade-${nextId++}`;
     const payload = { ...record, id };
@@ -60,7 +84,26 @@ export async function runPiRpcTurn(spec, input, io) {
         return;
       }
       pending.set(id, { resolve, reject });
-      child.stdin.write(`${JSON.stringify(payload)}\n`);
+      try {
+        child.stdin.write(`${JSON.stringify(payload)}\n`, (error) => {
+          if (!error || !pending.has(id)) return;
+          pending.delete(id);
+          reject(
+            new Error(
+              pipeClosed(error) ? "Pi RPC process exited." : error.message || String(error),
+            ),
+          );
+          if (!pipeClosed(error) && !io.signal.aborted && !settled)
+            io.emit({ type: "error", text: error.message || String(error) });
+        });
+      } catch (error) {
+        pending.delete(id);
+        reject(
+          new Error(pipeClosed(error) ? "Pi RPC process exited." : error.message || String(error)),
+        );
+        if (!pipeClosed(error) && !io.signal.aborted && !settled)
+          io.emit({ type: "error", text: error.message || String(error) });
+      }
     });
   };
 
