@@ -26,7 +26,14 @@ const fixture = path.join(root, "src", "local", "fixtures", "pr-16-earlier-failu
 const rerunFixture = path.join(root, "src", "local", "fixtures", "pr-rerun-same-run-id");
 const unnamedFixture = path.join(root, "src", "local", "fixtures", "pr-failed-unnamed-attempt");
 const otherForkFixture = path.join(root, "src", "local", "fixtures", "pr-other-fork-same-branch");
-const ledger = path.join(root, "ci", "flake-ledger.json");
+const liveLedger = path.join(root, "ci", "flake-ledger.json");
+const seededLedger = path.join(
+  root,
+  "src",
+  "local",
+  "fixtures",
+  "flake-ledger-dictation-seeded.json",
+);
 const DICTATION = "dictation records from the chosen mic and writes speech at the caret";
 
 test("parseJUnitFailures reads failed testcase names", () => {
@@ -195,9 +202,14 @@ test("failed attempt with no JUnit or log names fails closed", async () => {
   assert.match(result.message, /111/);
 });
 
-test("seeded flake ledger covers the dictation test before expiry", async () => {
+test("live flake ledger is empty once the dictation race is fixed", () => {
+  const raw = JSON.parse(readFileSync(liveLedger, "utf8"));
+  assert.deepEqual(raw.entries, []);
+});
+
+test("seeded fixture ledger covers the dictation test before expiry", async () => {
   const { failures, unnamed } = await failuresFromFixture(fixture);
-  const entries = normalizeLedger(JSON.parse(readFileSync(ledger, "utf8")));
+  const entries = normalizeLedger(JSON.parse(readFileSync(seededLedger, "utf8")));
   const result = evaluatePrFailedTests({
     failures,
     unnamed,
@@ -267,17 +279,35 @@ test("check-pr-failed-tests.mjs rerun fixture with empty ledger exits 1", () => 
 });
 
 test("check-pr-failed-tests.mjs --fixture with seeded ledger exits 0", () => {
-  const out = spawnSync(process.execPath, [script, "--fixture", fixture, "--ledger", ledger], {
-    encoding: "utf8",
-    cwd: root,
-  });
+  const out = spawnSync(
+    process.execPath,
+    [script, "--fixture", fixture, "--ledger", seededLedger],
+    {
+      encoding: "utf8",
+      cwd: root,
+    },
+  );
   assert.equal(out.status, 0, out.stdout + out.stderr);
 });
 
-test("check-pr-failed-tests.mjs rerun fixture with seeded ledger exits 0", () => {
-  const out = spawnSync(process.execPath, [script, "--fixture", rerunFixture, "--ledger", ledger], {
+test("check-pr-failed-tests.mjs --fixture with live empty ledger still fails PR #16 history", () => {
+  const out = spawnSync(process.execPath, [script, "--fixture", fixture, "--ledger", liveLedger], {
     encoding: "utf8",
     cwd: root,
   });
+  assert.equal(out.status, 1, out.stdout + out.stderr);
+  assert.match(out.stdout, /dictation records from the chosen mic and writes speech at the caret/);
+  assert.match(out.stdout, /48466634523/);
+});
+
+test("check-pr-failed-tests.mjs rerun fixture with seeded ledger exits 0", () => {
+  const out = spawnSync(
+    process.execPath,
+    [script, "--fixture", rerunFixture, "--ledger", seededLedger],
+    {
+      encoding: "utf8",
+      cwd: root,
+    },
+  );
   assert.equal(out.status, 0, out.stdout + out.stderr);
 });
