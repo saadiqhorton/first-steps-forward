@@ -108,6 +108,30 @@ function assertReleaseSource(sha) {
   }
 }
 
+export function stagedManifest(rootManifest, dependencies, optionalDependencies) {
+  return {
+    name: "@dezignerdrugz/ade",
+    version: rootManifest.version,
+    description:
+      "ADE: a local web UI that drives coding-agent CLIs (Codex, OpenCode, Pi, Claude Code) on your machine.",
+    license: "MIT",
+    repository: {
+      type: "git",
+      url: "git+https://github.com/saadiqhorton/first-steps-forward.git",
+    },
+    homepage: "https://github.com/saadiqhorton/first-steps-forward#readme",
+    bugs: { url: "https://github.com/saadiqhorton/first-steps-forward/issues" },
+    author: "Saadiq Horton",
+    type: "module",
+    bin: { ade: "bin/ade.mjs" },
+    engines: rootManifest.engines,
+    files: [...new Set(PACKAGE_CONTENTS.map(({ from, to = from }) => to)), SELF_SOURCE],
+    dependencies,
+    optionalDependencies,
+    publishConfig: { access: "public" },
+  };
+}
+
 async function main() {
   const sha = resolveHeadSha(root);
   assertReleaseSource(sha);
@@ -149,20 +173,7 @@ async function main() {
     else dependencies[name] = resolved;
   }
 
-  const manifest = {
-    name: "@dezignerdrugz/ade",
-    version: rootManifest.version,
-    description:
-      "ADE: a local web UI that drives coding-agent CLIs (Codex, OpenCode, Pi, Claude Code) on your machine.",
-    license: "MIT",
-    type: "module",
-    bin: { ade: "bin/ade.mjs" },
-    engines: rootManifest.engines,
-    files: [...new Set(PACKAGE_CONTENTS.map(({ from, to = from }) => to)), SELF_SOURCE],
-    dependencies,
-    optionalDependencies,
-    publishConfig: { access: "public" },
-  };
+  const manifest = stagedManifest(rootManifest, dependencies, optionalDependencies);
   await fs.writeFile(path.join(stage, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
   // After the import scan above: the source's own imports are not the server's dependencies.
@@ -182,7 +193,9 @@ async function main() {
   console.log(`\nPackage: ${path.relative(root, tarball)}`);
 }
 
-main().catch((error) => {
-  console.error(error.message);
-  process.exit(1);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(error.message);
+    process.exit(1);
+  });
+}

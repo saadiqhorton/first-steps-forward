@@ -6,8 +6,9 @@ The root `package.json` is the private Lovable development manifest.
 
 **Version bumps go through a pull request.** Do not push a release commit straight to `main`.
 `npm run package` and `npm run release` each check that GitHub CI completed with
-`success` on a push to `main` for the exact HEAD commit. Set `GITHUB_TOKEN` or
-`GH_TOKEN` with read access to Actions before running either command.
+`success` on a push to `main` for the exact HEAD commit. Both commands use
+`GITHUB_TOKEN` first, then `GH_TOKEN`, then `gh auth token`. The token needs read
+access to Actions. Run `gh auth login` to set up the GitHub CLI fallback.
 
 **PR CI also gates earlier failures.** The `Earlier PR failures` job blocks when a test failed
 on commit X and later passed on the same SHA (retry / re-run hide), unless that test is in
@@ -22,13 +23,17 @@ the PR description job) and re-runs on `pull_request` `edited`.
    together, and the installer names and `latest*.yml` take the version from there.
    Merge only after CI on the PR is green, then wait for the push-to-`main` CI run to finish
    successfully on the merge commit.
-2. Build and pack:
+2. Start from a clean checkout of the successful commit. Install dependencies as
+   [CI](../.github/workflows/ci.yml) does, then build and pack:
 
    ```sh
+   npm ci
+   npm install --no-save --no-package-lock node-pty@npm:@lydell/node-pty@1.2.0-beta.18
+   (cd desktop && npm ci)
    npm run package
    ```
 
-   Start from a clean checkout of the successful commit. This builds the app, stages
+   Packaging builds the app, stages
    it in `.pack/stage`, and writes `.pack/dezignerdrugz-ade-<version>.tgz` alongside a
    `.tgz.json` receipt containing the source commit and the tarball's SHA-256 digest.
    The package also ships ADE's own tracked source as `self-source/` (about +1.4 MB packed), which
