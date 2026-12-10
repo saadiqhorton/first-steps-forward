@@ -53,6 +53,7 @@ function runArgv(bin, args, { cwd, timeout, env } = {}) {
       setTimeout(() => {
         timedOut = true;
         child.kill("SIGTERM");
+        setTimeout(() => child.kill("SIGKILL"), 2_000).unref();
       }, timeout);
     child.stdout?.on("data", (d) => (stdout += d));
     child.stderr?.on("data", (d) => (stderr += d));
@@ -88,13 +89,14 @@ async function ensureJar(jar) {
   if (await ok()) return;
   await mkdir(path.dirname(jar), { recursive: true });
   const partial = `${jar}.partial`;
+  const signal = AbortSignal.timeout(60_000);
   const res = await fetch(TLA_URL, {
     headers: { "user-agent": "ade-verify-formal" },
     redirect: "follow",
-    signal: AbortSignal.timeout(60_000),
+    signal,
   });
   if (!res.ok || !res.body) throw new Error(`Could not download ${TLA_URL}: HTTP ${res.status}`);
-  await pipeline(Readable.fromWeb(res.body), createWriteStream(partial));
+  await pipeline(Readable.fromWeb(res.body), createWriteStream(partial), { signal });
   const buf = await readFile(partial);
   const got = sha256(buf);
   if (got !== TLA_SHA256) {

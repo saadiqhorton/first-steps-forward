@@ -3,13 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  TLA_SHA256,
-  TLA_URL,
-  TLA_VERSION,
-  toolPaths,
-  verifyFormal,
-} from "../../scripts/verify-formal.mjs";
+import { TLA_SHA256, TLA_URL, TLA_VERSION, toolPaths } from "../../scripts/verify-formal.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -26,6 +20,8 @@ test("formal runner pins TLA+ 1.7.4 by URL and SHA-256 and scratches under test-
   assert.ok(meta.startsWith(tmp));
   const script = readFileSync(path.join(REPO, "scripts", "verify-formal.mjs"), "utf8");
   assert.match(script, /spawn\(bin, args/);
+  assert.match(script, /child\.kill\("SIGKILL"\)/);
+  assert.match(script, /AbortSignal\.timeout/);
   assert.doesNotMatch(script, /from ["'][^"']*ade-local/);
   assert.doesNotMatch(script, /from ["'][^"']*spawn\.mjs/);
   assert.doesNotMatch(script, /\bos\.tmpdir\(/);
@@ -66,13 +62,9 @@ test("the TLA+ model cites the JS functions it models, and afterInstall still re
   );
 });
 
-test(
-  "npm run verify:formal passes the current model and rejects the pre-cc5de8e fixture",
-  {
-    timeout: 180_000,
-  },
-  async () => {
-    const { prefix } = await verifyFormal({ repo: REPO });
-    assert.match(prefix.output, /Error: Invariant JobDoneIsTerminal is violated/);
-  },
-);
+test("package.json wires verify:formal to the TLC runner (do not spawn Java here)", () => {
+  const pkg = JSON.parse(readFileSync(path.join(REPO, "package.json"), "utf8"));
+  assert.equal(pkg.scripts["verify:formal"], "node scripts/verify-formal.mjs");
+  const workflow = readFileSync(path.join(REPO, ".github", "workflows", "ci.yml"), "utf8");
+  assert.match(workflow, /npm run verify:formal/);
+});
