@@ -167,19 +167,8 @@ async function shot(page, name) {
 }
 
 async function openAgents(page) {
-  const settings = page.getByRole("button", { name: "Agents settings" });
-  const panel = page.getByTestId("agents-panel");
-  await settings.waitFor();
-  await settings.click();
-  // The conversation route can remount the shell once bootstrap lands. A click
-  // before that is lost; retry once rather than waiting on heading level, which
-  // Playwright can miss inside the dialog's accessibility tree.
-  try {
-    await panel.waitFor({ timeout: 8_000 });
-  } catch {
-    await settings.click();
-    await panel.waitFor();
-  }
+  await page.getByRole("button", { name: "Agents settings" }).click();
+  await page.getByTestId("agents-panel").waitFor();
   await page.getByText("Custom ACP").first().waitFor();
 }
 
