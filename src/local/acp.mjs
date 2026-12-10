@@ -20,7 +20,7 @@ import {
 import { splitAcpServers } from "./adapters/connector-wiring.mjs";
 import { STEER_INTERRUPT, STEER_NATIVE, steerNote } from "./harness-delivery.mjs";
 import { JSONL_MAX_LINE, lines } from "./jsonl.mjs";
-import { ignorePeerGoneErrors } from "./peer-gone-errors.mjs";
+import { handleStreamErrors } from "./peer-gone-errors.mjs";
 
 export const ACP_PROTOCOL_VERSION = 1;
 export const ACP_STEER_METHOD = "_session/steering";
@@ -59,9 +59,19 @@ export function createRpc(input, output, { onRequest, onNotification, onInvalid 
   let nextId = 1;
   let closed = null;
   const pending = new Map();
-  // An agent that dies mid-write turns our next write into EPIPE; the close
-  // path reports the exit, so the write error itself is not the story.
-  ignorePeerGoneErrors(output);
+  const close = (error) => {
+    if (closed) return;
+    closed = error;
+    for (const waiter of pending.values()) waiter.reject(error);
+    pending.clear();
+  };
+  // An agent that dies mid-write turns our next write into EPIPE; peer-gone
+  // codes are ignored. Anything else closes the RPC (rejects pending waiters).
+  handleStreamErrors(output, {
+    onError: (error) => {
+      close(error instanceof Error ? error : new Error(String(error)));
+    },
+  });
   const send = (message) => {
     if (!closed && output.writable !== false) output.write(`${JSON.stringify(message)}\n`);
   };
@@ -129,12 +139,7 @@ export function createRpc(input, output, { onRequest, onNotification, onInvalid 
     notify(method, params) {
       send({ jsonrpc: "2.0", method, params });
     },
-    close(error) {
-      if (closed) return;
-      closed = error;
-      for (const waiter of pending.values()) waiter.reject(error);
-      pending.clear();
-    },
+    close,
   };
 }
 

@@ -1,22 +1,24 @@
-Agents keep shipping empty `child.stdin?.on("error", () => {})` listeners and tests that call `child.stdin.emit("error")`, so peer-gone EPIPE races stay uncaught and regressions stay green. ESLint `ade/no-empty-error-listener` / `ade/no-synthetic-stdio-error`, `ignorePeerGoneErrors` / Pi `failStdin`, and the piped-child helper make those mistakes fail the suite instead.
+Empty `child.stdin?.on("error", () => {})` and named empty `onPeerGoneError` listeners swallowed every failure, so peer-gone EPIPE races and real errors both went silent. `handleStreamErrors(emitter, { onError })` ignores only peer-gone codes (`EPIPE`, `ECONNRESET`, `ERR_STREAM_DESTROYED`); `onError` is required, and lint flags empty named listeners.
 
 ## Before / After
 
-**Before** (PR #13 line at `cad0bff`)
+**Before** (empty named listener shape from `2b2893c`)
 
 ```
-FAIL ade/no-empty-error-listener: Do not attach an empty 'error' listener. Use ignorePeerGoneErrors from src/local/peer-gone-errors.mjs (or a real handler like failStdin).
+function onPeerGoneError() { /* comment only */ }
+emitter?.on?.("error", onPeerGoneError);
+→ lint clean, every error swallowed
 ```
 
-**After** (same rule on `failStdin` / flood+kill tests)
+**After**
 
 ```
-eslint: 0 errors
-Pi RPC interrupt abort write does not throw uncaught EPIPE on a closed stdin: pass
+FAIL ade/no-empty-error-listener: … Use handleStreamErrors(emitter, { onError }) …
+handleStreamErrors: EPIPE ignored; ERR_SOMETHING reaches onError
 ```
 
 ## Verify
 
-1. `npm run lint` — empty listener and synthetic `emit('error')` are errors.
-2. `npm test -- src/local/pi-rpc.interrupt-stdin-epipe.test.mjs` — real flood+kill EPIPE stays caught.
+1. `npm run lint` — empty inline and named error listeners fail; synthetic `emit('error')` fails.
+2. `npm test -- src/local/peer-gone-errors.test.mjs` — EPIPE ignored; `ERR_SOMETHING` hits `onError`.
 3. `sh .agents/skills/concise-pr-description/scripts/check-pr-body.sh` on this body — `RESULT: PASS`.

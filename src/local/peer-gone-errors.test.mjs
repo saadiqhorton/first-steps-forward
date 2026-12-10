@@ -1,9 +1,9 @@
-// Real EPIPE race: keep writing while the peer is killed. Without
-// ignorePeerGoneErrors that becomes an uncaught exception (PR #13 class).
+// Real EPIPE race + unit routing for non-peer-gone codes through onError.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 import { once } from "node:events";
-import { ignorePeerGoneErrors } from "./peer-gone-errors.mjs";
+import { handleStreamErrors, isPeerGoneError, PEER_GONE_CODES } from "./peer-gone-errors.mjs";
 import { runCommand, spawnCommand } from "./spawn.mjs";
 
 function flood(stdin) {
@@ -18,7 +18,39 @@ function flood(stdin) {
   pump();
 }
 
-test("ignorePeerGoneErrors keeps a real stdin EPIPE from becoming uncaught", async () => {
+test("PEER_GONE_CODES and isPeerGoneError cover only peer-gone codes", () => {
+  assert.equal(PEER_GONE_CODES.has("EPIPE"), true);
+  assert.equal(PEER_GONE_CODES.has("ECONNRESET"), true);
+  assert.equal(PEER_GONE_CODES.has("ERR_STREAM_DESTROYED"), true);
+  assert.equal(isPeerGoneError({ code: "EPIPE" }), true);
+  assert.equal(isPeerGoneError({ code: "ERR_SOMETHING" }), false);
+  assert.equal(isPeerGoneError(new Error("no code")), false);
+});
+
+test("handleStreamErrors requires onError", () => {
+  assert.throws(() => handleStreamErrors(new EventEmitter(), /** @type {any} */ ({})), {
+    name: "TypeError",
+    message: /onError/,
+  });
+});
+
+test("handleStreamErrors ignores EPIPE and forwards non-peer-gone to onError", () => {
+  const emitter = new EventEmitter();
+  /** @type {unknown[]} */
+  const seen = [];
+  handleStreamErrors(emitter, { onError: (error) => seen.push(error) });
+
+  const pipe = Object.assign(new Error("write EPIPE"), { code: "EPIPE" });
+  emitter.emit("error", pipe);
+  assert.deepEqual(seen, []);
+
+  const other = Object.assign(new Error("boom"), { code: "ERR_SOMETHING" });
+  emitter.emit("error", other);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0], other);
+});
+
+test("handleStreamErrors keeps a real stdin EPIPE from becoming uncaught", async () => {
   const uncaught = [];
   const onUncaught = (error) => uncaught.push(error);
   process.on("uncaughtException", onUncaught);
@@ -26,7 +58,11 @@ test("ignorePeerGoneErrors keeps a real stdin EPIPE from becoming uncaught", asy
     const child = spawnCommand(process.execPath, ["-e", "setInterval(() => {}, 1000)"], {
       stdio: ["pipe", "ignore", "ignore"],
     });
-    ignorePeerGoneErrors(child.stdin);
+    handleStreamErrors(child.stdin, {
+      onError: (error) => {
+        throw error;
+      },
+    });
     flood(child.stdin);
     await new Promise((resolve) => setTimeout(resolve, 30));
     child.kill("SIGKILL");
@@ -43,9 +79,7 @@ test("ignorePeerGoneErrors keeps a real stdin EPIPE from becoming uncaught", asy
   }
 });
 
-test("without ignorePeerGoneErrors a real stdin EPIPE aborts the process", async () => {
-  // Run in a child: node:test treats in-process uncaughtException as a hard failure
-  // before asserts run. The child must exit non-zero and print EPIPE.
+test("without handleStreamErrors a real stdin EPIPE aborts the process", async () => {
   const result = await runCommand(
     process.execPath,
     [

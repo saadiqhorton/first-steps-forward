@@ -194,7 +194,7 @@ test("Pi RPC abort clears the harness queue then aborts", async () => {
 test("Pi RPC stdin EPIPE during abort is not an uncaught exception", async () => {
   // Real pipe race (not child.stdin.emit("error")): flood stdin while the child
   // is killed. Small abortPi writes alone can finish before kill and leave this
-  // green even without ignorePeerGoneErrors.
+  // green even without failStdin / handleStreamErrors.
   const uncaught = [];
   const onUncaught = (error) => uncaught.push(error);
   process.on("uncaughtException", onUncaught);

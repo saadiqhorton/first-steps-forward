@@ -1,5 +1,6 @@
-// Ban empty 'error' listeners (`x.on("error", () => {})`). Peer-gone write
-// errors belong in ignorePeerGoneErrors (src/local/peer-gone-errors.mjs).
+// Ban empty 'error' listeners (`x.on("error", () => {})` and named empty
+// functions like onPeerGoneError). Peer-gone write errors belong in
+// handleStreamErrors from src/local/peer-gone-errors.mjs (required onError).
 
 const LISTEN = new Set(["on", "once", "addListener"]);
 
@@ -12,12 +13,17 @@ function eventName(node) {
   return null;
 }
 
-function isEmptyHandler(node) {
+/** Empty body (comments don't count) or `() => undefined` / `() => null`. */
+function isEmptyFunctionLike(node) {
   if (!node) return false;
-  if (node.type !== "ArrowFunctionExpression" && node.type !== "FunctionExpression") return false;
-  if (node.params.length > 0) return false;
+  if (
+    node.type !== "ArrowFunctionExpression" &&
+    node.type !== "FunctionExpression" &&
+    node.type !== "FunctionDeclaration"
+  ) {
+    return false;
+  }
   if (node.body?.type === "BlockStatement") return node.body.body.length === 0;
-  // `() => undefined` / `() => null` also swallow every error.
   return (
     node.body?.type === "Identifier" &&
     (node.body.name === "undefined" || node.body.name === "null")
@@ -38,18 +44,40 @@ function propertyName(node) {
   return null;
 }
 
+function findVariable(scope, name) {
+  for (let current = scope; current; current = current.upper) {
+    const variable = current.set.get(name);
+    if (variable) return variable;
+  }
+  return null;
+}
+
+/** Resolve Identifier handlers to their definition; flag empty named functions. */
+function isEmptyHandler(context, handler) {
+  if (isEmptyFunctionLike(handler)) return true;
+  if (!handler || handler.type !== "Identifier") return false;
+  const scope = context.sourceCode.getScope(handler);
+  const variable = findVariable(scope, handler.name);
+  if (!variable) return false;
+  for (const def of variable.defs) {
+    if (def.type === "FunctionName" && isEmptyFunctionLike(def.node)) return true;
+    if (def.type === "Variable" && isEmptyFunctionLike(def.node.init)) return true;
+  }
+  return false;
+}
+
 /** @type {import("eslint").Rule.RuleModule} */
 const rule = {
   meta: {
     type: "problem",
     docs: {
       description:
-        "Disallow empty error listeners; use ignorePeerGoneErrors from src/local/peer-gone-errors.mjs",
+        "Disallow empty error listeners; use handleStreamErrors from src/local/peer-gone-errors.mjs",
     },
     schema: [],
     messages: {
       empty:
-        "Empty error listener swallows every failure. Use ignorePeerGoneErrors() from src/local/peer-gone-errors.mjs (or handle the error).",
+        "Empty error listener swallows every failure. Use handleStreamErrors(emitter, { onError }) from src/local/peer-gone-errors.mjs (peer-gone codes only; onError is required).",
     },
   },
   create(context) {
@@ -59,7 +87,7 @@ const rule = {
         // do not also visit ChainExpression or the same call is reported twice.
         if (!LISTEN.has(propertyName(node.callee))) return;
         if (eventName(node) !== "error") return;
-        if (!isEmptyHandler(node.arguments[1])) return;
+        if (!isEmptyHandler(context, node.arguments[1])) return;
         context.report({ node: node.arguments[1], messageId: "empty" });
       },
     };

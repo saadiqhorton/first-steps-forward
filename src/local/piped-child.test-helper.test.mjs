@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { ignorePeerGoneErrors } from "./peer-gone-errors.mjs";
+import { handleStreamErrors } from "./peer-gone-errors.mjs";
 import { killForStdinEpipe, spawnPipedModule, spawnPipedNode } from "./piped-child.test-helper.mjs";
 
 test("spawnPipedNode pipes stdio through an argv spawn", async () => {
@@ -21,7 +21,11 @@ test("killForStdinEpipe closes the pipe so a follow-up write is not uncaught wit
   process.on("uncaughtException", onUncaught);
   try {
     const child = spawnPipedModule(`setInterval(() => {}, 1000)`);
-    ignorePeerGoneErrors(child.stdin);
+    handleStreamErrors(child.stdin, {
+      onError: (error) => {
+        throw error;
+      },
+    });
     const chunk = Buffer.alloc(64 * 1024, 0x78);
     const pump = () => {
       if (child.stdin.destroyed || child.stdin.writableEnded) return;

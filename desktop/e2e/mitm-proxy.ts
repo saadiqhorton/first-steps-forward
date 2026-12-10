@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import tls from "node:tls";
-import { ignorePeerGoneErrors } from "../../src/local/peer-gone-errors.mjs";
+import { handleStreamErrors } from "../../src/local/peer-gone-errors.mjs";
 import { ensureCertificate } from "../../src/local/tls-cert.mjs";
 import { tmpRoot } from "./helpers.ts";
 import { HOST, freePort } from "./real-ade.ts";
@@ -30,7 +30,11 @@ export async function startMitm(upstreamPort: number): Promise<MitmProxy> {
   const track = (s: net.Socket) => {
     sockets.add(s);
     s.on("close", () => sockets.delete(s));
-    ignorePeerGoneErrors(s);
+    handleStreamErrors(s, {
+      onError: () => {
+        s.destroy();
+      },
+    });
   };
   const tlsServer = tls.createServer({ key: made.key, cert: made.cert }, (clear) => {
     track(clear);

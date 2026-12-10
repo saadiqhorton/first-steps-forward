@@ -11,7 +11,6 @@ import { spawn } from "cross-spawn";
 import type { ChildProcess, SpawnOptions } from "node:child_process";
 import { closeSync, fstatSync, mkdirSync, openSync, readSync } from "node:fs";
 import path from "node:path";
-import { ignorePeerGoneErrors } from "../../src/local/peer-gone-errors.mjs";
 import type { LocalState, StopLocalResult } from "../shared/types.ts";
 import { findOnPath } from "./find-bin.ts";
 import { stopPortOwner, type StopOwnerResult } from "./port-owner.ts";
@@ -50,7 +49,11 @@ const TAIL_BYTES = 64 * 1024;
  * the app anyway, since libuv's job object only kills the direct child. POSIX needs `detached`
  * for the process-group kill.
  */
-export function spawnOptionsFor(platform: NodeJS.Platform, env: NodeJS.ProcessEnv, fd: number): SpawnOptions {
+export function spawnOptionsFor(
+  platform: NodeJS.Platform,
+  env: NodeJS.ProcessEnv,
+  fd: number,
+): SpawnOptions {
   return { env, detached: platform !== "win32", windowsHide: true, stdio: ["ignore", fd, fd] };
 }
 
@@ -123,7 +126,10 @@ export class LocalAde {
       }
       const lines = buf.subarray(0, got).toString("utf8").replace(ANSI, "").split(/\r?\n/);
       if (size > len) lines.shift(); // the first line is probably cut in half
-      return lines.map((l) => l.trimEnd()).filter(Boolean).slice(-TAIL_LINES);
+      return lines
+        .map((l) => l.trimEnd())
+        .filter(Boolean)
+        .slice(-TAIL_LINES);
     } catch {
       return [];
     } finally {
@@ -136,7 +142,12 @@ export class LocalAde {
     const log = this.#tail();
     const logFrom = this.#state.owned ? "here" : "earlier";
     const cur = this.#state;
-    if (cur.logFrom === logFrom && cur.log.length === log.length && cur.log.every((l, i) => l === log[i])) return;
+    if (
+      cur.logFrom === logFrom &&
+      cur.log.length === log.length &&
+      cur.log.every((l, i) => l === log[i])
+    )
+      return;
     this.#set({ log, logFrom });
   }
 
@@ -180,8 +191,19 @@ export class LocalAde {
     const bin = findOnPath(useNpx ? "npx" : "ade", { env, platform });
     if (!bin) {
       if (useNpx)
-        this.#set({ status: "failed", via: "npx", error: "npx isn't on PATH, so ADE can't be run with it. Install Node.js 22 or later.", log: [] });
-      else this.#set({ status: "missing", via: null, error: "`ade` isn't installed on this computer (not found on PATH).", log: [] });
+        this.#set({
+          status: "failed",
+          via: "npx",
+          error: "npx isn't on PATH, so ADE can't be run with it. Install Node.js 22 or later.",
+          log: [],
+        });
+      else
+        this.#set({
+          status: "missing",
+          via: null,
+          error: "`ade` isn't installed on this computer (not found on PATH).",
+          log: [],
+        });
       return this.state;
     }
     const args = useNpx ? ["-y", NPX_PACKAGE, "--port", String(port)] : ["--port", String(port)];
@@ -192,20 +214,38 @@ export class LocalAde {
       child = spawn(bin, args, spawnOptionsFor(platform, env, fd));
     } catch (error) {
       closeSync(fd);
-      this.#set({ status: "failed", via: useNpx ? "npx" : "ade", error: `Couldn't start ${bin}: ${(error as Error).message}`, log: this.#tail(), logFrom: "here" });
+      this.#set({
+        status: "failed",
+        via: useNpx ? "npx" : "ade",
+        error: `Couldn't start ${bin}: ${(error as Error).message}`,
+        log: this.#tail(),
+        logFrom: "here",
+      });
       return this.state;
     }
     closeSync(fd);
     const token = ++this.#startToken;
     this.#child = child;
     child.unref();
-    this.#set({ status: "starting", owned: true, via: useNpx ? "npx" : "ade", error: null, log: [], logFrom: "here" });
+    this.#set({
+      status: "starting",
+      owned: true,
+      via: useNpx ? "npx" : "ade",
+      error: null,
+      log: [],
+      logFrom: "here",
+    });
     this.#watchLog();
 
     child.on("error", (error) => {
       if (token !== this.#startToken) return;
       this.#child = null;
-      this.#set({ status: "failed", owned: false, error: `Couldn't start ${bin}: ${error.message}`, log: this.#tail() });
+      this.#set({
+        status: "failed",
+        owned: false,
+        error: `Couldn't start ${bin}: ${error.message}`,
+        log: this.#tail(),
+      });
       this.#unwatchLog();
     });
     child.on("exit", (code, signal) => {
@@ -214,7 +254,12 @@ export class LocalAde {
       this.#unwatchLog();
       if (this.#state.status === "starting") {
         const how = code !== null ? `exited with code ${code}` : `was stopped by ${signal}`;
-        this.#set({ status: "failed", owned: false, error: `ADE ${how} before it was ready.`, log: this.#tail() });
+        this.#set({
+          status: "failed",
+          owned: false,
+          error: `ADE ${how} before it was ready.`,
+          log: this.#tail(),
+        });
       } else if (this.#state.owned) {
         this.#set({ status: "stopped", owned: false, log: this.#tail() });
         void this.refresh();
@@ -252,10 +297,15 @@ export class LocalAde {
     const pid = child.pid;
     if (!pid) return;
     if (this.#opts.platform === "win32") {
-      // The whole tree: `ade` supervises a server process.
-      ignorePeerGoneErrors(
-        spawn("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true }),
-      );
+      // The whole tree: `ade` supervises a server process. taskkill is
+      // best-effort; surface spawn failures instead of swallowing them.
+      const killer = spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {
+        stdio: "ignore",
+        windowsHide: true,
+      });
+      killer.on("error", (error) => {
+        console.error(`taskkill ${pid} failed:`, error.message);
+      });
       return;
     }
     try {
@@ -311,7 +361,8 @@ export class LocalAde {
   async stopAny({ force = false }: { force?: boolean } = {}): Promise<StopLocalResult> {
     if (this.#state.owned && this.#child) {
       const st = await this.stop();
-      if (st.status === "running") return this.#fail(`ADE still answers on ${st.display} after its process was stopped.`);
+      if (st.status === "running")
+        return this.#fail(`ADE still answers on ${st.display} after its process was stopped.`);
       return { ok: true };
     }
     const found = await this.#opts.probe(this.origin);
@@ -323,9 +374,14 @@ export class LocalAde {
     if (found.hello?.canShutdown) {
       let res: Response;
       try {
-        res = await requestOf(this.#opts.fetchImpl, this.origin)("/api/shutdown", { method: "POST", body: { force } });
+        res = await requestOf(this.#opts.fetchImpl, this.origin)("/api/shutdown", {
+          method: "POST",
+          body: { force },
+        });
       } catch (error) {
-        return this.#fail(`Couldn't ask ADE on ${this.#state.display} to stop: ${(error as Error).message}`);
+        return this.#fail(
+          `Couldn't ask ADE on ${this.#state.display} to stop: ${(error as Error).message}`,
+        );
       }
       let answer: { error?: unknown; working?: unknown } = {};
       try {
@@ -333,7 +389,10 @@ export class LocalAde {
       } catch {
         /* the status says enough */
       }
-      const said = typeof answer.error === "string" && answer.error ? answer.error : `ADE answered ${res.status}.`;
+      const said =
+        typeof answer.error === "string" && answer.error
+          ? answer.error
+          : `ADE answered ${res.status}.`;
       if (res.status === 409 && typeof answer.working === "number")
         return { ok: false, kind: "busy", working: answer.working, message: said };
       if (!res.ok) return this.#fail(`ADE on ${this.#state.display} didn't stop: ${said}`);
@@ -342,7 +401,9 @@ export class LocalAde {
       if (!stopped.ok) return this.#fail(stopped.message);
     }
     if (!(await this.#waitGone()))
-      return this.#fail(`ADE still answers on ${this.#state.display} ${Math.round(this.#opts.stopTimeoutMs / 1000)} seconds after it was asked to stop.`);
+      return this.#fail(
+        `ADE still answers on ${this.#state.display} ${Math.round(this.#opts.stopTimeoutMs / 1000)} seconds after it was asked to stop.`,
+      );
     this.#set({ status: "stopped", owned: false, error: null });
     await this.refresh();
     return { ok: true };

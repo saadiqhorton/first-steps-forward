@@ -3,6 +3,7 @@
 // Steering is a `steer` command delivered after in-flight tools, before the next LLM call.
 import { promises as fsp } from "node:fs";
 import { STEER_NATIVE, steerNote } from "../harness-delivery.mjs";
+import { isPeerGoneError } from "../peer-gone-errors.mjs";
 import { lines, startTurnHeartbeat, exited } from "./kit.mjs";
 import { lingerThenKill } from "../spawn.mjs";
 
@@ -47,18 +48,13 @@ export async function runPiRpcTurn(spec, input, io) {
   const turn = {};
   const beat = startTurnHeartbeat(child, io.emit, spec.heartbeatMs, io.signal);
 
-  const pipeClosed = (error) =>
-    error?.code === "EPIPE" ||
-    error?.code === "ERR_STREAM_DESTROYED" ||
-    error?.code === "ECONNRESET";
-
   // interrupt() aborts the turn and stopProcess()s the child in the same tick.
-  // abortPi's clear_queue/abort writes then race a closed pipe. Do not attach an
-  // empty `.on("error", () => {})` (lint-forbidden): failStdin owns the peer-gone
-  // path. ACP createRpc uses ignorePeerGoneErrors for the same race on JSON-RPC.
+  // abortPi's clear_queue/abort writes then race a closed pipe. failStdin owns
+  // every stdin error (peer-gone via shared isPeerGoneError; others emit). ACP
+  // createRpc uses handleStreamErrors for the same race on JSON-RPC.
   const failStdin = (error) => {
     finished = true;
-    const text = pipeClosed(error)
+    const text = isPeerGoneError(error)
       ? "Pi RPC process exited."
       : error instanceof Error
         ? error.message
@@ -66,7 +62,7 @@ export async function runPiRpcTurn(spec, input, io) {
     for (const waiter of pending.values()) waiter.reject(new Error(text));
     pending.clear();
     markSettled();
-    if (!pipeClosed(error) && !io.signal.aborted && !settled) io.emit({ type: "error", text });
+    if (!isPeerGoneError(error) && !io.signal.aborted && !settled) io.emit({ type: "error", text });
   };
   child.stdin?.on("error", failStdin);
 
@@ -85,18 +81,20 @@ export async function runPiRpcTurn(spec, input, io) {
           pending.delete(id);
           reject(
             new Error(
-              pipeClosed(error) ? "Pi RPC process exited." : error.message || String(error),
+              isPeerGoneError(error) ? "Pi RPC process exited." : error.message || String(error),
             ),
           );
-          if (!pipeClosed(error) && !io.signal.aborted && !settled)
+          if (!isPeerGoneError(error) && !io.signal.aborted && !settled)
             io.emit({ type: "error", text: error.message || String(error) });
         });
       } catch (error) {
         pending.delete(id);
         reject(
-          new Error(pipeClosed(error) ? "Pi RPC process exited." : error.message || String(error)),
+          new Error(
+            isPeerGoneError(error) ? "Pi RPC process exited." : error.message || String(error),
+          ),
         );
-        if (!pipeClosed(error) && !io.signal.aborted && !settled)
+        if (!isPeerGoneError(error) && !io.signal.aborted && !settled)
           io.emit({ type: "error", text: error.message || String(error) });
       }
     });

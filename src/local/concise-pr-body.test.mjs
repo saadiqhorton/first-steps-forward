@@ -15,14 +15,6 @@ const checker = path.join(
   "scripts",
   "check-pr-body.sh",
 );
-const mirror = path.join(
-  root,
-  ".cursor",
-  "skills",
-  "concise-pr-description",
-  "scripts",
-  "check-pr-body.sh",
-);
 const pr13 = path.join(root, "src", "local", "fixtures", "pr-13-body.md");
 const good = path.join(root, "src", "local", "fixtures", "pr-16-good-body.md");
 
@@ -38,20 +30,8 @@ function check(file, extraArgs = []) {
   };
 }
 
-test("concise-pr-description skill is vendored with an identical .cursor mirror", () => {
+test("check-pr-body.sh is present for CI and local proofs", () => {
   assert.equal(existsSync(checker), true, `missing ${checker}`);
-  assert.equal(existsSync(mirror), true, `missing ${mirror}`);
-  assert.equal(readFileSync(checker, "utf8"), readFileSync(mirror, "utf8"));
-  const skill = readFileSync(
-    path.join(root, ".agents", "skills", "concise-pr-description", "SKILL.md"),
-    "utf8",
-  );
-  assert.match(skill, /author:\s*Saadiq Horton/);
-  assert.match(skill, /license:\s*MIT/);
-  assert.equal(
-    existsSync(path.join(root, ".agents", "skills", "concise-pr-description", "LICENSE")),
-    true,
-  );
 });
 
 test("check-pr-body.sh FAILs on PR #13's real body (banned Summary heading)", () => {

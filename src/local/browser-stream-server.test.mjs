@@ -8,7 +8,7 @@ import { createServer } from "node:http";
 import { WebSocket } from "ws";
 import { createControlRegistry } from "./browser-control.mjs";
 import { createBrowserStreamServer } from "./browser-stream-server.mjs";
-import { ignorePeerGoneErrors } from "./peer-gone-errors.mjs";
+import { handleStreamErrors } from "./peer-gone-errors.mjs";
 
 const ORIGIN = "http://localhost:5173";
 
@@ -185,7 +185,15 @@ async function open(url, origin = ORIGIN) {
   ws.on("close", (code, reason) => {
     client.close = { code, reason: reason.toString() };
   });
-  ignorePeerGoneErrors(ws);
+  handleStreamErrors(ws, {
+    onError: () => {
+      try {
+        ws.terminate();
+      } catch {
+        /* already closed */
+      }
+    },
+  });
   // Sends before OPEN throw, so wait for the handshake before returning the client.
   await once(ws, "open");
   client.ofType = (type) => client.messages.filter((message) => message.type === type);
