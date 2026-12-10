@@ -6,7 +6,7 @@ import test from "node:test";
 import crossSpawn from "cross-spawn";
 import { checkMainCiGreen } from "./check-main-ci-green.mjs";
 import { releaseTarball, tarballDigest } from "./release-artifact.mjs";
-import { release } from "./release.mjs";
+import { publishTarball, release } from "./release.mjs";
 import { ensureTestTmp } from "./run-tests.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -130,3 +130,121 @@ test("direct root publish exits 1 and points to npm run release", async (t) => {
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(result.stderr, /Publish ADE with npm run release from the repository root/);
 });
+
+function setTokenEnv(t, name, value) {
+  const previous = process.env[name];
+  if (value === undefined) delete process.env[name];
+  else process.env[name] = value;
+  t.after(() => {
+    if (previous === undefined) delete process.env[name];
+    else process.env[name] = previous;
+  });
+}
+
+for (const [github, gh, expected] of [
+  [undefined, undefined, "fixture-cli-credential"],
+  ["fixture-github-credential", "fixture-gh-credential", "fixture-github-credential"],
+  [undefined, "fixture-gh-credential", "fixture-gh-credential"],
+]) {
+  const source = github ? "GITHUB_TOKEN" : gh ? "GH_TOKEN" : "gh auth token";
+  test(`CI check uses ${source} in credential priority order`, async (t) => {
+    setTokenEnv(t, "GITHUB_TOKEN", github);
+    setTokenEnv(t, "GH_TOKEN", gh);
+    const spawn = t.mock.method(crossSpawn, "sync", (command, args, options) => {
+      assert.equal(command, "gh");
+      assert.deepEqual(args, ["auth", "token"]);
+      assert.deepEqual(options.stdio, ["ignore", "pipe", "ignore"]);
+      return { status: 0, stdout: "fixture-cli-credential\n" };
+    });
+    const data = JSON.parse(await readFile(path.join(fixtures, "a98cc57.json"), "utf8"));
+    const output = t.mock.method(process.stdout, "write", () => true);
+    try {
+      const result = await checkMainCiGreen(data.sha, {
+        fetchImpl: async (url, options) => {
+          assert.match(url, /\/repos\/saadiqhorton\/first-steps-forward\//);
+          assert.equal(options.headers.Authorization, `Bearer ${expected}`);
+          return Response.json({
+            workflow_runs: data.workflow_runs.map((run) => ({
+              ...run,
+              html_url: `${run.html_url}/${expected}`,
+            })),
+          });
+        },
+      });
+      assert.equal(result.ok, true);
+      assert.equal(result.message.includes(expected), false);
+      assert.equal(output.mock.callCount(), 1);
+      assert.equal(output.mock.calls[0].arguments[0].includes(expected), false);
+      assert.equal(spawn.mock.callCount(), github || gh ? 0 : 1);
+    } finally {
+      output.mock.restore();
+    }
+  });
+}
+
+test("CI check explains missing credentials without exposing gh output", async (t) => {
+  setTokenEnv(t, "GITHUB_TOKEN", undefined);
+  setTokenEnv(t, "GH_TOKEN", undefined);
+  t.mock.method(crossSpawn, "sync", () => ({
+    status: 1,
+    stdout: "fixture-cli-credential",
+    error: new Error("fixture-cli-credential"),
+  }));
+  const fetchImpl = t.mock.fn();
+  await assert.rejects(checkMainCiGreen("abc", { fetchImpl }), (error) => {
+    assert.match(error.message, /GITHUB_TOKEN.*GH_TOKEN.*gh auth login/);
+    assert.equal(error.message.includes("fixture-cli-credential"), false);
+    return true;
+  });
+  assert.equal(fetchImpl.mock.callCount(), 0);
+});
+
+test("CI check keeps the token out of API failure diagnostics", async () => {
+  const token = "fixture-api-credential";
+  for (const fetchImpl of [
+    async () => new Response(token, { status: 401 }),
+    async () => {
+      throw new Error(`Connection failed for ${token}`);
+    },
+  ]) {
+    await assert.rejects(checkMainCiGreen("abc", { token, fetchImpl }), (error) => {
+      assert.match(error.message, /401|Connection failed/);
+      assert.equal(error.message.includes(token), false);
+      return true;
+    });
+  }
+});
+
+for (const code of ["E403", "ENEEDAUTH", "E401"]) {
+  test(`release reports npm ${code} after both checks pass`, async (t) => {
+    const { run, publish, tarball } = await stagedRelease(t, "a98cc57");
+    const token = "fixture-npm-credential";
+    setTokenEnv(t, "NPM_TOKEN", token);
+    const stderr = `npm error code ${code}\nnpm error ${token}\n`;
+    const spawn = t.mock.method(crossSpawn, "sync", (command, args, options) => {
+      assert.equal(command, "npm");
+      assert.equal(args[0], "publish");
+      assert.deepEqual(args.slice(2), ["--access", "public", "--ignore-scripts"]);
+      assert.equal(path.basename(args[1]), path.basename(tarball));
+      assert.notEqual(args[1], tarball);
+      assert.deepEqual(options.stdio, ["inherit", "inherit", "pipe"]);
+      return { status: 1, stderr };
+    });
+    publish.mock.mockImplementation((verified) => publishTarball(path.dirname(tarball), verified));
+    const output = t.mock.method(process.stderr, "write", () => true);
+    try {
+      await assert.rejects(run, {
+        message:
+          code === "E403"
+            ? "CI and tarball checks passed. npm publish failed."
+            : "CI and tarball checks passed. npm publish failed. Log in to npm with npm login or use an authenticated npm userconfig.",
+      });
+      assert.equal(spawn.mock.callCount(), 1);
+      assert.equal(spawn.mock.calls[0].arguments[1][1], publish.mock.calls[0].arguments[0]);
+      assert.equal(output.mock.callCount(), 1);
+      assert.equal(output.mock.calls[0].arguments[0], stderr.replace(token, "[redacted]"));
+    } finally {
+      output.mock.restore();
+    }
+  });
+}

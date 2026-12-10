@@ -5,10 +5,25 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
+import crossSpawn from "cross-spawn";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WORKFLOW_FILE = "ci.yml";
 const RELEASE_REPOSITORY = "saadiqhorton/first-steps-forward";
+
+function resolveGitHubToken() {
+  const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+  if (token) return token;
+
+  const result = crossSpawn.sync("gh", ["auth", "token"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  if (result.status === 0 && result.stdout.trim()) return result.stdout.trim();
+  throw new Error(
+    "Set GITHUB_TOKEN or GH_TOKEN with read access to Actions, or run gh auth login.",
+  );
+}
 
 /**
  * @typedef {{
@@ -95,7 +110,7 @@ export async function fetchRunsForSha({ owner, repo, sha, token, fetchImpl = fet
     },
   });
   if (!res.ok) {
-    throw new Error(`GitHub API ${url} failed: ${res.status} ${await res.text()}`);
+    throw new Error(`GitHub API ${url} failed: ${res.status}`);
   }
   const data = await res.json();
   const runs = /** @type {WorkflowRun[]} */ (data.workflow_runs || []);
@@ -132,7 +147,8 @@ function printHelp() {
   node scripts/check-main-ci-green.mjs --sha <commit>
   node scripts/check-main-ci-green.mjs --fixture <recorded-runs.json>
 
-Env: GITHUB_TOKEN, GITHUB_REPOSITORY (owner/name)
+Auth: GITHUB_TOKEN, GH_TOKEN, then gh auth token
+Env: GITHUB_REPOSITORY (owner/name)
 `);
 }
 
@@ -158,22 +174,24 @@ async function main(argv = process.argv.slice(2)) {
 
 export async function checkMainCiGreen(
   sha,
-  {
-    repoSlug = RELEASE_REPOSITORY,
-    token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN,
-    fetchImpl = fetch,
-  } = {},
+  { repoSlug = RELEASE_REPOSITORY, token, fetchImpl = fetch } = {},
 ) {
   if (!repoSlug || !repoSlug.includes("/")) {
     throw new Error("Pass --repo owner/name or set GITHUB_REPOSITORY");
   }
   const [owner, repo] = repoSlug.split("/");
-  if (!token) throw new Error("Set GITHUB_TOKEN (read access to actions)");
+  token ||= resolveGitHubToken();
 
-  const runs = await fetchRunsForSha({ owner, repo, sha, token, fetchImpl });
-  const result = evaluateMainCiGreen(runs);
-  process.stdout.write(`HEAD ${sha}\n${result.message}\n`);
-  return result;
+  const redact = (message) => message.replaceAll(token, "[redacted]");
+  try {
+    const runs = await fetchRunsForSha({ owner, repo, sha, token, fetchImpl });
+    const result = evaluateMainCiGreen(runs);
+    result.message = redact(result.message);
+    process.stdout.write(redact(`HEAD ${sha}\n${result.message}\n`));
+    return result;
+  } catch (error) {
+    throw new Error(redact(String(error?.message ?? error)));
+  }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
