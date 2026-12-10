@@ -9,11 +9,11 @@ import {
   TLA_VERSION,
   prefixCounterexampleError,
   toolPaths,
-} from "../../scripts/verify-formal.mjs";
+} from "../../scripts/check-self-update-handoff.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-test("formal runner pins TLA+ 1.7.4 by URL and SHA-256 and scratches under test-tmp", () => {
+test("self-update handoff check pins TLA+ 1.7.4 by URL and SHA-256 and scratches under test-tmp", () => {
   assert.equal(TLA_VERSION, "v1.7.4");
   assert.equal(
     TLA_URL,
@@ -22,9 +22,10 @@ test("formal runner pins TLA+ 1.7.4 by URL and SHA-256 and scratches under test-
   assert.equal(TLA_SHA256, "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88");
   const { jar, tmp, meta } = toolPaths(REPO);
   assert.equal(path.basename(path.dirname(tmp)), "test-tmp");
+  assert.equal(path.basename(tmp), "self-update-handoff");
   assert.match(jar, /tla2tools-v1\.7\.4\.jar$/);
   assert.ok(meta.startsWith(tmp));
-  const script = readFileSync(path.join(REPO, "scripts", "verify-formal.mjs"), "utf8");
+  const script = readFileSync(path.join(REPO, "scripts", "check-self-update-handoff.mjs"), "utf8");
   assert.match(script, /spawn\(bin, args/);
   assert.match(script, /child\.kill\("SIGKILL"\)/);
   assert.match(script, /AbortSignal\.timeout/);
@@ -34,9 +35,9 @@ test("formal runner pins TLA+ 1.7.4 by URL and SHA-256 and scratches under test-
   assert.doesNotMatch(script, /["']\/tmp["']/);
 });
 
-test("the TLA+ model cites the JS functions it models, and afterInstall still reports restarting on a cleared handoff", () => {
+test("the handoff model cites the JS functions it models, and afterInstall still reports restarting on a cleared handoff", () => {
   const spec = readFileSync(
-    path.join(REPO, "formal", "self-update-handoff", "AdeSelfUpdateHandoff.tla"),
+    path.join(REPO, "models", "self-update-handoff", "SelfUpdateHandoff.tla"),
     "utf8",
   );
   for (const needle of [
@@ -102,9 +103,9 @@ test("prefix fixture is accepted only on an explicit JobDoneIsTerminal violation
   );
 });
 
-test("package.json wires verify:formal to the TLC runner (do not spawn Java here)", () => {
+test("package.json wires self-update-handoff:check to the handoff runner (do not spawn Java here)", () => {
   const pkg = JSON.parse(readFileSync(path.join(REPO, "package.json"), "utf8"));
-  assert.equal(pkg.scripts["verify:formal"], "node scripts/verify-formal.mjs");
+  assert.equal(pkg.scripts["self-update-handoff:check"], "node scripts/check-self-update-handoff.mjs");
   const workflow = readFileSync(path.join(REPO, ".github", "workflows", "ci.yml"), "utf8");
-  assert.match(workflow, /npm run verify:formal/);
+  assert.match(workflow, /npm run self-update-handoff:check/);
 });

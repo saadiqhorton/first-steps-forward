@@ -13,7 +13,7 @@ const CONTRACT = [
   "npm run token-audit",
   "npm test",
   "npm run desktop:check",
-  "npm run verify:formal",
+  "npm run self-update-handoff:check",
 ];
 
 test("ci.yml and AGENTS.md both list the full local contract", () => {

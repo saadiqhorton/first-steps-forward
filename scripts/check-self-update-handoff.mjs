@@ -1,8 +1,8 @@
-// Formal check for ADE's self-update / Customize restart handoff (TLA+ / TLC).
+// Check ADE's self-update / Customize restart handoff (model in models/self-update-handoff/).
 // Pins tla2tools.jar (TLA+ 1.7.4) by URL + SHA-256. Scratch lives under this
 // repo's gitignored test-tmp/, never the system /tmp. Spawns java with an argv
 // array (no shell). Does not import the local ADE service or bind a port, so
-// `npm run verify:formal` can run without installing npm packages (CI).
+// `npm run self-update-handoff:check` can run without installing npm packages (CI).
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createWriteStream } from "node:fs";
@@ -18,8 +18,8 @@ export const TLA_URL = `https://github.com/tlaplus/tlaplus/releases/download/${T
 export const TLA_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SPEC_DIR = path.join(REPO, "formal", "self-update-handoff");
-const SPEC = path.join(SPEC_DIR, "AdeSelfUpdateHandoff.tla");
+const SPEC_DIR = path.join(REPO, "models", "self-update-handoff");
+const SPEC = path.join(SPEC_DIR, "SelfUpdateHandoff.tla");
 
 function javaBin() {
   if (process.env.JAVA) return process.env.JAVA;
@@ -69,7 +69,7 @@ function runArgv(bin, args, { cwd, timeout, env } = {}) {
 }
 
 export function toolPaths(repo = REPO) {
-  const tmp = path.join(ensureTestTmp(repo), "formal");
+  const tmp = path.join(ensureTestTmp(repo), "self-update-handoff");
   return {
     tmp,
     jar: path.join(tmp, `tla2tools-${TLA_VERSION}.jar`),
@@ -91,7 +91,7 @@ async function ensureJar(jar) {
   const partial = `${jar}.partial`;
   const signal = AbortSignal.timeout(60_000);
   const res = await fetch(TLA_URL, {
-    headers: { "user-agent": "ade-verify-formal" },
+    headers: { "user-agent": "ade-check-self-update-handoff" },
     redirect: "follow",
     signal,
   });
@@ -161,25 +161,25 @@ export function prefixCounterexampleError(prefix) {
 }
 
 /**
- * Current cfg must pass. Pre-cc5de8e cfg must violate an invariant (the
- * JobDoneIsTerminal failure is the handoff-status race).
+ * Current cfg must pass. Pre-cc5de8e cfg must violate JobDoneIsTerminal (the
+ * handoff-status race).
  * @returns {Promise<{ current: object, prefix: object }>}
  */
-export async function verifyFormal({ repo = REPO } = {}) {
+export async function checkSelfUpdateHandoff({ repo = REPO } = {}) {
   await stat(SPEC);
   const { jar, meta, tmp } = toolPaths(repo);
   const java = javaBin();
   const probe = await runArgv(java, ["-version"], { timeout: 10_000 });
   if (probe.code !== 0)
     throw new Error(
-      `Java 11+ is required for TLC (looked for ${java}). Install a JDK or set JAVA / JAVA_HOME.`,
+      `Java 11+ is required for the self-update handoff check (looked for ${java}). Install a JDK or set JAVA / JAVA_HOME.`,
     );
   await ensureJar(jar);
 
   const current = await tlc({
     jar,
     java,
-    config: path.join(SPEC_DIR, "AdeSelfUpdateHandoff.cfg"),
+    config: path.join(SPEC_DIR, "SelfUpdateHandoff.cfg"),
     metadir: path.join(meta, "current"),
     tmp,
   });
@@ -192,7 +192,7 @@ export async function verifyFormal({ repo = REPO } = {}) {
   const prefix = await tlc({
     jar,
     java,
-    config: path.join(SPEC_DIR, "AdeSelfUpdateHandoffPreFix.cfg"),
+    config: path.join(SPEC_DIR, "SelfUpdateHandoffPreFix.cfg"),
     metadir: path.join(meta, "prefix"),
     tmp,
   });
@@ -205,10 +205,10 @@ const isMain =
   process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
 if (isMain) {
   try {
-    const { current } = await verifyFormal();
+    const { current } = await checkSelfUpdateHandoff();
     process.stdout.write(
-      `verify-formal: current model passed TLC (${current.output.match(/(\d+) states generated/)?.[0] ?? "ok"}).\n` +
-        `verify-formal: pre-cc5de8e fixture failed as required (JobDoneIsTerminal violated).\n`,
+      `self-update-handoff:check: current model passed (${current.output.match(/(\d+) states generated/)?.[0] ?? "ok"}).\n` +
+        `self-update-handoff:check: pre-cc5de8e fixture failed as required (JobDoneIsTerminal violated).\n`,
     );
   } catch (error) {
     process.stderr.write(`${error?.message ?? error}\n`);

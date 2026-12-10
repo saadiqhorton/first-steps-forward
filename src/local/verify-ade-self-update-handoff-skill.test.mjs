@@ -5,8 +5,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const CANONICAL = path.join(REPO, ".agents", "skills", "verify-ade-self-update-formal");
-const MIRROR = path.join(REPO, ".cursor", "skills", "verify-ade-self-update-formal");
+const CANONICAL = path.join(REPO, ".agents", "skills", "verify-ade-self-update-handoff");
+const MIRROR = path.join(REPO, ".cursor", "skills", "verify-ade-self-update-handoff");
 
 function listFiles(root) {
   assert.equal(existsSync(root), true, `missing skill copy at ${root}`);
@@ -30,7 +30,7 @@ function listFiles(root) {
   return files;
 }
 
-test("verify-ade-self-update-formal skill is an identical real-file copy under .agents and .cursor", () => {
+test("verify-ade-self-update-handoff skill is an identical real-file copy under .agents and .cursor", () => {
   const canonical = listFiles(CANONICAL);
   const mirror = listFiles(MIRROR);
   assert.deepEqual(canonical, mirror, "both copies must contain the same relative paths");
@@ -42,13 +42,13 @@ test("verify-ade-self-update-formal skill is an identical real-file copy under .
   }
 });
 
-test("AGENTS.md points every coding agent at the canonical self-update formal skill", () => {
+test("AGENTS.md points every coding agent at the canonical self-update handoff skill", () => {
   const agents = readFileSync(path.join(REPO, "AGENTS.md"), "utf8");
-  assert.match(agents, /\.agents\/skills\/verify-ade-self-update-formal/);
-  assert.match(agents, /npm run verify:formal/);
+  assert.match(agents, /\.agents\/skills\/verify-ade-self-update-handoff/);
+  assert.match(agents, /npm run self-update-handoff:check/);
   const skill = readFileSync(path.join(CANONICAL, "SKILL.md"), "utf8");
-  assert.match(skill, /^---\r?\nname: verify-ade-self-update-formal\r?\n/);
-  assert.match(skill, /npm run verify:formal/);
+  assert.match(skill, /^---\r?\nname: verify-ade-self-update-handoff\r?\n/);
+  assert.match(skill, /npm run self-update-handoff:check/);
   assert.match(skill, /pstack `\/statechart` skill/);
   assert.match(skill, /Sync commit: `cc5de8e1fdef61005e835d129162e9a0937b2041`/);
   assert.match(skill, /text sync test/);

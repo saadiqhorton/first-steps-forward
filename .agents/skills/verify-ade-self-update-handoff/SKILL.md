@@ -1,13 +1,13 @@
 ---
-name: verify-ade-self-update-formal
+name: verify-ade-self-update-handoff
 description: Use when changing ADE self-update status, afterInstall, restartWhenIdle, Customize settleDone/finish/stay/skip/retry, switch restart/waitAndRestart/queueBuild, or when an update looks stuck on reapplying or updating after a restart handoff.
 ---
 
-# Verify ADE self-update handoff (TLA+)
+# Verify ADE self-update handoff
 
-Project-local skill. Canonical copy: `.agents/skills/verify-ade-self-update-formal/`. Identical real-file mirror: `.cursor/skills/verify-ade-self-update-formal/` (not a symlink). TLA+ traces can be read with the pstack `/statechart` skill.
+Project-local skill. Canonical copy: `.agents/skills/verify-ade-self-update-handoff/`. Identical real-file mirror: `.cursor/skills/verify-ade-self-update-handoff/` (not a symlink). Model traces can be read with the pstack `/statechart` skill.
 
-Repo root is the working directory. Do not import `ade-local`, do not bind port `3100`, do not touch live `~/.ade`. TLC scratch is `test-tmp/formal/` (gitignored).
+Repo root is the working directory. Do not import `ade-local`, do not bind port `3100`, do not touch live `~/.ade`. Runner scratch is `test-tmp/self-update-handoff/` (gitignored).
 
 ## When
 
@@ -25,31 +25,31 @@ Do not use this skill for harness CLI install/update (`verify-ade-harnesses`) or
 
 ## Command
 
-Needs Java 11+ (`JAVA` / `JAVA_HOME` / `java` on PATH). First run downloads pinned `tla2tools.jar` (TLA+ v1.7.4) into `test-tmp/formal/` and checks SHA-256.
+Needs Java 11+ (`JAVA` / `JAVA_HOME` / `java` on PATH). First run downloads pinned `tla2tools.jar` (TLA+ v1.7.4) into `test-tmp/self-update-handoff/` and checks SHA-256.
 
 ```sh
-npm run verify:formal
+npm run self-update-handoff:check
 ```
 
-That is `node scripts/verify-formal.mjs`. It must (1) pass `formal/self-update-handoff/AdeSelfUpdateHandoff.cfg` (`ReportHandoffRestarting = TRUE`, current `afterInstall`) and (2) fail `AdeSelfUpdateHandoffPreFix.cfg` (`FALSE`, pre-cc5de8e bare `return`). A pass on the fixture means the check can no longer see the bug — fix the model, do not weaken the properties.
+That is `node scripts/check-self-update-handoff.mjs`. It must (1) pass `models/self-update-handoff/SelfUpdateHandoff.cfg` (`ReportHandoffRestarting = TRUE`, current `afterInstall`) and (2) fail `SelfUpdateHandoffPreFix.cfg` (`FALSE`, pre-cc5de8e bare `return`). A pass on the fixture means the check can no longer see the bug — fix the model, do not weaken the properties.
 
 ## How a JS break is detected (the model is hand-written)
 
-TLC checks the TLA+ model, not `self-update.mjs`. Changing the JS without updating the model leaves `AdeSelfUpdateHandoff.cfg` green.
+The check runs TLC on the hand-written model in `models/self-update-handoff/`, not on `self-update.mjs`. Changing the JS without updating the model leaves `SelfUpdateHandoff.cfg` green.
 
-The scratch break of `afterInstall` (bare `return` on the cleared-attempt handoff) was caught by a **text sync test**, not by TLC: `src/local/verify-formal.test.mjs` reads the `if (!u)` branch of `afterInstall` in `src/local/self-update.mjs` (the slice from `if (!u)` up to `if (u.status`). It pins:
+The scratch break of `afterInstall` (bare `return` on the cleared-attempt handoff) was caught by a **text sync test**, not by TLC: `src/local/self-update.handoff-check.test.mjs` reads the `if (!u)` branch of `afterInstall` in `src/local/self-update.mjs` (the slice from `if (!u)` up to `if (u.status`). It pins:
 
 - the guard `handedOff || (sawDone && st.switch?.status === "restarting")` (today around lines 394–395)
 - `return set({ state: "restarting", waitingFor: 0 })` on that branch
 - that the same `if` is **not** a bare `return;` (the pre-cc5de8e code)
 
-When that test trips, the JS no longer matches what the current cfg claims. Update `AfterInstallNoUpdateHandoff` in `AdeSelfUpdateHandoff.tla` (or `ReportHandoffRestarting` in the `.cfg` files) **by hand**, then run `npm run verify:formal`. TLC reports `JobDoneIsTerminal` on the current cfg only after the model is updated to the broken JS. The pre-fix cfg is a labeled fixture that must keep failing; it does not watch the JS.
+When that test trips, the JS no longer matches what the current cfg claims. Update `AfterInstallNoUpdateHandoff` in `SelfUpdateHandoff.tla` (or `ReportHandoffRestarting` in the `.cfg` files) **by hand**, then run `npm run self-update-handoff:check`. TLC reports `JobDoneIsTerminal` on the current cfg only after the model is updated to the broken JS. The pre-fix cfg is a labeled fixture that must keep failing; it does not watch the JS.
 
 ## Real bug vs modeling error
 
 If TLC reports a violated invariant or deadlock on the **current** cfg:
 
-1. Read the error trace as steps named in `AdeSelfUpdateHandoff.tla` (those names are the JS functions).
+1. Read the error trace as steps named in `SelfUpdateHandoff.tla` (those names are the JS functions).
 2. Replay that order against the code, one await-bounded step per action. A Node test that drives `createSelfUpdate` + `createCustomize` (see `src/local/self-update.customize.test.mjs`) is the usual replay.
 3. If the JS cannot take that step (wrong guard, extra await, impossible `status()` snapshot), the model is wrong: fix the model, keep the property.
 4. If the JS can take that step, it is a product bug. Report it with the trace in the code's words. Do not weaken the property. Do not change product code unless the human asked for a fix.
@@ -58,9 +58,9 @@ If TLC reports a violated invariant or deadlock on the **current** cfg:
 
 When `afterInstall` / switch / `settleDone` is **supposed** to change:
 
-1. Edit the TLA action that cites that function so one JS atomic step is still one action.
+1. Edit the model action that cites that function so one JS atomic step is still one action.
 2. If a property should no longer hold, stop: that is a behavior change, not a model tweak. Get a human decision. Do not delete the invariant to go green.
-3. Run `npm run verify:formal`. The pre-fix cfg must still fail unless the old bug is inexpressible — then replace that fixture with a new labeled one that TLC rejects.
+3. Run `npm run self-update-handoff:check`. The pre-fix cfg must still fail unless the old bug is inexpressible — then replace that fixture with a new labeled one that TLC rejects.
 4. Only then move **Sync commit** below to the commit you just confirmed.
 
 ## Coverage record

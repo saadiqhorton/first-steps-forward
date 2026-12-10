@@ -113,6 +113,6 @@ jobs:
           PORT: "0"
         run: npm run desktop:check
 
-      - name: Formal (TLA+/TLC self-update handoff)
+      - name: Self-update handoff check
         working-directory: /home/runner/s
-        run: npm run verify:formal
+        run: npm run self-update-handoff:check
