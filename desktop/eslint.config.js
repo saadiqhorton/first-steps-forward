@@ -19,6 +19,7 @@ export default tseslint.config(
         { paths: [{ name: "node:child_process", importNames: ["exec", "execSync"], message: "Spawn with an argv array (cross-spawn), never a shell." }] },
       ],
       "ade/no-empty-error-listener": "error",
+      "ade/no-synthetic-stdio-error": "error",
     },
   },
   {

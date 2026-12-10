@@ -59,6 +59,7 @@ export default tseslint.config(
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
       "ade/no-empty-error-listener": "error",
+      "ade/no-synthetic-stdio-error": "error",
     },
   },
   {
@@ -71,6 +72,7 @@ export default tseslint.config(
     plugins: { ade },
     rules: {
       "ade/no-empty-error-listener": "error",
+      "ade/no-synthetic-stdio-error": "error",
     },
   },
   eslintPluginPrettier,
