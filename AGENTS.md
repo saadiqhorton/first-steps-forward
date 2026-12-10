@@ -59,6 +59,18 @@ Before you edit, list what the change can affect: files, APIs, data, tests, docs
 
 If the same review comment, failed check, or agent mistake shows up more than once, do not keep warning about it in prose. Add a lint rule, type check, unit test, or CI step that fails automatically. Prefer a check the agent cannot ignore over another sentence in this file.
 
+### Rule → enforcement
+
+| Rule | Enforced by |
+|------|-------------|
+| Do not swallow stream/socket errors with empty listeners; close/exit is the story | `ignoreSupersededStreamError` in `src/local/stream-close-errors.mjs`; `scripts/check-swallowed-errors.mjs` (via `npm run lint`) |
+| Empty `catch` needs a reason | `// swallow: …` on the previous line, or `scripts/swallowed-errors.baseline`; same check |
+| Tests must not fake the failure or dialog they claim to cover | `scripts/check-honest-tests.mjs` (synthetic `.emit("error")` needs `// synthetic-error:`; no HarnessDialog stub when querying `harness-dialog`) |
+| Name checks/skills/models after **what** they check, not how | `scripts/check-subject-names.mjs` (bans `verify-formal`, `formal/`, `z-paint`, …) |
+| Scratch and screenshots stay in-repo under `test-tmp/` | `ensureTestTmp` / `artifactsDir` in `scripts/run-tests.mjs`; `scripts/check-repo-scratch.mjs` bans `/opt/cursor`; `scripts/run-tests.test.mjs` for trace scripts |
+| Design tokens only in UI | `npm run token-audit` |
+| Local contract matches CI | `src/local/ci-workflow.test.mjs` + `.github/workflows/ci.yml` |
+
 ## 3. Keep agent context small
 
 Keep this file, skills, and tool descriptions short. Add a rule only when agents actually miss it. Do not paste architecture essays, ticket history, or docs the agent can open on demand.
