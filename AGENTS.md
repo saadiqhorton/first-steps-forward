@@ -65,6 +65,7 @@ If the same review comment, failed check, or agent mistake shows up more than on
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Do not attach empty `'error'` listeners (`on`/`once`/`addListener`); peer-gone write errors go through `ignorePeerGoneErrors` in `src/local/peer-gone-errors.mjs` (ACP `createRpc` and Pi RPC already do). | `ade/no-empty-error-listener` via `npm run lint` (`scripts/eslint-plugin-ade/`); behavior: `src/local/peer-gone-errors.test.mjs`               |
 | Do not synthesize child stdio failures with `stdin`/`stdout`/`stderr`.emit(`'error'`) in tests; use a real piped child.                                                                                    | `ade/no-synthetic-stdio-error` via `npm run lint`; fixture: `src/local/piped-child.test-helper.mjs`; behavior: harness-steer Pi RPC EPIPE test |
+| Name `scripts/` runners and npm script keys after WHAT they check, not HOW (`verify-formal` / `verify:*` rejected in PR #11).                                                                              | `scripts/name-after-what.test.mjs` via `npm test`                                                                                              |
 
 ## 3. Keep agent context small
 
