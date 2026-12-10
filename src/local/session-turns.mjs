@@ -113,6 +113,16 @@ export function shrinkLogLine(line) {
     if (!Array.isArray(light)) for (const key of LOG_HEAVY_KEYS) delete light[key];
     const text = JSON.stringify(shrinkValue(light, 200, 5));
     if (text.length <= LOG_LINE_LIMIT * 2) return text;
+    // Still too long after dropping known transcripts: keep a tiny valid event
+    // so the Activity pane can still parse the type and ids.
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const tiny = { type: parsed.type ?? "log", truncated: true };
+      for (const key of ["toolName", "tool", "callId", "toolCallId", "id", "isError"]) {
+        if (parsed[key] != null) tiny[key] = parsed[key];
+      }
+      return JSON.stringify(tiny);
+    }
+    return JSON.stringify({ type: "log", truncated: true });
   } catch {}
   return `${line.slice(0, LOG_LINE_LIMIT)}…[+${line.length - LOG_LINE_LIMIT} chars]`;
 }
@@ -124,7 +134,7 @@ export function addLog(session, text) {
 }
 /** Add a message; an agent's output arriving in quick succession joins its last message. Returns the message. */
 export function addMessage(session, role, text, extra = {}) {
-  if (!text.trim()) return undefined;
+  if (typeof text !== "string" || !text.trim()) return undefined;
   if (role === "user") session.lastUserMessageAt = now();
   const last = session.messages.at(-1);
   const sameKind = (last?.kind ?? "") === (extra.kind ?? "");
@@ -324,6 +334,16 @@ export function createSessionTurns({
 
   /** Interrupt-and-resend: stop the current run; the message runs as soon as it has stopped. */
   const interruptSteer = (session, prompt, attachmentBatches = []) => {
+    // A second Send now while the first is already the next turn must not
+    // overwrite it: keep the first, queue the later one so both still send.
+    if (session.steerNow) {
+      enqueue(session, {
+        text: prompt,
+        prompt,
+        attachments: attachmentBatches.flat(),
+      });
+      return;
+    }
     session.steerNow = prompt;
     session.steerNowAttachments = attachmentBatches;
     setStatus(session, "working");
@@ -600,6 +620,7 @@ export function createSessionTurns({
       },
       emit(event) {
         if (event.type === "text") {
+          if (typeof event.text !== "string") return;
           // A streamed reply grows one message, however slowly its pieces come.
           if (event.continues && turn.reply) {
             turn.reply.text += event.text;
@@ -613,6 +634,7 @@ export function createSessionTurns({
             turn.goalResponse = (turn.goalResponse + separator + event.text).slice(-4096);
           }
         } else if (event.type === "thinking") {
+          if (typeof event.text !== "string") return;
           // Reasoning is not the reply and must not count as a finished answer.
           if (event.continues && turn.thought) {
             turn.thought.text += event.text;
@@ -643,7 +665,7 @@ export function createSessionTurns({
           const entry = { id: randomUUID(), at: now(), ...request };
           session.pendingPermissions = [...(session.pendingPermissions ?? []), entry];
           waiters.set(entry.id, resolve);
-          addLog(
+          recordLog(
             session,
             JSON.stringify({ type: "permission", decision: "asked", title: request.title }),
           );
@@ -684,7 +706,7 @@ export function createSessionTurns({
       else delete session.baselineFiles;
       const context = await turnContext(project, session);
       session.manifest = await buildManifest(session, project, agent, context);
-      addLog(
+      recordLog(
         session,
         `Context manifest: ${session.manifest.relevantFiles.length} candidate files, tools: ${session.manifest.tools}`,
       );
@@ -693,7 +715,7 @@ export function createSessionTurns({
       try {
         connectors = (await listConnectors(session, project)) ?? [];
       } catch (error) {
-        addLog(
+        recordLog(
           session,
           `Connectors could not be read, so this turn runs without them: ${error instanceof Error ? error.message : String(error)}`,
         );
@@ -1128,7 +1150,7 @@ export function createSessionTurns({
       if (!session.pendingPermissions.length) delete session.pendingPermissions;
       waiters.delete(request.id);
       resolve({ outcome: "selected", optionId: option.optionId });
-      addLog(
+      recordLog(
         session,
         JSON.stringify({
           type: "permission",
@@ -1200,7 +1222,7 @@ export function createSessionTurns({
             ? " The previous model's effort and speed settings were replaced with the new agent's selections."
             : ""),
       );
-      addLog(
+      recordLog(
         session,
         `agent switch: ${from?.short ?? session.createdBy} → ${target.short} (no agent turn started; conversation not carried)`,
       );

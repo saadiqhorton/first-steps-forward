@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { classifyFailure, retryHint } from "./classify.mjs";
 import { formatLogLine, currentActivity } from "../lib/ade/formatLogs.mjs";
-import { shrinkLogLine } from "./session-turns.mjs";
+import { addMessage, shrinkLogLine } from "./session-turns.mjs";
 
 const piAgentEnd = (bytes) =>
   JSON.stringify({
@@ -57,6 +57,17 @@ test("a long line that is not JSON is cut to 4 KB with a marker", () => {
   assert.equal(shrunk, `${"o".repeat(4096)}…[+5904 chars]`);
   const brokenJson = shrinkLogLine(`{"type":"x","data":"${"d".repeat(10_000)}`);
   assert.ok(brokenJson.length < 4200 && brokenJson.endsWith("chars]"));
+});
+
+test("JSON with many keys still shrinks to valid JSON, never a sliced dump", () => {
+  const raw = JSON.stringify(
+    Object.fromEntries(Array.from({ length: 80 }, (_, i) => [`k${i}`, "x".repeat(400)])),
+  );
+  const shrunk = shrinkLogLine(raw);
+  const parsed = JSON.parse(shrunk);
+  assert.equal(typeof parsed.type, "string");
+  assert.equal(parsed.truncated, true);
+  assert.ok(!shrunk.includes("…[+"));
 });
 
 test("JSON too large after shrinking keeps a small valid event, never a cut dump", () => {
@@ -132,4 +143,12 @@ test("failure wording still classifies after a long line is shrunk", () => {
     "try again in 20s",
     "the retry hint survives too",
   );
+});
+
+test("addMessage ignores a non-string text instead of throwing", () => {
+  const session = { messages: [], updatedAt: 0 };
+  assert.equal(addMessage(session, "agent", /** @type {any} */ ({ nested: "x" })), undefined);
+  assert.equal(session.messages.length, 0);
+  assert.ok(addMessage(session, "agent", "hello"));
+  assert.equal(session.messages.at(-1).text, "hello");
 });

@@ -1,8 +1,17 @@
 import { acpComputerServers, opencodeComputerEnv } from "./computer-tools.mjs";
 import { defineAcpAgent, defineCliAgent } from "./kit.mjs";
+import { createReplyStream } from "./reply-stream.mjs";
+import { jsonObject } from "../jsonl.mjs";
 import { npmHarnessCommand } from "../harness.mjs";
 import { MANUAL_HINT } from "../models.mjs";
 import { STEER_NATIVE } from "../harness-delivery.mjs";
+
+/** @param {import("./kit.mjs").SessionEvent[]} events */
+function asThinking(events) {
+  return events.map((event) =>
+    event.type === "text" ? { ...event, type: /** @type {const} */ ("thinking") } : event,
+  );
+}
 
 /** @param {import("./kit.mjs").ComputerContext | null} computer */
 function wireComputer(computer, workspaceAssistant = null, connectors = []) {
@@ -316,24 +325,29 @@ const run = defineCliAgent({
     ];
   },
   keepLog: opencodeKeepLog,
-  parse(line) {
-    let event;
-    try {
-      event = JSON.parse(line);
-    } catch {
-      return [];
-    }
-    const events = event.sessionID ? [{ type: "conversation", id: event.sessionID }] : [];
-    const part = event.part;
+  parse(line, turn = {}) {
+    const event = jsonObject(line);
+    if (!event) return [];
+    const events =
+      typeof event.sessionID === "string" ? [{ type: "conversation", id: event.sessionID }] : [];
+    const part = event.part && typeof event.part === "object" ? event.part : null;
+    turn.reply ??= createReplyStream();
+    turn.thought ??= createReplyStream();
     const reasoning =
       event.type === "reasoning" ||
       part?.type === "reasoning" ||
       (event.type === "text" && part?.type === "reasoning");
     if (reasoning && typeof part?.text === "string" && part.text)
-      events.push({ type: "thinking", text: part.text });
-    else if (event.type === "text" && part?.text) events.push({ type: "text", text: part.text });
+      events.push(...asThinking(turn.thought.delta(part.text)));
+    else if (event.type === "text" && typeof part?.text === "string" && part.text)
+      events.push(...turn.reply.delta(part.text));
     if (event.type === "error")
-      events.push({ type: "error", text: event.error?.message ?? "OpenCode reported an error." });
+      events.push({
+        type: "error",
+        text:
+          (typeof event.error?.message === "string" && event.error.message) ||
+          "OpenCode reported an error.",
+      });
     return events;
   },
   // `opencode run` cannot ask: it rejects a permission request on its own

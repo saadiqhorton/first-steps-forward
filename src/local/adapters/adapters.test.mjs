@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { claude } from "./claude.agent.mjs";
+import { execItem } from "./codex-app-server.mjs";
 import { codex } from "./codex.agent.mjs";
 import {
   opencode,
@@ -59,6 +60,22 @@ test("Codex adapter uses its workspace-write sandbox and resumes the same thread
     ),
     [{ type: "thinking", text: "Looking for the logout code" }],
   );
+  assert.deepEqual(codex.parse("null"), []);
+  assert.deepEqual(codex.parse("{"), []);
+});
+
+test("Codex app-server logs clip command output instead of dumping it", () => {
+  const item = execItem({
+    id: "i1",
+    type: "commandExecution",
+    command: "cat src/a.ts",
+    aggregatedOutput: "export const secret = 1;\n".repeat(80),
+    exitCode: 0,
+    status: "completed",
+  });
+  assert.equal(item.aggregated_output.includes("\n"), false);
+  assert.ok(item.aggregated_output.length <= 201);
+  assert.ok(!item.aggregated_output.includes("secret = 1;\nexport"));
 });
 
 test("Codex runs in project folders that are not Git repositories, first turn and follow-ups", () => {
@@ -94,6 +111,17 @@ test("OpenCode adapter never opts into automatic permission approval", () => {
       { type: "text", text: "Real response" },
     ],
   );
+  const ocStream = {};
+  assert.deepEqual(
+    opencode.parse(JSON.stringify({ type: "text", part: { text: "Hel" } }), ocStream),
+    [{ type: "text", text: "Hel" }],
+  );
+  assert.deepEqual(
+    opencode.parse(JSON.stringify({ type: "text", part: { text: "lo" } }), ocStream),
+    [{ type: "text", text: "lo", continues: true }],
+  );
+  assert.deepEqual(opencode.parse("null"), []);
+  assert.deepEqual(opencode.parse('{"type":"text","part":{"text":{"nested":"x"}}}'), []);
   // `opencode run` rejects permission requests itself; the user is told.
   assert.deepEqual(opencode.stderr("permission requested: bash (rm -rf x); auto-rejecting"), [
     {
@@ -1174,6 +1202,10 @@ test("Pi streams thinking_delta as reasoning, including when thinking_start neve
   assert.deepEqual(parse({ type: "agent_settled", aborted: true }), [
     { type: "notice", text: "Pi aborted the turn before finishing." },
   ]);
+  assert.deepEqual(pi.parse("{"), []);
+  assert.deepEqual(pi.parse("null"), []);
+  assert.deepEqual(pi.parse("not json"), []);
+  assert.deepEqual(pi.parse('{"type":"text","text":{"nested":"x"}}'), []);
 });
 
 test("Pi's reply streams piece by piece, and its final message is not repeated", () => {

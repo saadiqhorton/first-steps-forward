@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   readdirSync,
   rmSync,
   utimesSync,
@@ -11,13 +12,34 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { runTests, socketPathFits, sweepStale, testTmpRoot, tmpEnv } from "./run-tests.mjs";
+import { fileURLToPath } from "node:url";
+import {
+  artifactsDir,
+  ensureTestTmp,
+  runTests,
+  socketPathFits,
+  sweepStale,
+  testTmpRoot,
+  tmpEnv,
+} from "./run-tests.mjs";
 
 // Regression: test runs filled the user's /tmp until every shell command failed with EDQUOT.
 
 test("npm test keeps its temp dir inside the project, not the system /tmp", () => {
   assert.equal(testTmpRoot("/repo"), path.join("/repo", "test-tmp"));
   assert.equal(testTmpRoot(), path.join(process.cwd(), "test-tmp"));
+  assert.equal(ensureTestTmp(), testTmpRoot());
+  assert.ok(existsSync(ensureTestTmp()));
+  const prev = process.env.ADE_TRACE_ARTIFACTS;
+  delete process.env.ADE_TRACE_ARTIFACTS;
+  try {
+    assert.equal(artifactsDir("/repo"), path.join("/repo", "test-tmp", "trace-shots"));
+    process.env.ADE_TRACE_ARTIFACTS = "/custom/shots";
+    assert.equal(artifactsDir("/repo"), "/custom/shots");
+  } finally {
+    if (prev === undefined) delete process.env.ADE_TRACE_ARTIFACTS;
+    else process.env.ADE_TRACE_ARTIFACTS = prev;
+  }
   const env = tmpEnv({ KEEP: "1" }, "/x");
   assert.deepEqual(env, {
     KEEP: "1",
@@ -91,4 +113,18 @@ test("stale run folders from crashed runs are swept; recent ones are kept", () =
 test("this checkout's run folders leave room for Chromium's singleton socket", () => {
   assert.equal(socketPathFits(path.join(testTmpRoot(), "aB3xYz")), true);
   assert.equal(socketPathFits("/" + "x".repeat(70)), false);
+});
+
+test("agent-trace scripts keep HOME, fixtures, and screenshots inside the repo", () => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const repo = path.dirname(here);
+  for (const rel of [
+    "scripts/stress-traces.mjs",
+    "scripts/playwright-traces.mjs",
+    "src/components/ade/agent-traces.integration.test.mjs",
+  ]) {
+    const text = readFileSync(path.join(repo, rel), "utf8");
+    assert.equal(text.includes("os.tmpdir()"), false, `${rel} uses os.tmpdir()`);
+    assert.equal(text.includes("/opt/"), false, `${rel} hardcodes a /opt path`);
+  }
 });

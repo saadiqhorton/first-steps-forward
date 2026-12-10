@@ -1,7 +1,7 @@
 // A Codex turn over `codex app-server`, the JSON-RPC interface Codex's own editor extension
 // uses. `codex exec` prints a reply only once it is finished; this one streams it. What it
 // reports is logged as the events `codex exec --json` prints, so Activity reads either.
-import { stopProcess } from "../spawn.mjs";
+import { lingerThenKill, stopProcess } from "../spawn.mjs";
 import { createRpc } from "../acp.mjs";
 import { lines, exited } from "./kit.mjs";
 import { createReplyStream } from "./reply-stream.mjs";
@@ -35,6 +35,13 @@ const ACCESS = {
 
 const snake = (name) => String(name).replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 
+/** First line of command/MCP output, never a dump of aggregated stdout. */
+function clipOutput(value) {
+  if (typeof value !== "string" || !value) return "";
+  const first = value.trim().split(/\r?\n/, 1)[0];
+  return first.length > 200 ? `${first.slice(0, 200)}…` : first;
+}
+
 /** A thread item as `codex exec --json` prints it, or null for one it does not print. */
 export function execItem(item) {
   if (!item || ["userMessage", "hookPrompt"].includes(item.type)) return null;
@@ -48,7 +55,7 @@ export function execItem(item) {
       return {
         ...base,
         command: item.command,
-        aggregated_output: item.aggregatedOutput ?? "",
+        aggregated_output: clipOutput(item.aggregatedOutput),
         exit_code: item.exitCode ?? null,
       };
     case "fileChange":
@@ -65,8 +72,8 @@ export function execItem(item) {
         server: item.server,
         tool: item.tool,
         arguments: item.arguments,
-        result: item.result,
-        error: item.error,
+        result: clipOutput(typeof item.result === "string" ? item.result : ""),
+        error: typeof item.error === "string" ? clipOutput(item.error) : item.error,
       };
     case "webSearch":
       return { ...base, query: item.query ?? "" };
@@ -185,12 +192,9 @@ export async function runCodexAppServerTurn(input, io, { args, env }) {
   /** The server closes when its input does; a lingering one is stopped. */
   const close = async () => {
     child.stdin?.end();
-    const linger = setTimeout(() => {
-      if (child.exitCode === null && child.signalCode === null) stopProcess(child);
-    }, 3000);
-    linger.unref?.();
+    const cancelLinger = lingerThenKill(child, { termMs: io.signal.aborted ? 0 : 3000 });
     const result = await exit;
-    clearTimeout(linger);
+    cancelLinger();
     stderr.flush();
     return result;
   };

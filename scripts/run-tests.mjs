@@ -26,6 +26,18 @@ export function testTmpRoot(repo = REPO) {
   return path.join(repo, "test-tmp");
 }
 
+/** Create the gitignored test-tmp/ folder. Standalone scripts must use this, not os.tmpdir(). */
+export function ensureTestTmp(repo = REPO) {
+  const root = testTmpRoot(repo);
+  mkdirSync(root, { recursive: true });
+  return root;
+}
+
+/** Trace screenshots under gitignored test-tmp/. Override with ADE_TRACE_ARTIFACTS. */
+export function artifactsDir(repo = REPO) {
+  return process.env.ADE_TRACE_ARTIFACTS || path.join(testTmpRoot(repo), "trace-shots");
+}
+
 /** Remove run folders left by crashed runs; recent ones may belong to a concurrent run. */
 export function sweepStale(root, now = Date.now(), maxAgeMs = STALE_MS) {
   let entries = [];

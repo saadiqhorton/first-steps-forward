@@ -65,7 +65,7 @@ If you need to change this file or any agent instruction, keep the net size down
 
 ## 4. Make local checks match CI
 
-No CI check workflow exists (`.github/workflows/desktop-release.yml` only builds desktop installers on `v*` tags). The enforced local contract is:
+`.github/workflows/ci.yml` runs this same contract on pull requests and on push to `main` (`.github/workflows/desktop-release.yml` still only builds desktop installers on `v*` tags). The enforced local contract is:
 
 ```sh
 npm run typecheck

@@ -46,7 +46,7 @@
  * @typedef {{
  *   kind: string, tone: string, title: string, body?: string, tool?: string, callId?: string,
  *   state?: string, decision?: string, summary?: string, additions?: number, deletions?: number,
- *   files?: string[], amends?: boolean, line: number,
+ *   files?: string[], amends?: boolean, reason?: string, line: number,
  * }} LogRow
  */
 
@@ -220,8 +220,10 @@ function buildItems(rows, lineOffset) {
       const known = same.find((call) => !call.resolved && call.tool === (row.tool ?? ""));
       if (known) {
         // The same call reported again, such as OpenCode updating a running tool.
-        if (row.state === "failed") known.status = "failed";
-        else if (row.state === "done" && known.status !== "failed") known.status = "done";
+        if (row.state === "failed") {
+          known.status = "failed";
+          if (row.reason) known.reason = row.reason;
+        } else if (row.state === "done" && known.status !== "failed") known.status = "done";
         if (row.body) known.detail = row.body;
         // An ACP agent may name a tool before it knows what kind it is.
         if (row.kind !== "tool") known.kind = row.kind;
@@ -242,6 +244,7 @@ function buildItems(rows, lineOffset) {
             : row.state === "done" || !row.callId
               ? "done"
               : "pending",
+        ...(row.state === "failed" && row.reason ? { reason: row.reason } : {}),
       };
       slots.push({ call });
       if (!row.callId) {

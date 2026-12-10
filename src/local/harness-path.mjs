@@ -132,7 +132,14 @@ export async function applyHarnessPath({
     const fromShell = await loginShellPath({ platform, env, run });
     if (fromShell) mergeLoginPath(env, fromShell, { platform });
   }
+  // A sandbox HOME gets only its own bin dirs. The fixed system dirs (/usr/local/bin,
+  // Homebrew) would put the operator's real npm and CLIs ahead of whatever the sandbox's
+  // PATH names, the same leak the login-shell skip above closes.
+  const sandboxed = !homeIsOperatorHome(home);
+  const sep = platform === "win32" ? path.win32.sep : path.posix.sep;
+  const underHome = (dir) => dir.startsWith(home.endsWith(sep) ? home : home + sep);
   for (const dir of userBinDirs({ platform, homedir: home, env, exists })) {
+    if (sandboxed && !underHome(dir)) continue;
     prependPath(dir, env, { platform });
   }
   const npmBin = npmGlobalBinFromRoot(npmRoot, { platform });

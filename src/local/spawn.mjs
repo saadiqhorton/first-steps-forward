@@ -98,21 +98,51 @@ export function runCommand(bin, args, opts = {}) {
  * Stop a process ADE started, with everything it started: the whole process
  * group on POSIX (ADE spawns long-lived children detached), the tree on
  * Windows. Takes the child or a bare pid; a missing pid is a no-op.
+ * `signal` defaults to SIGTERM; pass SIGKILL when a linger after abort is over.
+ * @param {import("node:child_process").ChildProcess | number | null | undefined} child
+ * @param {NodeJS.Signals} [signal]
  */
-export function stopProcess(child) {
+export function stopProcess(child, signal = "SIGTERM") {
   const pid = typeof child === "number" ? child : child?.pid;
   if (!pid) return;
   try {
-    if (process.platform !== "win32") process.kill(-pid, "SIGTERM");
+    if (process.platform !== "win32") process.kill(-pid, signal);
     else if (killTree(pid)) return;
-    else if (typeof child === "number") process.kill(pid, "SIGTERM");
-    else child.kill("SIGTERM");
+    else if (typeof child === "number") process.kill(pid, signal);
+    else child.kill(signal);
   } catch {
     try {
-      if (typeof child === "number") process.kill(pid, "SIGTERM");
-      else child.kill("SIGTERM");
+      if (typeof child === "number") process.kill(pid, signal);
+      else child.kill(signal);
     } catch {}
   }
+}
+
+const stillRunning = (child) =>
+  child && typeof child !== "number" && child.exitCode === null && child.signalCode === null;
+
+/**
+ * Close stdin, SIGTERM after `termMs`, then SIGKILL if the child is still alive.
+ * Returns a cancel function so a timely exit does not send a leftover kill.
+ * @param {import("node:child_process").ChildProcess | null | undefined} child
+ * @param {{ termMs?: number, killMs?: number }} [options]
+ */
+export function lingerThenKill(child, { termMs = 3000, killMs = 2000 } = {}) {
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let killTimer;
+  const termTimer = setTimeout(() => {
+    if (!stillRunning(child)) return;
+    stopProcess(child, "SIGTERM");
+    killTimer = setTimeout(() => {
+      if (stillRunning(child)) stopProcess(child, "SIGKILL");
+    }, killMs);
+    killTimer.unref?.();
+  }, termMs);
+  termTimer.unref?.();
+  return () => {
+    clearTimeout(termTimer);
+    if (killTimer) clearTimeout(killTimer);
+  };
 }
 
 /**

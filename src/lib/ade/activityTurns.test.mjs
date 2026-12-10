@@ -52,7 +52,7 @@ test("a result with no matching call stays visible as its own row", () => {
   assert.deepEqual(
     turn.items.map(({ kind, label, detail, status }) => [kind, label, detail, status]),
     [
-      ["result", "Tool finished", "file contents", "done"],
+      ["result", "Tool finished", "1 line", "done"],
       ["run", "Ran", "npm test", "done"],
       ["error", "Read failed", undefined, "failed"],
     ],
