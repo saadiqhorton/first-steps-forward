@@ -43,7 +43,6 @@ async function packageNotice(name, locked) {
   const pointers = [];
   for (const file of licenses) {
     pointers.push(`[${file}](${cdn}/${encodeURIComponent(file)})`);
-    if (name === "react-xtermjs") continue; // The GPL text credits its own publisher.
     const contents = await read(`${dir}/${file}`);
     for (const line of contents.split(/\r?\n/)) {
       const notice = line
@@ -57,9 +56,6 @@ async function packageNotice(name, locked) {
     copyright.add(upstream.copyright);
     pointers.push(upstream.license);
   }
-  if (name === "react-xtermjs") {
-    copyright.add("No package copyright holder stated in the installed files.");
-  }
   if (!copyright.size || !pointers.length) {
     throw new Error(`Missing copyright notice or license pointer for ${name}.`);
   }
@@ -69,7 +65,6 @@ async function packageNotice(name, locked) {
     `- Package: [${name} on npm](${packageUrl})`,
     `- License files: ${pointers.join(", ")}`,
   ];
-  if (name === "react-xtermjs") lines.push("", "license metadata conflict, under review");
   return lines.join("\n");
 }
 

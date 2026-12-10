@@ -1,6 +1,6 @@
 import { FitAddon } from "@xterm/addon-fit";
 import type { ILink, Terminal } from "@xterm/xterm";
-import { useXTerm } from "react-xtermjs";
+import { useXtermTerminal } from "./useXtermTerminal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { request } from "@/lib/ade/api";
 import { requestPreviewOpen } from "@/lib/ade/browser/openInPreview.mjs";
@@ -147,7 +147,7 @@ export function HostTerminalPane({
     [flushInput],
   );
   const listeners = useMemo(() => ({ onData }), [onData]);
-  const { ref, instance } = useXTerm({ options, addons, listeners });
+  const { ref, instance } = useXtermTerminal({ options, addons, listeners });
 
   // Links printed by the shell open in ADE's browser, or the system browser with a modifier.
   useEffect(() => {

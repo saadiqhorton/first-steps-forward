@@ -403,15 +403,6 @@ The developer tools frontend is distributed by the `@chrome-devtools/devtools-ap
 - Package: [react-markdown on npm](https://www.npmjs.com/package/react-markdown/v/10.1.0)
 - License files: [license](https://unpkg.com/react-markdown@10.1.0/license)
 
-### react-xtermjs 1.0.12
-
-- Declared license: `ISC`
-- No package copyright holder stated in the installed files.
-- Package: [react-xtermjs on npm](https://www.npmjs.com/package/react-xtermjs/v/1.0.12)
-- License files: [LICENSE](https://unpkg.com/react-xtermjs@1.0.12/LICENSE)
-
-license metadata conflict, under review
-
 ### reflect-metadata 0.2.2
 
 - Declared license: `Apache-2.0`
