@@ -47,9 +47,13 @@ test("ci.yml and AGENTS.md both list the full local contract", () => {
   assert.match(workflow, /name:\s*Earlier PR failures/);
   assert.match(workflow, /actions:\s*read/);
   assert.match(workflow, /npm run pr-failed-tests:check/);
+  assert.match(workflow, /GITHUB_RUN_ATTEMPT:\s*\$\{\{\s*github\.run_attempt\s*\}\}/);
   assert.match(workflow, /ADE_JUNIT_OUT:/);
   assert.match(workflow, /upload-artifact@/);
-  assert.match(workflow, /test-results-\$\{\{\s*github\.run_id\s*\}\}/);
+  assert.match(
+    workflow,
+    /test-results-\$\{\{\s*github\.run_id\s*\}\}-\$\{\{\s*github\.run_attempt\s*\}\}/,
+  );
   // Default Actions workspace is too long for Chromium's 107-byte socket.
   assert.match(workflow, /REPO: \/home\/runner\/s/);
   assert.match(workflow, /Move checkout to a short path/);

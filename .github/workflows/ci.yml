@@ -75,6 +75,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_HEAD_REF: ${{ github.head_ref }}
           GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
         run: npm run pr-failed-tests:check
 
   check:
@@ -172,7 +173,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results-${{ github.run_id }}
+          name: test-results-${{ github.run_id }}-${{ github.run_attempt }}
           path: /home/runner/s/test-tmp/ci-artifacts/junit.xml
           if-no-files-found: ignore
 

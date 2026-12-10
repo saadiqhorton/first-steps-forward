@@ -1,7 +1,9 @@
-// Fail a PR when earlier completed CI runs on its head branch had test failures
-// that are not covered by a non-expired entry in ci/flake-ledger.json. Expired
-// ledger entries always fail. Prefer JUnit artifacts from the Full suite job;
-// fall back to scraping node --test spec logs when an older run has no artifact.
+// Fail a PR when earlier completed CI runs/attempts on its head branch had test
+// failures that are not covered by a non-expired entry in ci/flake-ledger.json.
+// Walks every earlier attempt (including earlier attempts of the current run id,
+// so "Re-run failed jobs" cannot hide a flake). Prefer per-attempt JUnit
+// artifacts; fall back to that attempt's logs. A failed attempt with no named
+// tests fails the check (no silent pass).
 import { createWriteStream } from "node:fs";
 import { readFile, mkdtemp, rm } from "node:fs/promises";
 import path from "node:path";
@@ -90,6 +92,8 @@ export function parseSpecLogFailures(log) {
 
 /**
  * @typedef {{ test: string, reason: string, expires: string, issue: string }} LedgerEntry
+ * @typedef {{ test: string, runUrl: string, runId: number, attempt?: number }} NamedFailure
+ * @typedef {{ runId: number, attempt: number, runUrl: string, reason: string }} UnnamedFailure
  * @param {unknown} raw
  * @returns {LedgerEntry[]}
  */
@@ -146,7 +150,7 @@ export function expiredEntries(entries, now = new Date()) {
 }
 
 /**
- * @param {{ test: string, runUrl: string, runId: number }[]} failures
+ * @param {NamedFailure[]} failures
  * @param {LedgerEntry[]} ledger
  * @param {Date} [now]
  */
@@ -155,13 +159,36 @@ export function uncoveredFailures(failures, ledger, now = new Date()) {
   return failures.filter((f) => !covered.has(f.test));
 }
 
+/** @param {string} htmlUrl @param {number} attempt */
+export function attemptRunUrl(htmlUrl, attempt) {
+  const base = String(htmlUrl || "").replace(/\/attempts\/\d+\/?$/, "");
+  if (!base) return `attempt ${attempt}`;
+  if (attempt <= 1) return base;
+  return `${base}/attempts/${attempt}`;
+}
+
+/**
+ * Highest attempt number to inspect for a run. The current run's latest attempt
+ * is skipped (n < run_attempt); other runs include every completed attempt.
+ * @param {{ id: number, run_attempt?: number }} run
+ * @param {{ currentRunId?: number | string | null, currentRunAttempt?: number | string | null }} ctx
+ */
+export function maxAttemptToInspect(run, { currentRunId = null, currentRunAttempt = null } = {}) {
+  const latest = Number(run.run_attempt) || 1;
+  const isCurrent = currentRunId != null && Number(run.id) === Number(currentRunId);
+  if (!isCurrent) return latest;
+  const currentAttempt = Number(currentRunAttempt) || latest;
+  return Math.max(0, Math.min(latest, currentAttempt) - 1);
+}
+
 /**
  * @param {{
- *   uncovered: { test: string, runUrl: string, runId: number }[],
+ *   uncovered: NamedFailure[],
  *   expired: LedgerEntry[],
+ *   unnamed?: UnnamedFailure[],
  * }} report
  */
-export function formatFailureReport({ uncovered, expired }) {
+export function formatFailureReport({ uncovered, expired, unnamed = [] }) {
   const lines = [];
   if (expired.length) {
     lines.push("Expired flake-ledger entries (remove or renew with a new issue):");
@@ -169,12 +196,22 @@ export function formatFailureReport({ uncovered, expired }) {
       lines.push(`  - ${e.test} expired ${e.expires} (${e.issue})`);
     }
   }
+  if (unnamed.length) {
+    lines.push(
+      "Failed earlier CI attempts had no named tests (no JUnit artifact and log parse found nothing):",
+    );
+    for (const u of unnamed) {
+      lines.push(`  - run ${u.runId} attempt ${u.attempt}: ${u.reason}`);
+      lines.push(`    run: ${u.runUrl}`);
+    }
+  }
   if (uncovered.length) {
     lines.push(
       "Earlier CI runs on this PR branch failed tests that are not in ci/flake-ledger.json:",
     );
     for (const f of uncovered) {
-      lines.push(`  - ${f.test}`);
+      const attempt = f.attempt != null ? ` (attempt ${f.attempt})` : "";
+      lines.push(`  - ${f.test}${attempt}`);
       lines.push(`    run: ${f.runUrl}`);
     }
     lines.push(
@@ -186,22 +223,24 @@ export function formatFailureReport({ uncovered, expired }) {
 
 /**
  * @param {{
- *   failures: { test: string, runUrl: string, runId: number }[],
+ *   failures: NamedFailure[],
  *   ledger: LedgerEntry[],
+ *   unnamed?: UnnamedFailure[],
  *   now?: Date,
  * }} args
  */
-export function evaluatePrFailedTests({ failures, ledger, now = new Date() }) {
+export function evaluatePrFailedTests({ failures, ledger, unnamed = [], now = new Date() }) {
   const expired = expiredEntries(ledger, now);
   const uncovered = uncoveredFailures(failures, ledger, now);
-  const ok = expired.length === 0 && uncovered.length === 0;
+  const ok = expired.length === 0 && uncovered.length === 0 && unnamed.length === 0;
   return {
     ok,
     expired,
     uncovered,
+    unnamed,
     message: ok
       ? "No unledgered earlier test failures; flake ledger entries are current."
-      : formatFailureReport({ uncovered, expired }),
+      : formatFailureReport({ uncovered, expired, unnamed }),
   };
 }
 
@@ -212,36 +251,93 @@ export async function loadLedgerFile(ledgerPath = DEFAULT_LEDGER) {
 
 /**
  * @param {string} fixtureDir
- * @returns {Promise<{ test: string, runUrl: string, runId: number }[]>}
+ * @returns {Promise<{ failures: NamedFailure[], unnamed: UnnamedFailure[] }>}
  */
 export async function failuresFromFixture(fixtureDir) {
   const manifest = JSON.parse(await readFile(path.join(fixtureDir, "manifest.json"), "utf8"));
-  /** @type {{ test: string, runUrl: string, runId: number }[]} */
-  const out = [];
+  /** @type {NamedFailure[]} */
+  const failures = [];
+  /** @type {UnnamedFailure[]} */
+  const unnamed = [];
+  const currentRunId = manifest.currentRunId ?? null;
+  const currentRunAttempt = manifest.currentRunAttempt ?? null;
+
   for (const run of manifest.runs || []) {
-    if (run.status !== "completed" || run.conclusion !== "failure") continue;
-    if (manifest.currentRunId != null && Number(run.id) === Number(manifest.currentRunId)) continue;
-    let names = [];
-    if (run.junit) {
-      const xml = await readFile(path.join(fixtureDir, run.junit), "utf8");
-      names = parseJUnitFailures(xml);
-    } else if (run.log) {
-      const log = await readFile(path.join(fixtureDir, run.log), "utf8");
-      names = parseSpecLogFailures(log);
-    }
-    for (const test of names) {
-      out.push({ test, runUrl: run.html_url, runId: Number(run.id) });
+    const attempts = normalizeFixtureAttempts(run);
+    const maxAttempt = maxAttemptToInspect(
+      { id: Number(run.id), run_attempt: Number(run.run_attempt) || attempts.length || 1 },
+      { currentRunId, currentRunAttempt },
+    );
+    for (const attemptRow of attempts) {
+      const attempt = Number(attemptRow.attempt);
+      if (attempt < 1 || attempt > maxAttempt) continue;
+      if (attemptRow.status && attemptRow.status !== "completed") continue;
+      if (attemptRow.conclusion !== "failure") continue;
+      const runUrl = attemptRunUrl(run.html_url, attempt);
+      let names = [];
+      let hadSource = false;
+      if (attemptRow.junit) {
+        hadSource = true;
+        const xml = await readFile(path.join(fixtureDir, attemptRow.junit), "utf8");
+        names = parseJUnitFailures(xml);
+      } else if (attemptRow.log) {
+        hadSource = true;
+        const log = await readFile(path.join(fixtureDir, attemptRow.log), "utf8");
+        names = parseSpecLogFailures(log);
+      }
+      if (!names.length) {
+        unnamed.push({
+          runId: Number(run.id),
+          attempt,
+          runUrl,
+          reason: hadSource
+            ? "JUnit/log present but no failed test names parsed"
+            : "no JUnit artifact and no log for this failed attempt",
+        });
+        continue;
+      }
+      for (const test of names) {
+        failures.push({ test, runUrl, runId: Number(run.id), attempt });
+      }
     }
   }
-  return dedupeFailures(out);
+  return { failures: dedupeFailures(failures), unnamed };
 }
 
-/** @param {{ test: string, runUrl: string, runId: number }[]} rows */
+/**
+ * Flat `junit`/`log` on a run becomes attempt 1; otherwise use `attempts[]`.
+ * @param {any} run
+ */
+function normalizeFixtureAttempts(run) {
+  if (Array.isArray(run.attempts) && run.attempts.length) {
+    return run.attempts.map((a) => ({
+      attempt: Number(a.attempt),
+      conclusion: a.conclusion,
+      status: a.status || "completed",
+      junit: a.junit,
+      log: a.log,
+    }));
+  }
+  if (run.conclusion === "failure" || run.junit || run.log) {
+    return [
+      {
+        attempt: 1,
+        conclusion: run.conclusion || "failure",
+        status: run.status || "completed",
+        junit: run.junit,
+        log: run.log,
+      },
+    ];
+  }
+  return [];
+}
+
+/** @param {NamedFailure[]} rows */
 function dedupeFailures(rows) {
   const seen = new Set();
   const out = [];
   for (const row of rows) {
-    const key = `${row.test}\0${row.runId}`;
+    const key = `${row.test}\0${row.runId}\0${row.attempt ?? 0}`;
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(row);
@@ -256,6 +352,7 @@ function dedupeFailures(rows) {
  *   branch: string,
  *   token: string,
  *   currentRunId?: number | string | null,
+ *   currentRunAttempt?: number | string | null,
  *   fetchImpl?: typeof fetch,
  * }} opts
  */
@@ -265,38 +362,71 @@ export async function failuresFromGithub({
   branch,
   token,
   currentRunId = null,
+  currentRunAttempt = null,
   fetchImpl = fetch,
 }) {
-  const runs = await listCompletedRuns({
+  const runs = await listBranchCiRuns({
     owner,
     repo,
     branch,
     token,
     fetchImpl,
+    currentRunId,
   });
-  /** @type {{ test: string, runUrl: string, runId: number }[]} */
-  const out = [];
+  /** @type {NamedFailure[]} */
+  const failures = [];
+  /** @type {UnnamedFailure[]} */
+  const unnamed = [];
+
   for (const run of runs) {
-    if (currentRunId != null && Number(run.id) === Number(currentRunId)) continue;
-    if (run.conclusion !== "failure") continue;
-    const names = await failedTestsForRun({
-      owner,
-      repo,
-      run,
-      token,
-      fetchImpl,
-    });
-    for (const test of names) {
-      out.push({ test, runUrl: run.html_url, runId: Number(run.id) });
+    const maxAttempt = maxAttemptToInspect(run, { currentRunId, currentRunAttempt });
+    for (let attempt = 1; attempt <= maxAttempt; attempt++) {
+      const info = await fetchRunAttempt({
+        owner,
+        repo,
+        runId: run.id,
+        attempt,
+        token,
+        fetchImpl,
+      });
+      if (info.status !== "completed" || info.conclusion !== "failure") continue;
+      const runUrl = attemptRunUrl(info.html_url || run.html_url, attempt);
+      const names = await failedTestsForAttempt({
+        owner,
+        repo,
+        runId: run.id,
+        attempt,
+        token,
+        fetchImpl,
+      });
+      if (!names.length) {
+        unnamed.push({
+          runId: Number(run.id),
+          attempt,
+          runUrl,
+          reason: "no JUnit artifact and log parse found no test names",
+        });
+        continue;
+      }
+      for (const test of names) {
+        failures.push({ test, runUrl, runId: Number(run.id), attempt });
+      }
     }
   }
-  return dedupeFailures(out);
+  return { failures: dedupeFailures(failures), unnamed };
 }
 
 /**
- * @param {{ owner: string, repo: string, branch: string, token: string, fetchImpl: typeof fetch }} args
+ * @param {{
+ *   owner: string,
+ *   repo: string,
+ *   branch: string,
+ *   token: string,
+ *   fetchImpl: typeof fetch,
+ *   currentRunId?: number | string | null,
+ * }} args
  */
-async function listCompletedRuns({ owner, repo, branch, token, fetchImpl }) {
+async function listBranchCiRuns({ owner, repo, branch, token, fetchImpl, currentRunId = null }) {
   /** @type {any[]} */
   const all = [];
   let page = 1;
@@ -304,7 +434,6 @@ async function listCompletedRuns({ owner, repo, branch, token, fetchImpl }) {
     const url = new URL(`https://api.github.com/repos/${owner}/${repo}/actions/runs`);
     url.searchParams.set("branch", branch);
     url.searchParams.set("event", "pull_request");
-    url.searchParams.set("status", "completed");
     url.searchParams.set("per_page", "100");
     url.searchParams.set("page", String(page));
     const data = await ghJson(url, token, fetchImpl);
@@ -316,44 +445,63 @@ async function listCompletedRuns({ owner, repo, branch, token, fetchImpl }) {
     page += 1;
     if (page > 20) break;
   }
+  if (currentRunId != null && !all.some((r) => Number(r.id) === Number(currentRunId))) {
+    const current = await ghJson(
+      `https://api.github.com/repos/${owner}/${repo}/actions/runs/${currentRunId}`,
+      token,
+      fetchImpl,
+    );
+    all.push(current);
+  }
   return all;
 }
 
 /**
- * @param {{ owner: string, repo: string, run: any, token: string, fetchImpl: typeof fetch }} args
+ * @param {{ owner: string, repo: string, runId: number, attempt: number, token: string, fetchImpl: typeof fetch }} args
  */
-async function failedTestsForRun({ owner, repo, run, token, fetchImpl }) {
+async function fetchRunAttempt({ owner, repo, runId, attempt, token, fetchImpl }) {
+  return ghJson(
+    `https://api.github.com/repos/${owner}/${repo}/actions/runs/${runId}/attempts/${attempt}`,
+    token,
+    fetchImpl,
+  );
+}
+
+/**
+ * @param {{ owner: string, repo: string, runId: number, attempt: number, token: string, fetchImpl: typeof fetch }} args
+ */
+async function failedTestsForAttempt({ owner, repo, runId, attempt, token, fetchImpl }) {
   const fromArtifact = await failedTestsFromArtifact({
     owner,
     repo,
-    runId: run.id,
+    runId,
+    attempt,
     token,
     fetchImpl,
   });
   if (fromArtifact.length) return fromArtifact;
-  const logText = await downloadRunLogsText({
-    owner,
-    repo,
-    runId: run.id,
-    token,
-    fetchImpl,
-  });
-  return parseSpecLogFailures(logText);
+  try {
+    const logText = await downloadAttemptLogsText({
+      owner,
+      repo,
+      runId,
+      attempt,
+      token,
+      fetchImpl,
+    });
+    return parseSpecLogFailures(logText);
+  } catch {
+    return [];
+  }
 }
 
 /**
- * @param {{ owner: string, repo: string, runId: number, token: string, fetchImpl: typeof fetch }} args
+ * @param {{ owner: string, repo: string, runId: number, attempt: number, token: string, fetchImpl: typeof fetch }} args
  */
-async function failedTestsFromArtifact({ owner, repo, runId, token, fetchImpl }) {
+async function failedTestsFromArtifact({ owner, repo, runId, attempt, token, fetchImpl }) {
   const url = `https://api.github.com/repos/${owner}/${repo}/actions/runs/${runId}/artifacts?per_page=100`;
   const data = await ghJson(url, token, fetchImpl);
-  const artifact = (data.artifacts || []).find(
-    (a) =>
-      !a.expired &&
-      (a.name === JUNIT_ARTIFACT_PREFIX ||
-        a.name.startsWith(`${JUNIT_ARTIFACT_PREFIX}-`) ||
-        a.name === "junit.xml"),
-  );
+  const artifact = pickAttemptArtifact(data.artifacts || [], runId, attempt);
   if (!artifact) return [];
   const zipPath = await downloadToTemp(
     artifact.archive_download_url,
@@ -370,10 +518,32 @@ async function failedTestsFromArtifact({ owner, repo, runId, token, fetchImpl })
 }
 
 /**
- * @param {{ owner: string, repo: string, runId: number, token: string, fetchImpl: typeof fetch }} args
+ * Prefer test-results-{runId}-{attempt}; legacy test-results-{runId} only for attempt 1.
+ * @param {any[]} artifacts
+ * @param {number} runId
+ * @param {number} attempt
  */
-async function downloadRunLogsText({ owner, repo, runId, token, fetchImpl }) {
-  const url = `https://api.github.com/repos/${owner}/${repo}/actions/runs/${runId}/logs`;
+export function pickAttemptArtifact(artifacts, runId, attempt) {
+  const exact = `${JUNIT_ARTIFACT_PREFIX}-${runId}-${attempt}`;
+  const hit = artifacts.find((a) => !a.expired && a.name === exact);
+  if (hit) return hit;
+  if (attempt !== 1) return null;
+  return (
+    artifacts.find(
+      (a) =>
+        !a.expired &&
+        (a.name === `${JUNIT_ARTIFACT_PREFIX}-${runId}` ||
+          a.name === JUNIT_ARTIFACT_PREFIX ||
+          a.name === "junit.xml"),
+    ) || null
+  );
+}
+
+/**
+ * @param {{ owner: string, repo: string, runId: number, attempt: number, token: string, fetchImpl: typeof fetch }} args
+ */
+async function downloadAttemptLogsText({ owner, repo, runId, attempt, token, fetchImpl }) {
+  const url = `https://api.github.com/repos/${owner}/${repo}/actions/runs/${runId}/attempts/${attempt}/logs`;
   const zipPath = await downloadToTemp(url, token, fetchImpl, "logs-");
   try {
     return extractTextFromZip(zipPath);
@@ -477,7 +647,8 @@ function printHelp() {
   node scripts/check-pr-failed-tests.mjs --fixture <dir>
   node scripts/check-pr-failed-tests.mjs --branch <head-branch> [--repo owner/name]
 
-Env (CI): GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_HEAD_REF or GITHUB_REF_NAME, GITHUB_RUN_ID
+Env (CI): GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_HEAD_REF or GITHUB_REF_NAME,
+  GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT
 Ledger: ci/flake-ledger.json (override with --ledger)
 `);
 }
@@ -491,9 +662,10 @@ async function main(argv = process.argv.slice(2)) {
   const ledgerPath = typeof args.ledger === "string" ? args.ledger : DEFAULT_LEDGER;
   const ledger = await loadLedgerFile(ledgerPath);
 
-  let failures;
+  /** @type {{ failures: NamedFailure[], unnamed: UnnamedFailure[] }} */
+  let collected;
   if (typeof args.fixture === "string") {
-    failures = await failuresFromFixture(path.resolve(args.fixture));
+    collected = await failuresFromFixture(path.resolve(args.fixture));
   } else {
     const branch =
       (typeof args.branch === "string" && args.branch) ||
@@ -510,16 +682,21 @@ async function main(argv = process.argv.slice(2)) {
       process.env.GITHUB_TOKEN ||
       process.env.GH_TOKEN;
     if (!token) throw new Error("Set GITHUB_TOKEN (read access to actions)");
-    failures = await failuresFromGithub({
+    collected = await failuresFromGithub({
       owner,
       repo,
       branch,
       token,
       currentRunId: process.env.GITHUB_RUN_ID || null,
+      currentRunAttempt: process.env.GITHUB_RUN_ATTEMPT || null,
     });
   }
 
-  const result = evaluatePrFailedTests({ failures, ledger });
+  const result = evaluatePrFailedTests({
+    failures: collected.failures,
+    unnamed: collected.unnamed,
+    ledger,
+  });
   process.stdout.write(`${result.message}\n`);
   return result.ok ? 0 : 1;
 }
