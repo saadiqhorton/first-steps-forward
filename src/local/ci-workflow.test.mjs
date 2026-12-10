@@ -13,6 +13,7 @@ const CONTRACT = [
   "npm run token-audit",
   "npm test",
   "npm run desktop:check",
+  "npm run self-update-handoff:check",
 ];
 
 test("ci.yml and AGENTS.md both list the full local contract", () => {
@@ -31,6 +32,11 @@ test("ci.yml and AGENTS.md both list the full local contract", () => {
   assert.match(workflow, /Move checkout to a short path/);
   assert.match(workflow, /ADE_REQUIRE_BROWSER: "1"/);
   assert.match(workflow, /ADE_TEST_CHROMIUM=\$chrome/);
+  assert.match(workflow, /actions\/setup-java@/);
+  assert.match(workflow, /java-version:\s*["']?21/);
+  assert.doesNotMatch(workflow, /\b3100\b/);
+  assert.doesNotMatch(workflow, /~\/\.ade/);
+  assert.doesNotMatch(workflow, /push --force/);
 });
 
 test("CI Chromium is present when ADE_REQUIRE_BROWSER=1", () => {

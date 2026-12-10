@@ -22,6 +22,7 @@
     "format": "prettier --write .",
     "token-audit": "node scripts/token-audit.js",
     "tokens:export": "node scripts/export-tokens.mjs",
+    "self-update-handoff:check": "node scripts/check-self-update-handoff.mjs",
     "desktop": "node scripts/desktop.mjs dev",
     "desktop:dist": "node scripts/desktop.mjs dist",
     "desktop:check": "npm --prefix desktop run check"
