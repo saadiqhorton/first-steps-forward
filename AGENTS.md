@@ -53,7 +53,7 @@ Before you edit, list what the change can affect: files, APIs, data, tests, docs
 2. **Isolation:** Use sandbox, fixture, or generated copies. Remap `HOME`/`USERPROFILE` before importing the local service. Do not point migrators, debug scripts, or ad-hoc tools at live `~/.ade`.
 3. **Spawn:** Start child processes with argv arrays via existing spawn helpers.
 4. **One ADE bind:** Default port `3100` is shared by `npm run dev` and installed `ade`. Do not start a second listener without an explicit alternate port.
-5. **Pointers:** Local service changes live under `src/local/` (`ade-local.mjs`, `routes/`, area modules). CLI adapters live under `src/local/adapters/`. Product and safety detail on demand: `README.md`, `docs/adr/`. Harness install/update/chat proof: `.agents/skills/verify-ade-harnesses/`. Design-token drift proof: `.agents/skills/verify-ade-design-system/`. Self-update / Customize restart handoff: `.agents/skills/verify-ade-self-update-handoff/` (identical real-file mirrors under `.cursor/skills/`).
+5. **Pointers:** Local service changes live under `src/local/` (`ade-local.mjs`, `routes/`, area modules). CLI adapters live under `src/local/adapters/`. Product and safety detail on demand: `README.md`, `docs/adr/`. Harness install/update/chat proof: `.agents/skills/verify-ade-harnesses/`. Design-token drift proof: `.agents/skills/verify-ade-design-system/`. Self-update / Customize restart handoff: `.agents/skills/verify-ade-self-update-handoff/`. Concise PR bodies: `.agents/skills/concise-pr-description/` (identical real-file mirrors under `.cursor/skills/`).
 
 ## 2. Automate recurring corrections
 
@@ -66,6 +66,7 @@ If the same review comment, failed check, or agent mistake shows up more than on
 | Do not attach empty `'error'` listeners (`on`/`once`/`addListener`); use `ignorePeerGoneErrors` (`src/local/peer-gone-errors.mjs`) or a real handler like Pi RPC `failStdin` (ACP `createRpc` uses the helper). | `ade/no-empty-error-listener` via `npm run lint` (`scripts/eslint-plugin-ade/`); behavior: `src/local/peer-gone-errors.test.mjs`                              |
 | Do not synthesize child stdio failures with `stdin`/`stdout`/`stderr`.emit(`'error'`) in tests; use a real piped child.                                                                                         | `ade/no-synthetic-stdio-error` via `npm run lint`; fixture: `src/local/piped-child.test-helper.mjs`; behavior: `pi-rpc.interrupt-stdin-epipe` / harness-steer |
 | Name `scripts/` runners and npm script keys after WHAT they check, not HOW (`verify-formal` / `verify:*` rejected in PR #11).                                                                                   | `scripts/name-after-what.test.mjs` via `npm test`                                                                                                             |
+| PR bodies follow `.agents/skills/concise-pr-description/` (mirrored under `.cursor/skills/`). Docs/deps/chore escape only via `<!-- concise-pr-description: kind=… -->` or `…: no-evidence -->` in the body.    | CI job `PR description` runs `check-pr-body.sh` with `PR_BODY` env (FAIL blocks, WARN ok); `src/local/ci-workflow.test.mjs` + `concise-pr-body.test.mjs`      |
 
 ## 3. Keep agent context small
 

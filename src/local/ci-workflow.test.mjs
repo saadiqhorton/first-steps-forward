@@ -24,9 +24,20 @@ test("ci.yml and AGENTS.md both list the full local contract", () => {
     assert.match(agents, new RegExp(command.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
   assert.match(workflow, /pull_request:/);
+  assert.match(workflow, /types:\s*\[opened,\s*edited,\s*synchronize,\s*reopened\]/);
   assert.match(workflow, /branches:\s*\[main\]/);
   assert.match(workflow, /contents:\s*read/);
   assert.match(workflow, /cancel-in-progress:\s*true/);
+  // Concise PR body: separate job, body only via PR_BODY env (never ${{ …body }} in run:).
+  assert.match(workflow, /name:\s*PR description/);
+  assert.match(workflow, /PR_BODY:\s*\$\{\{\s*github\.event\.pull_request\.body\s*\}\}/);
+  assert.match(workflow, /\.agents\/skills\/concise-pr-description\/scripts\/check-pr-body\.sh/);
+  assert.match(workflow, /concise-pr-description: no-evidence/);
+  assert.match(workflow, /concise-pr-description: kind=/);
+  // Body reaches the checker only via "$PR_BODY" / a temp file — never an
+  // Actions `${{ github.event.pull_request.body }}` expression inside `run`.
+  assert.match(workflow, /printf '%s\\n' "\$\{PR_BODY\}"/);
+  assert.doesNotMatch(workflow, /run:[\s\S]{0,800}\$\{\{\s*github\.event\.pull_request\.body/);
   // Default Actions workspace is too long for Chromium's 107-byte socket.
   assert.match(workflow, /REPO: \/home\/runner\/s/);
   assert.match(workflow, /Move checkout to a short path/);
