@@ -26,6 +26,28 @@ export function spawnPipedModule(source, options = {}) {
 }
 
 /**
+ * Keep writing large chunks until backpressure or the stream dies. Pair with
+ * killForStdinEpipe so a real EPIPE fires (small writes can finish before kill).
+ * @param {import("node:stream").Writable | null | undefined} stdin
+ */
+export function floodStdin(stdin) {
+  if (!stdin) return () => {};
+  const chunk = Buffer.alloc(64 * 1024, 0x78);
+  let stopped = false;
+  const pump = () => {
+    if (stopped || stdin.destroyed || stdin.writableEnded) return;
+    while (stdin.write(chunk)) {
+      /* fill until backpressure or error */
+    }
+    stdin.once("drain", pump);
+  };
+  pump();
+  return () => {
+    stopped = true;
+  };
+}
+
+/**
  * SIGKILL the child and wait for exit so a follow-up stdin write hits a real
  * closed pipe (EPIPE), not a synthetic EventEmitter error.
  * @param {import("node:child_process").ChildProcess} child

@@ -12,7 +12,7 @@ import { adapters } from "./adapters/index.mjs";
 import { runPiRpcTurn } from "./adapters/pi-rpc.mjs";
 import { pi } from "./adapters/pi.agent.mjs";
 import { STEER_INTERRUPT, STEER_NATIVE } from "./harness-delivery.mjs";
-import { killForStdinEpipe, spawnPipedModule } from "./piped-child.test-helper.mjs";
+import { floodStdin, killForStdinEpipe, spawnPipedModule } from "./piped-child.test-helper.mjs";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const dir = mkdtempSync(path.join(os.tmpdir(), "ade-steer-"));
@@ -192,11 +192,13 @@ test("Pi RPC abort clears the harness queue then aborts", async () => {
 });
 
 test("Pi RPC stdin EPIPE during abort is not an uncaught exception", async () => {
-  // Real pipe race (not child.stdin.emit("error")): interrupt aborts then the
-  // child is killed while abortPi may still write clear_queue/abort.
+  // Real pipe race (not child.stdin.emit("error")): flood stdin while the child
+  // is killed. Small abortPi writes alone can finish before kill and leave this
+  // green even without ignorePeerGoneErrors.
   const uncaught = [];
   const onUncaught = (error) => uncaught.push(error);
   process.on("uncaughtException", onUncaught);
+  let stopFlood = () => {};
   try {
     const child = spawnPipedModule(`
       import { createInterface } from "node:readline";
@@ -245,10 +247,11 @@ test("Pi RPC stdin EPIPE during abort is not an uncaught exception", async () =>
       () => !child.killed && child.exitCode === null,
       "Pi child still running after prompt",
     );
-    // Give the prompt write a moment to land, then abort+kill like session-turns.
     await wait(50);
+    stopFlood = floodStdin(child.stdin);
     controller.abort();
     await killForStdinEpipe(child);
+    await wait(100);
     const result = await end;
     assert.equal(result.ok, false);
     assert.equal(result.reason, "unfinished");
@@ -259,6 +262,7 @@ test("Pi RPC stdin EPIPE during abort is not an uncaught exception", async () =>
       `stdin EPIPE must be handled like ACP createRpc; uncaught=${uncaught.map((e) => e.message).join("; ")}`,
     );
   } finally {
+    stopFlood();
     process.off("uncaughtException", onUncaught);
   }
 });
