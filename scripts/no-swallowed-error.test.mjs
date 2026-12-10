@@ -28,6 +28,7 @@ test("ade/no-swallowed-error rejects empty error listeners, empty catches, and n
       "stream.on('error', (error) => { reject(error); });",
       "stream.once('error', function (error) { console.error(error); });",
       "promise.catch((error) => { console.warn('save failed', error); });",
+      "promise.catch((error) => void console.error(error));",
       "promise.catch(() => null);",
       "promise.catch(() => false);",
       "try { work(); } catch (error) { throw error; }",
@@ -72,6 +73,10 @@ test("ade/no-swallowed-error rejects empty error listeners, empty catches, and n
       },
       {
         code: `promise.catch(() => undefined);`,
+        errors: [{ message: MESSAGE }],
+      },
+      {
+        code: `promise.catch(() => void 0);`,
         errors: [{ message: MESSAGE }],
       },
       {

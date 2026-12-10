@@ -11,12 +11,20 @@ export const MESSAGE =
 
 const ERROR_LISTENER_METHODS = new Set(["on", "once", "addListener"]);
 
-/** @param {import('estree').Node | null | undefined} node */
-function isUndefinedNode(node) {
+/**
+ * True for expressions that evaluate to undefined without doing work.
+ * `void console.error(error)` is not a no-op — the call handles the error.
+ * @param {import('estree').Node | null | undefined} node
+ */
+function isSideEffectFreeUndefined(node) {
+  if (!node) return false;
+  if (node.type === "Identifier" && node.name === "undefined") return true;
+  if (node.type !== "UnaryExpression" || node.operator !== "void") return false;
+  const arg = node.argument;
   return (
-    node != null &&
-    ((node.type === "Identifier" && node.name === "undefined") ||
-      (node.type === "UnaryExpression" && node.operator === "void"))
+    arg != null &&
+    (arg.type === "Literal" ||
+      (arg.type === "Identifier" && (arg.name === "undefined" || arg.name === "null")))
   );
 }
 
@@ -28,7 +36,7 @@ export function isNoOpFunction(node) {
   if (!node) return false;
   if (node.type === "ArrowFunctionExpression") {
     if (node.body.type === "BlockStatement") return node.body.body.length === 0;
-    return isUndefinedNode(node.body);
+    return isSideEffectFreeUndefined(node.body);
   }
   if (node.type === "FunctionExpression" || node.type === "FunctionDeclaration") {
     return node.body?.type === "BlockStatement" && node.body.body.length === 0;
