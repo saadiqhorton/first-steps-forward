@@ -62,7 +62,7 @@ const interfaces = {
     { address: "192.168.1.20", family: "IPv4", internal: false },
     { address: "fe80::1", family: "IPv6", internal: false },
   ],
-  tailscale0: [{ address: "100.86.51.32", family: "IPv4", internal: false }],
+  tailscale0: [{ address: "100.64.0.7", family: "IPv4", internal: false }],
   docker0: [{ address: "172.17.0.1", family: "IPv4", internal: false }],
   eth1: [{ address: "169.254.3.4", family: "IPv4", internal: false }],
 };
@@ -118,7 +118,7 @@ test("a share Tailscale refuses, cannot run, or never confirms is reported", asy
 
 test("network addresses split Tailscale from the local network and skip bridges", () => {
   assert.deepEqual(networkAddresses(interfaces), {
-    tailnet: ["100.86.51.32"],
+    tailnet: ["100.64.0.7"],
     lan: ["192.168.1.20"],
   });
 });
@@ -181,7 +181,7 @@ test("with Tailscale connected, the Wi-Fi link comes first and an HTTPS tailnet 
 test("when Tailscale cannot serve HTTPS, its devices get the plain tailnet address", async () => {
   for (const options of [{ run: status(), script: denied }, { run: status({ CertDomains: [] }) }]) {
     const { result, env, tailscale } = await remote(options);
-    assert.equal(result.links[1], `http://100.86.51.32:3000/?token=${env.ADE_TOKEN}`);
+    assert.equal(result.links[1], `http://100.64.0.7:3000/?token=${env.ADE_TOKEN}`);
     assert.equal(result.links.length, 2);
     if (!options.script) assert.equal(tailscale.spawned.length, 0, "no HTTPS, so no serve");
   }
