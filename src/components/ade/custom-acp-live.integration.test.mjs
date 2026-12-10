@@ -168,7 +168,7 @@ async function shot(page, name) {
 
 async function openAgents(page) {
   await page.getByRole("button", { name: "Agents settings" }).click();
-  await page.getByRole("heading", { level: 1, name: "Agents & accounts" }).waitFor();
+  await page.getByTestId("agents-panel").waitFor();
   await page.getByText("Custom ACP").first().waitFor();
 }
 
@@ -294,6 +294,7 @@ test(
           name: "Ghost ACP",
           command: "definitely-not-an-ade-acp-bin",
           args: ["--acp"],
+          env: [],
           createdAt: 1,
           updatedAt: 1,
         },
@@ -307,7 +308,7 @@ test(
     t.after(() => browser.close());
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await page.goto(`${url}/p/${PROJECT}/conversations/${SESSION}`);
-    await page.getByRole("button", { name: "Agents settings" }).waitFor();
+    await page.locator(".agent-chip").waitFor();
     await openAgents(page);
     await page.getByText("Ghost ACP").waitFor();
     await page.getByText("Command not found").waitFor();
