@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
+import { artifactsDir } from "../../../scripts/run-tests.mjs";
 import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -14,9 +15,7 @@ const executablePath =
     (bin) => existsSync(bin),
   ) ||
   "/usr/bin/chromium";
-const screenshotDir =
-  process.env.ADE_CUSTOM_ACP_SCREENSHOT_DIR ||
-  (existsSync("/opt/cursor/artifacts") ? "/opt/cursor/artifacts" : "");
+const screenshotDir = process.env.ADE_CUSTOM_ACP_SCREENSHOT_DIR || artifactsDir();
 
 const SAVED = {
   id: "custom-deepseek",

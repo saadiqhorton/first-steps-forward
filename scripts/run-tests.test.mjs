@@ -127,4 +127,5 @@ test("agent-trace scripts keep HOME, fixtures, and screenshots inside the repo",
     assert.equal(text.includes("os.tmpdir()"), false, `${rel} uses os.tmpdir()`);
     assert.equal(text.includes("/opt/"), false, `${rel} hardcodes a /opt path`);
   }
+  // Broader host-artifact ban for every src/scripts path: scripts/check-repo-scratch.mjs.
 });

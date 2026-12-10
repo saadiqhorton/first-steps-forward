@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
+import { artifactsDir } from "../../../scripts/run-tests.mjs";
 import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -15,6 +16,7 @@ const chromePath =
     (bin) => existsSync(bin),
   ) ||
   "/usr/bin/chromium";
+const screenshotDir = process.env.ADE_CUSTOM_ACP_SCREENSHOT_DIR || artifactsDir();
 test(
   "picker keeps agent defaults, supports manual models, and closes after selection",
   { skip: !existsSync(executablePath) },
@@ -204,10 +206,6 @@ test(
     assert.equal(await page.getByRole("dialog").getByText("update codex").count(), 1);
   },
 );
-
-const screenshotDir =
-  process.env.ADE_CUSTOM_ACP_SCREENSHOT_DIR ||
-  (existsSync("/opt/cursor/artifacts") ? "/opt/cursor/artifacts" : "");
 
 test(
   "picker shows in-app update with the detected source, including Pi self-update",
