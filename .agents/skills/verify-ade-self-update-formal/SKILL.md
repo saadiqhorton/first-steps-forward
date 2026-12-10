@@ -33,6 +33,18 @@ npm run verify:formal
 
 That is `node scripts/verify-formal.mjs`. It must (1) pass `formal/self-update-handoff/AdeSelfUpdateHandoff.cfg` (`ReportHandoffRestarting = TRUE`, current `afterInstall`) and (2) fail `AdeSelfUpdateHandoffPreFix.cfg` (`FALSE`, pre-cc5de8e bare `return`). A pass on the fixture means the check can no longer see the bug — fix the model, do not weaken the properties.
 
+## How a JS break is detected (the model is hand-written)
+
+TLC checks the TLA+ model, not `self-update.mjs`. Changing the JS without updating the model leaves `AdeSelfUpdateHandoff.cfg` green.
+
+The scratch break of `afterInstall` (bare `return` on the cleared-attempt handoff) was caught by a **text sync test**, not by TLC: `src/local/verify-formal.test.mjs` reads the `if (!u)` branch of `afterInstall` in `src/local/self-update.mjs` (the slice from `if (!u)` up to `if (u.status`). It pins:
+
+- the guard `handedOff || (sawDone && st.switch?.status === "restarting")` (today around lines 394–395)
+- `return set({ state: "restarting", waitingFor: 0 })` on that branch
+- that the same `if` is **not** a bare `return;` (the pre-cc5de8e code)
+
+When that test trips, the JS no longer matches what the current cfg claims. Update `AfterInstallNoUpdateHandoff` in `AdeSelfUpdateHandoff.tla` (or `ReportHandoffRestarting` in the `.cfg` files) **by hand**, then run `npm run verify:formal`. TLC reports `JobDoneIsTerminal` on the current cfg only after the model is updated to the broken JS. The pre-fix cfg is a labeled fixture that must keep failing; it does not watch the JS.
+
 ## Real bug vs modeling error
 
 If TLC reports a violated invariant or deadlock on the **current** cfg:

@@ -51,6 +51,9 @@ test("AGENTS.md points every coding agent at the canonical self-update formal sk
   assert.match(skill, /npm run verify:formal/);
   assert.match(skill, /pstack `\/statechart` skill/);
   assert.match(skill, /Sync commit: `cc5de8e1fdef61005e835d129162e9a0937b2041`/);
+  assert.match(skill, /text sync test/);
+  assert.match(skill, /if \(!u\)/);
+  assert.match(skill, /bare `return;`/);
   assert.doesNotMatch(skill, /\/opt\/cursor/);
   assert.doesNotMatch(skill, /\/maintain-verification-skill/);
 });
