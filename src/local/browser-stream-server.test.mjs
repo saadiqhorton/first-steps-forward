@@ -8,6 +8,7 @@ import { createServer } from "node:http";
 import { WebSocket } from "ws";
 import { createControlRegistry } from "./browser-control.mjs";
 import { createBrowserStreamServer } from "./browser-stream-server.mjs";
+import { ignoreSupersededStreamError } from "./stream-close-errors.mjs";
 
 const ORIGIN = "http://localhost:5173";
 
@@ -184,7 +185,7 @@ async function open(url, origin = ORIGIN) {
   ws.on("close", (code, reason) => {
     client.close = { code, reason: reason.toString() };
   });
-  ws.on("error", () => {});
+  ignoreSupersededStreamError(ws, "test client records close; socket error is not asserted");
   // Sends before OPEN throw, so wait for the handshake before returning the client.
   await once(ws, "open");
   client.ofType = (type) => client.messages.filter((message) => message.type === type);

@@ -11,6 +11,7 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { WebSocket, WebSocketServer } from "ws";
 import { browserScope } from "./browser-scope.mjs";
+import { ignoreSupersededStreamError } from "./stream-close-errors.mjs";
 import {
   CLIENT_STREAM_MESSAGE_TYPES,
   DEFAULT_VIEWPORT,
@@ -570,8 +571,10 @@ export function createBrowserStreamServer({ hub, controls, originAllowed }) {
   }
 
   wss.on("connection", (ws, req) => {
-    // Errors end the socket through its close event, so there is nothing else to do here.
-    ws.on("error", () => {});
+    ignoreSupersededStreamError(
+      ws,
+      "WebSocket errors end the socket through close; nothing else to do here",
+    );
     const rec = { ws, viewerId: null, room: null, unacked: [], stop: null, closed: false };
     ws.on("close", () => detach(rec));
     const attached = attach(rec, req).catch(() => false);

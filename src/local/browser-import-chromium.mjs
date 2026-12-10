@@ -6,6 +6,7 @@ import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { ignoreSupersededStreamError } from "./stream-close-errors.mjs";
 
 function browserRoots() {
   const home = os.homedir();
@@ -162,7 +163,10 @@ function readProcess(program, args, input, { nativeHelper = false, raw = false }
         resolve(raw ? output : output.toString("utf8").replace(/\r?\n$/, ""));
       }
     });
-    child.stdin.on("error", () => {});
+    ignoreSupersededStreamError(
+      child.stdin,
+      "keychain helper exit reports failure; a closed stdin write is not the story",
+    );
     child.stdin.end(input ?? "");
   });
 }

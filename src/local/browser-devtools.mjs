@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { WebSocket, WebSocketServer } from "ws";
 import { browserScope } from "./browser-scope.mjs";
 import { AUDIO_EXTENSION_ID } from "./browser-audio.mjs";
+import { ignoreSupersededStreamError } from "./stream-close-errors.mjs";
 
 export const DEVTOOLS_SOCKET_PATH = "/devtools-cdp";
 const frontendRoot = path.dirname(
@@ -208,7 +209,10 @@ export function createBrowserDevtools({ hub, originAllowed }) {
     ready.catch(() => {
       if (ws.readyState === WebSocket.OPEN) ws.close(1011, "Could not attach DevTools");
     });
-    ws.on("error", () => {});
+    ignoreSupersededStreamError(
+      ws,
+      "DevTools bridge closes the socket on attach failure; error is not the story",
+    );
     ws.on("close", () => {
       closed = true;
       void active?.close();

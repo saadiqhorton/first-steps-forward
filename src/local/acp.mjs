@@ -20,6 +20,7 @@ import {
 import { splitAcpServers } from "./adapters/connector-wiring.mjs";
 import { STEER_INTERRUPT, STEER_NATIVE, steerNote } from "./harness-delivery.mjs";
 import { JSONL_MAX_LINE, lines } from "./jsonl.mjs";
+import { ignoreSupersededStreamError } from "./stream-close-errors.mjs";
 
 export const ACP_PROTOCOL_VERSION = 1;
 export const ACP_STEER_METHOD = "_session/steering";
@@ -60,7 +61,10 @@ export function createRpc(input, output, { onRequest, onNotification, onInvalid 
   const pending = new Map();
   // An agent that dies mid-write turns our next write into EPIPE; the close
   // path reports the exit, so the write error itself is not the story.
-  output.on?.("error", () => {});
+  ignoreSupersededStreamError(
+    output,
+    "ACP peer-gone write is reported on process close, not the EPIPE itself",
+  );
   const send = (message) => {
     if (!closed && output.writable !== false) output.write(`${JSON.stringify(message)}\n`);
   };

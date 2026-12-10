@@ -1,0 +1,39 @@
+# path:line<TAB>reason — empty catch allowlist. Prefer // swallow: on the previous line when touching a site.
+bin/ade.mjs:211	best-effort CLI cleanup after the user-facing error is printed
+bin/ade.mjs:222	best-effort CLI cleanup after the user-facing error is printed
+src/lib/theme.ts:8	inline boot script localStorage read; failure means light theme
+src/local/adapters/computer-tools.mjs:97	optional tool probe; missing binary means unavailable
+src/local/adapters/pi-rpc.mjs:146	abort clear_queue/abort after the peer is already gone
+src/local/adapters/pi-rpc.mjs:149	abort clear_queue/abort after the peer is already gone
+src/local/adapters/pi.agent.mjs:144	best-effort Pi status marker parse; bad lines are skipped
+src/local/adapters/pi.agent.mjs:157	best-effort Pi status marker parse; bad lines are skipped
+src/local/ade-local.devcommand.test.mjs:65	test teardown / fixture best-effort
+src/local/ade-local.mjs:687	best-effort shutdown cleanup after the response is sent
+src/local/ade-local.mjs:698	best-effort shutdown cleanup after the response is sent
+src/local/agent-status.mjs:356	missing or corrupt agents status cache file means cold start
+src/local/browser-install.mjs:330	best-effort cleanup of a partial browser download
+src/local/computer-pi-extension.mjs:16	optional Type import; try the next candidate module
+src/local/customize/checks.mjs:132	optional package.json scripts read for Customize checks
+src/local/customize/preview.mjs:157	best-effort kill of a preview process group that already exited
+src/local/customize/source.mjs:35	optional package.json version read for Customize source
+src/local/dev-server.mjs:223	best-effort process-group kill when the child is already gone
+src/local/dev-server.mjs:383	best-effort process-group kill when the child is already gone
+src/local/harness.mjs:346	best-effort onChange notify; a bad UI subscriber must not stop the job
+src/local/harness.mjs:375	best-effort onChange notify; a bad UI subscriber must not stop the job
+src/local/harness.mjs:391	best-effort onChange notify; a bad UI subscriber must not stop the job
+src/local/models.mjs:56	optional model cache read/write; missing cache means probe
+src/local/models.mjs:71	optional model cache read/write; missing cache means probe
+src/local/models.mjs:101	optional model cache read/write; missing cache means probe
+src/local/models.mjs:125	optional model cache read/write; missing cache means probe
+src/local/models.mjs:151	optional model cache read/write; missing cache means probe
+src/local/pairing.tls.test.mjs:99	test teardown / fixture best-effort
+src/local/project-git.mjs:141	optional git metadata read; missing .git is fine
+src/local/session-turns.mjs:126	JSON stringify of a truncated log line; fall back to a slice
+src/local/spawn.mjs:117	best-effort kill/cleanup after the spawn result is already known
+src/local/spawn.mjs:167	best-effort kill/cleanup after the spawn result is already known
+src/local/supervisor.mjs:158	best-effort listener/callback; a bad subscriber must not stop supervision
+src/local/supervisor.mjs:163	best-effort listener/callback; a bad subscriber must not stop supervision
+src/local/supervisor.mjs:168	best-effort listener/callback; a bad subscriber must not stop supervision
+src/local/supervisor.mjs:270	best-effort listener/callback; a bad subscriber must not stop supervision
+src/local/terminal.test.mjs:114	test teardown / fixture best-effort
+src/local/workspace-assistant.mjs:423	best-effort thread delete before persisting the index
