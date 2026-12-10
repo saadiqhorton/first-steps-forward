@@ -1417,7 +1417,7 @@ export function BrowserSurface({
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none absolute top-3 left-1/2 z-[var(--z-chrome-front)] -translate-x-1/2 rounded-full bg-foreground/80 px-3 py-1 font-mono text-xs tabular-nums text-background shadow-floating"
+          className="pointer-events-none absolute top-3 left-1/2 z-[var(--z-chrome-notice)] -translate-x-1/2 rounded-full bg-foreground/80 px-3 py-1 font-mono text-xs tabular-nums text-background shadow-floating"
         >
           {Math.round(zoomNotice * 100)}%
         </div>

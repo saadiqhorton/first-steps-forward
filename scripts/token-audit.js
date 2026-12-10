@@ -115,6 +115,7 @@ const SUGGESTION_MAPS = {
     ["4", "--z-chrome-float"],
     ["5", "--z-workspace-menu"],
     ["6", "--z-chrome-front"],
+    ["7", "--z-chrome-notice"],
     ["48", "--z-chrome-player"],
     ["50", "--z-dropdown"],
     ["60", "--z-chrome-sheet"],

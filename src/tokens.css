@@ -135,6 +135,8 @@
   --z-chrome-float: 4;
   --z-workspace-menu: 5;
   --z-chrome-front: 6;
+  /* Zoom notice must stay above front: both coexist, and front is later in the DOM. */
+  --z-chrome-notice: 7;
   --z-chrome-player: 48;
   --z-dropdown: 50;
   --z-chrome-sheet: 60;

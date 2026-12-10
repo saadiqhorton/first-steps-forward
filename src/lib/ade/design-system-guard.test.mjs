@@ -156,6 +156,7 @@ test("z-index tokens are a short semantic stack, not numbered chrome layers", ()
   assert.match(css, /--z-chrome-ui:\s*3/);
   assert.match(css, /--z-chrome-float:\s*4/);
   assert.match(css, /--z-chrome-front:\s*6/);
+  assert.match(css, /--z-chrome-notice:\s*7/);
   assert.match(css, /--z-chrome-player:\s*48/);
   assert.match(css, /--z-chrome-sheet:\s*60/);
 });
