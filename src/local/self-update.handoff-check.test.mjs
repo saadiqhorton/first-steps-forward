@@ -10,6 +10,16 @@ import {
   prefixCounterexampleError,
   toolPaths,
 } from "../../scripts/check-self-update-handoff.mjs";
+import {
+  COVERED,
+  PINNED,
+  checkPins,
+  extractFunction,
+  hashNormalized,
+  normalizeSource,
+  pinDriftMessage,
+  pinKey,
+} from "../../models/self-update-handoff/coverage.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -35,7 +45,13 @@ test("self-update handoff check pins TLA+ 1.7.4 by URL and SHA-256 and scratches
   assert.doesNotMatch(script, /["']\/tmp["']/);
 });
 
-test("the handoff model cites the JS functions it models, and afterInstall still reports restarting on a cleared handoff", () => {
+test("normalizeSource strips comments and whitespace but keeps string interiors", () => {
+  assert.equal(normalizeSource("a /* c */ b // x\n c"), "abc");
+  assert.equal(normalizeSource('a "b c" d'), 'a"b c"d');
+  assert.equal(normalizeSource("a `b ${x + 1} c` d"), "a`b ${x+1} c`d");
+});
+
+test("the handoff model cites the JS functions it models", () => {
   const spec = readFileSync(
     path.join(REPO, "models", "self-update-handoff", "SelfUpdateHandoff.tla"),
     "utf8",
@@ -51,22 +67,25 @@ test("the handoff model cites the JS functions it models, and afterInstall still
   ]) {
     assert.match(spec, new RegExp(needle.replace(".", "\\.")), `model must cite ${needle}`);
   }
-  const src = readFileSync(path.join(REPO, "src", "local", "self-update.mjs"), "utf8");
-  const noUpdate = src.split("if (!u)")[1]?.split("if (u.status")[0] ?? "";
-  assert.match(
-    noUpdate,
-    /handedOff \|\| \(sawDone && st\.switch\?\.status === "restarting"\)/,
-    "afterInstall !u branch must still detect the Customize handoff",
-  );
-  assert.match(
-    noUpdate,
-    /return set\(\{ state: "restarting", waitingFor: 0 \}\)/,
-    "cc5de8e: the !u handoff must report restarting, not bare-return",
-  );
-  assert.doesNotMatch(
-    noUpdate,
-    /if \(handedOff \|\| \(sawDone && st\.switch\?\.status === "restarting"\)\)\s*return;/,
-  );
+});
+
+test("every covered handoff function body matches its pinned normalized hash", () => {
+  assert.equal(COVERED.length, Object.keys(PINNED).length);
+  for (const { file, name } of COVERED) {
+    assert.ok(PINNED[pinKey(file, name)], `missing pin for ${name} in ${file}`);
+  }
+  const result = checkPins(REPO);
+  if (!result.ok) {
+    assert.fail(result.mismatches.map(pinDriftMessage).join("\n\n"));
+  }
+});
+
+test("a comment-only or whitespace-only edit does not change a covered hash", () => {
+  const file = "src/local/customize/update.mjs";
+  const src = readFileSync(path.join(REPO, file), "utf8");
+  const body = extractFunction(src, "settleDone");
+  const padded = body.replace("{", "{\n  // scratch comment\n");
+  assert.equal(hashNormalized(padded), PINNED[pinKey(file, "settleDone")]);
 });
 
 test("prefix fixture is accepted only on an explicit JobDoneIsTerminal violation", () => {

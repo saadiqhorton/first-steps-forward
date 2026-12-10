@@ -11,13 +11,13 @@ Repo root is the working directory. Do not import `ade-local`, do not bind port 
 
 ## When
 
-Covered files and functions:
+Covered files and functions (machine-readable twin: `models/self-update-handoff/coverage.mjs` `COVERED` + `PINNED`):
 
-| File | Functions / state |
-| --- | --- |
-| `src/local/self-update.mjs` | `createSelfUpdate`, `afterInstall`, `restartWhenIdle`, `begin`, `runNpmJob`, `runGitJob`, `work.state` |
-| `src/local/customize/update.mjs` | `createUpdater.check`, `finish`, `settleDone`, `stay`, `skip`, `retry`, `kick` |
-| `src/local/customize/switch.mjs` | `createSwitch.restart`, `waitAndRestart`, `queueBuild`, `mineChanged` |
+| File                             | Functions                                                                                |
+| -------------------------------- | ---------------------------------------------------------------------------------------- |
+| `src/local/self-update.mjs`      | `createSelfUpdate`, `afterInstall`, `restartWhenIdle`, `begin`, `runNpmJob`, `runGitJob` |
+| `src/local/customize/update.mjs` | `createUpdater`, `check`, `finish`, `settleDone`, `stay`, `skip`, `retry`, `kick`        |
+| `src/local/customize/switch.mjs` | `createSwitch`, `restart`, `waitAndRestart`, `queueBuild`, `mineChanged`                 |
 
 `work.state` values the model uses: `idle`, `installing`, `reapplying`, `needs-you`, `waiting`, `restarting`, `installed`, `failed`. There is no `restarted` status: the old process's last report is `restarting`.
 
@@ -35,15 +35,11 @@ That is `node scripts/check-self-update-handoff.mjs`. It must (1) pass `models/s
 
 ## How a JS break is detected (the model is hand-written)
 
-The check runs TLC on the hand-written model in `models/self-update-handoff/`, not on `self-update.mjs`. Changing the JS without updating the model leaves `SelfUpdateHandoff.cfg` green.
+The check runs TLC on the hand-written model in `models/self-update-handoff/`, not on the JS. Changing covered JS without updating the model leaves `SelfUpdateHandoff.cfg` green.
 
-The scratch break of `afterInstall` (bare `return` on the cleared-attempt handoff) was caught by a **text sync test**, not by TLC: `src/local/self-update.handoff-check.test.mjs` reads the `if (!u)` branch of `afterInstall` in `src/local/self-update.mjs` (the slice from `if (!u)` up to `if (u.status`). It pins:
+`npm test` trips on that drift: `src/local/self-update.handoff-check.test.mjs` extracts each function in `COVERED` by name, strips comments and whitespace, and compares the SHA-256 to `PINNED` in `models/self-update-handoff/coverage.mjs`. A failure names the function and tells you to re-check with this skill, then update that pin and the Sync commit below. Whitespace- or comment-only edits do not change the hash. This runs in `npm test` (no Java).
 
-- the guard `handedOff || (sawDone && st.switch?.status === "restarting")` (today around lines 394–395)
-- `return set({ state: "restarting", waitingFor: 0 })` on that branch
-- that the same `if` is **not** a bare `return;` (the pre-cc5de8e code)
-
-When that test trips, the JS no longer matches what the current cfg claims. Update `AfterInstallNoUpdateHandoff` in `SelfUpdateHandoff.tla` (or `ReportHandoffRestarting` in the `.cfg` files) **by hand**, then run `npm run self-update-handoff:check`. TLC reports `JobDoneIsTerminal` on the current cfg only after the model is updated to the broken JS. The pre-fix cfg is a labeled fixture that must keep failing; it does not watch the JS.
+When a pin trips, update the matching action in `SelfUpdateHandoff.tla` (or a `.cfg` flag) **by hand**, run `npm run self-update-handoff:check`, then refresh `PINNED` and the Sync commit. The pre-fix cfg is a labeled fixture that must keep failing; it does not watch the JS.
 
 ## Real bug vs modeling error
 
@@ -56,25 +52,26 @@ If TLC reports a violated invariant or deadlock on the **current** cfg:
 
 ## Intentional product change
 
-When `afterInstall` / switch / `settleDone` is **supposed** to change:
+When a covered function is **supposed** to change:
 
 1. Edit the model action that cites that function so one JS atomic step is still one action.
 2. If a property should no longer hold, stop: that is a behavior change, not a model tweak. Get a human decision. Do not delete the invariant to go green.
 3. Run `npm run self-update-handoff:check`. The pre-fix cfg must still fail unless the old bug is inexpressible — then replace that fixture with a new labeled one that TLC rejects.
-4. Only then move **Sync commit** below to the commit you just confirmed.
+4. Update `PINNED` for every covered function whose normalized body changed.
+5. Only then move **Sync commit** below to the commit you just confirmed.
 
 ## Coverage record
 
-Sync commit: `cc5de8e1fdef61005e835d129162e9a0937b2041` (`fix(update): report restarting when Customize hands ADE to the launcher`). Move this hash only after confirming the model still describes the functions above at that commit (or a later commit that does not change them).
+Sync commit: `cc5de8e1fdef61005e835d129162e9a0937b2041` (`fix(update): report restarting when Customize hands ADE to the launcher`). Move this hash only after confirming the model still describes the functions above at that commit (or a later commit that does not change them). Pins live in `models/self-update-handoff/coverage.mjs`.
 
-| Property | Claim | Harm if false |
-| --- | --- | --- |
-| `JobDoneIsTerminal` | When the update job has returned, `work.state` is idle / restarting / installed / failed — never left on reapplying, installing, waiting, or needs-you | UI stays on "reapplying" after Customize handed ADE to the launcher |
-| `NoRestartingBeforeInstallDone` | `work.state` is restarting only after install+smoke succeeded | Status says restarting while the new bits are not in |
-| `AtMostOneRestart` | `launcher().restart()` runs at most once | ADE is killed twice |
-| `NeedsYouDoesNotRestart` | A re-apply that needs you does not restart | ADE restarts into a half-applied Customize tree |
-| `StayDoesNotRestart` | Stay on the current version never restarts | ADE restarts after the user asked to stay |
+| Property                        | Claim                                                                                                                                                  | Harm if false                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| `JobDoneIsTerminal`             | When the update job has returned, `work.state` is idle / restarting / installed / failed — never left on reapplying, installing, waiting, or needs-you | UI stays on "reapplying" after Customize handed ADE to the launcher |
+| `NoRestartingBeforeInstallDone` | `work.state` is restarting only after install+smoke succeeded                                                                                          | Status says restarting while the new bits are not in                |
+| `AtMostOneRestart`              | `launcher().restart()` runs at most once                                                                                                               | ADE is killed twice                                                 |
+| `NeedsYouDoesNotRestart`        | A re-apply that needs you does not restart                                                                                                             | ADE restarts into a half-applied Customize tree                     |
+| `StayDoesNotRestart`            | Stay on the current version never restarts                                                                                                             | ADE restarts after the user asked to stay                           |
 
 Not covered: npm/git fetch contents, smoke-test ports, Desktop `server-update.ts` mapping, `switch.reconcile` after the process actually dies, a second overlapping `start()`.
 
-`work.state` can remain `needs-you` for one `afterInstall` poll after `skipUpdate` has already moved Customize to `done` and `customize.restart()` has set the switch to `waiting`. Replay that against the poll loop before calling it a stuck-update bug; `NeedsYouDoesNotRestart` is on Customize `update.status`, not the lagged `work.state`.
+`work.state` can remain `needs-you` for one `afterInstall` poll after `skip` has already moved Customize to `done` and `customize.restart()` has set the switch to `waiting`. Replay that against the poll loop before calling it a stuck-update bug; `NeedsYouDoesNotRestart` is on Customize `update.status`, not the lagged `work.state`.
