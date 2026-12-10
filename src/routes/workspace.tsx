@@ -4,7 +4,7 @@ export const Route = createFileRoute("/workspace")({
   component: WorkspaceLayout,
   head: () => ({
     meta: [
-      { title: "ADE — Workspace" },
+      { title: "ADE: Workspace" },
       {
         name: "description",
         content:

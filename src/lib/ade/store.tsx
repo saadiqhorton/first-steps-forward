@@ -702,13 +702,4 @@ export function needsYou(
 ) {
   return hasPendingUserRequest(s);
 }
-export function timeAgo(now: number, t?: number) {
-  if (!now || !t) return "";
-  const d = Math.max(0, now - t);
-  const mins = Math.floor(d / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const h = Math.floor(mins / 60);
-  if (h < 24) return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
-}
+export { timeAgo } from "./timeAgo.mjs";

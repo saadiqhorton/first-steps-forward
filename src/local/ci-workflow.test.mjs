@@ -1,19 +1,47 @@
+// The GitHub Actions suite must stay the same commands AGENTS.md requires before "done".
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const CI = path.join(REPO, ".github", "workflows", "ci.yml");
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const CONTRACT = [
+  "npm run typecheck",
+  "npm run lint",
+  "npm run build",
+  "npm run token-audit",
+  "npm test",
+  "npm run desktop:check",
+  "npm run verify:formal",
+];
 
-test("ci.yml runs the formal self-update check on ubuntu-latest with setup-java", () => {
-  const yaml = readFileSync(CI, "utf8");
-  assert.match(yaml, /ubuntu-latest/);
-  assert.match(yaml, /actions\/setup-java@/);
-  assert.match(yaml, /java-version:\s*["']?21/);
-  assert.match(yaml, /npm run verify:formal/);
-  assert.doesNotMatch(yaml, /\b3100\b/);
-  assert.doesNotMatch(yaml, /~\/\.ade/);
-  assert.doesNotMatch(yaml, /push --force/);
+test("ci.yml and AGENTS.md both list the full local contract", () => {
+  const workflow = readFileSync(path.join(root, ".github", "workflows", "ci.yml"), "utf8");
+  const agents = readFileSync(path.join(root, "AGENTS.md"), "utf8");
+  for (const command of CONTRACT) {
+    assert.match(workflow, new RegExp(command.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    assert.match(agents, new RegExp(command.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  }
+  assert.match(workflow, /pull_request:/);
+  assert.match(workflow, /branches:\s*\[main\]/);
+  assert.match(workflow, /contents:\s*read/);
+  assert.match(workflow, /cancel-in-progress:\s*true/);
+  // Default Actions workspace is too long for Chromium's 107-byte socket.
+  assert.match(workflow, /REPO: \/home\/runner\/s/);
+  assert.match(workflow, /Move checkout to a short path/);
+  assert.match(workflow, /ADE_REQUIRE_BROWSER: "1"/);
+  assert.match(workflow, /ADE_TEST_CHROMIUM=\$chrome/);
+  assert.match(workflow, /actions\/setup-java@/);
+  assert.match(workflow, /java-version:\s*["']?21/);
+  assert.doesNotMatch(workflow, /\b3100\b/);
+  assert.doesNotMatch(workflow, /~\/\.ade/);
+  assert.doesNotMatch(workflow, /push --force/);
+});
+
+test("CI Chromium is present when ADE_REQUIRE_BROWSER=1", () => {
+  if (process.env.ADE_REQUIRE_BROWSER !== "1") return;
+  const chrome = process.env.ADE_TEST_CHROMIUM;
+  assert.ok(chrome, "ADE_TEST_CHROMIUM must be set when ADE_REQUIRE_BROWSER=1");
+  assert.equal(existsSync(chrome), true, `Chromium missing at ${chrome}`);
 });

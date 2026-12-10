@@ -59,7 +59,7 @@ export function AgentsPanel() {
     <>
       <div className="px-4 @lg:px-7 pt-6 pb-4 @container" data-testid="agents-panel">
         <h1 className="heading-display text-2xl @lg:text-3xl">Agents & accounts</h1>
-        <p className="mt-2 max-w-2xl text-xs leading-relaxed text-dim">
+        <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted-foreground">
           ADE starts the installed agent CLIs in the selected project. Sign-in belongs to each agent
           and stays in its user-level credential store. ADE never stores provider tokens. Model
           usage may have provider costs.
@@ -67,7 +67,7 @@ export function AgentsPanel() {
         <button
           type="button"
           disabled={checking}
-          className="btn-quiet btn-sm mt-3 disabled:opacity-50"
+          className="btn-quiet btn-sm mt-3 "
           onClick={() => {
             setChecking(true);
             setCheckError("");
@@ -105,28 +105,28 @@ export function AgentsPanel() {
                   <strong className="text-(length:--text-sm)">{a.name}</strong>
                   {a.version && (
                     <span
-                      className="font-mono text-2xs text-dim"
+                      className="font-mono text-2xs text-muted-foreground"
                       data-testid={`agent-version-${a.id}`}
                     >
                       {a.version}
                     </span>
                   )}
                   <span
-                    className={`rounded-sm px-1.5 py-0.5 font-mono text-2xs ${!a.installed ? "bg-ink/5 text-dim" : a.signedIn ? "bg-teal/15 text-teal-deep" : "bg-amber/15 text-amber-deep"}`}
+                    className={`rounded-sm px-1.5 py-0.5 font-mono text-2xs ${!a.installed ? "bg-foreground/5 text-muted-foreground" : a.signedIn ? "bg-teal/15 text-teal-deep" : "bg-primary/15 text-primary-deep"}`}
                   >
                     {!a.installed ? "Not installed" : a.signedIn ? "Ready" : "Sign-in needed"}
                   </span>
                 </div>
-                <p className="mt-1 text-(length:--text-xs) text-dim">{a.authMethod}</p>
+                <p className="mt-1 text-(length:--text-xs) text-muted-foreground">{a.authMethod}</p>
                 {a.providers && a.providers.length > 0 && (
                   <p className="mt-1 text-(length:--text-xs)">
-                    <span className="text-dim">Connected providers: </span>
+                    <span className="text-muted-foreground">Connected providers: </span>
                     {a.providers.join(", ")}
                   </p>
                 )}
-                <p className="mt-2 text-xs leading-relaxed text-dim">{a.authNote}</p>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{a.authNote}</p>
                 {a.installNote ? (
-                  <p className="mt-2 text-(length:--text-xs) leading-relaxed text-dim">
+                  <p className="mt-2 text-(length:--text-xs) leading-relaxed text-muted-foreground">
                     {a.installNote}
                   </p>
                 ) : null}
@@ -164,7 +164,7 @@ export function AgentsPanel() {
                     </button>
                     {a.installSource ? (
                       <span
-                        className="font-mono text-2xs text-dim"
+                        className="font-mono text-2xs text-muted-foreground"
                         data-testid={`agent-source-${a.id}`}
                       >
                         {a.installSource}
@@ -173,7 +173,7 @@ export function AgentsPanel() {
                   </div>
                 )}
                 {a.updateAvailable && !canUpdateHarness(a) && (
-                  <span className="max-w-40 text-right text-caption text-dim">
+                  <span className="max-w-40 text-right text-caption text-muted-foreground">
                     {a.updateHint ||
                       `Update available${a.latestVersion ? `: ${a.latestVersion}` : ""}. Add an update command when you edit this custom harness.`}
                   </span>
@@ -229,16 +229,21 @@ export function AgentsPanel() {
             onRetry={() => void custom.refetch()}
           />
         </div>
-        <div className="card-panel p-4 text-xs leading-relaxed text-dim">
-          <strong className="text-ink">Sign-in limitations are explicit:</strong> Codex offers a
-          browser/device sign-in that ADE can start. OpenCode's interactive provider selector and
-          Pi's `/login` require their own terminal UI; ADE does not fake these flows. Claude Code
-          signs in through its own CLI. A custom ACP harness uses its own sign-in or the environment
-          variables you set here.
+        <div className="card-panel p-4 text-xs leading-relaxed text-muted-foreground">
+          <strong className="text-foreground">Sign-in limitations are explicit:</strong> Codex
+          offers a browser/device sign-in that ADE can start. OpenCode's interactive provider
+          selector and Pi's `/login` require their own terminal UI; ADE does not fake these flows.
+          Claude Code signs in through its own CLI. A custom ACP harness uses its own sign-in or the
+          environment variables you set here.
         </div>
-        <p className="font-mono text-2xs text-dim">
+        <p className="font-mono text-2xs text-muted-foreground">
           Loopback only · No ADE account · No hosted service
         </p>
+        <div className="sticky bottom-0 mt-4 border-t border-border bg-background py-3">
+          <a href="#custom-acp" className="btn-quiet btn-sm">
+            Custom ACP
+          </a>
+        </div>
       </div>
       {signing && <SignInDialog agent={signing} onClose={() => setSigning(null)} />}
       {harness && (

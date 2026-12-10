@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AgentId } from "@/lib/ade/types";
 import { harnessJob, useAde, useAdeState } from "@/lib/ade/store";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 /**
  * Confirm-then-run dialog for CLI install/update harness jobs. Shows the exact
  * command before starting, then streams job output until the job finishes.
+ * Uses the same Radix Dialog stack as Agents / Custom ACP so Escape and the
+ * scrim belong to one overlay, not a homemade fixed layer on top of another.
  */
 export function HarnessDialog({
   agentId,
@@ -33,6 +36,7 @@ export function HarnessDialog({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const outputRef = useRef<HTMLPreElement>(null);
+  const locked = busy || job?.status === "running";
 
   const refreshed = useRef(false);
   useEffect(() => {
@@ -48,17 +52,6 @@ export function HarnessDialog({
   useEffect(() => {
     outputRef.current?.scrollTo({ top: outputRef.current.scrollHeight });
   }, [job?.output.length]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      if (busy || job?.status === "running") return;
-      onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, job?.status, busy]);
 
   const run = async () => {
     try {
@@ -82,17 +75,27 @@ export function HarnessDialog({
     kind === "install" ? `Install ${agent?.name ?? agentId}` : `Update ${agent?.name ?? agentId}`;
 
   return (
-    <div
-      className="fixed inset-0 z-50 grid place-items-center bg-scrim p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="harness-title"
-      data-testid="harness-dialog"
+    <Dialog
+      open
+      onOpenChange={(next) => {
+        if (!next && !locked) onClose();
+      }}
     >
-      <div className="w-full max-w-lg rounded-2xl border bg-surface-raised p-6 shadow-lg animate-rise">
-        <h2 id="harness-title" className="text-xl font-medium">
-          {title}
-        </h2>
+      <DialogContent
+        showClose={false}
+        className="border-border bg-background sm:rounded-md"
+        data-testid="harness-dialog"
+        onEscapeKeyDown={(event) => {
+          if (locked) event.preventDefault();
+        }}
+        onPointerDownOutside={(event) => {
+          if (locked) event.preventDefault();
+        }}
+      >
+        <DialogTitle className="text-xl font-medium">{title}</DialogTitle>
+        <DialogDescription className="sr-only">
+          Confirm the command, then run it on this computer.
+        </DialogDescription>
 
         {!active ? (
           <>
@@ -102,7 +105,7 @@ export function HarnessDialog({
             >
               {command || "(no command configured)"}
             </pre>
-            <p className="mt-3 text-xs leading-relaxed text-dim">
+            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
               This runs on your computer and may take a few minutes.
             </p>
             {error && <p className="mt-3 text-(length:--text-xs) text-danger">{error}</p>}
@@ -142,7 +145,7 @@ export function HarnessDialog({
                   ? "text-danger"
                   : job?.status === "succeeded"
                     ? "text-teal-deep"
-                    : "text-dim"
+                    : "text-muted-foreground"
               }`}
             >
               Status: {job?.status ?? "running"}
@@ -161,7 +164,7 @@ export function HarnessDialog({
             </div>
           </>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -4,11 +4,15 @@
 - **Name:** Tabs
 - **Category:** UI / navigation
 - **Status:** active
-- **Source:** `src/components/ui/tabs.tsx` (Radix Tabs)
+- **Source:** `src/components/ui/tabs.tsx` (Radix Tabs), `src/components/ade/SectionTabs.tsx`, `src/components/ade/RightPaneTabs.tsx`
 
 ## 2. Overview
-- When to use: Switch between peer content panes with a tab list and panels.
-- When not to use: Compact in-track filters (SegmentedControl); browser page tabs (BrowserChromeRow).
+- Three jobs, three primitives (do not mix):
+  - **SectionTabs**: project route nav (Conversations / Files / Workflows / Skills / Processes). Horizontal scroll + fade on narrow viewports.
+  - **RightPaneTabs**: peer panes in the right rail (activity, computer, terminal, processes). ADE-specific, not Radix.
+  - **Radix `ui/tabs`**: generic in-page tab lists. Rare in product UI.
+  - **SegmentedControl**: in-pane exclusive filters, not peer panes.
+- When not to use Radix Tabs: compact filters (SegmentedControl); browser page tabs (BrowserChromeRow).
 
 ## 3. Anatomy
 - `Tabs` (Root)
@@ -19,8 +23,8 @@
 ## 4. Tokens used
 - List: `bg-muted`, `text-muted-foreground`, `rounded-lg`
 - Active trigger: `bg-background` / `--background`, `text-foreground` / `--foreground`, shadow
-- Focus classes: `ring-ring`, `ring-offset-background`; `ring-ring` resolves through the transparent `--focus-ring` token, and the global foundation stylesheet removes outlines, so the current wrapper does not provide a visible focus indicator.
-- Disabled opacity `50` / `--opacity-disabled`
+- Focus: `--focus-ring` is `--accent` (visible). Prefer `focus-visible:outline-2 focus-visible:outline-primary` on ADE tabs.
+- Disabled opacity `--opacity-disabled`
 
 ## 5. Props/API
 - All exports forward Radix Tabs props + `className` via `cn`
@@ -29,7 +33,7 @@
 
 ## 6. States
 - active (`data-state=active` on trigger), inactive
-- focus-visible styles are applied, but their ring color is transparent; disabled (`pointer-events-none`, opacity)
+- focus-visible uses `--focus-ring` / outline-primary; disabled (`pointer-events-none`, opacity)
 - hover: N/A beyond cursor; error: N/A
 
 ## 7. Code example

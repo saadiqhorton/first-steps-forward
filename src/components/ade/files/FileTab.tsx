@@ -109,7 +109,7 @@ export function FileTab({ projectId, path, visible, onDirtyChange }: Props) {
       aria-hidden={!visible}
     >
       {markdown && (
-        <div className="flex shrink-0 items-center gap-1 border-b border-line bg-paper px-3 py-2">
+        <div className="flex shrink-0 items-center gap-1 border-b border-border bg-background px-3 py-2">
           <SegmentedControl
             label="View mode"
             value={mode}
@@ -149,7 +149,7 @@ export function FileTab({ projectId, path, visible, onDirtyChange }: Props) {
       )}
 
       {!markdown && (
-        <div className="flex h-9 shrink-0 items-center justify-end gap-1.5 border-b border-line bg-paper px-3">
+        <div className="flex h-9 shrink-0 items-center justify-end gap-1.5 border-b border-border bg-background px-3">
           {dirty && (
             <button
               type="button"
@@ -183,11 +183,11 @@ export function FileTab({ projectId, path, visible, onDirtyChange }: Props) {
       </div>
 
       {opening && !doc ? (
-        <div className="grid flex-1 place-items-center font-mono text-(length:--text-xs) text-dim">
+        <div className="grid flex-1 place-items-center font-mono text-(length:--text-xs) text-muted-foreground">
           Opening file…
         </div>
       ) : error && !doc ? (
-        <div className="grid flex-1 place-items-center px-6 text-center font-mono text-(length:--text-xs) text-amber-deep">
+        <div className="grid flex-1 place-items-center px-6 text-center font-mono text-(length:--text-xs) text-primary-deep">
           {error}
         </div>
       ) : doc && markdown && mode === "document" ? (
@@ -198,7 +198,7 @@ export function FileTab({ projectId, path, visible, onDirtyChange }: Props) {
         <div className="ed-code-area ed-code-workbench host-editor-code min-h-0 flex-1">
           <Suspense
             fallback={
-              <div className="grid h-full place-items-center font-mono text-(length:--text-xs) text-dim">
+              <div className="grid h-full place-items-center font-mono text-(length:--text-xs) text-muted-foreground">
                 Loading editor…
               </div>
             }

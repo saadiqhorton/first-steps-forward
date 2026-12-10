@@ -16,6 +16,7 @@
 - Optional agent name label; context pills; markdown or pre for structured JSON
 - Attachment chips / video players
 - Collapsible long user prompt or structured agent dump
+- Thinking: one label (`Show thinking` / `Hide thinking`) with `aria-expanded`, `min-h-6` hit target. Do not keep both labels in the tree.
 
 ## 4. Tokens used
 - `bg-surface-muted` / `--surface-muted`, `card-panel`, `border-line` / `--border`

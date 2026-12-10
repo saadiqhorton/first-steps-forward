@@ -1,6 +1,5 @@
-# Cheap checks that need more than Node: the TLA+/TLC self-update handoff model.
-# The rest of the local contract (typecheck, lint, build, token-audit, test,
-# desktop:check) is still run on the machine making the change (AGENTS.md).
+# Same checks AGENTS.md requires before "done". Runs on every pull request and on
+# push to main so a typecheck or test break cannot merge unseen.
 name: CI
 
 on:
@@ -12,20 +11,108 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  formal:
+  check:
+    name: Full suite
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Default GITHUB_WORKSPACE is too long for Chromium's Unix socket (107 bytes)
+    # once test-tmp/<run> is appended. Keep artifacts inside the repo; just move
+    # the checkout. scripts/run-tests.mjs refuses to start if the path is too long.
+    env:
+      REPO: /home/runner/s
     steps:
       - uses: actions/checkout@v7
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
+
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
-      - run: npm run verify:formal
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+
+      - name: Move checkout to a short path
+        run: |
+          mkdir -p "$REPO"
+          shopt -s dotglob
+          mv -- "$GITHUB_WORKSPACE"/* "$REPO"/
+
+      - name: Chromium socket path fits
+        working-directory: /home/runner/s
+        run: |
+          node --input-type=module -e "
+            import { socketPathFits, testTmpRoot } from './scripts/run-tests.mjs';
+            const dir = testTmpRoot() + '/aB3xYz';
+            if (!socketPathFits(dir)) {
+              console.error('test-tmp is too long for Chromium socket:', dir);
+              process.exit(1);
+            }
+          "
+
+      - name: Install root dependencies
+        working-directory: /home/runner/s
+        run: npm ci
+
+      # node-pty@1.1.0 has no Linux prebuild (needs a C++ toolchain). Packaging
+      # aliases it to @lydell/node-pty@1.2.0-beta.18 (scripts/package.mjs).
+      - name: Use prebuilt node-pty
+        working-directory: /home/runner/s
+        run: npm install --no-save --no-package-lock node-pty@npm:@lydell/node-pty@1.2.0-beta.18
+
+      - name: Install desktop dependencies
+        working-directory: /home/runner/s/desktop
+        run: npm ci
+
+      # Integration tests skip when ADE_TEST_CHROMIUM / /usr/bin/chromium is missing.
+      # Install Playwright's Chromium, export it, and fail the Test step if it is absent
+      # (ADE_REQUIRE_BROWSER=1) so a skip is not a green suite.
+      - name: Install Chromium for integration tests
+        working-directory: /home/runner/s
+        run: |
+          npx playwright-core install --with-deps chromium
+          chrome=$(node --input-type=module -e "import { chromium } from 'playwright-core'; process.stdout.write(chromium.executablePath())")
+          test -x "$chrome"
+          echo "ADE_TEST_CHROMIUM=$chrome" >> "$GITHUB_ENV"
+
+      - run: npm run typecheck
+        working-directory: /home/runner/s
+      - run: npm run lint
+        working-directory: /home/runner/s
+      - run: npm run build
+        working-directory: /home/runner/s
+      - run: npm run token-audit
+        working-directory: /home/runner/s
+
+      - name: Test
+        working-directory: /home/runner/s
+        env:
+          HOME: /home/runner/s/test-tmp/ci-home
+          USERPROFILE: /home/runner/s/test-tmp/ci-home
+          PORT: "0"
+          ADE_REQUIRE_BROWSER: "1"
+        run: |
+          mkdir -p "$HOME"
+          test -n "$ADE_TEST_CHROMIUM"
+          test -x "$ADE_TEST_CHROMIUM"
+          npm test
+
+      - name: Desktop check
+        working-directory: /home/runner/s
+        env:
+          HOME: /home/runner/s/test-tmp/ci-home
+          USERPROFILE: /home/runner/s/test-tmp/ci-home
+          PORT: "0"
+        run: npm run desktop:check
+
+      - name: Formal (TLA+/TLC self-update handoff)
+        working-directory: /home/runner/s
+        run: npm run verify:formal

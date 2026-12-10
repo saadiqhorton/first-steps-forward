@@ -113,7 +113,7 @@ export function SkillFileEditor({ projectId, skill, openFile, onOpenFile }: Prop
 
   return (
     <div className="flex min-h-0 flex-1">
-      <div className="flex w-56 shrink-0 flex-col border-r border-line">
+      <div className="flex w-56 shrink-0 flex-col border-r border-border">
         <div className="label-mono shrink-0 px-3 py-2">Files</div>
         <ul className="min-h-0 flex-1 overflow-y-auto">
           {bundled.map((item) => (
@@ -121,8 +121,8 @@ export function SkillFileEditor({ projectId, skill, openFile, onOpenFile }: Prop
               <button
                 type="button"
                 onClick={() => onOpenFile(item.path)}
-                className={`flex w-full items-center gap-2 px-3 py-1.5 text-left font-mono text-caption transition hover:bg-ink/[0.04] ${
-                  item.path === path ? "bg-amber/12 text-ink" : "text-dim"
+                className={`flex w-full items-center gap-2 px-3 py-1.5 text-left font-mono text-caption transition hover:bg-foreground/[0.04] ${
+                  item.path === path ? "bg-primary/12 text-foreground" : "text-muted-foreground"
                 }`}
                 title={item.path}
               >
@@ -134,9 +134,9 @@ export function SkillFileEditor({ projectId, skill, openFile, onOpenFile }: Prop
             </li>
           ))}
         </ul>
-        <div className="shrink-0 border-t border-line p-2">
+        <div className="shrink-0 border-t border-border p-2">
           {!editable ? (
-            <p className="flex items-start gap-1.5 px-1 text-caption text-dim">
+            <p className="flex items-start gap-1.5 px-1 text-caption text-muted-foreground">
               <Lock className="mt-0.5 size-3 shrink-0" aria-hidden />
               Read-only here.
             </p>
@@ -153,7 +153,7 @@ export function SkillFileEditor({ projectId, skill, openFile, onOpenFile }: Prop
                 onChange={(event) => setNewPath(event.target.value)}
                 placeholder="references/NOTE.md"
                 autoFocus
-                className="w-full rounded-lg border border-line bg-paper px-2 py-1 font-mono text-caption"
+                className="w-full rounded-lg border border-border bg-background px-2 py-1 font-mono text-caption"
               />
               <div className="flex gap-1">
                 <button
@@ -171,7 +171,7 @@ export function SkillFileEditor({ projectId, skill, openFile, onOpenFile }: Prop
           ) : (
             <button
               type="button"
-              className="flex w-full items-center gap-1.5 px-1.5 py-1 text-(length:--text-xs) text-dim transition hover:text-ink"
+              className="flex w-full items-center gap-1.5 px-1.5 py-1 text-(length:--text-xs) text-muted-foreground transition hover:text-foreground"
               onClick={() => setAdding(true)}
             >
               <Plus className="size-3.5" aria-hidden />
@@ -182,8 +182,8 @@ export function SkillFileEditor({ projectId, skill, openFile, onOpenFile }: Prop
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2">
-          <span className="min-w-0 flex-1 truncate font-mono text-(length:--text-xs) text-dim">
+        <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
+          <span className="min-w-0 flex-1 truncate font-mono text-(length:--text-xs) text-muted-foreground">
             {path}
           </span>
           {entry && text && MARKDOWN.test(entry.path) ? (
@@ -218,7 +218,7 @@ export function SkillFileEditor({ projectId, skill, openFile, onOpenFile }: Prop
               ) : null}
               <button
                 type="button"
-                className="btn-amber btn-xs disabled:opacity-50"
+                className="btn-amber btn-xs "
                 disabled={!dirty || save.isPending}
                 onClick={() => save.mutate()}
               >
@@ -227,7 +227,7 @@ export function SkillFileEditor({ projectId, skill, openFile, onOpenFile }: Prop
               </button>
               <button
                 type="button"
-                className="grid size-6 place-items-center rounded-lg text-dim transition hover:bg-danger/10 hover:text-danger"
+                className="grid size-6 place-items-center rounded-lg text-muted-foreground transition hover:bg-danger/10 hover:text-danger"
                 aria-label={`Delete ${path}`}
                 onClick={() => remove.mutate()}
               >
@@ -244,7 +244,7 @@ export function SkillFileEditor({ projectId, skill, openFile, onOpenFile }: Prop
         ) : null}
 
         {!path ? (
-          <div className="grid flex-1 place-items-center text-(length:--text-xs) text-dim">
+          <div className="grid flex-1 place-items-center text-(length:--text-xs) text-muted-foreground">
             This skill has no bundled files.
           </div>
         ) : !text ? (
@@ -253,12 +253,12 @@ export function SkillFileEditor({ projectId, skill, openFile, onOpenFile }: Prop
               <img
                 src={skillAssetUrl(projectId, skill.rootId, skill.folder, entry.path)}
                 alt={entry.path}
-                className="mx-auto max-h-full max-w-full rounded-lg border border-line bg-paper object-contain"
+                className="mx-auto max-h-full max-w-full rounded-lg border border-border bg-background object-contain"
               />
             ) : (
               <div className="mx-auto mt-8 max-w-sm text-center">
-                <FileWarning className="mx-auto size-6 text-dim" aria-hidden />
-                <p className="mt-2 text-ui text-dim">
+                <FileWarning className="mx-auto size-6 text-muted-foreground" aria-hidden />
+                <p className="mt-2 text-ui text-muted-foreground">
                   {entry ? `${entry.bytes} bytes, not text` : "Not text"} — there is nothing to edit
                   here, but the file stays in the skill folder.
                 </p>
@@ -266,7 +266,7 @@ export function SkillFileEditor({ projectId, skill, openFile, onOpenFile }: Prop
             )}
           </div>
         ) : file.isLoading ? (
-          <div className="grid flex-1 place-items-center font-mono text-(length:--text-xs) text-dim">
+          <div className="grid flex-1 place-items-center font-mono text-(length:--text-xs) text-muted-foreground">
             Opening file…
           </div>
         ) : preview && entry && MARKDOWN.test(entry.path) ? (
@@ -286,7 +286,7 @@ export function SkillFileEditor({ projectId, skill, openFile, onOpenFile }: Prop
           </pre>
         )}
 
-        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line px-3 py-1.5 font-mono text-2xs text-dim">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-1.5 font-mono text-2xs text-muted-foreground">
           <span>{entry ? SKILL_FILE_KINDS[entry.kind] : ""}</span>
           <span>{!editable ? "Read-only" : dirty ? "Unsaved draft" : "Ready to edit"}</span>
         </div>

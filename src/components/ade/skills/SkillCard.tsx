@@ -19,29 +19,29 @@ export function SkillCard({
       onClick={() => onSelect(skill)}
       aria-pressed={selected}
       className={`card-panel group relative flex flex-col items-start gap-2 p-4 pb-10 text-left transition ${
-        selected ? "border-amber ring-1 ring-amber/40" : "hover:border-ink/25"
+        selected ? "border-primary ring-1 ring-primary/40" : "hover:border-foreground/25"
       }`}
     >
       <span className="flex w-full items-center gap-2">
         <span
-          className="grid size-8 shrink-0 place-items-center rounded-lg bg-amber/15 text-amber-deep"
+          className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary-deep"
           aria-hidden
         >
           <Sparkles className="size-4" />
         </span>
         {skill.warnings.length > 0 && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-amber/50 px-2 py-0.5 font-mono text-2xs text-amber-deep">
+          <span className="inline-flex items-center gap-1 rounded-full border border-primary/50 px-2 py-0.5 font-mono text-2xs text-primary-deep">
             <AlertTriangle className="size-3" aria-hidden />
             check
           </span>
         )}
-        <span className="ml-auto rounded-full border border-line px-2 py-0.5 font-mono text-2xs text-dim">
+        <span className="ml-auto rounded-full border border-border px-2 py-0.5 font-mono text-2xs text-muted-foreground">
           {skill.files.length} {skill.files.length === 1 ? "file" : "files"}
         </span>
       </span>
       <span className="w-full min-w-0 pr-6">
         <h3 className="break-words text-sm font-medium leading-snug">{skill.name}</h3>
-        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-dim">
+        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
           {skill.description || "No description yet."}
         </p>
       </span>
@@ -50,23 +50,23 @@ export function SkillCard({
           extras.map((entry) => (
             <span
               key={entry.kind}
-              className="rounded-full border border-line px-2 py-0.5 font-mono text-2xs text-dim"
+              className="rounded-full border border-border px-2 py-0.5 font-mono text-2xs text-muted-foreground"
             >
               {entry.count} {entry.label.toLowerCase()}
             </span>
           ))
         ) : (
-          <span className="rounded-full border border-line px-2 py-0.5 font-mono text-2xs text-dim">
+          <span className="rounded-full border border-border px-2 py-0.5 font-mono text-2xs text-muted-foreground">
             name + description only
           </span>
         )}
       </span>
       <span className="absolute right-4 bottom-3 left-4 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1 font-mono text-2xs text-dim">
+        <span className="inline-flex items-center gap-1 font-mono text-2xs text-muted-foreground">
           {skill.scope === "detected" && <Folder className="size-3" aria-hidden />}
           {skillRootLabel(skill)}
         </span>
-        <span className="font-mono text-2xs text-dim">
+        <span className="font-mono text-2xs text-muted-foreground">
           {new Date(skill.updatedAt).toLocaleDateString()}
         </span>
       </span>

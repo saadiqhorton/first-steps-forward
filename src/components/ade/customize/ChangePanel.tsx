@@ -133,18 +133,18 @@ export function ChangePanel({
         {panel(`${phone} lg:hidden`)}
         <aside
           aria-label="Change details"
-          className="hidden w-12 shrink-0 flex-col items-center gap-1 border-l border-line bg-panel py-2 lg:flex"
+          className="hidden w-12 shrink-0 flex-col items-center gap-1 border-l border-border bg-surface py-2 lg:flex"
         >
           <button
             type="button"
             onClick={() => toggle(false)}
             aria-label="Show details panel"
             title="Show details panel"
-            className="grid size-7 place-items-center rounded-lg text-dim transition-colors hover:bg-ink/[0.04] hover:text-ink focus-visible:outline-2 focus-visible:outline-amber"
+            className="grid size-7 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
           >
             <PanelRightOpen className="size-4" strokeWidth={1.5} aria-hidden />
           </button>
-          <div className="h-px w-5 bg-line" />
+          <div className="h-px w-5 bg-border" />
           {TABS.map(({ id, label, Icon }) => (
             <div key={id} className="relative">
               <button
@@ -155,10 +155,10 @@ export function ChangePanel({
                   setTab(id);
                   toggle(false);
                 }}
-                className={`grid size-7 place-items-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-amber ${
+                className={`grid size-7 place-items-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
                   tab === id
-                    ? "bg-ink/[0.06] text-ink"
-                    : "text-dim hover:bg-ink/[0.04] hover:text-ink"
+                    ? "bg-foreground/[0.06] text-foreground"
+                    : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground"
                 }`}
               >
                 <Icon className="size-4" strokeWidth={1.5} aria-hidden />
@@ -187,10 +187,10 @@ export function ChangePanel({
     return (
       <aside
         aria-label={big ? "Preview" : "Change details"}
-        className={`min-h-0 w-full shrink-0 flex-col border-line bg-panel ${size} ${display}`}
+        className={`min-h-0 w-full shrink-0 flex-col border-border bg-surface ${size} ${display}`}
       >
         {big ? (
-          <div className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-3 lg:h-9 lg:px-2">
+          <div className="flex h-12 shrink-0 items-center gap-3 border-b border-border px-3 lg:h-9 lg:px-2">
             <button
               type="button"
               onClick={() => onExpand(false)}
@@ -200,15 +200,15 @@ export function ChangePanel({
               <ArrowLeft className="size-4" strokeWidth={1.5} aria-hidden />
               Back to the change
             </button>
-            <p className="min-w-0 truncate text-xs text-dim">
-              Trying <span className="text-ink">{change.title}</span>
+            <p className="min-w-0 truncate text-xs text-muted-foreground">
+              Trying <span className="text-foreground">{change.title}</span>
             </p>
           </div>
         ) : (
           <div
             role="tablist"
             aria-label="Change details"
-            className="flex h-9 shrink-0 items-center gap-0.5 border-b border-line px-2"
+            className="flex h-9 shrink-0 items-center gap-0.5 border-b border-border px-2"
           >
             {TABS.map(({ id, label, Icon }) => {
               const active = tab === id;
@@ -219,7 +219,7 @@ export function ChangePanel({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setTab(id)}
-                  className={`relative inline-flex h-9 shrink-0 items-center gap-1.5 px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-amber ${active ? "text-ink" : "text-dim hover:text-ink"}`}
+                  className={`relative inline-flex h-9 shrink-0 items-center gap-1.5 px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-primary ${active ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
                 >
                   <Icon className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
                   {label}
@@ -229,7 +229,7 @@ export function ChangePanel({
                   {active && (
                     <GlideIndicator
                       id="customize-panel-tab"
-                      className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-ink"
+                      className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-foreground"
                     />
                   )}
                 </button>
@@ -240,7 +240,7 @@ export function ChangePanel({
               onClick={() => toggle(true)}
               aria-label="Hide details panel"
               title="Hide details panel"
-              className="ml-auto hidden size-7 place-items-center rounded-lg text-dim transition-colors hover:bg-ink/[0.04] hover:text-ink focus-visible:outline-2 focus-visible:outline-amber lg:grid"
+              className="ml-auto hidden size-7 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary lg:grid"
             >
               <PanelRightClose className="size-4" strokeWidth={1.5} aria-hidden />
             </button>

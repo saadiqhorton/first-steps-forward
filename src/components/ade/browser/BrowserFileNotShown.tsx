@@ -21,13 +21,16 @@ export function BrowserFileNotShown({
     /* Use the address as supplied. */
   }
   return (
-    <div className="absolute inset-0 z-[4] overflow-y-auto bg-paper text-ink" role="status">
+    <div
+      className="absolute inset-0 z-[var(--z-chrome-4)] overflow-y-auto bg-background text-foreground"
+      role="status"
+    >
       <div className="mx-auto flex min-h-full w-full max-w-xl flex-col px-6 py-8">
-        <FileWarning className="mb-5 size-10 text-dim" aria-hidden />
-        <h2 className="mb-3 text-xl font-semibold">This file can’t be shown here</h2>
-        <p className="text-sm text-dim">
-          <span className="font-semibold text-ink">{file.fileName}</span> from {host} was downloaded
-          instead.
+        <FileWarning className="mb-5 size-10 text-muted-foreground" aria-hidden />
+        <h2 className="mb-3 text-xl font-medium">This file can’t be shown here</h2>
+        <p className="text-sm text-muted-foreground">
+          <span className="font-medium text-foreground">{file.fileName}</span> from {host} was
+          downloaded instead.
         </p>
         <div className="mt-auto flex justify-end gap-2 pt-6">
           <button
@@ -49,7 +52,7 @@ export function BrowserFileNotShown({
               Download
             </a>
           ) : (
-            <span className="px-3 py-1.5 text-xs text-dim">
+            <span className="px-3 py-1.5 text-xs text-muted-foreground">
               {file.status === "failed" ? "Download unavailable" : "Preparing download…"}
             </span>
           )}

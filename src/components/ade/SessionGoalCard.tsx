@@ -4,8 +4,8 @@ import type { SessionGoal } from "@/lib/ade/types";
 
 const STATUS: Record<SessionGoal["status"], { label: string; cls: string; dot: string }> = {
   active: { label: "Working toward goal", cls: "text-teal-deep", dot: "bg-teal" },
-  paused: { label: "Paused", cls: "text-amber-deep", dot: "bg-amber" },
-  "reported-met": { label: "Agent reports goal met", cls: "text-dim", dot: "bg-teal" },
+  paused: { label: "Paused", cls: "text-primary-deep", dot: "bg-primary" },
+  "reported-met": { label: "Agent reports goal met", cls: "text-muted-foreground", dot: "bg-teal" },
 };
 
 /** Session goal above the follow-up composer; shares the footer card style with "Waiting to send". */
@@ -27,11 +27,11 @@ export function SessionGoalCard({
   return (
     <section
       aria-label="Session goal"
-      className="mb-3 rounded-md border border-line bg-paper px-4 py-3"
+      className="mb-3 rounded-md border border-border bg-background px-4 py-3"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p className="inline-flex items-center gap-1.5 text-xs font-medium text-ink">
-          <Target className="size-3.5 text-dim" aria-hidden />
+        <p className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
+          <Target className="size-3.5 text-muted-foreground" aria-hidden />
           Goal
         </p>
         <span
@@ -45,25 +45,25 @@ export function SessionGoalCard({
           />
           {working ? <TextShimmer>{status.label}</TextShimmer> : status.label}
         </span>
-        <span className="ml-auto font-mono text-xs text-dim tabular-nums">
+        <span className="ml-auto font-mono text-xs text-muted-foreground tabular-nums">
           Turn {Math.min(goal.turns, goal.turnLimit)} of {goal.turnLimit}
         </span>
       </div>
-      <p className="mt-1.5 text-ui leading-relaxed break-words text-ink">{goal.condition}</p>
+      <p className="mt-1.5 text-ui leading-relaxed break-words text-foreground">{goal.condition}</p>
       {(goal.reason || goal.evidence) && (
         <dl className="mt-2 space-y-1 text-xs leading-relaxed">
           {goal.reason && (
             <div className="flex gap-2">
-              <dt className="shrink-0 text-dim">
+              <dt className="shrink-0 text-muted-foreground">
                 {goal.status === "paused" ? "Stopped because" : "Note"}
               </dt>
-              <dd className="min-w-0 break-words text-ink">{goal.reason}</dd>
+              <dd className="min-w-0 break-words text-foreground">{goal.reason}</dd>
             </div>
           )}
           {goal.evidence && (
             <div className="flex gap-2">
-              <dt className="shrink-0 text-dim">Evidence</dt>
-              <dd className="min-w-0 break-words text-ink">{goal.evidence}</dd>
+              <dt className="shrink-0 text-muted-foreground">Evidence</dt>
+              <dd className="min-w-0 break-words text-foreground">{goal.evidence}</dd>
             </div>
           )}
         </dl>

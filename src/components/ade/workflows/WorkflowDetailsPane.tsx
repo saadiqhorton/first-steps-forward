@@ -56,8 +56,8 @@ export function WorkflowDetailsPane({
   };
 
   return (
-    <aside className="flex h-full min-h-0 w-full flex-col bg-panel">
-      <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-3">
+    <aside className="flex h-full min-h-0 w-full flex-col bg-surface">
+      <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
         <h2 className="label-mono">Workflow details</h2>
         <button
           type="button"
@@ -71,25 +71,27 @@ export function WorkflowDetailsPane({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
         <div className={`grid size-12 place-items-center rounded-md ${accent}`} aria-hidden>
-          <Sparkles className="size-5 text-ink/70" />
+          <Sparkles className="size-5 text-foreground/70" />
         </div>
         <h3 className="mt-4 text-xl font-medium leading-snug">{workflow.name}</h3>
         <p className="label-mono mt-1">{builtIn ? "Built-in" : "Yours"}</p>
 
         <div className="mt-3 flex flex-wrap gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-1 text-caption text-dim">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-caption text-muted-foreground">
             <Sparkles className="size-3" aria-hidden />
             {agentTagLabel(workflow.agentId, agents)}
           </span>
           {permissionLabel ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-1 text-caption text-dim">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-caption text-muted-foreground">
               {permissionLabel}
             </span>
           ) : null}
         </div>
 
         {workflow.description ? (
-          <p className="mt-5 text-ui leading-relaxed text-dim">{workflow.description}</p>
+          <p className="mt-5 text-ui leading-relaxed text-muted-foreground">
+            {workflow.description}
+          </p>
         ) : null}
 
         <div className="mt-5">
@@ -104,13 +106,13 @@ export function WorkflowDetailsPane({
               {copied ? "Copied" : "Copy prompt"}
             </button>
           </div>
-          <pre className="whitespace-pre-wrap rounded-lg border border-line bg-paper p-3 font-mono text-xs leading-relaxed text-ink">
+          <pre className="whitespace-pre-wrap rounded-lg border border-border bg-background p-3 font-mono text-xs leading-relaxed text-foreground">
             {workflow.prompt}
           </pre>
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line px-4 py-3">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border px-4 py-3">
         <button type="button" onClick={() => onEdit(workflow)} className="btn-quiet btn-sm">
           <FilePenLine className="size-3.5" aria-hidden />
           Edit workflow

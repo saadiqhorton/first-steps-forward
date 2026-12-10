@@ -87,7 +87,7 @@ export function CustomizeStart({ state }: { state: CustomizeState }) {
       <button
         type="button"
         onClick={() => setCriteriaOpen((v) => !v)}
-        className="label-section inline-flex items-center gap-1 transition-colors hover:text-ink"
+        className="label-section inline-flex items-center gap-1 transition-colors hover:text-foreground"
         aria-expanded={criteriaOpen}
       >
         Acceptance criteria (optional)
@@ -103,11 +103,11 @@ export function CustomizeStart({ state }: { state: CustomizeState }) {
           onChange={(e) => setCriteria(e.target.value)}
           rows={2}
           placeholder="How will you know it works? Leave blank to let the agent decide."
-          className="mt-2 w-full resize-y rounded-md border border-line bg-paper px-3 py-2 text-ui leading-relaxed placeholder:text-dim/70"
+          className="mt-2 w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-ui leading-relaxed placeholder:text-muted-foreground/70"
         />
       )}
       {agent?.installed && !agent.signedIn && (
-        <div className="mt-3 flex items-center gap-3 rounded-md border border-line bg-surface-muted px-4 py-3 text-ui leading-5">
+        <div className="mt-3 flex items-center gap-3 rounded-md border border-border bg-surface-muted px-4 py-3 text-ui leading-5">
           <span>
             {agent.id === "opencode"
               ? "OpenCode has no provider sign-in detected. Some models may work without one."
@@ -133,7 +133,7 @@ export function CustomizeStart({ state }: { state: CustomizeState }) {
         </div>
       )}
       <h1 className="heading-display text-2xl @lg:text-3xl">What should ADE do differently?</h1>
-      <p className="mt-2 text-ui text-dim @lg:mt-3">
+      <p className="mt-2 text-ui text-muted-foreground @lg:mt-3">
         Describe a change and an agent builds it in your own copy of ADE
       </p>
 
@@ -146,17 +146,17 @@ export function CustomizeStart({ state }: { state: CustomizeState }) {
               type="button"
               disabled={!!current}
               onClick={() => void seedIdea(idea.prompt)}
-              className="card-panel group flex flex-col items-start gap-2 p-4 text-left transition hover:border-ink/25 disabled:opacity-60"
+              className="card-panel group flex flex-col items-start gap-2 p-4 text-left transition hover:border-foreground/25 "
             >
               <div className="flex w-full items-start justify-between gap-2">
                 <span className="min-w-0 text-sm font-medium leading-snug">{idea.title}</span>
                 <Play
-                  className="mt-0.5 size-4 shrink-0 text-dim transition group-hover:text-ink"
+                  className="mt-0.5 size-4 shrink-0 text-muted-foreground transition group-hover:text-foreground"
                   aria-hidden
                 />
               </div>
               <p
-                className={`line-clamp-2 text-xs leading-relaxed text-dim ${idea.descriptionClass ?? ""}`}
+                className={`line-clamp-2 text-xs leading-relaxed text-muted-foreground ${idea.descriptionClass ?? ""}`}
               >
                 {idea.description}
               </p>
@@ -169,7 +169,7 @@ export function CustomizeStart({ state }: { state: CustomizeState }) {
         <Link
           to="/workspace/customize/$changeId"
           params={{ changeId: current.id }}
-          className="mt-6 inline-flex items-center gap-1.5 self-start text-ui text-dim underline-offset-2 transition-colors hover:text-ink hover:underline"
+          className="mt-6 inline-flex items-center gap-1.5 self-start text-ui text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
         >
           Go to “{current.title}”
           <ArrowRight className="size-4" strokeWidth={1.5} aria-hidden />

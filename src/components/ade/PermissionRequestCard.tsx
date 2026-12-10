@@ -33,11 +33,11 @@ export function PermissionRequestCard({
   const remembers = request.options.some((o) => o.kind.endsWith("_always"));
   return (
     <div
-      className="card-panel p-4 ring-1 ring-amber/50"
+      className="card-panel p-4 ring-1 ring-primary/50"
       role="group"
       aria-label="Permission request"
     >
-      <div className="label-section text-amber-deep">{agentName} is asking for permission</div>
+      <div className="label-section text-primary-deep">{agentName} is asking for permission</div>
       <p className="mt-1 text-ui font-medium break-words">{request.title}</p>
       {request.detail && request.detail !== request.title && (
         <pre className="mt-2 max-h-32 overflow-auto rounded-lg bg-deck p-2 font-mono text-xs whitespace-pre-wrap break-all text-deck-foreground">
@@ -51,13 +51,13 @@ export function PermissionRequestCard({
             type="button"
             disabled={busy !== null}
             onClick={() => void answer(option.optionId)}
-            className={`${option.kind === "allow_once" ? "btn-amber" : "btn-quiet"} btn-sm disabled:opacity-60`}
+            className={`${option.kind === "allow_once" ? "btn-amber" : "btn-quiet"} btn-sm `}
           >
             {busy === option.optionId ? "Sending…" : option.name}
           </button>
         ))}
       </div>
-      <p className="mt-2 text-xs text-dim">
+      <p className="mt-2 text-xs text-muted-foreground">
         The agent is paused until you answer.
         {remembers && ` "Always" choices are saved by ${agentName} itself, not by ADE.`}
       </p>

@@ -30,8 +30,8 @@ export function RightRail(props: {
   const ExpandIcon = isSideDock ? PanelRightOpen : PanelBottomOpen;
 
   const computerDotColorMap: Record<ComputerTone, string> = {
-    idle: "bg-dim/60",
-    busy: "bg-amber animate-pulse-soft",
+    idle: "bg-muted-foreground/60",
+    busy: "bg-primary animate-pulse-soft",
     live: "bg-teal",
     error: "bg-danger",
   };
@@ -39,10 +39,10 @@ export function RightRail(props: {
   const computerDotColor = computerDotColorMap[computerTone];
 
   const containerClass = isVertical
-    ? "flex h-full w-full flex-col items-center gap-1 bg-panel py-2"
-    : "flex h-full w-full items-center gap-1 bg-panel px-2";
+    ? "flex h-full w-full flex-col items-center gap-1 bg-surface py-2"
+    : "flex h-full w-full items-center gap-1 bg-surface px-2";
 
-  const dividerClass = isVertical ? "h-px w-5 bg-line" : "h-5 w-px bg-line";
+  const dividerClass = isVertical ? "h-px w-5 bg-border" : "h-5 w-px bg-border";
 
   return (
     <div className={containerClass}>
@@ -51,7 +51,7 @@ export function RightRail(props: {
         aria-label="Show right panel"
         title="Show right panel (Ctrl+/)"
         onClick={onExpand}
-        className="grid size-7 place-items-center rounded-lg text-dim transition-colors hover:bg-ink/[0.04] hover:text-ink focus-visible:outline-2 focus-visible:outline-amber"
+        className="grid size-7 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
       >
         <ExpandIcon className="size-4" strokeWidth={1.5} aria-hidden />
       </button>
@@ -70,10 +70,10 @@ export function RightRail(props: {
                 aria-label={label}
                 title={label}
                 onClick={() => onSelect(id)}
-                className={`grid size-7 place-items-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-amber ${
+                className={`grid size-7 place-items-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
                   isActive
-                    ? "bg-ink/[0.06] text-ink"
-                    : "text-dim hover:bg-ink/[0.04] hover:text-ink"
+                    ? "bg-foreground/[0.06] text-foreground"
+                    : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground"
                 }`}
               >
                 <Icon className="size-4" strokeWidth={1.5} aria-hidden />
@@ -95,7 +95,7 @@ export function RightRail(props: {
 
       {!isVertical && (
         <div className="ml-auto flex items-center">
-          <span className="text-xs text-dim whitespace-nowrap">
+          <span className="text-xs text-muted-foreground whitespace-nowrap">
             {tabs.find((t) => t.id === tab)?.label}
           </span>
         </div>

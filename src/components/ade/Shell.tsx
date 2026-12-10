@@ -129,14 +129,14 @@ function PaneSeam({
       >
         {side === "right" ? (
           collapsed ? (
-            <PanelRightOpen className="size-3.5" aria-hidden strokeWidth={2.5} />
+            <PanelRightOpen className="size-3.5" aria-hidden strokeWidth={1.5} />
           ) : (
-            <PanelRightClose className="size-3.5" aria-hidden strokeWidth={2.5} />
+            <PanelRightClose className="size-3.5" aria-hidden strokeWidth={1.5} />
           )
         ) : collapsed ? (
-          <PanelBottomOpen className="size-3.5" aria-hidden strokeWidth={2.5} />
+          <PanelBottomOpen className="size-3.5" aria-hidden strokeWidth={1.5} />
         ) : (
-          <PanelBottomClose className="size-3.5" aria-hidden strokeWidth={2.5} />
+          <PanelBottomClose className="size-3.5" aria-hidden strokeWidth={1.5} />
         )}
       </button>
     </ResizeHandle>
@@ -585,7 +585,7 @@ function ShellInner({
       aria-label={dockPref === "side" ? "Dock to bottom" : "Dock to side"}
       title={dockPref === "side" ? "Dock to bottom" : "Dock to side"}
       onClick={() => setDock(dockPref === "side" ? "bottom" : "side")}
-      className="grid size-7 place-items-center rounded-lg text-dim hover:bg-ink/[0.05] hover:text-ink focus-visible:outline-2 focus-visible:outline-amber"
+      className="grid size-7 place-items-center rounded-lg text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
     >
       {dockPref === "side" ? (
         <PanelBottom className="size-3.5" aria-hidden />
@@ -600,7 +600,7 @@ function ShellInner({
       aria-label="Collapse right panel"
       title="Collapse right panel"
       onClick={collapseRight}
-      className="grid size-7 place-items-center rounded-lg text-dim hover:bg-ink/[0.05] hover:text-ink focus-visible:outline-2 focus-visible:outline-amber"
+      className="grid size-7 place-items-center rounded-lg text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
     >
       {effectiveDock === "side" ? (
         <PanelRightClose className="size-3.5" aria-hidden />
@@ -617,7 +617,7 @@ function ShellInner({
           RightPaneTabs nests its `role=tablist` row a level deep (inside a
           `@container` div), so `[&_[role=tablist]]:border-b-0` reaches in and
           drops its inner border — this wrapper's border is the only one drawn. */}
-      <div className="flex h-9 shrink-0 items-stretch border-b border-line bg-panel [&_[role=tablist]]:border-b-0">
+      <div className="flex h-9 shrink-0 items-stretch border-b border-border bg-surface [&_[role=tablist]]:border-b-0">
         <div className="min-w-0 flex-1">
           <RightPaneTabs
             tab={rightTab}
@@ -664,7 +664,7 @@ function ShellInner({
             onToneChange={setComputerTone}
           />
         ) : (
-          <div className="grid flex-1 place-items-center px-5 text-center font-mono text-caption text-dim">
+          <div className="grid flex-1 place-items-center px-5 text-center font-mono text-caption text-muted-foreground">
             Add a project to give agents a browser.
           </div>
         )}
@@ -679,7 +679,7 @@ function ShellInner({
         {activeProject ? (
           <ProcessesPane projectId={activeProject.id} active={rightTab === "processes"} />
         ) : (
-          <div className="grid flex-1 place-items-center px-5 text-center font-mono text-caption text-dim">
+          <div className="grid flex-1 place-items-center px-5 text-center font-mono text-caption text-muted-foreground">
             Add a project to keep its processes.
           </div>
         )}
@@ -695,7 +695,7 @@ function ShellInner({
           {terminalCloseError && (
             <div
               role="alert"
-              className="absolute bottom-10 left-3 right-3 z-10 border border-(--color-terminal-prompt)/40 bg-[#282320] px-2 py-1 font-mono text-2xs text-(--color-terminal-prompt)"
+              className="absolute bottom-10 left-3 right-3 z-10 border border-(--color-terminal-prompt)/40 bg-[var(--color-terminal-alert)] px-2 py-1 font-mono text-2xs text-(--color-terminal-prompt)"
             >
               {terminalCloseError}
             </div>
@@ -784,7 +784,7 @@ function ShellInner({
 
   return (
     <ShellContext.Provider value={shellContextValue}>
-      <div className="flex h-screen flex-col overflow-hidden bg-paper text-ink">
+      <div className="flex h-screen flex-col overflow-hidden bg-background text-foreground">
         <TopBar isDesktop={isDesktop} />
         <SectionTabs />
 

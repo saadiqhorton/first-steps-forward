@@ -29,7 +29,7 @@ export function DevCommandRequestCard({
   };
   return (
     <div
-      className="card-panel p-4 ring-1 ring-amber/50"
+      className="card-panel p-4 ring-1 ring-primary/50"
       role="group"
       aria-label="Dev command request"
     >
@@ -38,16 +38,16 @@ export function DevCommandRequestCard({
         {request.command}
       </pre>
       <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
-        <dt className="text-dim">Folder</dt>
+        <dt className="text-muted-foreground">Folder</dt>
         <dd className="font-mono break-all">{request.cwd}</dd>
         {request.port !== undefined && (
           <>
-            <dt className="text-dim">Port</dt>
+            <dt className="text-muted-foreground">Port</dt>
             <dd className="font-mono tabular-nums">{request.port}</dd>
           </>
         )}
       </dl>
-      <p className="mt-2 text-xs leading-snug text-dim">
+      <p className="mt-2 text-xs leading-snug text-muted-foreground">
         ADE runs it outside the agent&apos;s sandbox, as you, whenever the agent starts this
         project&apos;s dev server
       </p>
@@ -56,7 +56,7 @@ export function DevCommandRequestCard({
           type="button"
           disabled={busy !== null}
           onClick={() => void answer(true)}
-          className="btn-amber btn-sm disabled:opacity-60"
+          className="btn-amber btn-sm "
         >
           {busy === "allow" ? "Sending…" : "Allow"}
         </button>
@@ -64,7 +64,7 @@ export function DevCommandRequestCard({
           type="button"
           disabled={busy !== null}
           onClick={() => void answer(false)}
-          className="btn-quiet btn-sm disabled:opacity-60"
+          className="btn-quiet btn-sm "
         >
           {busy === "deny" ? "Sending…" : "Deny"}
         </button>

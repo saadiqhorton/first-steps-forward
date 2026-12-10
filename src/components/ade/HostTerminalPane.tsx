@@ -61,6 +61,31 @@ function terminalLinks(instance: Terminal) {
   };
 }
 
+function cssColor(name: string) {
+  if (typeof document === "undefined") return "";
+  const probe = document.createElement("span");
+  probe.style.color = `var(${name})`;
+  probe.style.position = "absolute";
+  probe.style.visibility = "hidden";
+  document.documentElement.append(probe);
+  const value = getComputedStyle(probe).color;
+  probe.remove();
+  return value;
+}
+
+function terminalXtermTheme() {
+  return {
+    background: cssColor("--color-terminal-track"),
+    foreground: cssColor("--color-terminal-fg"),
+    cursor: cssColor("--color-terminal-prompt"),
+    selectionBackground: cssColor("--color-terminal-selection"),
+    black: cssColor("--color-terminal-track"),
+    green: cssColor("--color-terminal-thumb-hover"),
+    yellow: cssColor("--color-terminal-prompt"),
+    brightBlack: cssColor("--color-terminal-bright"),
+  };
+}
+
 const options = {
   fontFamily: '"IBM Plex Mono", monospace',
   fontSize: 12,
@@ -68,16 +93,7 @@ const options = {
   cursorBlink: true,
   cursorStyle: "block" as const,
   scrollback: 3000,
-  theme: {
-    background: "#171715",
-    foreground: "#e9ece3",
-    cursor: "#e1ad61",
-    selectionBackground: "#79aaa455",
-    black: "#171715",
-    green: "#8dc4b7",
-    yellow: "#e1ad61",
-    brightBlack: "#9fb0aa",
-  },
+  theme: terminalXtermTheme(),
 };
 
 export function HostTerminalPane({
@@ -317,7 +333,7 @@ export function HostTerminalPane({
 
   return (
     <section
-      className="host-terminal flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden bg-[#171715] text-[#e9ece3]"
+      className="host-terminal flex h-full w-full min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--color-terminal-track)] text-[var(--color-terminal-fg)]"
       aria-label="Host terminal"
     >
       <div className="shrink-0 border-b border-white/10 px-3 py-3">
@@ -326,9 +342,15 @@ export function HostTerminalPane({
         </div>
       </div>
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 py-2 font-mono text-2xs">
-        <span className="truncate text-[#e1ad61]">›_ {shell || "Console"}</span>
+        <span className="truncate text-[var(--color-terminal-prompt)]">
+          ›_ {shell || "Console"}
+        </span>
         <div className="flex shrink-0 items-center gap-2">
-          <span className={status === "connected" ? "text-[#8dc4b7]" : "text-white/50"}>
+          <span
+            className={
+              status === "connected" ? "text-[var(--color-terminal-thumb-hover)]" : "text-white/50"
+            }
+          >
             {status === "connected" ? "● Live" : status.charAt(0).toUpperCase() + status.slice(1)}
           </span>
         </div>
@@ -344,7 +366,7 @@ export function HostTerminalPane({
           {(status === "exited" || status === "error") && (
             <button
               type="button"
-              className="shrink-0 text-[#e1ad61] hover:underline"
+              className="shrink-0 text-[var(--color-terminal-prompt)] hover:underline"
               onClick={() => {
                 setGeneration((n) => n + 1);
               }}
@@ -354,7 +376,10 @@ export function HostTerminalPane({
           )}
         </div>
         {message && (
-          <div role="status" className="mt-1 font-mono text-2xs text-[#e1ad61]">
+          <div
+            role="status"
+            className="mt-1 font-mono text-2xs text-[var(--color-terminal-prompt)]"
+          >
             {message}
           </div>
         )}

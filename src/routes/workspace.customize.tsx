@@ -12,7 +12,7 @@ import { useCustomize } from "@/lib/ade/customizeApi";
 
 export const Route = createFileRoute("/workspace/customize")({
   component: CustomizeLayout,
-  head: () => ({ meta: [{ title: "ADE — Customize ADE" }] }),
+  head: () => ({ meta: [{ title: "ADE: Customize ADE" }] }),
 });
 
 const PANES: { id: CustomizePane; label: string }[] = [
@@ -36,7 +36,7 @@ function CustomizeLayout() {
         <div
           role="tablist"
           aria-label="Customize ADE"
-          className="flex shrink-0 items-stretch gap-1 border-b border-line bg-paper px-2 lg:hidden"
+          className="flex shrink-0 items-stretch gap-1 border-b border-border bg-background px-2 lg:hidden"
         >
           {PANES.map((tab) => {
             const active = pane === tab.id;
@@ -47,13 +47,13 @@ function CustomizeLayout() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setPane(tab.id)}
-                className={`relative inline-flex min-h-[var(--control-height-md)] min-w-0 items-center px-3 text-ui leading-[normal] transition-colors focus-visible:outline-2 focus-visible:outline-amber ${active ? "text-ink" : "text-dim hover:text-ink"}`}
+                className={`relative inline-flex min-h-[var(--control-height-md)] min-w-0 items-center px-3 text-ui leading-[normal] transition-colors focus-visible:outline-2 focus-visible:outline-primary ${active ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
               >
                 <span className="truncate">{tab.label}</span>
                 {active && (
                   <GlideIndicator
                     id="customize-phone-tab"
-                    className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-ink"
+                    className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-foreground"
                   />
                 )}
               </button>
@@ -62,7 +62,7 @@ function CustomizeLayout() {
         </div>
         <aside
           aria-label="Changes"
-          className={`min-h-0 w-full shrink-0 flex-1 border-line lg:w-60 lg:flex-none lg:border-r ${paneVisibility(pane === "changes")}`}
+          className={`min-h-0 w-full shrink-0 flex-1 border-border lg:w-60 lg:flex-none lg:border-r ${paneVisibility(pane === "changes")}`}
         >
           <ChangesRail state={query.data} />
         </aside>

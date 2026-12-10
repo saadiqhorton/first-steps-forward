@@ -18,7 +18,7 @@ export function FileChooserPrompt({
     <div
       role="dialog"
       aria-label="Page file picker"
-      className="absolute top-1/2 left-1/2 z-[7] grid w-[min(20rem,calc(100%-1.5rem))] -translate-x-1/2 -translate-y-1/2 gap-3 rounded-xl bg-panel p-3 text-xs text-ink shadow-lg ring-1 ring-line ring-inset"
+      className="absolute top-1/2 left-1/2 z-[var(--z-chrome-7)] grid w-[min(20rem,calc(100%-1.5rem))] -translate-x-1/2 -translate-y-1/2 gap-3 rounded-xl bg-surface p-3 text-xs text-foreground shadow-floating ring-1 ring-border ring-inset"
     >
       <p className="m-0 break-words">
         The page wants {chooser.multiple ? "files" : "a file"}. Choose{" "}

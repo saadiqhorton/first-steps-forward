@@ -21,7 +21,8 @@ function formatBytes(size: number) {
   return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-const FRAME = "max-h-full max-w-full rounded-[6px] border border-line object-contain";
+const FRAME =
+  "max-h-full max-w-full rounded-[var(--radius-workspace-6)] border border-border object-contain";
 
 /** Shows a picture, or plays a video or sound, from the project in a file tab. */
 export function MediaTab({ projectId, path, visible }: Props) {
@@ -48,7 +49,7 @@ export function MediaTab({ projectId, path, visible }: Props) {
       className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${visible ? "flex" : "hidden"}`}
       aria-hidden={!visible}
     >
-      <div className="flex h-9 shrink-0 items-center gap-3 border-b border-line bg-paper px-3 font-mono text-caption text-dim">
+      <div className="flex h-9 shrink-0 items-center gap-3 border-b border-border bg-background px-3 font-mono text-caption text-muted-foreground">
         <span className="min-w-0 truncate" title={path}>
           {path}
         </span>
@@ -57,9 +58,9 @@ export function MediaTab({ projectId, path, visible }: Props) {
       <div className="relative min-h-0 flex-1">
         <div className="absolute inset-0 flex items-center justify-center overflow-auto p-6">
           {!url ? (
-            <p className="font-mono text-(length:--text-xs) text-dim">Opening file…</p>
+            <p className="font-mono text-(length:--text-xs) text-muted-foreground">Opening file…</p>
           ) : failed ? (
-            <p className="max-w-sm text-center font-mono text-(length:--text-xs) text-amber-deep">
+            <p className="max-w-sm text-center font-mono text-(length:--text-xs) text-primary-deep">
               {kind === "image"
                 ? "This picture could not be shown."
                 : "This file could not be played."}
@@ -87,7 +88,7 @@ export function MediaTab({ projectId, path, visible }: Props) {
             />
           ) : (
             <figure className="flex w-full max-w-md flex-col gap-3">
-              <figcaption className="truncate text-ui font-medium text-ink" title={path}>
+              <figcaption className="truncate text-ui font-medium text-foreground" title={path}>
                 {name}
               </figcaption>
               <audio

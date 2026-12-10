@@ -113,7 +113,7 @@ export function ConversationList() {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-panel">
+    <div className="flex h-full min-h-0 flex-col bg-surface">
       <div className="flex shrink-0 items-center gap-2 px-4 pt-5 pb-2">
         <h2 className="text-lg font-medium leading-none">Conversations</h2>
         <Link
@@ -121,7 +121,7 @@ export function ConversationList() {
           params={{ projectId }}
           search={(prev) => prev}
           aria-label="New conversation"
-          className="ml-auto grid size-7 place-items-center rounded-lg text-dim transition-colors hover:bg-ink/[0.04] hover:text-ink focus-visible:outline-2 focus-visible:outline-amber"
+          className="ml-auto grid size-7 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
         >
           <Plus className="size-4" aria-hidden strokeWidth={1.5} />
         </Link>
@@ -134,7 +134,7 @@ export function ConversationList() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search conversations"
           aria-label="Search conversations"
-          className="h-8 w-full rounded-md border border-line bg-paper px-3 text-ui text-ink placeholder:text-dim focus-visible:outline-2 focus-visible:outline-amber"
+          className="h-8 w-full rounded-md border border-border bg-background px-3 text-ui text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary"
         />
       </div>
 
@@ -173,31 +173,31 @@ export function ConversationList() {
                   search={(prev) => prev}
                   onClick={() => markViewed(session.id, session.updatedAt)}
                   className={`relative isolate block w-full overflow-hidden rounded-md px-3 py-2 text-left transition-colors ${
-                    active ? "" : "hover:bg-ink/[0.04]"
+                    active ? "" : "hover:bg-foreground/[0.04]"
                   }`}
                 >
                   {active && (
                     <GlideIndicator
                       id="conversation-active"
-                      className="absolute inset-0 -z-10 rounded-md bg-surface-muted ring-1 ring-ink/[0.08] ring-inset"
+                      className="absolute inset-0 -z-10 rounded-md bg-surface-muted ring-1 ring-foreground/[0.08] ring-inset"
                     />
                   )}
                   <div className="flex items-start gap-2">
                     {unread && (
                       <span
-                        className="mt-2 size-1.5 shrink-0 rounded-full bg-amber"
+                        className="mt-2 size-1.5 shrink-0 rounded-full bg-primary"
                         aria-label="Unread"
                       />
                     )}
                     <div className="min-w-0 flex-1">
                       <p
-                        className="line-clamp-1 text-ui leading-5 text-ink"
+                        className="line-clamp-1 text-ui leading-5 text-foreground"
                         title={session.displayRequest ?? session.request}
                       >
                         {titleOf(session)}
                       </p>
                       <div className="mt-1 flex h-4 items-center gap-2 overflow-hidden whitespace-nowrap">
-                        <span className="text-xs text-dim tabular-nums">
+                        <span className="text-xs text-muted-foreground tabular-nums">
                           {agent?.short ?? session.agentId} · {format(session.updatedAt, "MMM d")}
                         </span>
                         <StatusPill status={session.status} needsYou={needsYou(session)} />
@@ -215,15 +215,17 @@ export function ConversationList() {
           })}
         </AnimatePresence>
         {filtered.length === 0 && (
-          <p className="px-3 py-6 text-center text-xs text-dim">No conversations match.</p>
+          <p className="px-3 py-6 text-center text-xs text-muted-foreground">
+            No conversations match.
+          </p>
         )}
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-line px-3 py-3">
-        <span className="text-xs whitespace-nowrap text-dim tabular-nums">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-border px-3 py-3">
+        <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
           {filtered.length} conversation{filtered.length === 1 ? "" : "s"}
         </span>
-        <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-xs whitespace-nowrap text-dim">
+        <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground">
           <input
             type="checkbox"
             checked={showCompleted}

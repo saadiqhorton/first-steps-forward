@@ -63,8 +63,12 @@ test(
       `
       import React from 'react';
       import {createRoot} from 'react-dom/client';
+      import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
       import {AgentsPanel} from '@/components/ade/AgentsPanel';
-      createRoot(document.getElementById('root')).render(<AgentsPanel />);
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      createRoot(document.getElementById('root')).render(
+        <QueryClientProvider client={client}><AgentsPanel /></QueryClientProvider>
+      );
     `,
     );
     const server = await createServer({
@@ -100,6 +104,7 @@ test(
       await rm(root, { recursive: true, force: true });
     });
     const page = await browser.newPage();
+    await page.route("**/api/custom-acp", (route) => route.fulfill({ json: { agents: [] } }));
     await page.route("**/api/agents/check-updates", (route) =>
       route.fulfill({ json: { failed: [] } }),
     );
@@ -408,6 +413,110 @@ test(
         path: path.join(screenshotDir, "builtin-harness-commands.png"),
         animations: "disabled",
       });
+    }
+  },
+);
+
+test(
+  "stacked picker at a narrow width can reach all five sections",
+  { skip: !existsSync(chromePath), timeout: 60_000 },
+  async (t) => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "ade-picker-narrow-"));
+    const source = path.resolve("src");
+    await symlink(path.resolve("node_modules"), path.join(root, "node_modules"));
+    await writeFile(
+      path.join(root, "index.html"),
+      '<div id="root"></div><script type="module" src="/fixture.jsx"></script>',
+    );
+    await writeFile(
+      path.join(root, "store.js"),
+      `
+    export const useAdeState = (select) => select({agents:[
+      {id:'codex',name:'Codex',short:'Codex',installed:true,signedIn:true,installMethod:'npm',version:'1.0.0',authMethod:'Account',authNote:'Signed in',harness:{install:'npm i',update:'npm i'}},
+      {id:'claude',name:'Claude Code',short:'Claude',installed:true,signedIn:true,installMethod:'native',version:'2.0.0',authMethod:'Account',authNote:'Signed in',harness:{install:'npm i',update:'claude update'}},
+    ]});
+    export const useAde = () => ({setDefaultAgent:()=>{}});
+    export const useActiveProject = () => ({id:'p1',name:'Project',defaultAgent:'codex'});
+    export const agentModels = async()=> ({available:true,models:[{id:'model-one',label:'Model One'},{id:'model-two',label:'Model Two'}]});
+    export const optionCapabilities = async()=> ({efforts:['low','medium','high'],speeds:['fast','off'],permissions:['build','plan'],permissionLabels:{build:'Build',plan:'Plan'},permissionNotes:{build:'Build',plan:'Plan'}});
+  `,
+    );
+    await writeFile(
+      path.join(root, "dialogs.jsx"),
+      `import React from 'react'; export const HarnessDialog = () => null; export const SignInDialog = () => null;`,
+    );
+    await writeFile(
+      path.join(root, "fixture.jsx"),
+      `
+    import React, {useState} from 'react';
+    import {createRoot} from 'react-dom/client';
+    import {AgentPicker} from '@/components/ade/AgentPicker';
+    import '@/styles.css';
+    function App() {
+      const [selection,setSelection] = useState({agentId:'codex',model:'model-one',effort:'low',speed:'fast',permission:'build'});
+      return <div className="p-2"><AgentPicker value={selection} onChange={setSelection} onClose={()=>{}} /></div>;
+    }
+    createRoot(document.getElementById('root')).render(<App />);
+  `,
+    );
+    const server = await createServer({
+      configFile: false,
+      root,
+      cacheDir: path.join(root, ".vite-cache"),
+      logLevel: "silent",
+      plugins: [react(), (await import("@tailwindcss/vite")).default()],
+      resolve: {
+        alias: [
+          { find: "@/lib/ade/store", replacement: path.join(root, "store.js") },
+          { find: "@/components/ade/HarnessDialog", replacement: path.join(root, "dialogs.jsx") },
+          { find: "@/components/ade/SignInDialog", replacement: path.join(root, "dialogs.jsx") },
+          { find: "@", replacement: source },
+        ],
+        dedupe: ["react", "react-dom"],
+      },
+      server: {
+        host: "127.0.0.1",
+        port: 0,
+        fs: { allow: [source, root, path.resolve("node_modules")] },
+      },
+    });
+    await server.listen();
+    const browser = await chromium.launch({
+      executablePath: chromePath,
+      headless: true,
+      args: ["--no-sandbox"],
+    });
+    t.after(async () => {
+      await browser.close();
+      await server.close();
+      await rm(root, { recursive: true, force: true });
+    });
+    const page = await browser.newPage({ viewport: { width: 380, height: 700 } });
+    await page.goto(server.resolvedUrls.local[0]);
+    const picker = page.getByTestId("agent-picker");
+    await picker.waitFor();
+    const width = await picker.evaluate((el) => el.getBoundingClientRect().width);
+    assert.ok(width < 44 * 16, `picker should stack below 44rem, width=${width}`);
+    const body = page.getByTestId("agent-picker-body");
+    const metrics = await body.evaluate((el) => ({
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+      overflowY: getComputedStyle(el).overflowY,
+    }));
+    assert.equal(metrics.overflowY, "auto");
+    assert.ok(
+      metrics.scrollHeight > metrics.clientHeight,
+      `stacked body should scroll (${metrics.scrollHeight}px inside ${metrics.clientHeight}px)`,
+    );
+    for (const name of ["Agent", "Model", "Effort", "Speed", "Permissions"]) {
+      const label = body.locator(".label-mono", { hasText: name });
+      await label.scrollIntoViewIfNeeded();
+      const shown = await label.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const p = el.closest("[data-testid=agent-picker]").getBoundingClientRect();
+        return Math.min(r.bottom, p.bottom) - Math.max(r.top, p.top) >= Math.min(r.height, 8);
+      });
+      assert.equal(shown, true, `${name} must be reachable at 380px`);
     }
   },
 );

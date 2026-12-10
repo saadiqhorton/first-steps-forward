@@ -56,7 +56,7 @@ import { feedbackScope, usePersistentFeedbackNotes } from "./usePersistentFeedba
 import { useBrowserShortcuts } from "./useBrowserShortcuts";
 
 const ICON_BUTTON =
-  "grid size-7 shrink-0 place-items-center rounded-lg text-dim transition-colors hover:bg-ink/[0.04] hover:text-ink focus-visible:outline-2 focus-visible:outline-amber disabled:pointer-events-none disabled:opacity-40";
+  "grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-40";
 
 const ZOOM_LEVELS = [
   0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5,
@@ -448,7 +448,7 @@ export function BrowserChromeRow({
   return (
     <>
       {tabs ? (
-        <div className="flex min-w-0 items-center gap-1 border-b border-line bg-panel px-2 pt-1">
+        <div className="flex min-w-0 items-center gap-1 border-b border-border bg-surface px-2 pt-1">
           <div
             role="tablist"
             aria-label="Browser tabs"
@@ -466,7 +466,7 @@ export function BrowserChromeRow({
               return (
                 <div
                   key={tab.id}
-                  className={`flex min-w-0 max-w-44 items-center rounded-t-lg ${tabs.activeId === tab.id ? "bg-paper text-ink" : "text-dim"}`}
+                  className={`flex min-w-0 max-w-44 items-center rounded-t-lg ${tabs.activeId === tab.id ? "bg-background text-foreground" : "text-muted-foreground"}`}
                 >
                   <button
                     type="button"
@@ -479,7 +479,7 @@ export function BrowserChromeRow({
                         : "Take over to switch tabs"
                     }
                     onClick={() => send({ type: "tab", action: "select", id: tab.id })}
-                    className="flex min-h-7 min-w-0 items-center gap-1 px-2 py-1.5 text-xs leading-[normal] disabled:opacity-60"
+                    className="flex min-h-7 min-w-0 items-center gap-1 px-2 py-1.5 text-xs leading-[normal] "
                   >
                     {tab.favicon ? (
                       <img src={tab.favicon} alt="" className="size-3 shrink-0 object-contain" />
@@ -488,7 +488,7 @@ export function BrowserChromeRow({
                     )}
                     <span className="truncate">{title}</span>
                     {tab.profileId && tab.profileId !== "default" ? (
-                      <span className="max-w-16 truncate text-2xs text-dim">
+                      <span className="max-w-16 truncate text-2xs text-muted-foreground">
                         {profiles.find((profile) => profile.id === tab.profileId)?.name ??
                           tab.profileId}
                       </span>
@@ -509,7 +509,7 @@ export function BrowserChromeRow({
                       onClick={() =>
                         send({ type: "tab-audio", id: tab.id, muted: !tab.audio!.muted })
                       }
-                      className="grid size-6 shrink-0 place-items-center rounded hover:bg-ink/[0.06] disabled:opacity-40"
+                      className="grid size-6 shrink-0 place-items-center rounded hover:bg-foreground/[0.06] disabled:opacity-40"
                     >
                       {tab.audio.muted ? (
                         <VolumeX className="size-3" aria-hidden />
@@ -529,7 +529,7 @@ export function BrowserChromeRow({
                       streamStatus !== "open"
                     }
                     onClick={() => void closeTab(tab.id)}
-                    className="grid size-6 shrink-0 place-items-center rounded hover:bg-ink/[0.06] disabled:opacity-40"
+                    className="grid size-6 shrink-0 place-items-center rounded hover:bg-foreground/[0.06] disabled:opacity-40"
                   >
                     <X className="size-3" aria-hidden />
                   </button>
@@ -558,7 +558,7 @@ export function BrowserChromeRow({
                   if (event.target.value)
                     send({ type: "tab", action: "new", profileId: event.target.value });
                 }}
-                className="w-5 shrink-0 bg-transparent text-xs text-dim disabled:opacity-40"
+                className="w-5 shrink-0 bg-transparent text-xs text-muted-foreground disabled:opacity-40"
               >
                 <option value="" disabled>
                   Profile
@@ -576,7 +576,7 @@ export function BrowserChromeRow({
       <div
         role="group"
         aria-label="Browser toolbar"
-        className="@container/browser-chrome relative flex h-10 min-h-10 shrink-0 items-center gap-1 border-b border-line bg-panel px-2"
+        className="@container/browser-chrome relative flex h-10 min-h-10 shrink-0 items-center gap-1 border-b border-border bg-surface px-2"
       >
         <button
           type="button"
@@ -622,7 +622,7 @@ export function BrowserChromeRow({
             onFocus={(event) => event.currentTarget.select()}
             onBlur={() => setDraft(null)}
             onKeyDown={handleKey}
-            className="h-7 w-full min-w-0 rounded-lg bg-paper pr-9 pl-3 font-mono text-xs text-ink ring-1 ring-line ring-inset outline-none placeholder:text-dim read-only:text-dim focus-visible:outline-2 focus-visible:outline-amber @max-[32rem]/browser-chrome:pr-2"
+            className="h-7 w-full min-w-0 rounded-lg bg-background pr-9 pl-3 font-mono text-xs text-foreground ring-1 ring-border ring-inset outline-none placeholder:text-muted-foreground read-only:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary @max-[32rem]/browser-chrome:pr-2"
           />
           {/^https?:\/\//i.test(url) ? (
             <button
@@ -630,7 +630,7 @@ export function BrowserChromeRow({
               aria-label="Open in system browser"
               title="Open in system browser"
               onClick={() => openExternally(url)}
-              className="absolute top-0 right-0 grid size-7 place-items-center rounded text-dim opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 @max-[32rem]/browser-chrome:not-focus-visible:hidden"
+              className="absolute top-0 right-0 grid size-7 place-items-center rounded text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 @max-[32rem]/browser-chrome:not-focus-visible:hidden"
             >
               <ExternalLink className="size-3.5" aria-hidden />
             </button>
@@ -650,7 +650,7 @@ export function BrowserChromeRow({
           aria-pressed={annotationMode !== "off"}
           disabled={!hasFrame || !sessionId}
           onClick={toggleAnnotation}
-          className={`${ICON_BUTTON} ${annotationMode !== "off" ? "bg-surface-muted text-ink ring-1 ring-line ring-inset" : "@max-[32rem]/browser-chrome:not-focus-visible:hidden"}`}
+          className={`${ICON_BUTTON} ${annotationMode !== "off" ? "bg-surface-muted text-foreground ring-1 ring-border ring-inset" : "@max-[32rem]/browser-chrome:not-focus-visible:hidden"}`}
         >
           <MousePointer2 className="size-4" strokeWidth={1.5} aria-hidden />
         </button>
@@ -686,8 +686,10 @@ export function BrowserChromeRow({
           >
             <MoreVertical className="size-4" strokeWidth={1.5} aria-hidden />
           </summary>
-          <div className="absolute right-0 top-8 z-20 grid max-h-[min(32rem,80vh)] min-w-44 gap-1 overflow-y-auto rounded-md border border-line bg-panel p-1.5 shadow-xl">
-            <p className="px-2 py-1 text-xs text-dim">Page audio plays on the ADE host computer.</p>
+          <div className="absolute right-0 top-8 z-20 grid max-h-[min(32rem,80vh)] min-w-44 gap-1 overflow-y-auto rounded-md border border-border bg-surface p-1.5 shadow-floating">
+            <p className="px-2 py-1 text-xs text-muted-foreground">
+              Page audio plays on the ADE host computer.
+            </p>
             <button
               type="button"
               aria-pressed={annotationMode !== "off"}
@@ -815,7 +817,7 @@ export function BrowserChromeRow({
               Appearance
               <select
                 aria-label="Page appearance"
-                className="rounded border border-line bg-paper p-1"
+                className="rounded border border-border bg-background p-1"
                 value={settings.colorScheme}
                 onChange={(event) =>
                   void adjust({ colorScheme: event.target.value as BrowserSettings["colorScheme"] })
@@ -832,7 +834,7 @@ export function BrowserChromeRow({
                 aria-label="Search engine"
                 value={searchEngine}
                 onChange={(event) => setSearchEngine(event.target.value)}
-                className="rounded border border-line bg-paper p-1"
+                className="rounded border border-border bg-background p-1"
               >
                 <option value="duckduckgo">DuckDuckGo</option>
                 <option value="google">Google</option>
@@ -857,7 +859,7 @@ export function BrowserChromeRow({
                     /* Storage is optional. */
                   }
                 }}
-                className="rounded border border-line bg-paper p-1"
+                className="rounded border border-border bg-background p-1"
               >
                 <option value="30">30 fps</option>
                 <option value="60">60 fps</option>
@@ -912,7 +914,7 @@ export function BrowserChromeRow({
                   value={customSearch}
                   onChange={(event) => setCustomSearch(event.target.value)}
                   placeholder="https://example.com/?q=%s"
-                  className="rounded border border-line bg-paper p-1"
+                  className="rounded border border-border bg-background p-1"
                 />
                 {!isValidSearchUrlTemplate(customSearch) ? (
                   <span className="text-danger">
@@ -974,14 +976,14 @@ export function BrowserChromeRow({
         {nav?.loading ? (
           <span
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-amber motion-safe:animate-pulse"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-primary motion-safe:animate-pulse"
           />
         ) : null}
       </div>
       {deviceToolbar ? (
         <form
           aria-label="Browser device toolbar"
-          className="flex flex-wrap items-center gap-2 border-b border-line bg-panel px-2 py-1 text-xs"
+          className="flex flex-wrap items-center gap-2 border-b border-border bg-surface px-2 py-1 text-xs"
           onSubmit={(event) => {
             event.preventDefault();
             applyViewportDimensions();
@@ -996,7 +998,7 @@ export function BrowserChromeRow({
         >
           <select
             aria-label="Device preset"
-            className="min-w-0 rounded border border-line bg-paper p-1"
+            className="min-w-0 rounded border border-border bg-background p-1"
             value={fillViewport ? "fill" : devicePreset}
             onChange={(event) => {
               const selected = event.target.value;
@@ -1036,7 +1038,7 @@ export function BrowserChromeRow({
               if (aspectRatio && Number(value) > 0)
                 setDeviceHeight(String(Math.round(Number(value) / aspectRatio)));
             }}
-            className="w-16 rounded border border-line bg-paper p-1"
+            className="w-16 rounded border border-border bg-background p-1"
           />
           <span>×</span>
           <input
@@ -1053,7 +1055,7 @@ export function BrowserChromeRow({
               if (aspectRatio && Number(value) > 0)
                 setDeviceWidth(String(Math.round(Number(value) * aspectRatio)));
             }}
-            className="w-16 rounded border border-line bg-paper p-1"
+            className="w-16 rounded border border-border bg-background p-1"
           />
           <button type="submit" className="btn-quiet btn-xs">
             Apply
@@ -1097,7 +1099,10 @@ export function BrowserChromeRow({
         </form>
       ) : null}
       {capture.error ? (
-        <p role="alert" className="border-b border-line bg-panel px-3 py-1.5 text-xs text-danger">
+        <p
+          role="alert"
+          className="border-b border-border bg-surface px-3 py-1.5 text-xs text-danger"
+        >
           {capture.error}{" "}
           <button type="button" onClick={() => capture.setError(null)}>
             Dismiss
@@ -1105,7 +1110,10 @@ export function BrowserChromeRow({
         </p>
       ) : null}
       {browserError ? (
-        <p role="alert" className="border-b border-line bg-panel px-3 py-1.5 text-xs text-danger">
+        <p
+          role="alert"
+          className="border-b border-border bg-surface px-3 py-1.5 text-xs text-danger"
+        >
           {browserError}
         </p>
       ) : null}
@@ -1113,7 +1121,7 @@ export function BrowserChromeRow({
         <div
           role="dialog"
           aria-label={captureDraft.label}
-          className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-lg rounded-xl border border-line bg-panel p-3 shadow-xl"
+          className="fixed inset-x-3 bottom-3 z-[var(--z-chrome-60)] mx-auto max-w-lg rounded-xl border border-border bg-surface p-3 shadow-floating"
         >
           <div className="mb-2 flex items-center justify-between text-xs font-medium">
             <span>{captureDraft.label}</span>
@@ -1124,12 +1132,12 @@ export function BrowserChromeRow({
                 setCaptureDraft(null);
                 setCaptureNote("");
               }}
-              className="text-dim"
+              className="text-muted-foreground"
             >
               Close
             </button>
           </div>
-          <p className="mb-2 text-xs text-dim">
+          <p className="mb-2 text-xs text-muted-foreground">
             {captureDraft.files.map((file) => file.name).join(" · ")}
           </p>
           {captureDraft.files[0] ? <CapturePreview file={captureDraft.files[0]} /> : null}
@@ -1137,7 +1145,7 @@ export function BrowserChromeRow({
             value={captureNote}
             onChange={(event) => setCaptureNote(event.target.value)}
             placeholder="What should the agent look at?"
-            className="min-h-16 w-full resize-y rounded-lg border border-line bg-paper p-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-amber"
+            className="min-h-16 w-full resize-y rounded-lg border border-border bg-background p-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-primary"
           />
           <div className="mt-2 flex flex-wrap justify-end gap-2">
             <button
@@ -1239,7 +1247,7 @@ export function BrowserChromeRow({
           role="dialog"
           aria-modal="true"
           aria-label="Send browser annotation"
-          className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-h-[85vh] max-w-lg overflow-y-auto rounded-xl border border-line bg-panel p-3 shadow-xl"
+          className="fixed inset-x-3 bottom-3 z-[var(--z-chrome-60)] mx-auto max-h-[85vh] max-w-lg overflow-y-auto rounded-xl border border-border bg-surface p-3 shadow-floating"
         >
           <div className="mb-2 flex items-center justify-between text-xs font-medium">
             <span>Send annotation to conversation</span>
@@ -1250,7 +1258,7 @@ export function BrowserChromeRow({
                 dismissAnnotation();
                 setFeedback("");
               }}
-              className="text-dim"
+              className="text-muted-foreground"
             >
               Cancel
             </button>
@@ -1260,7 +1268,7 @@ export function BrowserChromeRow({
             value={feedback}
             onChange={(event) => setFeedback(event.target.value)}
             placeholder="What should the agent change here?"
-            className="min-h-16 w-full resize-y rounded-lg border border-line bg-paper p-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-amber"
+            className="min-h-16 w-full resize-y rounded-lg border border-border bg-background p-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-primary"
           />
           <div className="mt-2 flex justify-end">
             <button

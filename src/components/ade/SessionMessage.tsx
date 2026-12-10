@@ -1,4 +1,4 @@
-import { memo, useMemo, type ComponentPropsWithoutRef } from "react";
+import { memo, useMemo, useState, type ComponentPropsWithoutRef } from "react";
 import { File } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
@@ -38,7 +38,7 @@ function AttachmentChips({ attachments }: { attachments: MessageAttachment[] }) 
       {attachments.map((a) => (
         <div
           key={a.id}
-          className="flex max-w-56 items-center gap-2 rounded-md border border-line bg-panel px-2 py-1"
+          className="flex max-w-56 items-center gap-2 rounded-md border border-border bg-surface px-2 py-1"
         >
           {a.kind === "image" ? (
             <img
@@ -47,12 +47,12 @@ function AttachmentChips({ attachments }: { attachments: MessageAttachment[] }) 
               className="size-12 rounded-xs object-cover"
             />
           ) : (
-            <File className="size-4 shrink-0 text-dim" strokeWidth={1.5} aria-hidden />
+            <File className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden />
           )}
           <span className="min-w-0 truncate text-xs" title={a.name}>
             {a.name}
             {a.kind === "file" ? (
-              <span className="text-dim"> · {formatAttachmentSize(a.size)}</span>
+              <span className="text-muted-foreground"> · {formatAttachmentSize(a.size)}</span>
             ) : null}
           </span>
         </div>
@@ -128,25 +128,28 @@ export const SessionMessage = memo(function SessionMessage({
 }) {
   const { role, attachments = [], kind } = message;
   const text = role === "user" && message.presentation ? message.presentation.text : message.text;
+  const [thinkingOpen, setThinkingOpen] = useState(streaming);
   // The same object until the project changes, so parsed Markdown is kept (see AdeMarkdown).
   const components = useMemo(() => markdownComponents(projectId), [projectId]);
   if (kind === "thinking") {
     return (
       <div
         data-testid="thinking-block"
-        className="min-w-0 max-w-[min(85%,100%)] border-l-2 border-line pl-3 text-ui leading-5 text-[color:var(--text-secondary)] [overflow-wrap:anywhere]"
+        className="min-w-0 max-w-[min(85%,100%)] border-l-2 border-border pl-3 text-ui leading-5 text-[color:var(--text-secondary)] [overflow-wrap:anywhere]"
       >
         {streaming ? (
           <TextShimmer as="p" className="label-section mb-1">
             Thinking
           </TextShimmer>
         ) : (
-          <div className="label-section mb-1 text-dim">Thought</div>
+          <div className="label-section mb-1 text-muted-foreground">Thought</div>
         )}
-        <Collapsible defaultOpen={streaming}>
-          <CollapsibleTrigger className="rounded text-left text-xs text-dim underline underline-offset-2 [&[data-state=open]_.show]:hidden [&[data-state=closed]_.hide]:hidden">
-            <span className="show">Show thinking</span>
-            <span className="hide">Hide thinking</span>
+        <Collapsible open={thinkingOpen} onOpenChange={setThinkingOpen}>
+          <CollapsibleTrigger
+            aria-expanded={thinkingOpen}
+            className="min-h-6 rounded px-1 text-left text-xs text-muted-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            {thinkingOpen ? "Hide thinking" : "Show thinking"}
           </CollapsibleTrigger>
           <CollapsibleContent className="mt-2 min-w-0 overflow-hidden whitespace-pre-wrap break-words data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
             {text}
@@ -169,7 +172,7 @@ export const SessionMessage = memo(function SessionMessage({
   const attachmentRow = attachments.length ? <AttachmentChips attachments={attachments} /> : null;
 
   const content = structured ? (
-    <pre className="max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-ink/5 p-3 font-mono text-xs leading-relaxed">
+    <pre className="max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-foreground/5 p-3 font-mono text-xs leading-relaxed">
       {text}
     </pre>
   ) : role === "agent" ? (
@@ -188,7 +191,7 @@ export const SessionMessage = memo(function SessionMessage({
     return (
       <div className="flex min-w-0 justify-end">
         <Collapsible className="min-w-0 max-w-[min(85%,100%)]">
-          <CollapsibleTrigger className="flex w-full flex-col items-stretch gap-2 rounded-xl bg-surface-muted px-4 py-2 text-left font-mono text-xs text-ink/80 transition-colors hover:text-ink [&[data-state=open]_.show]:hidden [&[data-state=closed]_.hide]:hidden">
+          <CollapsibleTrigger className="flex w-full flex-col items-stretch gap-2 rounded-xl bg-surface-muted px-4 py-2 text-left font-mono text-xs text-foreground/80 transition-colors hover:text-foreground [&[data-state=open]_.show]:hidden [&[data-state=closed]_.hide]:hidden">
             <span className="flex w-full items-center gap-2">
               <span className="show truncate">Your prompt · {lineCount} lines</span>
               <span className="hide">Hide prompt</span>
@@ -196,7 +199,7 @@ export const SessionMessage = memo(function SessionMessage({
             {contextRow}
             {attachmentRow}
           </CollapsibleTrigger>
-          <CollapsibleContent className="mt-2 min-w-0 overflow-hidden rounded-xl data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down bg-surface-muted px-4 py-3 text-sm leading-5.5 text-ink [overflow-wrap:anywhere]">
+          <CollapsibleContent className="mt-2 min-w-0 overflow-hidden rounded-xl data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down bg-surface-muted px-4 py-3 text-sm leading-5.5 text-foreground [overflow-wrap:anywhere]">
             <div className="whitespace-pre-wrap break-words">{text}</div>
             <AttachmentVideos attachments={attachments} />
           </CollapsibleContent>
@@ -208,8 +211,8 @@ export const SessionMessage = memo(function SessionMessage({
   // ADE's own notices sit in the margin of the conversation, quieter than replies.
   if (role === "system") {
     return (
-      <div className="min-w-0 max-w-[min(85%,100%)] border-l-2 border-line pl-3 text-ui leading-5 text-[color:var(--text-secondary)] [overflow-wrap:anywhere]">
-        <div className="label-section mb-1 text-dim">ADE</div>
+      <div className="min-w-0 max-w-[min(85%,100%)] border-l-2 border-border pl-3 text-ui leading-5 text-[color:var(--text-secondary)] [overflow-wrap:anywhere]">
+        <div className="label-section mb-1 text-muted-foreground">ADE</div>
         {content}
         {attachmentRow}
       </div>
@@ -219,17 +222,19 @@ export const SessionMessage = memo(function SessionMessage({
   return (
     <div className={`flex min-w-0 ${role === "user" ? "justify-end" : "justify-start"}`}>
       <div
-        className={`min-w-0 max-w-[min(85%,100%)] overflow-hidden px-4 py-3 text-sm leading-5.5 [overflow-wrap:anywhere] ${role === "user" ? "rounded-xl bg-surface-muted text-ink" : "card-panel"}`}
+        className={`min-w-0 max-w-[min(85%,100%)] overflow-hidden px-4 py-3 text-sm leading-5.5 [overflow-wrap:anywhere] ${role === "user" ? "rounded-xl bg-surface-muted text-foreground" : "card-panel"}`}
       >
         {role === "agent" && <div className="label-section mb-1">{agentName}</div>}
         {collapseAgent ? (
           <Collapsible>
-            <p className="line-clamp-3 font-mono text-xs text-dim">{text.slice(0, 320)}</p>
+            <p className="line-clamp-3 font-mono text-xs text-muted-foreground">
+              {text.slice(0, 320)}
+            </p>
             <CollapsibleTrigger className="mt-2 rounded text-left font-mono text-xs text-teal underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal [&[data-state=open]_.show]:hidden [&[data-state=closed]_.hide]:hidden">
               <span className="show">Show structured output · {lineCount} lines</span>
               <span className="hide">Hide details</span>
             </CollapsibleTrigger>
-            <CollapsibleContent className="mt-3 min-w-0 overflow-hidden border-t border-line pt-3 data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
+            <CollapsibleContent className="mt-3 min-w-0 overflow-hidden border-t border-border pt-3 data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
               {content}
             </CollapsibleContent>
           </Collapsible>

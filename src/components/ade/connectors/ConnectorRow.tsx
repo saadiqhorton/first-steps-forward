@@ -10,7 +10,7 @@ export type TestState =
   | { status: "info"; text: string };
 
 const ICON_BUTTON =
-  "grid size-7 shrink-0 place-items-center rounded-lg text-dim transition-colors hover:bg-ink/[0.04] hover:text-ink";
+  "grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground";
 
 /** The 28px mark tile used by rows and preset cards. */
 export function ConnectorLogo({
@@ -20,11 +20,11 @@ export function ConnectorLogo({
 }) {
   const Icon = connector.transport === "stdio" ? SquareTerminal : Globe;
   return (
-    <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-sm border border-line bg-paper">
+    <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-sm border border-border bg-background">
       {connector.preset ? (
         <img src={PRESET_LOGOS[connector.preset]} alt="" className="size-4.5 object-contain" />
       ) : (
-        <Icon className="size-4 text-dim" strokeWidth={1.5} aria-hidden />
+        <Icon className="size-4 text-muted-foreground" strokeWidth={1.5} aria-hidden />
       )}
     </span>
   );
@@ -58,16 +58,16 @@ export function ConnectorRow({
       <div className={`grid min-w-0 flex-1 basis-48 gap-0.5 ${dim}`}>
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate text-ui font-medium leading-normal">{connector.label}</span>
-          <span className="shrink-0 rounded-full border border-line px-2 font-mono text-2xs leading-normal text-dim">
+          <span className="shrink-0 rounded-full border border-border px-2 font-mono text-2xs leading-normal text-muted-foreground">
             {connector.name}
           </span>
         </div>
-        <div className="truncate font-mono text-caption leading-tight text-dim">
+        <div className="truncate font-mono text-caption leading-tight text-muted-foreground">
           {targetLine(connector)}
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs leading-normal text-(--text-secondary)">
           <span>{scopeSummary(connector, projectNames)}</span>
-          <span className="text-dim" aria-hidden>
+          <span className="text-muted-foreground" aria-hidden>
             ·
           </span>
           <span>{keySummary(connector)}</span>
@@ -128,7 +128,7 @@ export function ConnectorRow({
       {test?.status === "ok" && toolsOpen && (
         <div
           id={`connector-tools-${connector.id}`}
-          className="ml-10 grid basis-full gap-2 rounded-md border border-line bg-panel p-3"
+          className="ml-10 grid basis-full gap-2 rounded-md border border-border bg-surface p-3"
         >
           <div className="label-mono">Available tools</div>
           {test.tools.length ? (
@@ -136,14 +136,14 @@ export function ConnectorRow({
               {test.tools.map((tool) => (
                 <li
                   key={tool}
-                  className="rounded-sm border border-line bg-paper px-2 py-1 font-mono text-2xs leading-normal text-(--text-secondary)"
+                  className="rounded-sm border border-border bg-background px-2 py-1 font-mono text-2xs leading-normal text-(--text-secondary)"
                 >
                   {tool}
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-xs leading-normal text-dim">
+            <p className="text-xs leading-normal text-muted-foreground">
               This server did not advertise any tools.
             </p>
           )}
@@ -156,9 +156,13 @@ export function ConnectorRow({
 function TestResult({ test }: { test?: TestState | undefined }) {
   if (!test) return null;
   if (test.status === "pending")
-    return <span className="text-xs leading-[normal] text-dim">Testing…</span>;
+    return <span className="text-xs leading-[normal] text-muted-foreground">Testing…</span>;
   const tone =
-    test.status === "ok" ? "text-teal-deep" : test.status === "error" ? "text-danger" : "text-dim";
+    test.status === "ok"
+      ? "text-teal-deep"
+      : test.status === "error"
+        ? "text-danger"
+        : "text-muted-foreground";
   return (
     <span
       role="status"

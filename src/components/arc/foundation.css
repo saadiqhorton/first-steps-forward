@@ -38,7 +38,7 @@
   --control-on-subtle: color-mix(in oklch, var(--control-on) 10%, transparent);
   /* Slider fills. Same as --control-on except neutral dark, where a mid grey keeps the white thumb distinct. */
   --control-fill: var(--control-on);
-  /* Product decision: no focus rings anywhere. Kept as a token so existing rules resolve to nothing. */
+  /* ADE overrides this to --accent on :root in styles.css (WCAG 2.4.7). */
   --focus-ring: transparent;
   --success: oklch(49% .19 150);
   --warning: oklch(58% .18 75);
@@ -46,7 +46,7 @@
   --shadow-resting: 0 1px 2px oklch(0% 0 0 / .035);
   --shadow-raised: 0 6px 18px oklch(0% 0 0 / .065), 0 1px 3px oklch(0% 0 0 / .035);
   --shadow-floating: 0 20px 48px oklch(0% 0 0 / .105), 0 3px 10px oklch(0% 0 0 / .045);
-  /* Brand gradient: soft lavender to warm peach. Light enough for dark text (--arc-gradient-foreground, >12:1). */
+  /* Arc kit only. ADE product UI must not use --arc-gradient* (amber accent, no brand wash). */
   --arc-gradient-from: oklch(90% .045 300);
   --arc-gradient-to: oklch(92% .045 65);
   --arc-gradient: linear-gradient(100deg, var(--arc-gradient-from), var(--arc-gradient-to));
@@ -119,6 +119,7 @@
 }
 
 :root[data-accent="neutral"] { --accent: oklch(33% 0 0); --accent-strong: oklch(24% 0 0); --accent-subtle: oklch(33% 0 0 / .1); }
+/* Dead kit for ADE: product never sets data-accent="violet". Amber is the only ADE accent. */
 :root[data-accent="violet"] { --accent: #7747ff; --accent-strong: #5528ce; --accent-subtle: rgb(119 71 255 / .13); }
 :root[data-accent="blue"] { --accent: #0562ef; --accent-strong: #074db7; --accent-subtle: rgb(5 98 239 / .12); }
 :root[data-accent="green"] { --accent: #0db879; --accent-strong: #087c54; --accent-subtle: rgb(13 184 121 / .13); --accent-foreground: #102016; }
@@ -175,5 +176,8 @@
   }
 }
 
-/* No focus rings or outlines for any input method (product decision). */
-:is(*:focus, *:focus-visible, *:focus-within) { outline: none !important; }
+/* Keyboard focus uses --focus-ring. ADE sets that token to --accent so the ring is visible (WCAG 2.4.7). */
+:focus-visible {
+  outline: var(--border-width-thick) solid var(--focus-ring);
+  outline-offset: var(--space-focus-offset);
+}

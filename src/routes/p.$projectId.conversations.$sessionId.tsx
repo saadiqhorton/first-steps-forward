@@ -5,7 +5,7 @@ import { useAdeState } from "@/lib/ade/store";
 import { markViewed } from "@/lib/ade/viewed";
 
 export const Route = createFileRoute("/p/$projectId/conversations/$sessionId")({
-  head: () => ({ meta: [{ title: "Work session — ADE" }] }),
+  head: () => ({ meta: [{ title: "Work session: ADE" }] }),
   component: ProjectSessionPage,
   notFoundComponent: () => (
     <main className="grid flex-1 place-items-center">

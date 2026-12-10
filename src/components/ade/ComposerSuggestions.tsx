@@ -86,13 +86,13 @@ export function ComposerSuggestions({
 }) {
   return (
     <div
-      className="absolute bottom-full left-0 z-40 mb-2 max-h-72 w-full overflow-y-auto rounded-xl border border-line bg-surface-raised p-1 shadow-xl"
+      className="absolute bottom-full left-0 z-40 mb-2 max-h-72 w-full overflow-y-auto rounded-xl border border-border bg-surface-raised p-1 shadow-floating"
       role="listbox"
       aria-label={
         kind === "command" ? "Commands, workflows, and skills" : "Project files and folders"
       }
     >
-      <p className="px-3 py-2 text-xs text-dim">
+      <p className="px-3 py-2 text-xs text-muted-foreground">
         {kind === "command" ? "Commands, workflows, and skills" : "Project files and folders"}
       </p>
       {options.map((option, index) => {
@@ -139,12 +139,12 @@ export function ComposerSuggestions({
             aria-selected={index === active}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onSelect(option)}
-            className={`flex w-full items-start gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-ink/[0.06] ${index === active ? "bg-ink/[0.06]" : ""}`}
+            className={`flex w-full items-start gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-foreground/[0.06] ${index === active ? "bg-foreground/[0.06]" : ""}`}
           >
-            <Icon className="mt-0.5 size-4 shrink-0 text-dim" aria-hidden />
+            <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
             <span className="min-w-0">
               <span className="block truncate font-medium">{label}</span>
-              <span className="block truncate text-xs text-dim">
+              <span className="block truncate text-xs text-muted-foreground">
                 {option.kind === "goal"
                   ? "Command · "
                   : option.kind === "workflow"
@@ -158,12 +158,12 @@ export function ComposerSuggestions({
           </button>
         );
       })}
-      {loading && <p className="px-3 py-2 text-xs text-dim">Searching…</p>}
+      {loading && <p className="px-3 py-2 text-xs text-muted-foreground">Searching…</p>}
       {error && (
         <p className="px-3 py-2 text-xs text-danger">Some suggestions could not be loaded.</p>
       )}
       {!loading && !error && !options.length && (
-        <p className="px-3 py-2 text-xs text-dim">No matches found.</p>
+        <p className="px-3 py-2 text-xs text-muted-foreground">No matches found.</p>
       )}
     </div>
   );

@@ -27,11 +27,11 @@ import { askConfirm, warnUser } from "@/lib/ade/userNotices";
 
 const STATUS: Record<ProcessRecord["status"], { label: string; dot: string; text: string }> = {
   running: { label: "Running", dot: "bg-teal", text: "text-teal" },
-  starting: { label: "Starting…", dot: "bg-amber", text: "text-dim" },
-  stopping: { label: "Stop requested…", dot: "bg-amber", text: "text-dim" },
-  unverified: { label: "Needs checking", dot: "bg-amber", text: "text-amber-deep" },
+  starting: { label: "Starting…", dot: "bg-primary", text: "text-muted-foreground" },
+  stopping: { label: "Stop requested…", dot: "bg-primary", text: "text-muted-foreground" },
+  unverified: { label: "Needs checking", dot: "bg-primary", text: "text-primary-deep" },
   failed: { label: "Couldn't stop", dot: "bg-danger", text: "text-danger" },
-  stopped: { label: "Stopped", dot: "bg-dim", text: "text-dim" },
+  stopped: { label: "Stopped", dot: "bg-muted-foreground", text: "text-muted-foreground" },
 };
 
 function addressOf(proc: ProcessRecord) {
@@ -74,7 +74,7 @@ function ProcessOutput({ proc, active }: { proc: ProcessRecord; active: boolean 
   return (
     <div className="flex min-w-0 flex-col">
       <div className="flex items-center gap-2 pb-1.5">
-        <span className="inline-flex items-center gap-1.5 font-mono text-caption tracking-normal text-dim">
+        <span className="inline-flex items-center gap-1.5 font-mono text-caption tracking-normal text-muted-foreground">
           <Terminal className="size-3.5" strokeWidth={1.75} aria-hidden />
           {follow ? "Following log" : "Scrolled back"}
         </span>
@@ -87,7 +87,7 @@ function ProcessOutput({ proc, active }: { proc: ProcessRecord; active: boolean 
                 const el = ref.current;
                 if (el) el.scrollTop = el.scrollHeight;
               }}
-              className="inline-flex h-6 items-center gap-1 rounded-lg border border-amber/45 bg-amber/[0.08] px-1.5 text-caption text-amber-deep transition-colors hover:bg-amber/[0.12]"
+              className="inline-flex h-6 items-center gap-1 rounded-lg border border-primary/45 bg-primary/[0.08] px-1.5 text-caption text-primary-deep transition-colors hover:bg-primary/[0.12]"
             >
               <ArrowDown className="size-3" strokeWidth={1.75} aria-hidden />
               Follow latest
@@ -99,8 +99,8 @@ function ProcessOutput({ proc, active }: { proc: ProcessRecord; active: boolean 
             onClick={() => setWrap((value) => !value)}
             className={`inline-flex h-6 items-center gap-1 rounded-lg border px-1.5 text-caption transition-colors ${
               wrap
-                ? "border-line bg-surface-muted text-ink"
-                : "border-transparent text-dim hover:bg-ink/[0.04] hover:text-ink"
+                ? "border-border bg-surface-muted text-foreground"
+                : "border-transparent text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground"
             }`}
           >
             <WrapText className="size-3" strokeWidth={1.75} aria-hidden />
@@ -113,7 +113,7 @@ function ProcessOutput({ proc, active }: { proc: ProcessRecord; active: boolean 
         onScroll={onScroll}
         tabIndex={0}
         aria-label={`Output of ${proc.name}`}
-        className={`h-[184px] overflow-auto rounded-md bg-deck px-3 py-2 font-mono text-caption leading-[1.6] tracking-normal text-deck-foreground outline-none focus-visible:ring-2 focus-visible:ring-amber ${
+        className={`h-[184px] overflow-auto rounded-md bg-deck px-3 py-2 font-mono text-caption leading-[1.6] tracking-normal text-deck-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary ${
           wrap ? "whitespace-pre-wrap break-words" : "whitespace-pre"
         }`}
       >
@@ -121,7 +121,7 @@ function ProcessOutput({ proc, active }: { proc: ProcessRecord; active: boolean 
           ? lines.map((line, index) => (
               <div
                 key={line.n}
-                className={index === lines.length - 1 ? "-ml-2 border-l-2 border-amber pl-2" : ""}
+                className={index === lines.length - 1 ? "-ml-2 border-l-2 border-primary pl-2" : ""}
               >
                 {line.text || " "}
               </div>
@@ -130,7 +130,7 @@ function ProcessOutput({ proc, active }: { proc: ProcessRecord; active: boolean 
             ? "Loading output…"
             : "No output recorded yet"}
       </pre>
-      <div className="flex justify-between gap-2 pt-1.5 font-mono text-caption tabular-nums text-dim">
+      <div className="flex justify-between gap-2 pt-1.5 font-mono text-caption tabular-nums text-muted-foreground">
         <span>{query.data?.total ?? 0} lines</span>
         {query.isError ? <span>Output is unavailable</span> : null}
       </div>
@@ -191,14 +191,14 @@ function ExpandedProcess({
   };
 
   return (
-    <div className="grid gap-2 border-t border-line/70 px-2 pb-2 pl-6 pt-2">
+    <div className="grid gap-2 border-t border-border/70 px-2 pb-2 pl-6 pt-2">
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         {address ? (
           <button
             type="button"
             onClick={copy}
             title="Copy address"
-            className="inline-flex h-6 min-w-0 items-center gap-1.5 rounded-lg border border-line bg-paper px-1.5 font-mono text-caption tracking-normal hover:border-amber"
+            className="inline-flex h-6 min-w-0 items-center gap-1.5 rounded-lg border border-border bg-background px-1.5 font-mono text-caption tracking-normal hover:border-primary"
           >
             <span className="truncate">
               {address.replace(/^https?:\/\//, "").replace(/\/$/, "")}
@@ -206,18 +206,22 @@ function ExpandedProcess({
             {copied ? (
               <Check className="size-3 shrink-0 text-teal" strokeWidth={1.75} aria-hidden />
             ) : (
-              <Copy className="size-3 shrink-0 text-dim" strokeWidth={1.75} aria-hidden />
+              <Copy
+                className="size-3 shrink-0 text-muted-foreground"
+                strokeWidth={1.75}
+                aria-hidden
+              />
             )}
           </button>
         ) : (
-          <span className="font-mono text-caption text-dim">No website</span>
+          <span className="font-mono text-caption text-muted-foreground">No website</span>
         )}
         <div className="ml-auto flex items-center gap-1">
           <button
             type="button"
             disabled={!address || proc.status !== "running"}
             onClick={() => address && requestPreviewOpen(address)}
-            className="btn-quiet btn-xs disabled:opacity-50"
+            className="btn-quiet btn-xs "
           >
             Open
             <ExternalLink className="size-3" strokeWidth={1.75} aria-hidden />
@@ -226,7 +230,7 @@ function ExpandedProcess({
             type="button"
             onClick={stop}
             disabled={busy === "stop" || proc.status === "stopping"}
-            className="btn-quiet btn-xs disabled:opacity-60"
+            className="btn-quiet btn-xs "
           >
             {busy === "stop" || proc.status === "stopping" ? (
               <Loader2 className="size-3 animate-spin" strokeWidth={1.75} aria-hidden />
@@ -243,13 +247,13 @@ function ExpandedProcess({
       </div>
 
       {proc.status === "unverified" ? (
-        <div className="flex items-center justify-between gap-2 rounded-lg border-l-2 border-amber bg-surface-muted px-2 py-1.5 text-caption text-dim">
+        <div className="flex items-center justify-between gap-2 rounded-lg border-l-2 border-primary bg-surface-muted px-2 py-1.5 text-caption text-muted-foreground">
           <span>ADE can't confirm this is still running</span>
           <button
             type="button"
             onClick={acknowledge}
             disabled={busy === "ack"}
-            className="shrink-0 text-caption font-medium text-ink hover:text-amber-deep"
+            className="shrink-0 text-caption font-medium text-foreground hover:text-primary-deep"
           >
             Mark as good
           </button>
@@ -263,7 +267,7 @@ function ExpandedProcess({
         </div>
       ) : null}
 
-      <div className="flex min-w-0 items-center gap-1.5 font-mono text-caption text-dim">
+      <div className="flex min-w-0 items-center gap-1.5 font-mono text-caption text-muted-foreground">
         <span className={meta.text}>{meta.label}</span>
         <span aria-hidden>·</span>
         <span className="truncate">{proc.command}</span>
@@ -382,9 +386,9 @@ export function ProcessesPane({
   };
 
   return (
-    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-panel">
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
       <div className="shrink-0 px-3 pb-2 pt-3">
-        <label className="flex h-8 items-center gap-1.5 rounded-md border border-line bg-paper px-2 text-dim focus-within:border-amber">
+        <label className="flex h-8 items-center gap-1.5 rounded-md border border-border bg-background px-2 text-muted-foreground focus-within:border-primary">
           <Search className="size-3.5" strokeWidth={1.75} aria-hidden />
           <input
             type="search"
@@ -392,21 +396,21 @@ export function ProcessesPane({
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search"
             aria-label="Search processes"
-            className="min-w-0 flex-1 bg-transparent py-1.5 text-(length:--text-xs) tracking-normal text-ink outline-none placeholder:text-dim"
+            className="min-w-0 flex-1 bg-transparent py-1.5 text-(length:--text-xs) tracking-normal text-foreground outline-none placeholder:text-muted-foreground"
           />
         </label>
       </div>
 
       {checks > 0 ? (
-        <div className="mx-2 mb-1 flex items-center gap-2 border-b border-line px-1.5 pb-2 text-(length:--text-xs) text-dim">
-          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-amber" />
+        <div className="mx-2 mb-1 flex items-center gap-2 border-b border-border px-1.5 pb-2 text-(length:--text-xs) text-muted-foreground">
+          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-primary" />
           <span>
             {checks === 1 ? "1 process needs checking" : `${checks} processes need checking`}
           </span>
           <button
             type="button"
             onClick={markAllGood}
-            className="ml-auto shrink-0 text-caption text-ink transition-colors hover:text-amber-deep"
+            className="ml-auto shrink-0 text-caption text-foreground transition-colors hover:text-primary-deep"
           >
             Mark all as good
           </button>
@@ -415,17 +419,19 @@ export function ProcessesPane({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         {query.isPending ? (
-          <p className="px-2 py-3 text-(length:--text-xs) text-dim">Loading processes…</p>
+          <p className="px-2 py-3 text-(length:--text-xs) text-muted-foreground">
+            Loading processes…
+          </p>
         ) : query.isError ? (
           <p className="px-2 py-3 text-(length:--text-xs) text-danger">
             {query.error instanceof Error ? query.error.message : "Processes are unavailable"}
           </p>
         ) : !processes.length ? (
-          <div className="grid justify-items-center gap-2 px-4 py-10 text-center text-dim">
-            <span className="grid size-9 place-items-center rounded-md border border-line bg-paper">
+          <div className="grid justify-items-center gap-2 px-4 py-10 text-center text-muted-foreground">
+            <span className="grid size-9 place-items-center rounded-md border border-border bg-background">
               <Terminal className="size-4" strokeWidth={1.75} aria-hidden />
             </span>
-            <h2 className="font-display text-(length:--text-sm) font-medium text-ink">
+            <h2 className="font-display text-(length:--text-sm) font-medium text-foreground">
               Nothing running yet
             </h2>
             <p className="max-w-[28ch] text-xs leading-relaxed">
@@ -434,7 +440,7 @@ export function ProcessesPane({
             </p>
           </div>
         ) : !groups.length ? (
-          <p className="px-2 py-3 text-(length:--text-xs) text-dim">
+          <p className="px-2 py-3 text-(length:--text-xs) text-muted-foreground">
             No processes match “{search}”
           </p>
         ) : (
@@ -444,9 +450,9 @@ export function ProcessesPane({
               <section
                 key={group.sessionId || "outside"}
                 aria-label="Processes by conversation"
-                className={groupIndex > 0 ? "mt-2 border-t border-line/70 pt-2" : ""}
+                className={groupIndex > 0 ? "mt-2 border-t border-border/70 pt-2" : ""}
               >
-                <div className="flex min-w-0 items-baseline gap-2 px-2 pb-1 pt-2 text-(length:--text-xs) text-dim">
+                <div className="flex min-w-0 items-baseline gap-2 px-2 pb-1 pt-2 text-(length:--text-xs) text-muted-foreground">
                   <span className="min-w-0 truncate font-medium">
                     {conversation
                       ? sessionTitle(conversation.displayRequest ?? conversation.request)
@@ -462,7 +468,7 @@ export function ProcessesPane({
                   return (
                     <div
                       key={proc.id}
-                      className={`rounded-md transition-colors ${expanded ? "bg-ink/[0.04]" : "hover:bg-ink/[0.03]"}`}
+                      className={`rounded-md transition-colors ${expanded ? "bg-foreground/[0.04]" : "hover:bg-foreground/[0.03]"}`}
                     >
                       <div className="flex min-h-12 items-stretch">
                         <button
@@ -478,7 +484,7 @@ export function ProcessesPane({
                             <span className="truncate text-ui font-medium leading-[18px] tracking-normal">
                               {proc.name}
                             </span>
-                            <span className="flex min-w-0 items-center justify-between gap-2 font-mono text-caption leading-4 tracking-normal text-dim">
+                            <span className="flex min-w-0 items-center justify-between gap-2 font-mono text-caption leading-4 tracking-normal text-muted-foreground">
                               <span className="truncate">
                                 {address
                                   ? address.replace(/^https?:\/\//, "").replace(/\/$/, "")
@@ -494,7 +500,7 @@ export function ProcessesPane({
                             </span>
                           </span>
                           <ChevronRight
-                            className={`mt-0.5 size-3.5 shrink-0 text-dim transition-transform ${
+                            className={`mt-0.5 size-3.5 shrink-0 text-muted-foreground transition-transform ${
                               expanded ? "rotate-90" : ""
                             }`}
                             strokeWidth={1.75}
@@ -507,7 +513,7 @@ export function ProcessesPane({
                             onClick={() => requestPreviewOpen(address)}
                             aria-label={`Open ${address}`}
                             title={`Open ${address}`}
-                            className="my-auto mr-1 grid size-7 shrink-0 place-items-center rounded-lg text-dim transition-colors hover:bg-ink/[0.06] hover:text-ink"
+                            className="my-auto mr-1 grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
                           >
                             <ExternalLink className="size-3.5" strokeWidth={1.75} aria-hidden />
                           </button>
@@ -525,15 +531,15 @@ export function ProcessesPane({
         )}
       </div>
 
-      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line px-3 py-2">
-        <span className="font-mono text-caption tabular-nums text-dim">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-2">
+        <span className="font-mono text-caption tabular-nums text-muted-foreground">
           {processes.length} in this project
         </span>
         <button
           type="button"
           onClick={stopAll}
           disabled={!processes.length || stoppingAll}
-          className="text-caption text-dim transition-colors hover:text-ink disabled:opacity-50"
+          className="text-caption text-muted-foreground transition-colors hover:text-foreground "
         >
           {stoppingAll ? "Stopping…" : "Stop all"}
         </button>
@@ -542,7 +548,7 @@ export function ProcessesPane({
       {error ? (
         <div
           role="status"
-          className="pointer-events-none absolute bottom-10 left-2 right-2 z-20 flex items-center gap-1.5 rounded-lg border border-danger/40 bg-surface-raised px-2 py-1.5 text-caption text-danger shadow-lg"
+          className="pointer-events-none absolute bottom-10 left-2 right-2 z-20 flex items-center gap-1.5 rounded-lg border border-danger/40 bg-surface-raised px-2 py-1.5 text-caption text-danger shadow-floating"
         >
           <AlertTriangle className="size-3 shrink-0" strokeWidth={1.75} aria-hidden />
           {error}

@@ -67,7 +67,7 @@ export function ChangesRail({ state }: { state: CustomizeState | undefined }) {
   const ready = state?.available && state.setup.status === "ready";
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col bg-panel">
+    <div className="flex h-full min-h-0 w-full flex-col bg-surface">
       <div className="flex shrink-0 items-center gap-2 px-4 pt-5 pb-2">
         <h2 className="text-lg font-medium leading-none">Changes</h2>
         <Link
@@ -75,7 +75,7 @@ export function ChangesRail({ state }: { state: CustomizeState | undefined }) {
           onClick={() => setPane("conversation")}
           aria-label="New change"
           title="New change"
-          className="ml-auto grid size-7 place-items-center rounded-lg text-dim transition-colors hover:bg-ink/[0.04] hover:text-ink focus-visible:outline-2 focus-visible:outline-amber"
+          className="ml-auto grid size-7 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
         >
           <Plus className="size-4" aria-hidden strokeWidth={1.5} />
         </Link>
@@ -84,7 +84,7 @@ export function ChangesRail({ state }: { state: CustomizeState | undefined }) {
       <div className="shrink-0 px-2 pb-2">
         <label className="relative block">
           <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-dim"
+            className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground"
             strokeWidth={1.5}
             aria-hidden
           />
@@ -94,7 +94,7 @@ export function ChangesRail({ state }: { state: CustomizeState | undefined }) {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search changes"
             aria-label="Search changes"
-            className="h-8 w-full rounded-md border border-line bg-paper pr-3 pl-8 text-ui text-ink placeholder:text-dim focus-visible:outline-2 focus-visible:outline-amber"
+            className="h-8 w-full rounded-md border border-border bg-background pr-3 pl-8 text-ui text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary"
           />
         </label>
       </div>
@@ -128,20 +128,23 @@ export function ChangesRail({ state }: { state: CustomizeState | undefined }) {
                 onClick={() => setPane("conversation")}
                 aria-current={active ? "page" : undefined}
                 className={`relative isolate block w-full overflow-hidden rounded-md px-3 py-2 text-left transition-colors ${
-                  active ? "" : "hover:bg-ink/[0.04]"
+                  active ? "" : "hover:bg-foreground/[0.04]"
                 }`}
               >
                 {active && (
                   <GlideIndicator
                     id="customize-change-active"
-                    className="absolute inset-0 -z-10 rounded-md bg-surface-muted ring-1 ring-ink/[0.08] ring-inset"
+                    className="absolute inset-0 -z-10 rounded-md bg-surface-muted ring-1 ring-foreground/[0.08] ring-inset"
                   />
                 )}
-                <p className="line-clamp-1 text-ui leading-5 text-ink" title={change.request}>
+                <p
+                  className="line-clamp-1 text-ui leading-5 text-foreground"
+                  title={change.request}
+                >
                   {change.title}
                 </p>
                 <div className="mt-1 flex h-4 items-center gap-2 overflow-hidden whitespace-nowrap">
-                  <span className="min-w-0 truncate text-xs text-dim tabular-nums">
+                  <span className="min-w-0 truncate text-xs text-muted-foreground tabular-nums">
                     {agent?.short ?? change.agentId} · {changeDate(now, change.createdAt)}
                   </span>
                   <span className="ml-auto">
@@ -154,10 +157,10 @@ export function ChangesRail({ state }: { state: CustomizeState | undefined }) {
         })}
         {list.length === 0 &&
           (!ready && state?.available ? (
-            <div className="px-3 py-6 text-xs leading-5 text-dim">
+            <div className="px-3 py-6 text-xs leading-5 text-muted-foreground">
               <p>No changes yet.</p>
               <p className="mt-1">
-                Start with <span className="text-ink">Set up customization</span>
+                Start with <span className="text-foreground">Set up customization</span>
                 <span className="hidden lg:inline"> on the right</span>.
               </p>
               <button
@@ -169,17 +172,17 @@ export function ChangesRail({ state }: { state: CustomizeState | undefined }) {
               </button>
             </div>
           ) : (
-            <p className="px-3 py-6 text-xs text-dim">
+            <p className="px-3 py-6 text-xs text-muted-foreground">
               {!ready ? "No changes yet." : query.trim() ? "No changes match." : "No changes here."}
             </p>
           ))}
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-line px-3 py-3">
-        <span className="text-xs whitespace-nowrap text-dim tabular-nums">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-border px-3 py-3">
+        <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
           {list.length} change{list.length === 1 ? "" : "s"}
         </span>
-        <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-xs whitespace-nowrap text-dim">
+        <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground">
           <input
             type="checkbox"
             checked={showRemoved}

@@ -19,7 +19,7 @@ const FileTab = lazy(() =>
 );
 
 export const Route = createFileRoute("/p/$projectId/files")({
-  head: () => ({ meta: [{ title: "Files — ADE" }] }),
+  head: () => ({ meta: [{ title: "Files: ADE" }] }),
   component: FilesPage,
 });
 
@@ -247,7 +247,7 @@ function FilesPage() {
       <div id={MAIN_PANEL} className="min-h-0 min-w-0 flex-1 overflow-hidden">
         <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
           <div
-            className="flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-line bg-panel"
+            className="flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-border bg-surface"
             aria-label="Open files"
             role="tablist"
           >
@@ -257,7 +257,9 @@ function FilesPage() {
               aria-selected={homeActive}
               onClick={goHome}
               className={`shrink-0 border-b-2 px-3 text-sm leading-[normal] ${
-                homeActive ? "border-amber text-ink" : "border-transparent text-dim hover:text-ink"
+                homeActive
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
               Home
@@ -268,7 +270,9 @@ function FilesPage() {
                 <div
                   key={path}
                   className={`flex shrink-0 items-stretch border-b-2 ${
-                    active ? "border-amber text-ink" : "border-transparent text-dim"
+                    active
+                      ? "border-primary text-foreground"
+                      : "border-transparent text-muted-foreground"
                   }`}
                 >
                   <button
@@ -277,7 +281,7 @@ function FilesPage() {
                     aria-selected={active}
                     title={path}
                     onClick={() => setTabs((previous) => ({ ...previous, active: path }))}
-                    className="flex items-center gap-1.5 pl-3 pr-1 font-mono text-caption hover:text-ink"
+                    className="flex items-center gap-1.5 pl-3 pr-1 font-mono text-caption hover:text-foreground"
                   >
                     {editorFileIcon(path)}
                     <span>{path.split("/").at(-1)}</span>
@@ -290,7 +294,7 @@ function FilesPage() {
                     aria-label={`Close ${path}`}
                     title={`Close ${path}`}
                     onClick={() => closeFile(path)}
-                    className="mr-1 grid size-5 place-items-center self-center rounded text-dim hover:bg-ink/10 hover:text-ink"
+                    className="mr-1 grid size-5 place-items-center self-center rounded text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
                   >
                     <X size={12} aria-hidden />
                   </button>
@@ -321,7 +325,7 @@ function FilesPage() {
               <Suspense
                 key={path}
                 fallback={
-                  <div className="grid min-h-0 flex-1 place-items-center font-mono text-(length:--text-xs) text-dim">
+                  <div className="grid min-h-0 flex-1 place-items-center font-mono text-(length:--text-xs) text-muted-foreground">
                     Opening file…
                   </div>
                 }
