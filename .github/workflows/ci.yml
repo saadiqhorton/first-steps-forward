@@ -1,0 +1,31 @@
+# Cheap checks that need more than Node: the TLA+/TLC self-update handoff model.
+# The rest of the local contract (typecheck, lint, build, token-audit, test,
+# desktop:check) is still run on the machine making the change (AGENTS.md).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  formal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm run verify:formal

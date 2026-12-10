@@ -21,6 +21,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "token-audit": "node scripts/token-audit.js",
+    "verify:formal": "node scripts/verify-formal.mjs",
     "desktop": "node scripts/desktop.mjs dev",
     "desktop:dist": "node scripts/desktop.mjs dist",
     "desktop:check": "npm --prefix desktop run check"

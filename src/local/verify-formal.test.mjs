@@ -1,0 +1,78 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  TLA_SHA256,
+  TLA_URL,
+  TLA_VERSION,
+  toolPaths,
+  verifyFormal,
+} from "../../scripts/verify-formal.mjs";
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+test("formal runner pins TLA+ 1.7.4 by URL and SHA-256 and scratches under test-tmp", () => {
+  assert.equal(TLA_VERSION, "v1.7.4");
+  assert.equal(
+    TLA_URL,
+    "https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar",
+  );
+  assert.equal(TLA_SHA256, "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88");
+  const { jar, tmp, meta } = toolPaths(REPO);
+  assert.equal(path.basename(path.dirname(tmp)), "test-tmp");
+  assert.match(jar, /tla2tools-v1\.7\.4\.jar$/);
+  assert.ok(meta.startsWith(tmp));
+  const script = readFileSync(path.join(REPO, "scripts", "verify-formal.mjs"), "utf8");
+  assert.match(script, /spawn\(bin, args/);
+  assert.doesNotMatch(script, /from ["'][^"']*ade-local/);
+  assert.doesNotMatch(script, /from ["'][^"']*spawn\.mjs/);
+  assert.doesNotMatch(script, /\bos\.tmpdir\(/);
+  assert.doesNotMatch(script, /["']\/tmp["']/);
+});
+
+test("the TLA+ model cites the JS functions it models, and afterInstall still reports restarting on a cleared handoff", () => {
+  const spec = readFileSync(
+    path.join(REPO, "formal", "self-update-handoff", "AdeSelfUpdateHandoff.tla"),
+    "utf8",
+  );
+  for (const needle of [
+    "afterInstall",
+    "restartWhenIdle",
+    "settleDone",
+    "waitAndRestart",
+    "queueBuild",
+    "customize.restart",
+    "ReportHandoffRestarting",
+  ]) {
+    assert.match(spec, new RegExp(needle.replace(".", "\\.")), `model must cite ${needle}`);
+  }
+  const src = readFileSync(path.join(REPO, "src", "local", "self-update.mjs"), "utf8");
+  const noUpdate = src.split("if (!u)")[1]?.split("if (u.status")[0] ?? "";
+  assert.match(
+    noUpdate,
+    /handedOff \|\| \(sawDone && st\.switch\?\.status === "restarting"\)/,
+    "afterInstall !u branch must still detect the Customize handoff",
+  );
+  assert.match(
+    noUpdate,
+    /return set\(\{ state: "restarting", waitingFor: 0 \}\)/,
+    "cc5de8e: the !u handoff must report restarting, not bare-return",
+  );
+  assert.doesNotMatch(
+    noUpdate,
+    /if \(handedOff \|\| \(sawDone && st\.switch\?\.status === "restarting"\)\)\s*return;/,
+  );
+});
+
+test(
+  "npm run verify:formal passes the current model and rejects the pre-cc5de8e fixture",
+  {
+    timeout: 180_000,
+  },
+  async () => {
+    const { prefix } = await verifyFormal({ repo: REPO });
+    assert.match(prefix.output, /Error: Invariant JobDoneIsTerminal is violated/);
+  },
+);
