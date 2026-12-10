@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { TLA_SHA256, TLA_URL, TLA_VERSION, toolPaths } from "../../scripts/verify-formal.mjs";
+import {
+  TLA_SHA256,
+  TLA_URL,
+  TLA_VERSION,
+  prefixCounterexampleError,
+  toolPaths,
+} from "../../scripts/verify-formal.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -59,6 +65,40 @@ test("the TLA+ model cites the JS functions it models, and afterInstall still re
   assert.doesNotMatch(
     noUpdate,
     /if \(handedOff \|\| \(sawDone && st\.switch\?\.status === "restarting"\)\)\s*return;/,
+  );
+});
+
+test("prefix fixture is accepted only on an explicit JobDoneIsTerminal violation", () => {
+  const hit = {
+    code: 1,
+    timedOut: false,
+    output: "Error: Invariant JobDoneIsTerminal is violated.",
+  };
+  assert.equal(prefixCounterexampleError(hit), null);
+  assert.match(
+    prefixCounterexampleError({ code: 1, timedOut: true, output: "" }) ?? "",
+    /timed out/,
+  );
+  assert.match(
+    prefixCounterexampleError({
+      code: 1,
+      timedOut: false,
+      output: "Error: The exception was a java.lang.OutOfMemoryError",
+    }) ?? "",
+    /parse\/runtime error/,
+  );
+  assert.match(
+    prefixCounterexampleError({ code: 0, timedOut: false, output: "Model checking completed" }) ??
+      "",
+    /must violate JobDoneIsTerminal/,
+  );
+  assert.match(
+    prefixCounterexampleError({
+      code: 1,
+      timedOut: false,
+      output: "Error: Invariant AtMostOneRestart is violated.",
+    }) ?? "",
+    /must violate JobDoneIsTerminal/,
   );
 });
 

@@ -141,6 +141,25 @@ function modelValueError(output) {
   return /Error: The exception was a java/.test(output) || /Parse Error/.test(output);
 }
 
+const PREFIX_VIOLATION = /Error: Invariant JobDoneIsTerminal is violated/;
+
+/**
+ * Pre-cc5de8e cfg must print JobDoneIsTerminal. A timeout, kill, parse error,
+ * or some other invariant is not the handoff counterexample.
+ * @param {{ timedOut?: boolean, output?: string, code?: number | null }} prefix
+ * @returns {string | null} error message, or null if the fixture failed as required
+ */
+export function prefixCounterexampleError(prefix) {
+  const output = prefix.output ?? "";
+  const hit = PREFIX_VIOLATION.test(output);
+  if (prefix.timedOut)
+    return `Pre-cc5de8e fixture TLC timed out (never saw JobDoneIsTerminal):\n${output}`;
+  if (modelValueError(output) && !hit)
+    return `Pre-cc5de8e fixture did not run: TLC parse/runtime error:\n${output}`;
+  if (!hit) return `Pre-cc5de8e fixture must violate JobDoneIsTerminal:\n${output}`;
+  return null;
+}
+
 /**
  * Current cfg must pass. Pre-cc5de8e cfg must violate an invariant (the
  * JobDoneIsTerminal failure is the handoff-status race).
@@ -177,14 +196,8 @@ export async function verifyFormal({ repo = REPO } = {}) {
     metadir: path.join(meta, "prefix"),
     tmp,
   });
-  if (prefix.code === 0 && !violated(prefix.output)) {
-    throw new Error(
-      `Pre-cc5de8e fixture was supposed to violate an invariant, but TLC reported success:\n${prefix.output}`,
-    );
-  }
-  if (modelValueError(prefix.output) && !violated(prefix.output)) {
-    throw new Error(`Pre-cc5de8e fixture did not run: TLC parse/runtime error:\n${prefix.output}`);
-  }
+  const prefixErr = prefixCounterexampleError(prefix);
+  if (prefixErr) throw new Error(prefixErr);
   return { current, prefix };
 }
 
@@ -192,12 +205,10 @@ const isMain =
   process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
 if (isMain) {
   try {
-    const { current, prefix } = await verifyFormal();
-    const which = prefix.output.match(/Error: Invariant (\S+) is violated/);
+    const { current } = await verifyFormal();
     process.stdout.write(
       `verify-formal: current model passed TLC (${current.output.match(/(\d+) states generated/)?.[0] ?? "ok"}).\n` +
-        `verify-formal: pre-cc5de8e fixture failed as required` +
-        (which ? ` (${which[1]} violated).\n` : ".\n"),
+        `verify-formal: pre-cc5de8e fixture failed as required (JobDoneIsTerminal violated).\n`,
     );
   } catch (error) {
     process.stderr.write(`${error?.message ?? error}\n`);
