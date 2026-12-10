@@ -178,3 +178,297 @@ The developer tools frontend is distributed by the `@chrome-devtools/devtools-ap
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ```
+
+<!-- BEGIN GENERATED RUNTIME NOTICES -->
+
+## Runtime dependencies
+
+### @chrome-devtools/devtools-app 1.20261101.0
+
+- Declared license: `MIT`
+- Copyright (C) 2023 Ilya Medvedev (package); Copyright 2014 The Chromium Authors (bundled Chromium DevTools).
+- Package: [@chrome-devtools/devtools-app on npm](https://www.npmjs.com/package/@chrome-devtools/devtools-app/v/1.20261101.0)
+- License files: [Package LICENSE](https://github.com/iam-medvedev/chrome-devtools/blob/00e46a4a9f8df4dd688580510434e2673172e68c/LICENSE), [Chromium DevTools notice](#chromium-devtools)
+
+### @codemirror/commands 6.11.1
+
+- Declared license: `MIT`
+- Copyright (C) 2018-2021 by Marijn Haverbeke and others
+- Package: [@codemirror/commands on npm](https://www.npmjs.com/package/@codemirror/commands/v/6.11.1)
+- License files: [LICENSE](https://unpkg.com/@codemirror/commands@6.11.1/LICENSE)
+
+### @codemirror/language 6.12.4
+
+- Declared license: `MIT`
+- Copyright (C) 2018-2021 by Marijn Haverbeke and others
+- Package: [@codemirror/language on npm](https://www.npmjs.com/package/@codemirror/language/v/6.12.4)
+- License files: [LICENSE](https://unpkg.com/@codemirror/language@6.12.4/LICENSE)
+
+### @codemirror/language-data 6.5.2
+
+- Declared license: `MIT`
+- Copyright (C) 2018-2021 by Marijn Haverbeke and others
+- Package: [@codemirror/language-data on npm](https://www.npmjs.com/package/@codemirror/language-data/v/6.5.2)
+- License files: [LICENSE](https://unpkg.com/@codemirror/language-data@6.5.2/LICENSE)
+
+### @codemirror/state 6.7.6
+
+- Declared license: `MIT`
+- Copyright (C) 2018-2021 by Marijn Haverbeke and others
+- Package: [@codemirror/state on npm](https://www.npmjs.com/package/@codemirror/state/v/6.7.6)
+- License files: [LICENSE](https://unpkg.com/@codemirror/state@6.7.6/LICENSE)
+
+### @codemirror/view 6.43.13
+
+- Declared license: `MIT`
+- Copyright (C) 2018-2021 by Marijn Haverbeke and others
+- Package: [@codemirror/view on npm](https://www.npmjs.com/package/@codemirror/view/v/6.43.13)
+- License files: [LICENSE](https://unpkg.com/@codemirror/view@6.43.13/LICENSE)
+
+### @homebridge/ciao 1.4.1
+
+- Declared license: `MIT`
+- Copyright (c) 2020 Andreas Bauer
+- Package: [@homebridge/ciao on npm](https://www.npmjs.com/package/@homebridge/ciao/v/1.4.1)
+- License files: [LICENSE](https://unpkg.com/@homebridge/ciao@1.4.1/LICENSE)
+
+### @lezer/highlight 1.2.5
+
+- Declared license: `MIT`
+- Copyright (C) 2018 by Marijn Haverbeke and others
+- Package: [@lezer/highlight on npm](https://www.npmjs.com/package/@lezer/highlight/v/1.2.5)
+- License files: [LICENSE](https://unpkg.com/@lezer/highlight@1.2.5/LICENSE)
+
+### @peculiar/x509 3.1.0
+
+- Declared license: `MIT`
+- Copyright (c) Peculiar Ventures. All rights reserved.
+- Package: [@peculiar/x509 on npm](https://www.npmjs.com/package/@peculiar/x509/v/3.1.0)
+- License files: [LICENSE](https://unpkg.com/@peculiar/x509@3.1.0/LICENSE)
+
+### @radix-ui/react-alert-dialog 1.1.23
+
+- Declared license: `MIT`
+- Copyright (c) 2022 WorkOS
+- Package: [@radix-ui/react-alert-dialog on npm](https://www.npmjs.com/package/@radix-ui/react-alert-dialog/v/1.1.23)
+- License files: [LICENSE](https://unpkg.com/@radix-ui/react-alert-dialog@1.1.23/LICENSE)
+
+### @radix-ui/react-collapsible 1.1.20
+
+- Declared license: `MIT`
+- Copyright (c) 2022 WorkOS
+- Package: [@radix-ui/react-collapsible on npm](https://www.npmjs.com/package/@radix-ui/react-collapsible/v/1.1.20)
+- License files: [LICENSE](https://unpkg.com/@radix-ui/react-collapsible@1.1.20/LICENSE)
+
+### @radix-ui/react-dialog 1.1.23
+
+- Declared license: `MIT`
+- Copyright (c) 2022 WorkOS
+- Package: [@radix-ui/react-dialog on npm](https://www.npmjs.com/package/@radix-ui/react-dialog/v/1.1.23)
+- License files: [LICENSE](https://unpkg.com/@radix-ui/react-dialog@1.1.23/LICENSE)
+
+### @radix-ui/react-dropdown-menu 2.1.24
+
+- Declared license: `MIT`
+- Copyright (c) 2022 WorkOS
+- Package: [@radix-ui/react-dropdown-menu on npm](https://www.npmjs.com/package/@radix-ui/react-dropdown-menu/v/2.1.24)
+- License files: [LICENSE](https://unpkg.com/@radix-ui/react-dropdown-menu@2.1.24/LICENSE)
+
+### @radix-ui/react-slot 1.3.3
+
+- Declared license: `MIT`
+- Copyright (c) 2022 WorkOS
+- Package: [@radix-ui/react-slot on npm](https://www.npmjs.com/package/@radix-ui/react-slot/v/1.3.3)
+- License files: [LICENSE](https://unpkg.com/@radix-ui/react-slot@1.3.3/LICENSE)
+
+### @radix-ui/react-tabs 1.1.21
+
+- Declared license: `MIT`
+- Copyright (c) 2022 WorkOS
+- Package: [@radix-ui/react-tabs on npm](https://www.npmjs.com/package/@radix-ui/react-tabs/v/1.1.21)
+- License files: [LICENSE](https://unpkg.com/@radix-ui/react-tabs@1.1.21/LICENSE)
+
+### @serenity-kit/opaque 1.1.0
+
+- Declared license: `MIT`
+- Copyright (c) 2023 Naisho GmbH
+- Package: [@serenity-kit/opaque on npm](https://www.npmjs.com/package/@serenity-kit/opaque/v/1.1.0)
+- License files: [LICENSE](https://unpkg.com/@serenity-kit/opaque@1.1.0/LICENSE)
+
+### @tanstack/react-query 5.101.4
+
+- Declared license: `MIT`
+- Copyright (c) 2021-present Tanner Linsley
+- Package: [@tanstack/react-query on npm](https://www.npmjs.com/package/@tanstack/react-query/v/5.101.4)
+- License files: [LICENSE](https://unpkg.com/@tanstack/react-query@5.101.4/LICENSE)
+
+### @tanstack/react-router 1.170.18
+
+- Declared license: `MIT`
+- Copyright (c) 2021-present Tanner Linsley
+- Package: [@tanstack/react-router on npm](https://www.npmjs.com/package/@tanstack/react-router/v/1.170.18)
+- License files: [LICENSE](https://unpkg.com/@tanstack/react-router@1.170.18/LICENSE)
+
+### @tanstack/react-start 1.168.32
+
+- Declared license: `MIT`
+- Copyright (c) 2021-present Tanner Linsley
+- Package: [@tanstack/react-start on npm](https://www.npmjs.com/package/@tanstack/react-start/v/1.168.32)
+- License files: [LICENSE](https://unpkg.com/@tanstack/react-start@1.168.32/LICENSE)
+
+### @xterm/addon-fit 0.11.0
+
+- Declared license: `MIT`
+- Copyright (c) 2019, The xterm.js authors (https://github.com/xtermjs/xterm.js)
+- Package: [@xterm/addon-fit on npm](https://www.npmjs.com/package/@xterm/addon-fit/v/0.11.0)
+- License files: [LICENSE](https://unpkg.com/@xterm/addon-fit@0.11.0/LICENSE)
+
+### @xterm/xterm 5.5.0
+
+- Declared license: `MIT`
+- Copyright (c) 2017-2019, The xterm.js authors (https://github.com/xtermjs/xterm.js)
+- Copyright (c) 2014-2016, SourceLair Private Company (https://www.sourcelair.com)
+- Copyright (c) 2012-2013, Christopher Jeffrey (https://github.com/chjj/)
+- Package: [@xterm/xterm on npm](https://www.npmjs.com/package/@xterm/xterm/v/5.5.0)
+- License files: [LICENSE](https://unpkg.com/@xterm/xterm@5.5.0/LICENSE)
+
+### class-variance-authority 0.7.1
+
+- Declared license: `Apache-2.0`
+- Copyright 2022 Joe Bell
+- Package: [class-variance-authority on npm](https://www.npmjs.com/package/class-variance-authority/v/0.7.1)
+- License files: [LICENSE](https://unpkg.com/class-variance-authority@0.7.1/LICENSE)
+
+### clsx 2.1.1
+
+- Declared license: `MIT`
+- Copyright (c) Luke Edwards (lukeed.com)
+- Package: [clsx on npm](https://www.npmjs.com/package/clsx/v/2.1.1)
+- License files: [license](https://unpkg.com/clsx@2.1.1/license)
+
+### cross-spawn 7.1.2
+
+- Declared license: `MIT`
+- Copyright (c) 2018 Made With MOXY Lda
+- Package: [cross-spawn on npm](https://www.npmjs.com/package/cross-spawn/v/7.1.2)
+- License files: [LICENSE](https://unpkg.com/cross-spawn@7.1.2/LICENSE)
+
+### date-fns 4.4.0
+
+- Declared license: `MIT`
+- Copyright (c) 2021 Sasha Koss and Lesha Koss https://kossnocorp.mit-license.org
+- Package: [date-fns on npm](https://www.npmjs.com/package/date-fns/v/4.4.0)
+- License files: [LICENSE.md](https://unpkg.com/date-fns@4.4.0/LICENSE.md)
+
+### lucide-react 0.575.0
+
+- Declared license: `ISC`
+- Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2026 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2026.
+- Copyright (c) 2013-2026 Cole Bemis
+- Package: [lucide-react on npm](https://www.npmjs.com/package/lucide-react/v/0.575.0)
+- License files: [LICENSE](https://unpkg.com/lucide-react@0.575.0/LICENSE)
+
+### motion 13.5.0
+
+- Declared license: `MIT`
+- Copyright (c) 2024 [Motion](https://motion.dev) B.V.
+- Package: [motion on npm](https://www.npmjs.com/package/motion/v/13.5.0)
+- License files: [LICENSE.md](https://unpkg.com/motion@13.5.0/LICENSE.md)
+
+### playwright-core 1.63.0
+
+- Declared license: `Apache-2.0`
+- Copyright (c) Microsoft Corporation
+- Package: [playwright-core on npm](https://www.npmjs.com/package/playwright-core/v/1.63.0)
+- License files: [LICENSE](https://unpkg.com/playwright-core@1.63.0/LICENSE), [NOTICE](https://unpkg.com/playwright-core@1.63.0/NOTICE)
+
+### react 19.2.8
+
+- Declared license: `MIT`
+- Copyright (c) Meta Platforms, Inc. and affiliates.
+- Package: [react on npm](https://www.npmjs.com/package/react/v/19.2.8)
+- License files: [LICENSE](https://unpkg.com/react@19.2.8/LICENSE)
+
+### react-dom 19.2.8
+
+- Declared license: `MIT`
+- Copyright (c) Meta Platforms, Inc. and affiliates.
+- Package: [react-dom on npm](https://www.npmjs.com/package/react-dom/v/19.2.8)
+- License files: [LICENSE](https://unpkg.com/react-dom@19.2.8/LICENSE)
+
+### react-markdown 10.1.0
+
+- Declared license: `MIT`
+- Copyright (c) Espen Hovlandsdal
+- Package: [react-markdown on npm](https://www.npmjs.com/package/react-markdown/v/10.1.0)
+- License files: [license](https://unpkg.com/react-markdown@10.1.0/license)
+
+### react-xtermjs 1.0.12
+
+- Declared license: `ISC`
+- No package copyright holder stated in the installed files.
+- Package: [react-xtermjs on npm](https://www.npmjs.com/package/react-xtermjs/v/1.0.12)
+- License files: [LICENSE](https://unpkg.com/react-xtermjs@1.0.12/LICENSE)
+
+license metadata conflict, under review
+
+### reflect-metadata 0.2.2
+
+- Declared license: `Apache-2.0`
+- Copyright (c) Microsoft Corporation. All rights reserved.
+- Package: [reflect-metadata on npm](https://www.npmjs.com/package/reflect-metadata/v/0.2.2)
+- License files: [CopyrightNotice.txt](https://unpkg.com/reflect-metadata@0.2.2/CopyrightNotice.txt), [LICENSE](https://unpkg.com/reflect-metadata@0.2.2/LICENSE)
+
+### remark-gfm 4.0.1
+
+- Declared license: `MIT`
+- Copyright (c) Titus Wormer
+- Package: [remark-gfm on npm](https://www.npmjs.com/package/remark-gfm/v/4.0.1)
+- License files: [license](https://unpkg.com/remark-gfm@4.0.1/license)
+
+### tailwind-merge 3.6.0
+
+- Declared license: `MIT`
+- Copyright (c) 2021 Dany Castillo
+- Package: [tailwind-merge on npm](https://www.npmjs.com/package/tailwind-merge/v/3.6.0)
+- License files: [LICENSE.md](https://unpkg.com/tailwind-merge@3.6.0/LICENSE.md)
+
+### tailwindcss 4.3.3
+
+- Declared license: `MIT`
+- Copyright (c) Tailwind Labs, Inc.
+- Package: [tailwindcss on npm](https://www.npmjs.com/package/tailwindcss/v/4.3.3)
+- License files: [LICENSE](https://unpkg.com/tailwindcss@4.3.3/LICENSE)
+
+### ws 8.23.2
+
+- Declared license: `MIT`
+- Copyright (c) 2011 Einar Otto Stangvik
+- Copyright (c) 2013 Arnout Kazemier and contributors
+- Copyright (c) 2016 Luigi Pinca and contributors
+- Package: [ws on npm](https://www.npmjs.com/package/ws/v/8.23.2)
+- License files: [LICENSE](https://unpkg.com/ws@8.23.2/LICENSE)
+
+### yauzl 3.4.0
+
+- Declared license: `MIT`
+- Copyright (c) 2014 Josh Wolfe
+- Package: [yauzl on npm](https://www.npmjs.com/package/yauzl/v/3.4.0)
+- License files: [LICENSE](https://unpkg.com/yauzl@3.4.0/LICENSE)
+
+### zod 3.25.76
+
+- Declared license: `MIT`
+- Copyright (c) 2025 Colin McDonnell
+- Package: [zod on npm](https://www.npmjs.com/package/zod/v/3.25.76)
+- License files: [LICENSE](https://unpkg.com/zod@3.25.76/LICENSE)
+
+<!-- END GENERATED RUNTIME NOTICES -->
+
+## Brand logos
+
+The following logos are trademarks of their respective owners. ADE uses them only to identify the corresponding integration. No endorsement is implied.
+
+- Exa (`public/connectors/exa.svg`)
+- Firecrawl (`public/connectors/firecrawl.svg`)
+- Parallel (`public/connectors/parallel.png`)
