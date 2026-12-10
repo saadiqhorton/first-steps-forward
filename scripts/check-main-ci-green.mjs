@@ -15,7 +15,7 @@ function resolveGitHubToken() {
   const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
   if (token) return token;
 
-  const result = crossSpawn.sync("gh", ["auth", "token"], {
+  const result = crossSpawn.sync("gh", ["auth", "token", "--hostname", "github.com"], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "ignore"],
   });
@@ -147,7 +147,7 @@ function printHelp() {
   node scripts/check-main-ci-green.mjs --sha <commit>
   node scripts/check-main-ci-green.mjs --fixture <recorded-runs.json>
 
-Auth: GITHUB_TOKEN, GH_TOKEN, then gh auth token
+Auth: GITHUB_TOKEN, GH_TOKEN, then gh auth token --hostname github.com
 Env: GITHUB_REPOSITORY (owner/name)
 `);
 }
