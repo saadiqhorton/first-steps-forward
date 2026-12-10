@@ -141,18 +141,23 @@ function setTokenEnv(t, name, value) {
   });
 }
 
-for (const [github, gh, expected] of [
+for (const [github, gh, expected, ghHost] of [
   [undefined, undefined, "fixture-cli-credential"],
   ["fixture-github-credential", "fixture-gh-credential", "fixture-github-credential"],
   [undefined, "fixture-gh-credential", "fixture-gh-credential"],
+  [undefined, undefined, "fixture-cli-credential", "ghe.example.invalid"],
 ]) {
   const source = github ? "GITHUB_TOKEN" : gh ? "GH_TOKEN" : "gh auth token";
-  test(`CI check uses ${source} in credential priority order`, async (t) => {
+  const name = ghHost
+    ? "CI check uses the github.com CLI credential when GH_HOST points to Enterprise"
+    : `CI check uses ${source} in credential priority order`;
+  test(name, async (t) => {
     setTokenEnv(t, "GITHUB_TOKEN", github);
     setTokenEnv(t, "GH_TOKEN", gh);
+    setTokenEnv(t, "GH_HOST", ghHost);
     const spawn = t.mock.method(crossSpawn, "sync", (command, args, options) => {
       assert.equal(command, "gh");
-      assert.deepEqual(args, ["auth", "token"]);
+      assert.deepEqual(args, ["auth", "token", "--hostname", "github.com"]);
       assert.deepEqual(options.stdio, ["ignore", "pipe", "ignore"]);
       return { status: 0, stdout: "fixture-cli-credential\n" };
     });
