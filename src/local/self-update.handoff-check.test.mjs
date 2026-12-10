@@ -105,7 +105,10 @@ test("prefix fixture is accepted only on an explicit JobDoneIsTerminal violation
 
 test("package.json wires self-update-handoff:check to the handoff runner (do not spawn Java here)", () => {
   const pkg = JSON.parse(readFileSync(path.join(REPO, "package.json"), "utf8"));
-  assert.equal(pkg.scripts["self-update-handoff:check"], "node scripts/check-self-update-handoff.mjs");
+  assert.equal(
+    pkg.scripts["self-update-handoff:check"],
+    "node scripts/check-self-update-handoff.mjs",
+  );
   const workflow = readFileSync(path.join(REPO, ".github", "workflows", "ci.yml"), "utf8");
   assert.match(workflow, /npm run self-update-handoff:check/);
 });
