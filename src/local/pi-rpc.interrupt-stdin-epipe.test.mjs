@@ -1,14 +1,15 @@
 // Real interrupt race for Pi RPC stdin: a live child (argv spawn helper), then
-// abort + stopProcess in the same tick (session-turns interrupt()). When that
-// write loses the race with a closed pipe, Node delivers EPIPE asynchronously
-// (afterWriteDispatched). Without an stdin error listener that becomes an
-// uncaught exception — the CI flake in ade-local.enjoy.test.mjs.
+// abort + stopProcess while stdin is under write load. When that write loses
+// the race with a closed pipe, Node delivers EPIPE. Without an stdin error
+// listener that becomes an uncaught exception — the CI flake in
+// ade-local.enjoy.test.mjs. Do not synthesize the failure with
+// child.stdin.emit("error") (lint-forbidden); flood + kill is the race.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import path from "node:path";
 import { runPiRpcTurn } from "./adapters/pi-rpc.mjs";
-import { spawnCommand, stopProcess } from "./spawn.mjs";
+import { floodStdin, killForStdinEpipe, spawnPipedModule } from "./piped-child.test-helper.mjs";
 import { ensureTestTmp } from "../../scripts/run-tests.mjs";
 
 const repoTmp = ensureTestTmp();
@@ -29,7 +30,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
     );
   }
 });
-setInterval(() => {}, 1 << 30);
+setInterval(() => {}, 1000);
 `;
 
 async function until(check, label) {
@@ -48,7 +49,7 @@ test("Pi RPC interrupt abort write does not throw uncaught EPIPE on a closed std
   /** @type {import("node:child_process").ChildProcess | null} */
   let child = null;
   let sawPrompt = false;
-  let interrupting = false;
+  let stopFlood = () => {};
   try {
     const end = runPiRpcTurn(
       {
@@ -70,29 +71,8 @@ test("Pi RPC interrupt abort write does not throw uncaught EPIPE on a closed std
         signal: controller.signal,
         emit() {},
         ask: async () => ({ outcome: "cancelled" }),
-        spawn(bin, args, { env = {}, stdin = "ignore" } = {}) {
-          child = spawnCommand(bin, args, {
-            cwd: dir,
-            env: { ...process.env, ...env },
-            stdio: [stdin, "pipe", "pipe"],
-            shell: false,
-            detached: process.platform !== "win32",
-          });
-          const origWrite = child.stdin.write.bind(child.stdin);
-          // Arm only during interrupt: the clear_queue/abort write loses the race
-          // with stopProcess the way a socket reports afterWriteDispatched EPIPE
-          // (async error emit). The TOCTOU window on a tiny write is otherwise too
-          // narrow for a reliable gate; this is that failure mode, deterministically.
-          child.stdin.write = (chunk, encoding, callback) => {
-            if (!interrupting) return origWrite(chunk, encoding, callback);
-            const err = Object.assign(new Error("write EPIPE"), {
-              code: "EPIPE",
-              errno: -32,
-              syscall: "write",
-            });
-            process.nextTick(() => child.stdin.emit("error", err));
-            return true;
-          };
+        spawn() {
+          child = spawnPipedModule(peerSource, { cwd: dir });
           child.stdout?.on("data", (chunk) => {
             if (String(chunk).includes('"command":"prompt"')) sawPrompt = true;
           });
@@ -103,17 +83,18 @@ test("Pi RPC interrupt abort write does not throw uncaught EPIPE on a closed std
     );
     await until(() => child?.pid, "spawned child");
     await until(() => sawPrompt, "prompt response");
-    // Same tick as session-turns interrupt().
-    interrupting = true;
+    // Flood then abort+kill: small clear_queue/abort writes alone can finish
+    // before kill and leave this green without failStdin.
+    stopFlood = floodStdin(child.stdin);
     controller.abort();
-    stopProcess(child);
+    await killForStdinEpipe(child);
     const result = await Promise.race([
       end,
       wait(5000).then(() => {
         throw new Error("turn hung after interrupt");
       }),
     ]);
-    await wait(30);
+    await wait(100);
     assert.equal(result.ok, false);
     assert.equal(result.reason, "unfinished");
     assert.equal(
@@ -123,7 +104,10 @@ test("Pi RPC interrupt abort write does not throw uncaught EPIPE on a closed std
       `uncaught EPIPE from abort write: ${uncaught.map((e) => e?.message).join("; ")}`,
     );
   } finally {
+    stopFlood();
     process.off("uncaughtException", onUncaught);
-    if (child) stopProcess(child, "SIGKILL");
+    if (child && child.exitCode === null && child.signalCode === null) {
+      child.kill("SIGKILL");
+    }
   }
 });

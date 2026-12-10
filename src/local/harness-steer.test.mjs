@@ -12,6 +12,7 @@ import { adapters } from "./adapters/index.mjs";
 import { runPiRpcTurn } from "./adapters/pi-rpc.mjs";
 import { pi } from "./adapters/pi.agent.mjs";
 import { STEER_INTERRUPT, STEER_NATIVE } from "./harness-delivery.mjs";
+import { floodStdin, killForStdinEpipe, spawnPipedModule } from "./piped-child.test-helper.mjs";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const dir = mkdtempSync(path.join(os.tmpdir(), "ade-steer-"));
@@ -188,6 +189,82 @@ test("Pi RPC abort clears the harness queue then aborts", async () => {
   const types = seen.commands.map((command) => command.type);
   assert.ok(types.includes("clear_queue"));
   assert.ok(types.indexOf("clear_queue") < types.indexOf("abort"));
+});
+
+test("Pi RPC stdin EPIPE during abort is not an uncaught exception", async () => {
+  // Real pipe race (not child.stdin.emit("error")): flood stdin while the child
+  // is killed. Small abortPi writes alone can finish before kill and leave this
+  // green even without failStdin / handleStreamErrors.
+  const uncaught = [];
+  const onUncaught = (error) => uncaught.push(error);
+  process.on("uncaughtException", onUncaught);
+  let stopFlood = () => {};
+  try {
+    const child = spawnPipedModule(`
+      import { createInterface } from "node:readline";
+      const rl = createInterface({ input: process.stdin });
+      rl.on("line", (line) => {
+        if (!line.trim()) return;
+        const command = JSON.parse(line);
+        if (command.type === "prompt") {
+          process.stdout.write(
+            JSON.stringify({
+              type: "response",
+              id: command.id,
+              command: "prompt",
+              success: true,
+              data: { disposition: "started" },
+            }) + "\\n",
+          );
+          process.stdout.write(
+            JSON.stringify({
+              type: "message_end",
+              message: { role: "assistant", content: [{ type: "text", text: "Working." }] },
+            }) + "\\n",
+          );
+          return;
+        }
+        process.stdout.write(
+          JSON.stringify({
+            type: "response",
+            id: command.id,
+            command: command.type,
+            success: true,
+          }) + "\\n",
+        );
+      });
+      setInterval(() => {}, 1000);
+    `);
+    const controller = new AbortController();
+    const { end, bound } = await adapterTurn(
+      { ...pi, runTurn: (input, io) => runPiRpcTurn(pi, input, io) },
+      {},
+      child,
+      { signal: controller.signal },
+    );
+    await bound;
+    await until(
+      () => !child.killed && child.exitCode === null,
+      "Pi child still running after prompt",
+    );
+    await wait(50);
+    stopFlood = floodStdin(child.stdin);
+    controller.abort();
+    await killForStdinEpipe(child);
+    await wait(100);
+    const result = await end;
+    assert.equal(result.ok, false);
+    assert.equal(result.reason, "unfinished");
+    assert.equal(
+      uncaught.filter((error) => error?.code === "EPIPE" || /EPIPE/.test(error?.message ?? ""))
+        .length,
+      0,
+      `stdin EPIPE must be handled like ACP createRpc; uncaught=${uncaught.map((e) => e.message).join("; ")}`,
+    );
+  } finally {
+    stopFlood();
+    process.off("uncaughtException", onUncaught);
+  }
 });
 
 test("Codex app-server steer sends turn/steer with the active turn id", async () => {

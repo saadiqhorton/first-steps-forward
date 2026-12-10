@@ -4,6 +4,7 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, edited, synchronize, reopened]
   push:
     branches: [main]
 
@@ -15,6 +16,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # FAIL from check-pr-body.sh blocks; WARN is allowed. Body is only read from
+  # the PR_BODY env var (never pasted into the shell script via Actions
+  # expression interpolation). Escape hatch: HTML comment markers that map to
+  # the skill's --kind / --no-evidence flags (see AGENTS.md rule table).
+  pr-description:
+    name: PR description
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check PR body
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -eu
+          body_file="${RUNNER_TEMP}/pr-body.md"
+          # Write via env expansion only — do not paste the body into argv/YAML.
+          printf '%s\n' "${PR_BODY}" > "${body_file}"
+          checker=".agents/skills/concise-pr-description/scripts/check-pr-body.sh"
+          test -f "${checker}"
+          args=""
+          if grep -Fqx '<!-- concise-pr-description: no-evidence -->' "${body_file}"; then
+            args="${args} --no-evidence"
+          fi
+          kind="$(
+            sed -n 's/^<!-- concise-pr-description: kind=\(docs\|deps\|chore\|feature\|performance\|perf\) -->$/\1/p' \
+              "${body_file}" | head -n 1
+          )"
+          if [ -n "${kind}" ]; then
+            args="${args} --kind ${kind}"
+          fi
+          # Intentional: args are only fixed flags from the allowlist above.
+          # shellcheck disable=SC2086
+          sh "${checker}" ${args} "${body_file}"
+
   check:
     name: Full suite
     runs-on: ubuntu-latest

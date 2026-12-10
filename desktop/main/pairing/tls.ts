@@ -10,6 +10,7 @@
 import https from "node:https";
 import type { Duplex } from "node:stream";
 import tls from "node:tls";
+import { handleStreamErrors } from "../../../src/local/peer-gone-errors.mjs";
 import { fingerprintOfDer } from "./fingerprint.ts";
 
 export class PinMismatchError extends Error {
@@ -29,7 +30,10 @@ export function endpointOf(origin: string): Endpoint {
 /** The certificate (DER) and its fingerprint as seen on the TLS socket. Never trusts the hello. */
 export type ObservedCertificate = { der: Buffer; fingerprint: string };
 
-export function observeCertificate({ hostname, port }: Endpoint, { timeoutMs = 4000 }: { timeoutMs?: number } = {}): Promise<ObservedCertificate> {
+export function observeCertificate(
+  { hostname, port }: Endpoint,
+  { timeoutMs = 4000 }: { timeoutMs?: number } = {},
+): Promise<ObservedCertificate> {
   return new Promise((resolve, reject) => {
     const socket = tls.connect({
       host: hostname,
@@ -43,15 +47,23 @@ export function observeCertificate({ hostname, port }: Endpoint, { timeoutMs = 4
     });
     const done = (fn: () => void) => {
       socket.removeAllListeners();
-      socket.on("error", () => undefined);
+      // Peer-gone codes from destroy are expected; anything else stays visible.
+      handleStreamErrors(socket, {
+        onError: (error) => {
+          console.error("TLS certificate observe teardown:", error);
+        },
+      });
       socket.destroy();
       fn();
     };
-    socket.setTimeout(timeoutMs, () => done(() => reject(Object.assign(new Error("timeout"), { code: "ETIMEDOUT" }))));
+    socket.setTimeout(timeoutMs, () =>
+      done(() => reject(Object.assign(new Error("timeout"), { code: "ETIMEDOUT" }))),
+    );
     socket.once("error", (error) => done(() => reject(error)));
     socket.once("secureConnect", () => {
       const raw = socket.getPeerCertificate(true)?.raw;
-      if (!raw || !raw.length) return done(() => reject(new Error("The server presented no certificate.")));
+      if (!raw || !raw.length)
+        return done(() => reject(new Error("The server presented no certificate.")));
       done(() => resolve({ der: Buffer.from(raw), fingerprint: fingerprintOfDer(raw) }));
     });
   });
@@ -79,7 +91,10 @@ class PinnedAgent extends https.Agent {
   }
 
   // The callback form of createConnection is supported by http.Agent; its types don't say so.
-  override createConnection(options: tls.ConnectionOptions, callback?: (error: Error | null, socket: Duplex) => void): Duplex | null | undefined {
+  override createConnection(
+    options: tls.ConnectionOptions,
+    callback?: (error: Error | null, socket: Duplex) => void,
+  ): Duplex | null | undefined {
     const socket = tls.connect({ ...options, rejectUnauthorized: false });
     const fail = (error: Error) => {
       socket.destroy();
@@ -106,7 +121,19 @@ class PinnedAgent extends https.Agent {
 export function pinnedRequest(
   origin: string,
   pin: { fingerprint: string },
-  { method, path, headers = {}, json, timeoutMs = 10_000 }: { method: string; path: string; headers?: Record<string, string>; json?: unknown; timeoutMs?: number },
+  {
+    method,
+    path,
+    headers = {},
+    json,
+    timeoutMs = 10_000,
+  }: {
+    method: string;
+    path: string;
+    headers?: Record<string, string>;
+    json?: unknown;
+    timeoutMs?: number;
+  },
 ): Promise<HttpResult> {
   const { hostname, port } = endpointOf(origin);
   const payload = json === undefined ? undefined : Buffer.from(JSON.stringify(json));
@@ -120,7 +147,9 @@ export function pinnedRequest(
         path,
         headers: {
           accept: "application/json",
-          ...(payload ? { "content-type": "application/json", "content-length": String(payload.length) } : {}),
+          ...(payload
+            ? { "content-type": "application/json", "content-length": String(payload.length) }
+            : {}),
           ...headers,
         },
         agent,
@@ -142,14 +171,21 @@ export function pinnedRequest(
         response.on("end", () =>
           resolve({
             status: response.statusCode ?? 0,
-            headers: Object.fromEntries(Object.entries(response.headers).map(([k, v]) => [k, Array.isArray(v) ? v.join(", ") : (v ?? "")])),
+            headers: Object.fromEntries(
+              Object.entries(response.headers).map(([k, v]) => [
+                k,
+                Array.isArray(v) ? v.join(", ") : (v ?? ""),
+              ]),
+            ),
             body: Buffer.concat(chunks).toString("utf8"),
           }),
         );
         response.on("error", reject);
       },
     );
-    request.on("timeout", () => request.destroy(Object.assign(new Error("timeout"), { code: "ETIMEDOUT" })));
+    request.on("timeout", () =>
+      request.destroy(Object.assign(new Error("timeout"), { code: "ETIMEDOUT" })),
+    );
     request.on("error", (error) => reject(agent.mismatch ? new PinMismatchError() : error));
     request.end(payload);
   }).finally(() => agent.destroy());
