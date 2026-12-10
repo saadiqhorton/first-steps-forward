@@ -39,6 +39,31 @@ export async function release({ cwd, sha, checkCi = checkMainCiGreen, publish })
   }
 }
 
+export function publishTarball(cwd, tarball) {
+  const child = crossSpawn.sync(
+    "npm",
+    ["publish", tarball, "--access", "public", "--ignore-scripts"],
+    { cwd, encoding: "utf8", stdio: ["inherit", "inherit", "pipe"] },
+  );
+  const stderr = child.stderr ?? "";
+  let output = stderr;
+  for (const token of [
+    process.env.GITHUB_TOKEN,
+    process.env.GH_TOKEN,
+    process.env.NPM_TOKEN,
+    process.env.NODE_AUTH_TOKEN,
+  ]) {
+    if (token) output = output.replaceAll(token, "[redacted]");
+  }
+  if (output) process.stderr.write(output);
+  if (child.status !== 0) {
+    const hint = /\b(?:ENEEDAUTH|E401)\b/.test(stderr)
+      ? " Log in to npm with npm login or use an authenticated npm userconfig."
+      : "";
+    throw new Error(`CI and tarball checks passed. npm publish failed.${hint}`);
+  }
+}
+
 async function main() {
   if (process.argv.length !== 2) throw new Error("Run npm run release without arguments.");
   const sha = resolveHeadSha(root);
@@ -47,15 +72,7 @@ async function main() {
     sha,
     publish(tarball) {
       if (resolveHeadSha(root) !== sha) throw new Error("HEAD changed during release. Try again.");
-      const child = crossSpawn.sync(
-        "npm",
-        ["publish", tarball, "--access", "public", "--ignore-scripts"],
-        {
-          cwd: root,
-          stdio: "inherit",
-        },
-      );
-      if (child.status !== 0) throw child.error ?? new Error("npm publish failed.");
+      publishTarball(root, tarball);
     },
   });
 }
