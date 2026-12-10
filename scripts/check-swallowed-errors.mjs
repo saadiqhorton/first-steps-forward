@@ -35,15 +35,37 @@ const SKIP_DIRS = new Set([
 
 const SKIP_FILES = new Set(["browser-react-grab.bundle.js"]);
 
-/** Empty stream error listener (incl. `.on?.("error", …)`). */
+/** Empty stream error listener (incl. `.on?.("error", …)`). `\s` spans newlines. */
 export const EMPTY_ERROR_LISTENER =
-  /\.on(?:\?\.)?\(\s*(['"])error\1\s*,\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*\{\s*\}/;
+  /\.on(?:\?\.)?\(\s*(['"])error\1\s*,\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*\{\s*\}/g;
 
-/** One-line empty catch. */
-export const EMPTY_CATCH = /catch\s*(?:\([^)]*\))?\s*\{\s*\}/;
+/** Empty catch, including `catch {\n}` across lines. */
+export const EMPTY_CATCH = /catch\s*(?:\([^)]*\))?\s*\{\s*\}/g;
 
 /** Preceding justification for a catch. */
 export const SWALLOW_COMMENT = /\/\/\s*swallow:\s*\S/i;
+
+/**
+ * Blank line and block comments so doc examples are not findings, keeping offsets.
+ * @param {string} text
+ */
+export function blankComments(text) {
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => " ".repeat(m.length))
+    .replace(/\/\/[^\n]*/g, (m) => " ".repeat(m.length));
+}
+
+/**
+ * @param {string} text
+ * @param {number} index
+ */
+export function lineAt(text, index) {
+  let line = 1;
+  for (let i = 0; i < index && i < text.length; i++) {
+    if (text.charCodeAt(i) === 10) line++;
+  }
+  return line;
+}
 
 /**
  * @param {string} repo
@@ -87,35 +109,35 @@ export function listSourceFiles(repo = REPO) {
 }
 
 /**
+ * Find empty error listeners and empty catches, including forms split across lines.
  * @param {string} text
  * @returns {{ kind: "error-listener" | "catch", line: number, text: string }[]}
  */
-/**
- * Strip // and /* block comment noise so doc examples are not findings.
- * @param {string} line
- */
-export function codePortion(line) {
-  const block = line.indexOf("/*");
-  const sliced = block >= 0 ? line.slice(0, block) : line;
-  const idx = sliced.indexOf("//");
-  return (idx >= 0 ? sliced.slice(0, idx) : sliced).trim();
-}
-
 export function findSwallowedErrors(text) {
   /** @type {{ kind: "error-listener" | "catch", line: number, text: string }[]} */
   const findings = [];
-  const lines = text.split(/\r?\n/);
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const code = codePortion(line);
-    if (!code) continue;
-    if (EMPTY_ERROR_LISTENER.test(code)) {
-      findings.push({ kind: "error-listener", line: i + 1, text: code });
-    }
-    if (EMPTY_CATCH.test(code)) {
-      findings.push({ kind: "catch", line: i + 1, text: code });
-    }
+  // Blank comments for listeners so doc examples are not findings. Catches use
+  // the original text: a body that is only a comment is not whitespace-empty.
+  const forListeners = blankComments(text);
+  EMPTY_ERROR_LISTENER.lastIndex = 0;
+  for (const match of forListeners.matchAll(EMPTY_ERROR_LISTENER)) {
+    const start = match.index ?? 0;
+    findings.push({
+      kind: "error-listener",
+      line: lineAt(text, start),
+      text: match[0].replace(/\s+/g, " ").trim(),
+    });
   }
+  EMPTY_CATCH.lastIndex = 0;
+  for (const match of text.matchAll(EMPTY_CATCH)) {
+    const start = match.index ?? 0;
+    findings.push({
+      kind: "catch",
+      line: lineAt(text, start),
+      text: match[0].replace(/\s+/g, " ").trim(),
+    });
+  }
+  findings.sort((a, b) => a.line - b.line || a.kind.localeCompare(b.kind));
   return findings;
 }
 

@@ -81,6 +81,18 @@ test("ACP-style empty listener would fail outside the helper", () => {
   assert.equal(hits[0]?.kind, "error-listener");
 });
 
+test("empty handlers split across lines still fail", () => {
+  const listener = findSwallowedErrors(`stream.on(\n  "err` + `or",\n  () => {},\n);\n`);
+  assert.equal(listener.length, 1);
+  assert.equal(listener[0].kind, "error-listener");
+  assert.equal(listener[0].line, 1);
+
+  const emptyCatch = findSwallowedErrors(`try {\n  await work();\n} cat` + `ch {\n}\n`);
+  assert.equal(emptyCatch.length, 1);
+  assert.equal(emptyCatch[0].kind, "catch");
+  assert.equal(emptyCatch[0].line, 3);
+});
+
 test("repo audit is clean", () => {
   const errors = auditSwallowedErrors(REPO);
   assert.deepEqual(
