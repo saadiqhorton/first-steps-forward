@@ -105,7 +105,9 @@ test(
     await page.evaluate(
       () => new Promise((resolve) => window.term.write("hello ade\r\n", resolve)),
     );
-    assert.match(await page.locator(".xterm-rows").innerText(), /hello ade/);
+    await page.waitForFunction(() =>
+      document.querySelector(".xterm-rows")?.textContent.includes("hello ade"),
+    );
 
     await page.keyboard.type("ls");
     assert.deepEqual(await page.evaluate(() => window.typed), ["first:l", "first:s"]);
