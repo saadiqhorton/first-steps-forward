@@ -59,6 +59,12 @@ Before you edit, list what the change can affect: files, APIs, data, tests, docs
 
 If the same review comment, failed check, or agent mistake shows up more than once, do not keep warning about it in prose. Add a lint rule, type check, unit test, or CI step that fails automatically. Prefer a check the agent cannot ignore over another sentence in this file.
 
+### Rule → enforcer
+
+| Rule                                                                                                                                                                                                       | Enforcer                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Do not attach empty `'error'` listeners (`on`/`once`/`addListener`); peer-gone write errors go through `ignorePeerGoneErrors` in `src/local/peer-gone-errors.mjs` (ACP `createRpc` and Pi RPC already do). | `ade/no-empty-error-listener` via `npm run lint` (`scripts/eslint-plugin-ade/`); behavior: `src/local/peer-gone-errors.test.mjs` |
+
 ## 3. Keep agent context small
 
 Keep this file, skills, and tool descriptions short. Add a rule only when agents actually miss it. Do not paste architecture essays, ticket history, or docs the agent can open on demand.

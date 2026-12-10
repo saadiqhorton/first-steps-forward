@@ -11,6 +11,7 @@ import { spawn } from "cross-spawn";
 import type { ChildProcess, SpawnOptions } from "node:child_process";
 import { closeSync, fstatSync, mkdirSync, openSync, readSync } from "node:fs";
 import path from "node:path";
+import { ignorePeerGoneErrors } from "../../src/local/peer-gone-errors.mjs";
 import type { LocalState, StopLocalResult } from "../shared/types.ts";
 import { findOnPath } from "./find-bin.ts";
 import { stopPortOwner, type StopOwnerResult } from "./port-owner.ts";
@@ -252,7 +253,9 @@ export class LocalAde {
     if (!pid) return;
     if (this.#opts.platform === "win32") {
       // The whole tree: `ade` supervises a server process.
-      spawn("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true }).on("error", () => {});
+      ignorePeerGoneErrors(
+        spawn("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true }),
+      );
       return;
     }
     try {

@@ -10,6 +10,7 @@
 import https from "node:https";
 import type { Duplex } from "node:stream";
 import tls from "node:tls";
+import { ignorePeerGoneErrors } from "../../../src/local/peer-gone-errors.mjs";
 import { fingerprintOfDer } from "./fingerprint.ts";
 
 export class PinMismatchError extends Error {
@@ -43,7 +44,7 @@ export function observeCertificate({ hostname, port }: Endpoint, { timeoutMs = 4
     });
     const done = (fn: () => void) => {
       socket.removeAllListeners();
-      socket.on("error", () => undefined);
+      ignorePeerGoneErrors(socket);
       socket.destroy();
       fn();
     };

@@ -3,6 +3,7 @@
 // Steering is a `steer` command delivered after in-flight tools, before the next LLM call.
 import { promises as fsp } from "node:fs";
 import { STEER_NATIVE, steerNote } from "../harness-delivery.mjs";
+import { ignorePeerGoneErrors } from "../peer-gone-errors.mjs";
 import { lines, startTurnHeartbeat, exited } from "./kit.mjs";
 import { lingerThenKill } from "../spawn.mjs";
 
@@ -46,6 +47,9 @@ export async function runPiRpcTurn(spec, input, io) {
   });
   const turn = {};
   const beat = startTurnHeartbeat(child, io.emit, spec.heartbeatMs, io.signal);
+  // Same stance as ACP createRpc: interrupt+stopProcess can race abort writes
+  // into a closed pipe (EPIPE). Exit rejects pending waiters.
+  ignorePeerGoneErrors(child.stdin);
 
   const send = (record) => {
     const id = record.id ?? `ade-${nextId++}`;

@@ -1,0 +1,66 @@
+// Proves ade/no-empty-error-listener fails on the exact PR #13 mistake and
+// accepts ignorePeerGoneErrors / non-empty handlers.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { Linter } from "eslint";
+import plugin from "./index.mjs";
+import rule from "./no-empty-error-listener.mjs";
+
+const require = createRequire(import.meta.url);
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const espree = require(
+  require.resolve("espree", { paths: [path.dirname(require.resolve("eslint"))] }),
+);
+
+function lint(code) {
+  const linter = new Linter({ configType: "flat" });
+  return linter.verify(code, {
+    languageOptions: {
+      ecmaVersion: 2024,
+      sourceType: "module",
+      parser: espree,
+    },
+    plugins: { ade: plugin },
+    rules: { "ade/no-empty-error-listener": "error" },
+  });
+}
+
+const PR13_LINE = `child.stdin?.on("error", () => {});`;
+
+test("PR #13 empty stdin error listener fails the rule", () => {
+  const messages = lint(PR13_LINE);
+  assert.equal(messages.length, 1, JSON.stringify(messages));
+  assert.match(messages[0].message, /ignorePeerGoneErrors/);
+});
+
+test("optional and once forms fail once each", () => {
+  for (const code of [
+    `stream.on("error", () => {});`,
+    `stream.once('error', () => {});`,
+    `output.on?.("error", () => {});`,
+    `ws.on("error", function () {});`,
+    `socket.on("error", () => undefined);`,
+  ]) {
+    const messages = lint(code);
+    assert.equal(messages.length, 1, `${code} => ${JSON.stringify(messages)}`);
+  }
+});
+
+test("ignorePeerGoneErrors and real handlers pass", () => {
+  for (const code of [
+    `ignorePeerGoneErrors(child.stdin);`,
+    `stream.on("error", (err) => { console.error(err); });`,
+    `stream.on("error", onPeerGoneError);`,
+    `stream.on("data", () => {});`,
+  ]) {
+    assert.deepEqual(lint(code), [], code);
+  }
+});
+
+test("rule is registered on the ade plugin", () => {
+  assert.equal(plugin.rules["no-empty-error-listener"], rule);
+  assert.ok(REPO);
+});

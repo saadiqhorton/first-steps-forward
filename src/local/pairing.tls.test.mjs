@@ -20,6 +20,7 @@ import os from "node:os";
 import path from "node:path";
 import tls from "node:tls";
 import { WebSocket } from "ws";
+import { ignorePeerGoneErrors } from "./peer-gone-errors.mjs";
 
 const home = mkdtempSync(path.join(os.tmpdir(), "ade-pairtls-"));
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
@@ -421,7 +422,7 @@ test("removing a device ends its open SSE stream and WebSocket at once", async (
     );
     req.on("error", reject);
   });
-  sse.res.on("error", () => {});
+  ignorePeerGoneErrors(sse.res);
   const sseClosed = new Promise((resolve) => sse.res.once("close", resolve));
   // A WebSocket: the stream server closes it for the bad token but waits for our reply, which
   // this raw client never sends, so the connection stays open until the device is removed.
@@ -432,7 +433,7 @@ test("removing a device ends its open SSE stream and WebSocket at once", async (
   );
   let head = "";
   raw.on("data", (chunk) => (head += chunk.toString("latin1")));
-  raw.on("error", () => {});
+  ignorePeerGoneErrors(raw);
   const wsClosed = new Promise((resolve) => raw.once("close", resolve));
   await new Promise((resolve) => setTimeout(resolve, 300));
   assert.match(head, /^HTTP\/1\.1 101/);
@@ -553,7 +554,7 @@ test("man-in-the-middle: a proxy with its own certificate cannot complete pairin
     const upstream = tls.connect({ host: "127.0.0.1", port: port(), rejectUnauthorized: false });
     relayed.add(client).add(upstream);
     client.pipe(upstream).pipe(client);
-    for (const socket of [client, upstream]) socket.on("error", () => {});
+    for (const socket of [client, upstream]) ignorePeerGoneErrors(socket);
     client.on("close", () => upstream.destroy());
   });
   await new Promise((resolve) => proxy.listen(0, "127.0.0.1", resolve));
