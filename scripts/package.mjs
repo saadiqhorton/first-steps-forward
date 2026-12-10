@@ -96,6 +96,18 @@ async function importedPackages(dir) {
 }
 
 async function main() {
+  // Same gate as prepublishOnly: do not pack a release unless main CI is green
+  // for this exact HEAD commit (skipped/cancelled/in-progress count as failure).
+  const green = spawnSync(process.execPath, [rel("scripts", "check-main-ci-green.mjs")], {
+    cwd: root,
+    stdio: "inherit",
+    shell: false,
+    env: process.env,
+  });
+  if (green.status !== 0) {
+    throw new Error("main-ci-green:check failed; refuse to package until main CI is green.");
+  }
+
   const rootManifest = JSON.parse(await fs.readFile(rel("package.json"), "utf8"));
   const lock = JSON.parse(await fs.readFile(rel("package-lock.json"), "utf8"));
   const client = rel(".output", "public");

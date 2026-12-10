@@ -11,9 +11,11 @@ on:
 permissions:
   contents: read
 
+# Cancel superseded PR runs only. Never cancel push-to-main: that hid the
+# fb4131a suite when 0.1.27 landed on top (run 48470747015).
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # FAIL from check-pr-body.sh blocks; WARN is allowed. Body is only read from
@@ -51,6 +53,38 @@ jobs:
           # Intentional: args are only fixed flags from the allowlist above.
           # shellcheck disable=SC2086
           sh "${checker}" ${args} "${body_file}"
+
+  # Fail when earlier CI on this PR hid failures by same-SHA retry, left a
+  # later-commit fix undeclared, or has unledgered unresolved failures. Body
+  # markers (`earlier-failure-fixed`) are read from PR_BODY only (same pattern
+  # as the PR description job — never interpolate the body into run:). Re-runs
+  # on pull_request edited so marker edits are checked.
+  pr-failed-tests:
+    name: Earlier PR failures
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check earlier PR test failures
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_HEAD_REF: ${{ github.head_ref }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          # Same as pr-description: body only via env, never ${{ …body }} in run:.
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: npm run pr-failed-tests:check
 
   check:
     name: Full suite
@@ -136,11 +170,20 @@ jobs:
           USERPROFILE: /home/runner/s/test-tmp/ci-home
           PORT: "0"
           ADE_REQUIRE_BROWSER: "1"
+          ADE_JUNIT_OUT: /home/runner/s/test-tmp/ci-artifacts/junit.xml
         run: |
-          mkdir -p "$HOME"
+          mkdir -p "$HOME" "$(dirname "$ADE_JUNIT_OUT")"
           test -n "$ADE_TEST_CHROMIUM"
           test -x "$ADE_TEST_CHROMIUM"
           npm test
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /home/runner/s/test-tmp/ci-artifacts/junit.xml
+          if-no-files-found: ignore
 
       - name: Desktop check
         working-directory: /home/runner/s

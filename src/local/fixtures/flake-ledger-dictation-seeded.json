@@ -1,0 +1,10 @@
+{
+  "entries": [
+    {
+      "test": "dictation records from the chosen mic and writes speech at the caret",
+      "reason": "Fixture-only seed used by unit tests to prove a valid ledger entry makes the check re-runnable; not checked in as a live exception (fixed in PR #19).",
+      "expires": "2026-12-24",
+      "issue": "https://github.com/saadiqhorton/first-steps-forward/issues/17"
+    }
+  ]
+}

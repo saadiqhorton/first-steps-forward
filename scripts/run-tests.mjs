@@ -72,12 +72,37 @@ function isolate(root) {
 }
 
 /**
+ * Build `node --test` argv. When ADE_JUNIT_OUT (or options.junitOut) is set, emit
+ * both the spec reporter (stdout) and a JUnit file for the Earlier PR failures job.
+ * @param {string[]} patterns
+ * @param {string | null} [junitOut]
+ */
+export function testArgv(patterns, junitOut = process.env.ADE_JUNIT_OUT || null) {
+  const files = patterns.length ? patterns : DEFAULT_PATTERNS;
+  if (!junitOut) return ["--test", ...files];
+  mkdirSync(path.dirname(junitOut), { recursive: true });
+  return [
+    "--test",
+    "--test-reporter=spec",
+    "--test-reporter-destination=stdout",
+    "--test-reporter=junit",
+    `--test-reporter-destination=${junitOut}`,
+    ...files,
+  ];
+}
+
+/**
  * @param {string[]} args
- * @param {{ root?: string, stdio?: "inherit" | "ignore", fits?: (dir: string) => boolean }} [options]
+ * @param {{ root?: string, stdio?: "inherit" | "ignore", fits?: (dir: string) => boolean, junitOut?: string | null }} [options]
  */
 export function runTests(
   args,
-  { root = testTmpRoot(), stdio = "inherit", fits = socketPathFits } = {},
+  {
+    root = testTmpRoot(),
+    stdio = "inherit",
+    fits = socketPathFits,
+    junitOut = process.env.ADE_JUNIT_OUT || null,
+  } = {},
 ) {
   mkdirSync(root, { recursive: true });
   isolate(root);
@@ -91,7 +116,7 @@ export function runTests(
     );
     return Promise.resolve(1);
   }
-  const child = spawn(process.execPath, ["--test", ...(args.length ? args : DEFAULT_PATTERNS)], {
+  const child = spawn(process.execPath, testArgv(args, junitOut), {
     stdio,
     env: tmpEnv(process.env, dir),
   });
