@@ -28,10 +28,11 @@ function lint(code) {
   });
 }
 
-const PR13_LINE = `child.stdin?.on("error", () => {});`;
+// Exact empty listener from PR #13 head cad0bff (before failStdin landed on main).
+const PR13_LINE_CAD0BFF = `child.stdin?.on("error", () => {});`;
 
-test("PR #13 empty stdin error listener fails the rule", () => {
-  const messages = lint(PR13_LINE);
+test("PR #13 cad0bff empty stdin error listener fails the rule", () => {
+  const messages = lint(PR13_LINE_CAD0BFF);
   assert.equal(messages.length, 1, JSON.stringify(messages));
   assert.match(messages[0].message, /ignorePeerGoneErrors/);
 });

@@ -3,7 +3,6 @@
 // Steering is a `steer` command delivered after in-flight tools, before the next LLM call.
 import { promises as fsp } from "node:fs";
 import { STEER_NATIVE, steerNote } from "../harness-delivery.mjs";
-import { ignorePeerGoneErrors } from "../peer-gone-errors.mjs";
 import { lines, startTurnHeartbeat, exited } from "./kit.mjs";
 import { lingerThenKill } from "../spawn.mjs";
 
@@ -47,9 +46,6 @@ export async function runPiRpcTurn(spec, input, io) {
   });
   const turn = {};
   const beat = startTurnHeartbeat(child, io.emit, spec.heartbeatMs, io.signal);
-  // Same stance as ACP createRpc: interrupt+stopProcess can race abort writes
-  // into a closed pipe (EPIPE). Exit rejects pending waiters.
-  ignorePeerGoneErrors(child.stdin);
 
   const pipeClosed = (error) =>
     error?.code === "EPIPE" ||
@@ -57,10 +53,9 @@ export async function runPiRpcTurn(spec, input, io) {
     error?.code === "ECONNRESET";
 
   // interrupt() aborts the turn and stopProcess()s the child in the same tick.
-  // abortPi's clear_queue/abort writes then race a closed pipe. ACP's createRpc
-  // attaches an output error listener so the write does not become an uncaught
-  // exception; here every stdin error rejects pending waiters (pipe-closed →
-  // "Pi RPC process exited.", anything else also emitted on the turn).
+  // abortPi's clear_queue/abort writes then race a closed pipe. Do not attach an
+  // empty `.on("error", () => {})` (lint-forbidden): failStdin owns the peer-gone
+  // path. ACP createRpc uses ignorePeerGoneErrors for the same race on JSON-RPC.
   const failStdin = (error) => {
     finished = true;
     const text = pipeClosed(error)
