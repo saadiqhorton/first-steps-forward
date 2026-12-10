@@ -34,6 +34,8 @@ test("ade/no-swallowed-error rejects empty error listeners, empty catches, and n
       "try { work(); } catch (error) { console.error(error); }",
       // Named no-op on promise.catch is outside the required patterns.
       "const noop = () => {}; promise.catch(noop);",
+      // Inner binding shadows an outer no-op with a real handler.
+      "const noop = () => {}; function start(stream) { const noop = (error) => { reject(error); }; stream.on('error', noop); }",
     ],
     invalid: [
       {
@@ -50,6 +52,10 @@ test("ade/no-swallowed-error rejects empty error listeners, empty catches, and n
       },
       {
         code: `const noop = () => {}; stream.on('error', noop);`,
+        errors: [{ message: MESSAGE }],
+      },
+      {
+        code: `const noop = () => {}; function start(stream) { stream.on('error', noop); }`,
         errors: [{ message: MESSAGE }],
       },
       {

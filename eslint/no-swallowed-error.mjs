@@ -45,11 +45,18 @@ function resolveNoOpFunction(context, node) {
   if (!node) return null;
   if (isNoOpFunction(node)) return node;
   if (node.type !== "Identifier") return null;
-  const variable = context.sourceCode.getScope(node).variables.find((v) => v.name === node.name);
-  for (const def of variable?.defs ?? []) {
-    if (def.type === "Variable" && def.node?.init && isNoOpFunction(def.node.init))
-      return def.node.init;
-    if (def.type === "FunctionName" && def.node && isNoOpFunction(def.node)) return def.node;
+  // Walk enclosing scopes so module-level helpers used inside functions are still caught.
+  for (let scope = context.sourceCode.getScope(node); scope; scope = scope.upper) {
+    const variable = scope.variables.find((v) => v.name === node.name);
+    if (!variable) continue;
+    for (const def of variable.defs) {
+      if (def.type === "Variable" && def.node?.init && isNoOpFunction(def.node.init)) {
+        return def.node.init;
+      }
+      if (def.type === "FunctionName" && def.node && isNoOpFunction(def.node)) return def.node;
+    }
+    // Shadowing: a binding in this scope wins even when it is not a no-op.
+    return null;
   }
   return null;
 }
