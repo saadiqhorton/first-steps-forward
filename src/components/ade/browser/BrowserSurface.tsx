@@ -1417,7 +1417,7 @@ export function BrowserSurface({
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none absolute top-3 left-1/2 z-[var(--z-chrome-16)] -translate-x-1/2 rounded-full bg-foreground/80 px-3 py-1 font-mono text-xs tabular-nums text-background shadow-floating"
+          className="pointer-events-none absolute top-3 left-1/2 z-[var(--z-chrome-notice)] -translate-x-1/2 rounded-full bg-foreground/80 px-3 py-1 font-mono text-xs tabular-nums text-background shadow-floating"
         >
           {Math.round(zoomNotice * 100)}%
         </div>
@@ -1425,7 +1425,7 @@ export function BrowserSurface({
 
       {preview.projectId && annotationMode === "off" ? (
         <div
-          className="absolute right-2 bottom-2 z-[var(--z-chrome-15)] grid max-w-[min(24rem,calc(100%-1rem))] gap-1"
+          className="absolute right-2 bottom-2 z-[var(--z-chrome-front)] grid max-w-[min(24rem,calc(100%-1rem))] gap-1"
           aria-live="polite"
         >
           {preview.downloads
@@ -1487,7 +1487,7 @@ export function BrowserSurface({
 
       {annotationMode !== "off" && viewport ? (
         <svg
-          className="pointer-events-none absolute inset-0 z-[var(--z-chrome-2)] size-full"
+          className="pointer-events-none absolute inset-0 z-[var(--z-raised)] size-full"
           viewBox={`0 0 ${viewport.width} ${viewport.height}`}
           preserveAspectRatio="xMidYMid meet"
           aria-hidden
@@ -1581,7 +1581,7 @@ export function BrowserSurface({
         <div
           role="toolbar"
           aria-label="Annotation tools"
-          className="absolute top-2 left-2 right-2 z-[var(--z-chrome-10)] flex items-center gap-1 overflow-x-auto rounded-md border border-border bg-surface p-1 text-xs shadow-floating"
+          className="absolute top-2 left-2 right-2 z-[var(--z-chrome-float)] flex items-center gap-1 overflow-x-auto rounded-md border border-border bg-surface p-1 text-xs shadow-floating"
         >
           {(
             [
@@ -1638,7 +1638,7 @@ export function BrowserSurface({
           ref={editorRef}
           role="group"
           aria-label="Annotation feedback"
-          className="absolute z-[var(--z-chrome-12)] grid w-[min(25rem,calc(100%-1rem))] gap-2 rounded-md border border-border bg-surface p-2 text-xs shadow-floating"
+          className="absolute z-[var(--z-chrome-front)] grid w-[min(25rem,calc(100%-1rem))] gap-2 rounded-md border border-border bg-surface p-2 text-xs shadow-floating"
           style={
             editorPosition
               ? { left: editorPosition.x, top: editorPosition.y }
@@ -1729,7 +1729,7 @@ export function BrowserSurface({
       {annotationMode !== "off" && styleError && !styleOpen ? (
         <p
           role="alert"
-          className="absolute top-14 left-2 z-[var(--z-chrome-11)] rounded border border-border bg-surface p-2 text-xs text-danger shadow-floating"
+          className="absolute top-14 left-2 z-[var(--z-chrome-float)] rounded border border-border bg-surface p-2 text-xs text-danger shadow-floating"
         >
           {styleError}
         </p>
@@ -1737,7 +1737,7 @@ export function BrowserSurface({
       {annotationMode !== "off" && styleOpen ? (
         <div
           data-annotation-style
-          className="absolute top-14 bottom-2 left-2 z-[var(--z-chrome-11)] grid h-fit max-h-[calc(100%-4rem)] w-[min(18rem,calc(100%-1rem))] gap-2 overflow-y-auto rounded-md border border-border bg-surface p-2 text-xs shadow-floating"
+          className="absolute top-14 bottom-2 left-2 z-[var(--z-chrome-float)] grid h-fit max-h-[calc(100%-4rem)] w-[min(18rem,calc(100%-1rem))] gap-2 overflow-y-auto rounded-md border border-border bg-surface p-2 text-xs shadow-floating"
         >
           {marks.find((item) => item.element)?.element ? (
             <BrowserAnnotationStyles
@@ -1764,7 +1764,7 @@ export function BrowserSurface({
       ) : null}
 
       {blankPage ? (
-        <div className="pointer-events-none absolute inset-0 z-[var(--z-chrome-1)] grid place-items-center bg-background px-4 text-center">
+        <div className="pointer-events-none absolute inset-0 z-[var(--z-raised)] grid place-items-center bg-background px-4 text-center">
           {emptyState ?? (
             <div className="grid justify-items-center gap-2">
               <Globe className="size-5 text-muted-foreground" strokeWidth={1.5} aria-hidden />
@@ -1816,8 +1816,8 @@ export function BrowserSurface({
 
       {controller === "you" && controlBanner ? (
         <>
-          <div className="pointer-events-none absolute inset-0 z-[var(--z-chrome-5)] border-2 border-primary" />
-          <div className="absolute top-2.5 left-1/2 z-[var(--z-chrome-6)] flex max-w-[calc(100%-1.25rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-primary py-0.5 pr-0.5 pl-2.5 text-xs font-medium whitespace-nowrap text-foreground shadow-floating motion-reduce:transition-none">
+          <div className="pointer-events-none absolute inset-0 z-[var(--z-chrome-ui)] border-2 border-primary" />
+          <div className="absolute top-2.5 left-1/2 z-[var(--z-chrome-ui)] flex max-w-[calc(100%-1.25rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-primary py-0.5 pr-0.5 pl-2.5 text-xs font-medium whitespace-nowrap text-foreground shadow-floating motion-reduce:transition-none">
             <span className="truncate">You're driving · agent paused</span>
             <button
               type="button"
@@ -1831,7 +1831,7 @@ export function BrowserSurface({
       ) : null}
 
       {controller === "agent" ? (
-        <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-[var(--z-chrome-5)] flex items-center gap-2 rounded-full bg-surface py-0.5 pr-0.5 pl-3 text-xs whitespace-nowrap text-foreground opacity-0 ring-1 ring-border ring-inset shadow-floating transition-opacity duration-150 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 motion-reduce:transition-none">
+        <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-[var(--z-chrome-ui)] flex items-center gap-2 rounded-full bg-surface py-0.5 pr-0.5 pl-3 text-xs whitespace-nowrap text-foreground opacity-0 ring-1 ring-border ring-inset shadow-floating transition-opacity duration-150 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 motion-reduce:transition-none">
           <span className="size-1.5 rounded-full bg-teal" aria-hidden />
           <span>Agent is browsing</span>
           <button
@@ -1845,7 +1845,7 @@ export function BrowserSurface({
       ) : null}
 
       {controller === "another-viewer" ? (
-        <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-[var(--z-chrome-5)] rounded-full bg-surface px-3 py-0.5 text-xs whitespace-nowrap text-muted-foreground ring-1 ring-border ring-inset">
+        <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-[var(--z-chrome-ui)] rounded-full bg-surface px-3 py-0.5 text-xs whitespace-nowrap text-muted-foreground ring-1 ring-border ring-inset">
           Controlled in another window
         </div>
       ) : null}
@@ -1853,7 +1853,7 @@ export function BrowserSurface({
       {streamError && streamStatus !== "closed" && streamError !== dismissedError ? (
         <div
           role="alert"
-          className="absolute bottom-2.5 left-1/2 z-[var(--z-chrome-6)] flex max-w-[calc(100%-1.25rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-surface py-0.5 pr-0.5 pl-3 text-xs text-danger shadow-floating ring-1 ring-danger/40 ring-inset"
+          className="absolute bottom-2.5 left-1/2 z-[var(--z-chrome-ui)] flex max-w-[calc(100%-1.25rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-surface py-0.5 pr-0.5 pl-3 text-xs text-danger shadow-floating ring-1 ring-danger/40 ring-inset"
         >
           <span className="min-w-0 truncate">{streamError}</span>
           <button

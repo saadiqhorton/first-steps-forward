@@ -57,7 +57,7 @@ export function AgentCursor({
 
   return (
     <div
-      className="pointer-events-none absolute top-0 left-0 z-[var(--z-chrome-3)] transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none"
+      className="pointer-events-none absolute top-0 left-0 z-[var(--z-chrome-pointer)] transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none"
       style={{
         opacity: agentBrowserCursorOpacity(active, controller),
         transform: `translate3d(${place.left}px, ${place.top}px, 0)`,

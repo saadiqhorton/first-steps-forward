@@ -15,8 +15,16 @@ Sources: `--shadow-resting|raised|floating` in `src/components/arc/foundation.cs
 | `--shadow-process-key-hover` | taller shelf + stronger blur | Process-key hover |
 | `--shadow-process-key-active` | compressed inset + short shelf | Process-key pressed |
 | `--shadow-process-key-disabled` | muted inset only | Process-key disabled |
-| `--z-raised` | `1` | Slightly above siblings |
+| `--z-raised` | `1` | Slightly above siblings / in-surface base |
+| `--z-chrome-pointer` | `2` | Agent cursor above the page |
+| `--z-chrome-ui` | `3` | In-surface covers, banners, dialogs |
+| `--z-chrome-float` | `4` | Annotation toolbar / style panel |
+| `--z-workspace-menu` | `5` | Workspace menu |
+| `--z-chrome-front` | `6` | Annotation editor, downloads, mini-player chrome |
+| `--z-chrome-notice` | `7` | Brief zoom notice (above front; front is later in the DOM) |
+| `--z-chrome-player` | `48` | Floating mini player (below dropdown) |
 | `--z-dropdown` | `50` | Menus / dropdowns |
+| `--z-chrome-sheet` | `60` | Browser sheets (above dropdown) |
 | `--z-veil` | `2147483647` | Full-screen veil / blocking layer |
 
 ## Light / dark

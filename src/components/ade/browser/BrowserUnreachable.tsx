@@ -36,7 +36,7 @@ export function BrowserUnreachable({
   const code = /ERR_[A-Z_]+/.exec(error.description)?.[0] ?? error.description;
   return (
     <div
-      className="absolute inset-0 z-[var(--z-chrome-4)] overflow-y-auto bg-background text-foreground"
+      className="absolute inset-0 z-[var(--z-chrome-ui)] overflow-y-auto bg-background text-foreground"
       role="alert"
     >
       <div className="mx-auto flex min-h-full w-full max-w-xl flex-col px-6 py-8">

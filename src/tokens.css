@@ -13,7 +13,6 @@
   --font-family-mono: var(--font-mono, "IBM Plex Mono", monospace);
   --font-weight-regular: 400;
   --font-weight-medium: 500;
-  --font-weight-semibold: 600;
   /* Intentional host-editor / mono chrome size (between xs and nothing smaller). */
   --text-editor: 11px;
   /* Workshop option heading clamp max (exact prior 32px). */
@@ -126,26 +125,22 @@
     0 2px 3px oklch(0% 0 0 / 0.08);
   --shadow-workshop-chip-active: inset 0 1px 0 color-mix(in oklab, white 40%, transparent);
 
-  /* Z-index */
+  /* Z-index. Browser overlays share a stacking context; names preserve paint
+   * order, not the old 1:1 magic numbers. Viewport layers: player 48, dropdown
+   * 50, sheet 60, veil max. */
   --z-recessed: -1;
   --z-raised: 1;
+  --z-chrome-pointer: 2;
+  --z-chrome-ui: 3;
+  --z-chrome-float: 4;
+  --z-workspace-menu: 5;
+  --z-chrome-front: 6;
+  /* Zoom notice must stay above front: both coexist, and front is later in the DOM. */
+  --z-chrome-notice: 7;
+  --z-chrome-player: 48;
   --z-dropdown: 50;
+  --z-chrome-sheet: 60;
   --z-veil: 2147483647;
-  /* Browser overlay stack (chrome above the page, below / above dropdown). */
-  --z-chrome-1: 1;
-  --z-chrome-2: 2;
-  --z-chrome-3: 3;
-  --z-chrome-4: 4;
-  --z-chrome-5: 5;
-  --z-chrome-6: 6;
-  --z-chrome-7: 7;
-  --z-chrome-10: 10;
-  --z-chrome-11: 11;
-  --z-chrome-12: 12;
-  --z-chrome-15: 15;
-  --z-chrome-16: 16;
-  --z-chrome-49: 49;
-  --z-chrome-60: 60;
 
   /* Opacity */
   --opacity-disabled: 0.52;
@@ -197,7 +192,6 @@
   --radius-workspace-10: 10px;
   --size-workspace-avatar: 32px;
   --shadow-workspace-menu: 0 8px 24px rgba(0, 0, 0, 0.12);
-  --z-workspace-menu: 5;
   --opacity-workspace-pulse: 0.35;
 
 }
