@@ -456,12 +456,12 @@ license metadata conflict, under review
 - Package: [yauzl on npm](https://www.npmjs.com/package/yauzl/v/3.4.0)
 - License files: [LICENSE](https://unpkg.com/yauzl@3.4.0/LICENSE)
 
-### zod 3.25.76
+### zod 4.6.7
 
 - Declared license: `MIT`
 - Copyright (c) 2025 Colin McDonnell
-- Package: [zod on npm](https://www.npmjs.com/package/zod/v/3.25.76)
-- License files: [LICENSE](https://unpkg.com/zod@3.25.76/LICENSE)
+- Package: [zod on npm](https://www.npmjs.com/package/zod/v/4.6.7)
+- License files: [LICENSE](https://unpkg.com/zod@4.6.7/LICENSE)
 
 <!-- END GENERATED RUNTIME NOTICES -->
 
