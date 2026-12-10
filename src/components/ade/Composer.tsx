@@ -330,9 +330,11 @@ export function Composer({
   useEffect(() => {
     if (!pickerOpen) return;
     const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (!target) return;
+      const target = event.target;
+      if (!(target instanceof Node)) return;
       if (pickerWrapRef.current?.contains(target) || chipRef.current?.contains(target)) return;
+      // Radix portals Harness/Sign-in dialogs to document.body, outside the picker wrap.
+      if (target instanceof Element && target.closest("[role=dialog], [data-ade-overlay]")) return;
       setPickerOpen(false);
     };
     document.addEventListener("pointerdown", onPointerDown);

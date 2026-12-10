@@ -21,6 +21,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn("fixed inset-0 z-50 bg-scrim", className)}
+    data-ade-overlay=""
     {...props}
   />
 ));
@@ -44,7 +45,7 @@ const DialogContent = React.forwardRef<
       {showClose ? (
         <DialogPrimitive.Close
           aria-label="Close"
-          className="absolute right-4 top-4 grid size-7 place-items-center rounded-sm text-muted-foreground transition-opacity hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:pointer-events-none"
+          className="absolute right-4 top-4 grid size-7 min-h-7 place-items-center rounded-sm leading-[normal] text-muted-foreground transition-opacity hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:pointer-events-none"
         >
           <X className="size-3.5" strokeWidth={1.5} aria-hidden />
         </DialogPrimitive.Close>

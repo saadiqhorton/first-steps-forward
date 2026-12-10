@@ -23,7 +23,8 @@
 
 - Overlay: `bg-scrim` / `--scrim`, `z-50`
 - Content: `bg-background` / `--background`, border, `shadow-floating` / `--shadow-floating`, `sm:rounded-md`
-- Close: `size-7` hit target, `aria-label="Close"` on the control (no `sr-only` text node), `focus-visible:outline-primary`
+- Close: `size-7 min-h-7 leading-[normal]` hit target, `aria-label="Close"` on the control (no `sr-only` text node), `focus-visible:outline-primary`
+- Overlay: `data-ade-overlay` so Composer’s outside-click handler ignores portaled scrims
 - Header: left-aligned, `gap-1.5` (no `text-center sm:text-left`)
 
 ## 5. Props/API

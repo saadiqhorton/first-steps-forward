@@ -9,7 +9,7 @@
 
 ## 2. Overview
 
-- Hidden `<input type="file">` plus chips. The paperclip button is the named control (`aria-label="Attach files"`). The input is `aria-hidden` so the same name is not advertised twice.
+- Hidden `<input type="file">` plus chips. The paperclip is `aria-label="Attach files"`; the input is `aria-label="Choose files"` so the names stay unique.
 
 ## 8. Cross-references
 

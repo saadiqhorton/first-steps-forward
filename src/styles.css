@@ -97,6 +97,8 @@
 
   --animate-rise: rise var(--duration-considered) var(--ease-enter) both;
   --animate-pulse-soft: pulse-soft var(--duration-pulse) var(--ease-in-out) infinite;
+  --animate-collapsible-down: collapsible-down var(--duration-considered) var(--ease-enter);
+  --animate-collapsible-up: collapsible-up var(--duration-considered) var(--ease-enter);
 
   @keyframes rise {
     from {
@@ -115,6 +117,22 @@
     }
     50% {
       opacity: 1;
+    }
+  }
+  @keyframes collapsible-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-collapsible-content-height);
+    }
+  }
+  @keyframes collapsible-up {
+    from {
+      height: var(--radix-collapsible-content-height);
+    }
+    to {
+      height: 0;
     }
   }
 }

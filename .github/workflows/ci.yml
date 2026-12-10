@@ -68,7 +68,8 @@ jobs:
         run: npm ci
 
       # Integration tests skip when ADE_TEST_CHROMIUM / /usr/bin/chromium is missing.
-      # Install Playwright's Chromium so those tests run instead of silently skipping.
+      # Install Playwright's Chromium, export it, and fail the Test step if it is absent
+      # (ADE_REQUIRE_BROWSER=1) so a skip is not a green suite.
       - name: Install Chromium for integration tests
         working-directory: /home/runner/s
         run: |
@@ -92,8 +93,11 @@ jobs:
           HOME: /home/runner/s/test-tmp/ci-home
           USERPROFILE: /home/runner/s/test-tmp/ci-home
           PORT: "0"
+          ADE_REQUIRE_BROWSER: "1"
         run: |
           mkdir -p "$HOME"
+          test -n "$ADE_TEST_CHROMIUM"
+          test -x "$ADE_TEST_CHROMIUM"
           npm test
 
       - name: Desktop check

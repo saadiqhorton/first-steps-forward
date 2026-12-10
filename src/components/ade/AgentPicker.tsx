@@ -449,7 +449,10 @@ export function AgentPicker({
           ))}
         </div>
 
-        <div className={`${pickerGrid} max-h-[min(24rem,calc(100vh-7rem))] overflow-hidden`}>
+        <div
+          data-testid="agent-picker-body"
+          className={`${pickerGrid} max-h-[min(24rem,calc(100vh-7rem))] overflow-y-auto @[44rem]/picker:overflow-hidden`}
+        >
           {/* Agent */}
           <div
             className="min-h-0 overflow-y-auto bg-surface p-1.5"

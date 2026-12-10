@@ -44,6 +44,7 @@ test("agent picker stacks under 44rem and has no 720px min width", () => {
   assert.match(src, /@container\/picker/);
   assert.match(src, /grid-cols-1/);
   assert.match(src, /@\[44rem\]\/picker:grid-cols-/);
+  assert.match(src, /overflow-y-auto @\[44rem\]\/picker:overflow-hidden/);
 });
 
 test("collapse hit target is 24px and mic chevron is w-7", () => {
@@ -54,7 +55,7 @@ test("collapse hit target is 24px and mic chevron is w-7", () => {
 test("composer file input has an accessible name", () => {
   const src = read("src/components/ade/ComposerAttachments.tsx");
   assert.equal((src.match(/aria-label="Attach files"/g) || []).length, 1);
-  assert.match(src, /type="file"[\s\S]{0,200}aria-hidden="true"/);
+  assert.match(src, /aria-label="Choose files"/);
 });
 
 test("ADE :root sets a visible --focus-ring", () => {
@@ -106,7 +107,13 @@ test("slop leftovers stay out of product overlays and empty states", () => {
   assert.match(dialog, /flex flex-col gap-1\.5 text-left/);
   assert.match(dialog, /shadow-floating/);
   assert.match(dialog, /aria-label="Close"/);
+  assert.match(dialog, /leading-\[normal\].*min-h-7|min-h-7.*leading-\[normal\]/);
   assert.doesNotMatch(dialog, /sr-only">Close/);
+  assert.match(read("src/components/ui/tabs.tsx"), /disabled:opacity-\(--opacity-disabled\)/);
+  assert.match(read("src/styles.css"), /@keyframes collapsible-down/);
+  assert.match(read("src/styles.css"), /@keyframes collapsible-up/);
+  assert.match(read("src/components/ade/SessionMessage.tsx"), /animate-collapsible-up/);
+  assert.match(read("src/components/ade/Composer.tsx"), /data-ade-overlay/);
   assert.doesNotMatch(read("src/styles.css"), /tw-animate-css/);
   assert.doesNotMatch(read("src/components/ade/browser/BrowserMiniPlayer.tsx"), /backdrop-blur/);
   assert.doesNotMatch(read("src/components/ade/customize/SwitchCard.tsx"), /backdrop-blur/);

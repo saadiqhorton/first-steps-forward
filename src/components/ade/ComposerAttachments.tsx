@@ -40,7 +40,7 @@ export function ComposerAttachments({
         multiple
         className="sr-only"
         tabIndex={-1}
-        aria-hidden="true"
+        aria-label="Choose files"
         disabled={disabled}
         onChange={(e) => {
           const list = e.target.files ? [...e.target.files] : [];
