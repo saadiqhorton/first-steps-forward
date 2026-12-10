@@ -52,7 +52,9 @@ test("collapse hit target is 24px and mic chevron is w-7", () => {
 });
 
 test("composer file input has an accessible name", () => {
-  assert.match(read("src/components/ade/ComposerAttachments.tsx"), /aria-label="Attach files"/);
+  const src = read("src/components/ade/ComposerAttachments.tsx");
+  assert.equal((src.match(/aria-label="Attach files"/g) || []).length, 1);
+  assert.match(src, /type="file"[\s\S]{0,200}aria-hidden="true"/);
 });
 
 test("ADE :root sets a visible --focus-ring", () => {
@@ -92,6 +94,7 @@ test("scratch TSX with raw colour and Layer-1 names fails the audit", () => {
 test("HarnessDialog uses Radix Dialog", () => {
   const src = read("src/components/ade/HarnessDialog.tsx");
   assert.match(src, /from "@\/components\/ui\/dialog"/);
+  assert.match(src, /showClose=\{false\}/);
   assert.doesNotMatch(src, /fixed inset-0 z-50 grid place-items-center/);
   assert.doesNotMatch(src, /id="harness-title"/);
 });
@@ -102,6 +105,8 @@ test("slop leftovers stay out of product overlays and empty states", () => {
   assert.doesNotMatch(dialog, /text-center sm:text-left/);
   assert.match(dialog, /flex flex-col gap-1\.5 text-left/);
   assert.match(dialog, /shadow-floating/);
+  assert.match(dialog, /aria-label="Close"/);
+  assert.doesNotMatch(dialog, /sr-only">Close/);
   assert.doesNotMatch(read("src/styles.css"), /tw-animate-css/);
   assert.doesNotMatch(read("src/components/ade/browser/BrowserMiniPlayer.tsx"), /backdrop-blur/);
   assert.doesNotMatch(read("src/components/ade/customize/SwitchCard.tsx"), /backdrop-blur/);

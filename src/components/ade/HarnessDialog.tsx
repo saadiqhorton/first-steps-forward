@@ -82,6 +82,7 @@ export function HarnessDialog({
       }}
     >
       <DialogContent
+        showClose={false}
         className="border-border bg-background sm:rounded-md"
         data-testid="harness-dialog"
         onEscapeKeyDown={(event) => {
