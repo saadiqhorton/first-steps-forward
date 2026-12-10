@@ -201,6 +201,7 @@ export function WorkspaceChat({ threadId }: { threadId?: string }) {
   useEffect(() => {
     // Once a reply has settled: marking every piece of it read would save the workspace each time.
     if (!threadId || running) return;
+    // eslint-disable-next-line ade/no-swallowed-error -- A different chat is a different conversation: drop the previous chat's
     void patchAssistantThread(threadId, { readAt: Date.now() }).catch(() => {});
   }, [threadId, thread?.updatedAt, running]);
 

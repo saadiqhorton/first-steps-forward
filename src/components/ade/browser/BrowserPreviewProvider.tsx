@@ -175,9 +175,7 @@ function BrowserPreviewStateProvider({
             `ade.browser.deviceToolbar.${encodeURIComponent(projectId)}.${encodeURIComponent(sessionId ?? "")}`,
             visible ? "1" : "0",
           );
-        } catch {
-          /* Storage is optional. */
-        }
+        } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Storage is optional
       }
     },
     [projectId, sessionId],
@@ -206,9 +204,7 @@ function BrowserPreviewStateProvider({
           `ade.browser.fill.${encodeURIComponent(projectId)}.${encodeURIComponent(sessionId ?? "")}`,
           fill ? "1" : "0",
         );
-      } catch {
-        /* Storage is optional. */
-      }
+      } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Storage is optional
     },
     [projectId, sessionId],
   );
@@ -232,9 +228,7 @@ function BrowserPreviewStateProvider({
           const key = `ade.browser.aspect.${encodeURIComponent(projectId)}.${encodeURIComponent(sessionId ?? "")}.${encodeURIComponent(tabs.activeId)}`;
           if (ratio === null) window.localStorage.removeItem(key);
           else window.localStorage.setItem(key, String(ratio));
-        } catch {
-          /* Storage is optional. */
-        }
+        } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Storage is optional
       }
     },
     [projectId, sessionId, tabs?.activeId],
@@ -248,9 +242,7 @@ function BrowserPreviewStateProvider({
         );
         const parsed = value === null ? NaN : Number(value);
         if (Number.isFinite(parsed) && parsed > 0) ratio = parsed;
-      } catch {
-        /* Storage is optional. */
-      }
+      } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Storage is optional
     }
     setDeviceAspectRatioState(ratio);
   }, [projectId, sessionId, tabs?.activeId]);

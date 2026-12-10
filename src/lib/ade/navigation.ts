@@ -11,9 +11,7 @@ export function readLastProject(): string | null {
 export function writeLastProject(projectId: string): void {
   try {
     window.localStorage.setItem(LAST_PROJECT_KEY, projectId);
-  } catch {
-    // Ignore quota / private-mode failures; selection still works in-memory.
-  }
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Ignore quota / private-mode failures; selection still works in-memory
 }
 
 export const RIGHT_TABS = ["activity", "diff", "computer", "terminal", "processes"] as const;

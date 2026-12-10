@@ -65,6 +65,7 @@ export class BonjourLan implements LanBrowser {
     try {
       this.#browser?.stop();
       this.#bonjour?.destroy();
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     } catch {
       /* already closed */
     }

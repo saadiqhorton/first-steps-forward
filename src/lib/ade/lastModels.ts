@@ -23,9 +23,7 @@ function readMap(): LastModelMap {
 function writeMap(map: LastModelMap) {
   try {
     window.localStorage.setItem(LAST_MODEL_KEY, JSON.stringify(map));
-  } catch {
-    /* ignore quota / private mode */
-  }
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- ignore quota / private mode
 }
 
 /** Last model the user chose for this agent/provider (local only). */

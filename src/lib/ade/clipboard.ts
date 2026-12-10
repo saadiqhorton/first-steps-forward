@@ -63,9 +63,7 @@ export async function copyText(text: string): Promise<boolean> {
     try {
       await navigator.clipboard.writeText(text);
       return true;
-    } catch {
-      // Focus or permission refusal: the selection path is the last resort.
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Focus or permission refusal: the selection path is the last resort
   }
   return copyWithSelection(text);
 }

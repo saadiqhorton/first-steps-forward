@@ -176,9 +176,7 @@ export function closeTerminal(id) {
   for (const pid of processIds) {
     try {
       process.kill(pid, "SIGTERM");
-    } catch {
-      // It may have exited during the PTY hangup.
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- It may have exited during the PTY hangup
   }
   return true;
 }

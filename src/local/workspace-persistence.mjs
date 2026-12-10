@@ -211,9 +211,7 @@ function takeLock(lock) {
       lock: lockIdentity(statSync(lock, { bigint: true })),
     };
     writeFileSync(`${lock}-owner`, JSON.stringify(owner), { mode: 0o600 });
-  } catch {
-    /* Saving does not depend on it: an unsigned lock is given up on after a minute. */
-  }
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Saving does not depend on it: an unsigned lock is given up on after a minute
 }
 
 /** Whether `pid` no longer runs. Anything uncertain counts as running. */
@@ -267,6 +265,7 @@ async function breakAbandonedLock(lock) {
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   } finally {
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     await fs.rmdir(breaking).catch(() => {});
   }
 }

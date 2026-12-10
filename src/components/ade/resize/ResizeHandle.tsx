@@ -56,9 +56,7 @@ export function ResizeHandle({
       pressed.current = { pointerId: event.pointerId, at: along(event) };
       try {
         control.setPointerCapture(event.pointerId);
-      } catch {
-        // Without capture the press is still a click.
-      }
+      } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Without capture the press is still a click
       return;
     }
     pane.onPointerDown(event);

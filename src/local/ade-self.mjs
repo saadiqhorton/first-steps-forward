@@ -53,9 +53,7 @@ export async function findUnmanagedAdeInstances({
         continue;
       if (found.some((item) => item.port === server.port)) continue;
       found.push({ address: server.url, port: server.port });
-    } catch {
-      /* not this one */
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- not this one
   }
   return found.sort((a, b) => a.port - b.port).slice(0, 5);
 }

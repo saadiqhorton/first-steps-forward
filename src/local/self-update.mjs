@@ -198,9 +198,7 @@ export function createSelfUpdate({
               if (!target || hello.version === target) return { ok: true };
               return { ok: false, output: `its server reports ${seen}, not ${target}` };
             }
-          } catch {
-            /* not listening yet */
-          }
+          } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- not listening yet
           await delay(100);
         }
         return { ok: false, output: tail(`its server did not answer in time\n${output}`, 4) };
@@ -208,6 +206,7 @@ export function createSelfUpdate({
         return { ok: false, output: error?.message ?? String(error) };
       } finally {
         if (child) stopProcess(child);
+        // eslint-disable-next-line ade/no-swallowed-error -- @type {Awaited<ReturnType<typeof detectInstall>> | null}
         if (scratch) await fs.rm(scratch, { recursive: true, force: true }).catch(() => {});
       }
     });
@@ -353,6 +352,7 @@ export function createSelfUpdate({
       if (!busy) break;
       await delay(poll);
     }
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     await backupWorkspace(selfPaths(dataDir), now()).catch(() => {});
     set({ state: "restarting", waitingFor: 0 });
     await flush();

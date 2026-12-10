@@ -32,7 +32,7 @@ export async function resolveStock({ sourceRoot, run, env = process.env }) {
   try {
     version =
       JSON.parse(await fs.readFile(path.join(sourceRoot, "package.json"), "utf8")).version ?? "";
-  } catch {}
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
   const packaged = path.join(sourceRoot, "self-source");
   if (await exists(packaged)) return { available: true, kind: "packaged", dir: packaged, version };
   if (await exists(path.join(sourceRoot, ".git"))) {

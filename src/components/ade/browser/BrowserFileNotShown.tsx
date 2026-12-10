@@ -17,9 +17,7 @@ export function BrowserFileNotShown({
   let host = file.url;
   try {
     host = new URL(file.url).host || file.url;
-  } catch {
-    /* Use the address as supplied. */
-  }
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Use the address as supplied
   return (
     <div
       className="absolute inset-0 z-[var(--z-chrome-ui)] overflow-y-auto bg-background text-foreground"

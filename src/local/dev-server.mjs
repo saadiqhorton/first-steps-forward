@@ -220,7 +220,7 @@ export function createDevServers({ state, save }) {
     try {
       if (process.platform !== "win32" && child.pid) process.kill(-child.pid, "SIGKILL");
       else child.kill("SIGKILL");
-    } catch {}
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
     await within(2000);
   }
   function spawnProcess(proc, project, launch = {}) {
@@ -247,6 +247,7 @@ export function createDevServers({ state, save }) {
       if (stale()) return;
       proc.output = [...proc.output, ...data.toString().split(/\r?\n/).filter(Boolean)].slice(-300);
       proc.updatedAt = now();
+      // eslint-disable-next-line ade/no-swallowed-error -- persistence is best-effort here; caller already has in-memory state
       save().catch(() => {});
     };
     child.stdout.on("data", line);
@@ -259,6 +260,7 @@ export function createDevServers({ state, save }) {
       if (!listenedProcs.has(proc.id)) proc.port = 0;
       proc.output.push(e.message);
       children.delete(proc.id);
+      // eslint-disable-next-line ade/no-swallowed-error -- persistence is best-effort here; caller already has in-memory state
       save().catch(() => {});
     });
     child.on("close", (code) => {
@@ -271,6 +273,7 @@ export function createDevServers({ state, save }) {
       proc.exitCode = code;
       proc.output.push(`Process exited (${code ?? "signal"})`);
       children.delete(proc.id);
+      // eslint-disable-next-line ade/no-swallowed-error -- persistence is best-effort here; caller already has in-memory state
       save().catch(() => {});
     });
     return proc;
@@ -380,7 +383,7 @@ export function createDevServers({ state, save }) {
     let argv = [];
     try {
       argv = splitCommand(command);
-    } catch {}
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
     const fields = { source: "approved", command, cwd, bin: argv[0] ?? "", args: argv.slice(1) };
     if (!existing) {
       const proc = {
@@ -506,6 +509,7 @@ export function createDevServers({ state, save }) {
   function startMonitor() {
     if (monitorTimer) return;
     monitorTimer = setInterval(() => {
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       checkProcesses().catch(() => {});
     }, 15_000);
     monitorTimer.unref?.();

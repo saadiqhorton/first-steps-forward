@@ -172,9 +172,7 @@ export async function launchRemote({
         spawn,
         onExit: () => log("Tailscale stopped sharing ADE; restart ADE to share it again."),
       });
-    } catch {
-      // Tailscale is an extra: its devices still get the plain tailnet address below.
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Tailscale is an extra: its devices still get the plain tailnet address below
   }
   let server;
   try {

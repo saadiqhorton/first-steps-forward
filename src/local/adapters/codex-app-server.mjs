@@ -173,9 +173,7 @@ export async function runCodexAppServerTurn(input, io, { args, env }) {
     onNotification(method, params) {
       try {
         onNotification(method, params);
-      } catch {
-        /* an update ADE cannot read is worth less than the turn */
-      }
+      } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- an update ADE cannot read is worth less than the turn
     },
     onRequest: decline,
     onInvalid: (line) => io.emit({ type: "log", line }),

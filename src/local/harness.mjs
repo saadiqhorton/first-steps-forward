@@ -166,9 +166,7 @@ export async function detectInstallMethod(agent, deps) {
           }
         }
       }
-    } catch {
-      /* Unknown managers are never modified by ADE. */
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Unknown managers are never modified by ADE
   }
 
   const pacman = await detectPacmanInstall(resolved, deps);
@@ -343,12 +341,10 @@ export function createHarnessJobs({
     delete job._timer;
     try {
       onChange?.(job);
-    } catch {}
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Caller errors must not leave the job stuck
     try {
       onFinished?.(job);
-    } catch {
-      // Caller errors must not leave the job stuck.
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Caller errors must not leave the job stuck
   }
 
   return {
@@ -372,7 +368,7 @@ export function createHarnessJobs({
       jobs.set(agentId, job);
       try {
         onChange?.(job);
-      } catch {}
+      } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
 
       let child;
       try {
@@ -388,7 +384,7 @@ export function createHarnessJobs({
         appendOutput(job, chunk);
         try {
           onChange?.(job);
-        } catch {}
+        } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
       };
       child.stdout?.on?.("data", onData);
       child.stderr?.on?.("data", onData);
@@ -406,9 +402,7 @@ export function createHarnessJobs({
       job._timer = setTimeout(() => {
         try {
           child.kill?.();
-        } catch {
-          // Process may already be gone.
-        }
+        } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Process may already be gone
         appendOutput(job, "Timed out after 10 minutes.");
         // Ensure the timeout line is a complete line even without a trailing newline.
         flushPartial(job);

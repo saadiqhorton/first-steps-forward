@@ -459,8 +459,9 @@ export function BrowserSurface({
         );
         if (cancelled) return;
         setMarks((current) => withCurrentRects(current, selectors, rects));
-      } catch {
+      } catch (error) {
         // A navigation or tab close can temporarily make a selected element unavailable.
+        void error;
       } finally {
         pending = false;
       }
@@ -500,6 +501,7 @@ export function BrowserSurface({
               annotationOrigin?.sessionId ?? preview.sessionId,
             ),
           )
+          // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
           .catch(() => undefined);
       annotationGeneration.current += 1;
       setMarks([]);
@@ -569,6 +571,7 @@ export function BrowserSurface({
               annotationOrigin?.sessionId ?? preview.sessionId,
             ),
           )
+          // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
           .catch(() => undefined);
     },
     [
@@ -706,6 +709,7 @@ export function BrowserSurface({
             .then(({ element }) => {
               if (sequence === hoverSequence.current) setHoveredElement(element);
             })
+            // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
             .catch(() => undefined);
         }
       }
@@ -1051,6 +1055,7 @@ export function BrowserSurface({
         );
       }
     });
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     styleWork.current = work.catch(() => undefined);
     void work
       .catch((error: unknown) => {

@@ -33,9 +33,7 @@ export function createSessionLogs(directory, { maxCached = 100 } = {}) {
           try {
             const item = JSON.parse(line);
             if (Number.isSafeInteger(item?.n) && typeof item.text === "string") return [item];
-          } catch {
-            /* one bad record must not take the rest of the log with it */
-          }
+          } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- one bad record must not take the rest of the log with it
           return [];
         });
     } catch (error) {
@@ -49,9 +47,11 @@ export function createSessionLogs(directory, { maxCached = 100 } = {}) {
   };
   const serialize = (id, operation) => {
     const prior = writes.get(id) ?? Promise.resolve();
+    // eslint-disable-next-line ade/no-swallowed-error -- serialize work; a prior rejection must not stall the queue
     const next = prior.catch(() => {}).then(operation);
     writes.set(id, next);
     void next
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       .catch(() => {})
       .finally(() => {
         if (writes.get(id) === next) writes.delete(id);
@@ -107,6 +107,7 @@ export function createSessionLogs(directory, { maxCached = 100 } = {}) {
       return changed;
     },
     async remove(id) {
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       await writes.get(id)?.catch(() => {});
       cache.delete(id);
       await fs.rm(filename(id), { force: true });

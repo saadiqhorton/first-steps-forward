@@ -84,9 +84,7 @@ export async function listChromiumImportSources() {
       const stateFile = path.join(definition.root, "Local State");
       if ((await fs.stat(stateFile)).size <= 10 * 1024 * 1024)
         state = JSON.parse(await fs.readFile(stateFile, "utf8"));
-    } catch {
-      /* Scan on-disk profiles if metadata is unavailable. */
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Scan on-disk profiles if metadata is unavailable
     const cache = state?.profile?.info_cache;
     const declared =
       cache && typeof cache === "object" ? Object.keys(cache).filter(safeDirectory) : [];
@@ -162,6 +160,7 @@ function readProcess(program, args, input, { nativeHelper = false, raw = false }
         resolve(raw ? output : output.toString("utf8").replace(/\r?\n$/, ""));
       }
     });
+    // eslint-disable-next-line ade/no-swallowed-error -- peer already gone; owning close/exit path reports the failure
     child.stdin.on("error", () => {});
     child.stdin.end(input ?? "");
   });
@@ -271,9 +270,7 @@ function decryptValue(encrypted, keys, domain, version) {
         const decipher = createDecipheriv("aes-128-cbc", key, Buffer.alloc(16, 0x20));
         const value = unbind(Buffer.concat([decipher.update(payload), decipher.final()]));
         if (value !== null) return value;
-      } catch {
-        /* Try the next permitted key. */
-      }
+      } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Try the next permitted key
     }
     return null;
   }

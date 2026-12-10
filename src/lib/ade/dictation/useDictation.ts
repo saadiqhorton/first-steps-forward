@@ -90,9 +90,7 @@ function writeSavedMic(id: string) {
   try {
     if (id) window.localStorage.setItem(MIC_STORAGE_KEY, id);
     else window.localStorage.removeItem(MIC_STORAGE_KEY);
-  } catch {
-    // Storage is a convenience; the choice still applies for this page.
-  }
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Storage is a convenience; the choice still applies for this page
 }
 
 function stopStream(stream: MediaStream | null) {
@@ -118,10 +116,9 @@ function playChime() {
     oscillator.connect(gain).connect(context.destination);
     oscillator.start(now);
     oscillator.stop(now + 0.2);
+    // eslint-disable-next-line ade/no-swallowed-error -- A missing chime never blocks dictation
     oscillator.onended = () => void context.close().catch(() => {});
-  } catch {
-    // A missing chime never blocks dictation.
-  }
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- A missing chime never blocks dictation
 }
 
 /**
@@ -193,6 +190,7 @@ export function useDictation() {
       .then((status) => {
         if (live) setSpeechStatus((current) => current ?? status);
       })
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       .catch(() => {});
     const off = bridge.onStatus((status) => setSpeechStatus(status));
     return () => {
@@ -229,9 +227,7 @@ export function useDictation() {
       const recognition = recognitionRef.current;
       try {
         recognition?.abort();
-      } catch {
-        // Already stopped.
-      }
+      } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Already stopped
       finish();
     },
     [finish],
@@ -296,6 +292,7 @@ export function useDictation() {
         void desktopBridge()
           ?.status()
           .then(setSpeechStatus)
+          // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
           .catch(() => {});
       }
       fail(event.error, event.message);
@@ -446,16 +443,12 @@ export function useDictation() {
     setPhase("stopping");
     try {
       recognition.stop();
-    } catch {
-      // Not started yet.
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Not started yet
     stopTimerRef.current = window.setTimeout(() => {
       if (recognitionRef.current !== recognition) return;
       try {
         recognition.abort();
-      } catch {
-        // Already gone.
-      }
+      } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Already gone
       settleSession();
       finish();
     }, STOP_GRACE_MS);
@@ -467,9 +460,7 @@ export function useDictation() {
     tokenRef.current++;
     try {
       recognitionRef.current?.abort();
-    } catch {
-      // Already gone.
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Already gone
     finish();
   }, [finish]);
 

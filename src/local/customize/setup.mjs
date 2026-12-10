@@ -138,6 +138,7 @@ export async function runSetup(ctx) {
     data.current = { stock: true, sha: null };
     data.setup = { status: "ready" };
   } catch (error) {
+    // eslint-disable-next-line ade/no-swallowed-error -- Keep the step, so the user sees which one stopped
     await fs.rm(paths.partial, { recursive: true, force: true }).catch(() => {});
     // Keep the step, so the user sees which one stopped.
     data.setup = {

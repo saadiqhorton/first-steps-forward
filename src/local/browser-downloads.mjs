@@ -28,9 +28,7 @@ export function createBrowserDownloads(notify) {
   const update = () => {
     try {
       notify(list());
-    } catch {
-      /* A disconnected viewer must not discard a saved file. */
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- A disconnected viewer must not discard a saved file
   };
   return {
     list,

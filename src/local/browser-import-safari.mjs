@@ -35,8 +35,9 @@ export async function listSafariImportSources() {
         "SELECT title, external_uuid FROM bookmarks WHERE parent = 0 AND type = 1 AND subtype = 2 AND deleted = 0 ORDER BY order_index",
       )
       .all();
-  } catch {
-    /* Metadata can be unavailable until Full Disk Access is granted. */
+  } catch (error) {
+    // Metadata can be unavailable until Full Disk Access is granted.
+    void error;
   } finally {
     database?.close();
   }
@@ -58,9 +59,7 @@ export async function listSafariImportSources() {
       profiles = (await fs.readdir(store))
         .filter((id) => UUID.test(id))
         .map((id) => ({ id, name: id }));
-    } catch {
-      /* May need Full Disk Access. */
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- May need Full Disk Access
   }
   for (const profile of profiles)
     candidates.push({

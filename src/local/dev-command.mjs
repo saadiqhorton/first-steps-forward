@@ -289,6 +289,7 @@ export function createDevCommandApprovals({ state, save, emit = () => {}, waitMs
         session.pendingDevCommand = request;
         emit(`session:${session.id}`);
       }
+      // eslint-disable-next-line ade/no-swallowed-error -- persistence is best-effort here; caller already has in-memory state
       save().catch(() => {});
       return request;
     },

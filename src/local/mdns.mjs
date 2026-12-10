@@ -45,10 +45,12 @@ export async function advertiseAde({
         (stopped ??= Promise.resolve()
           .then(() => service.destroy())
           .then(() => responder.shutdown())
+          // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
           .catch(() => {})),
     };
   } catch (error) {
     log(`ADE could not announce itself on the local network: ${error?.message ?? error}`);
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     await Promise.resolve(responder?.shutdown()).catch(() => {});
     return { advertised: false, stop: async () => {} };
   }

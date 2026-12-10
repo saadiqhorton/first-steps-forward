@@ -53,9 +53,7 @@ function readCloseAfter(): boolean {
 function writeCloseAfter(value: boolean) {
   try {
     window.localStorage.setItem(CLOSE_AFTER_KEY, value ? "1" : "0");
-  } catch {
-    /* ignore quota / private mode */
-  }
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- ignore quota / private mode
 }
 
 function agentStatus(agent: Agent): {

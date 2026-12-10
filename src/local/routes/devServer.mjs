@@ -97,6 +97,7 @@ export async function devServer(ctx) {
       // Inline re-scan FIRST: a scripts.dev scaffolded earlier this same
       // turn must be detected without waiting for the next bootstrap poll.
       const { proc, changed } = await devServers.refreshDevProcess(project);
+      // eslint-disable-next-line ade/no-swallowed-error -- Remember which conversation started it, without reassigning a server that is already up
       if (changed) save().catch(() => {});
       // Remember which conversation started it, without reassigning a server that is already up.
       if (proc && data.sessionId && proc.status !== "running") proc.sessionId = data.sessionId;

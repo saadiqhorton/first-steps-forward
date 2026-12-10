@@ -124,9 +124,7 @@ export function createDeviceStore(dataDir, { now = Date.now } = {}) {
         device.lastSeenAt = new Date(current).toISOString();
         try {
           persist();
-        } catch {
-          // A read-only data directory must not lock a paired device out.
-        }
+        } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- A read-only data directory must not lock a paired device out
       }
       return { ...device };
     },

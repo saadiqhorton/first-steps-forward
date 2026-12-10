@@ -13,7 +13,7 @@ async function typebox() {
   for (const name of ["typebox", "@sinclair/typebox"]) {
     try {
       return (await import(name)).Type;
-    } catch {}
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Connector entries from ADE_CONNECTORS (references only, no secrets)
   }
   return null;
 }

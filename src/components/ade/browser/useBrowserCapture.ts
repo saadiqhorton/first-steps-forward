@@ -344,9 +344,7 @@ export function useBrowserCapture(
         showMousePresses =
           window.localStorage.getItem(RECORDING_STORAGE_KEYS.showMousePresses) === "1";
         showKeyPresses = window.localStorage.getItem(RECORDING_STORAGE_KEYS.showKeyPresses) === "1";
-      } catch {
-        /* Storage is optional. */
-      }
+      } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Storage is optional
       const media = canvas.captureStream(frameRate);
       const videoBitsPerSecond = Math.round(
         Math.min(50_000_000, Math.max(2_500_000, canvas.width * canvas.height * frameRate * 0.05)),

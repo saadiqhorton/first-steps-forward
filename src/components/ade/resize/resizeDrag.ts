@@ -99,9 +99,7 @@ export function createResizeDrag(): ResizeDrag {
       if (active.target.hasPointerCapture(active.pointerId)) {
         active.target.releasePointerCapture(active.pointerId);
       }
-    } catch {
-      // The pointer is already gone.
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- The pointer is already gone
     delete active.target.dataset["resizeState"];
     document.body.style.removeProperty("cursor");
     document.body.style.removeProperty("user-select");

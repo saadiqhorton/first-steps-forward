@@ -252,6 +252,7 @@ export class LocalAde {
     if (!pid) return;
     if (this.#opts.platform === "win32") {
       // The whole tree: `ade` supervises a server process.
+      // eslint-disable-next-line ade/no-swallowed-error -- The whole tree: `ade` supervises a server process
       spawn("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true }).on("error", () => {});
       return;
     }
@@ -260,6 +261,7 @@ export class LocalAde {
     } catch {
       try {
         process.kill(pid, "SIGTERM");
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       } catch {
         /* already gone */
       }
@@ -327,6 +329,7 @@ export class LocalAde {
       let answer: { error?: unknown; working?: unknown } = {};
       try {
         answer = (await res.json()) as typeof answer;
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       } catch {
         /* the status says enough */
       }

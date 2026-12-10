@@ -76,9 +76,7 @@ export async function runPiRpcTurn(spec, input, io) {
       io.emit({ type: "log", line });
       try {
         forward(spec.parse(line, turn));
-      } catch {
-        /* skipped */
-      }
+      } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- skipped
       return;
     }
     if (event?.type === "response" && event.id != null && pending.has(String(event.id))) {
@@ -94,9 +92,7 @@ export async function runPiRpcTurn(spec, input, io) {
     if (spec.keepLog?.(line, turn) !== false) io.emit({ type: "log", line });
     try {
       forward(spec.parse(line, turn));
-    } catch {
-      /* a bad record is skipped, not a thrown turn */
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- a bad record is skipped, not a thrown turn
   };
 
   const stdout = lines(receive);
@@ -143,10 +139,10 @@ export async function runPiRpcTurn(spec, input, io) {
   const abortPi = async () => {
     try {
       await send({ type: "clear_queue" });
-    } catch {}
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
     try {
       await send({ type: "abort" });
-    } catch {}
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
   };
   io.signal.addEventListener(
     "abort",

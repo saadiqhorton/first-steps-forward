@@ -100,12 +100,14 @@ export class ModelStore {
     try {
       const marker = JSON.parse(await readFile(path.join(dir, MARKER), "utf8")) as { id?: unknown };
       if (marker.id === manifest.id) return true;
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     } catch {
       // No marker yet (files copied in by hand): check the hashes instead.
     }
     for (const file of manifest.files) {
       if ((await hashFile(path.join(dir, file.name))) !== file.sha256) return false;
     }
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     await writeFile(path.join(dir, MARKER), JSON.stringify({ id: manifest.id })).catch(() => undefined);
     return true;
   }
@@ -161,6 +163,7 @@ export class ModelStore {
       this.#set({ kind: "ready" });
       return { ok: true };
     } catch (cause) {
+      // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
       await rm(part, { recursive: true, force: true }).catch(() => undefined);
       if (abort.signal.aborted) {
         this.#set({ kind: "absent" });

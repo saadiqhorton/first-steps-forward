@@ -23,6 +23,7 @@ async function readCapped(response: Response): Promise<string> {
     chunks.push(value);
     total += value.byteLength;
   }
+  // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
   await reader.cancel().catch(() => undefined);
   return Buffer.concat(chunks).toString("utf8");
 }
@@ -58,6 +59,7 @@ async function fetchHello(origin: string, fetchImpl: typeof fetch, signal: Abort
   } catch {
     return null;
   } finally {
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     await response.body?.cancel().catch(() => undefined);
   }
 }
@@ -81,6 +83,7 @@ export async function probeAde(origin: string, { timeoutMs = PROBE_TIMEOUT_MS, f
   try {
     const type = response.headers.get("content-type") ?? "";
     const html = response.ok && /html/i.test(type) ? await readCapped(response) : "";
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     if (!html) await response.body?.cancel().catch(() => undefined);
     const title = titleOf(html);
     if (response.status === 200 && isAdeTitle(title)) return { kind: "ade", title, hello: null };

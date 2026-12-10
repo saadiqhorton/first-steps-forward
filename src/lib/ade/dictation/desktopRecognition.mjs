@@ -72,9 +72,8 @@ export function webAudioCapture(track, env = globalThis) {
         source?.disconnect();
         node?.disconnect();
         sink?.disconnect();
-      } catch {
-        // Already torn down.
-      }
+      } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Already torn down
+      // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
       void context?.close().catch(() => {});
       for (const t of owned?.getTracks() ?? []) t.stop();
       context = owned = source = node = sink = null;

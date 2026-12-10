@@ -177,6 +177,7 @@ class Control {
   release(viewerId, afterDrain) {
     if (this.#owner !== viewerId) return this.state();
     this.#changeOwner(null);
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     if (afterDrain) this.#enqueue(afterDrain).catch(() => {});
     return this.state();
   }

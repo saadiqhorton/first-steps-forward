@@ -72,6 +72,7 @@ export class CredentialStore {
       try {
         const parsed: unknown = JSON.parse(this.#encryptor.decrypt(cipher));
         if (isCredential(parsed)) this.#memory.set(id, parsed);
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       } catch {
         /* locked keyring or a foreign entry: keep the ciphertext, treat as unpaired */
       }

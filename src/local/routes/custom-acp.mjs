@@ -11,16 +11,19 @@ export async function customAcp(ctx) {
     if (!id && req.method === "GET") return json(res, 200, { agents: await store.listPublic() });
     if (!id && req.method === "POST") {
       const agent = await store.create(await body(req));
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       await ctx.agentStatus?.().catch(() => {});
       return json(res, 201, { agent: publicCustomAcp(agent) });
     }
     if (id && parts.length === 2 && req.method === "PATCH") {
       const agent = await store.update(id, await body(req));
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       await ctx.agentStatus?.().catch(() => {});
       return json(res, 200, { agent: publicCustomAcp(agent) });
     }
     if (id && parts.length === 2 && req.method === "DELETE") {
       await store.remove(id);
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       await ctx.agentStatus?.().catch(() => {});
       return json(res, 200, { ok: true });
     }

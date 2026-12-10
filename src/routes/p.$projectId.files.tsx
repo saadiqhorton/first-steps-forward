@@ -61,9 +61,7 @@ function readTabs(projectId: string): TabsState {
 function writeTabs(projectId: string, state: TabsState) {
   try {
     sessionStorage.setItem(tabsStorageKey(projectId), JSON.stringify(state));
-  } catch {
-    // Ignore quota / private-mode failures.
-  }
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Ignore quota / private-mode failures
 }
 
 function FilesPage() {

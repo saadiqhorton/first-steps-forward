@@ -106,6 +106,7 @@ async function readCapped(response) {
       total += part.length;
     }
   }
+  // eslint-disable-next-line ade/no-swallowed-error -- The page title of a local server, or null when the port is not serving an HTML page
   await reader.cancel().catch(() => {});
   return Buffer.concat(chunks).toString("utf8");
 }

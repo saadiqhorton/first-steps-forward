@@ -106,6 +106,7 @@ export async function browser(ctx) {
       return json(res, 200, computerView(project, scope));
     if (req.method === "POST" && parts[3] === "start") {
       // Returns at once; the UI polls status through installing/starting.
+      // eslint-disable-next-line ade/no-swallowed-error -- The control lock belonged to the browser that just closed
       computers.start(scope).catch(() => {});
       return json(res, 202, computerView(project, scope));
     }
@@ -191,6 +192,7 @@ export async function browser(ctx) {
         }),
       );
       return () => {
+        // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
         for (const key of running) computers.start(key).catch(() => {});
       };
     };

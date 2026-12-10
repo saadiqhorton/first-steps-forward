@@ -30,9 +30,7 @@ export function BrowserUnreachable({
   let host = error.url;
   try {
     host = new URL(error.url).host || error.url;
-  } catch {
-    // Keep the attempted address when it is not a valid URL.
-  }
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Keep the attempted address when it is not a valid URL
   const code = /ERR_[A-Z_]+/.exec(error.description)?.[0] ?? error.description;
   return (
     <div

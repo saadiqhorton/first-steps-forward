@@ -140,6 +140,7 @@ export function HighlightedCodeEditor({ path, value, onChange, onSave }: Props) 
         .then((support) => {
           if (!cancelled) view.dispatch({ effects: language.reconfigure(support) });
         })
+        // eslint-disable-next-line ade/no-swallowed-error -- Unknown or unavailable language parsers leave the file editable as plain text
         .catch(() => {
           // Unknown or unavailable language parsers leave the file editable as plain text.
         });

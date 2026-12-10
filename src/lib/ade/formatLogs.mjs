@@ -197,9 +197,7 @@ function errorMessage(event) {
       const parsed = JSON.parse(text);
       const inner = parsed?.error && typeof parsed.error === "object" ? parsed.error : parsed;
       if (typeof inner?.message === "string" && inner.message) return truncate(inner.message, 200);
-    } catch {
-      /* not JSON after all */
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- not JSON after all
   }
   return truncate(text, 200);
 }
@@ -1070,9 +1068,7 @@ export function formatLogLine(line) {
         if (!formatted) return null;
         return { ...formatted, raw: trimmed };
       }
-    } catch {
-      /* fall through — treat as plain text */
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- fall through; treat as plain text
   }
 
   const row = renderEvent(decodeText(line));

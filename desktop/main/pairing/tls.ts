@@ -43,6 +43,7 @@ export function observeCertificate({ hostname, port }: Endpoint, { timeoutMs = 4
     });
     const done = (fn: () => void) => {
       socket.removeAllListeners();
+      // eslint-disable-next-line ade/no-swallowed-error -- peer already gone; owning close/exit path reports the failure
       socket.on("error", () => undefined);
       socket.destroy();
       fn();

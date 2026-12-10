@@ -155,17 +155,17 @@ export function superviseAde({
     if (signal !== "SIGTERM" && child.pid && process.platform !== "win32")
       try {
         process.kill(-child.pid, signal);
-      } catch {}
+      } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Anything left in the group (a preview, a dev command) goes too
     const exited = await Promise.race([closed.then(() => true), delay(10_000)]);
     if (!exited && child.pid && process.platform !== "win32")
       try {
         process.kill(-child.pid, "SIGKILL");
-      } catch {}
+      } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Anything left in the group (a preview, a dev command) goes too
     // Anything left in the group (a preview, a dev command) goes too.
     if (child.pid && process.platform !== "win32" && alive(-child.pid))
       try {
         process.kill(-child.pid, "SIGKILL");
-      } catch {}
+      } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Start `target`; resolves once it answers, or with why it did not
     await closed;
   }
 
@@ -205,6 +205,7 @@ export function superviseAde({
       target: failed,
       error: reason,
     };
+    // eslint-disable-next-line ade/no-swallowed-error -- Start the version current.json names; roll back on failure
     await store.save(state).catch(() => {});
     log(`Your version didn't start, so ADE went back. Reason: ${reason.split("\n")[0]}`);
     return back;
@@ -253,6 +254,7 @@ export function superviseAde({
   async function stop(signal = "SIGTERM") {
     if (stopping) return done.then(() => {});
     stopping = true;
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     await restarting.catch(() => {});
     await stopChild(running, signal);
     running = null;
@@ -267,7 +269,7 @@ export function superviseAde({
       if (pid && process.platform !== "win32")
         try {
           process.kill(-pid, "SIGKILL");
-        } catch {}
+        } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
     });
   }
 

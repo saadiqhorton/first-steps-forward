@@ -110,6 +110,7 @@ export function createPreviews(
 
   async function withHome(id, work) {
     const previous = homes.get(id) ?? Promise.resolve();
+    // eslint-disable-next-line ade/no-swallowed-error -- serialize work; a prior rejection must not stall the queue
     const current = previous.catch(() => {}).then(work);
     homes.set(id, current);
     try {
@@ -154,13 +155,14 @@ export function createPreviews(
         if (!done && running.child.pid && process.platform !== "win32") {
           try {
             process.kill(-running.child.pid, "SIGKILL");
-          } catch {}
+          } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
         }
       } else if (change) await killRecorded(change);
       if (!change) return;
       const was = change.preview?.status;
       delete change.previewProcess;
       if (was && was !== "stopped") set(change, { status: "stopped" });
+      // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
       await fs.rm(homeOf(change), { recursive: true, force: true }).catch(() => {});
     });
   }

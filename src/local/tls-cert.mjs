@@ -103,6 +103,7 @@ async function generateUnderLock(dir) {
       const found = await readValidPair(dir);
       if (found) return found;
       const age = Date.now() - (await fs.stat(lock).catch(() => ({ mtimeMs: Date.now() }))).mtimeMs;
+      // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
       if (age > LOCK_STALE_MS) await fs.rmdir(lock).catch(() => {});
       await sleep(50);
       continue;
@@ -126,6 +127,7 @@ async function generateUnderLock(dir) {
       }
       return { ...made, fingerprint: certFingerprintSha256(made.cert) };
     } finally {
+      // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
       await fs.rmdir(lock).catch(() => {});
     }
   }
@@ -143,6 +145,7 @@ async function generateUnderLock(dir) {
 export async function ensureCertificate(dataDir) {
   const dir = path.join(dataDir, "tls");
   await fs.mkdir(dir, { recursive: true, mode: 0o700 });
+  // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
   await fs.chmod(dir, 0o700).catch(() => {});
   return (await readValidPair(dir)) ?? generateUnderLock(dir);
 }

@@ -45,6 +45,7 @@ function openDatabase(): Promise<IDBDatabase> {
 const writes = new Map<string, Promise<void>>();
 
 export async function loadFeedbackDraft<T>(key: string): Promise<T | undefined> {
+  // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
   await writes.get(key)?.catch(() => {});
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
@@ -68,6 +69,7 @@ export function saveFeedbackDrafts(
   const previous = [
     ...new Set(keys.map((key) => writes.get(key)).filter((work) => work !== undefined)),
   ];
+  // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
   const work = Promise.all(previous.map((pending) => pending.catch(() => {}))).then(async () => {
     const db = await openDatabase();
     await new Promise<void>((resolve, reject) => {
@@ -93,6 +95,7 @@ export function saveFeedbackDrafts(
     .finally(() => {
       for (const key of keys) if (writes.get(key) === work) writes.delete(key);
     })
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     .catch(() => {});
   return work;
 }

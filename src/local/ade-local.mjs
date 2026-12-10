@@ -172,6 +172,7 @@ const turns = createSessionTurns({
     const { changed } = isHiddenProject(project)
       ? { changed: false }
       : await devServers.refreshDevProcess(project).catch(() => ({ changed: false }));
+    // eslint-disable-next-line ade/no-swallowed-error -- persistence is best-effort here; caller already has in-memory state
     if (changed) save().catch(() => {});
     return {
       computer: computerContext(project, session?.id),
@@ -684,7 +685,7 @@ async function load() {
             stat.mtimeMs <= session.completedAt + 1000
           )
             recovered.push(change);
-        } catch {}
+        } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
       }
       if (recovered.length && recovered.length === diff.changes.length) session.changes = recovered;
       else session.changeCountUnavailable = true;
@@ -693,9 +694,11 @@ async function load() {
     if (changed) await save();
     // Expired snoozes and handoffs whose target finished while ADE was closed
     // become visible on boot, before the first page asks for them.
+    // eslint-disable-next-line ade/no-swallowed-error -- Expired snoozes and handoffs whose target finished while ADE was closed become visible on boot, before the first page asks for them
     await handoffs?.reconcile?.().catch(() => {});
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     await organizationService?.reconcile?.().catch(() => {});
-  } catch {}
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
   try {
     await customAcpStore(DATA_DIR).load();
   } catch (error) {
@@ -1225,6 +1228,7 @@ let started = null;
  * first (Vite's dev/preview servers, or src/local/server.mjs). Idempotent.
  */
 export function start() {
+  // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
   started ??= load().then(() => customize.init().catch(() => {}));
   void started.then(() => devServers.startMonitor());
   return started;
@@ -1244,6 +1248,7 @@ export async function stop() {
   if (computerWatchTimer) clearInterval(computerWatchTimer);
   computerWatchTimer = null;
   eventHub.close();
+  // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
   await saves.flush().catch(() => {});
   await browserDevtools.close();
   await browserStream.close();
@@ -1257,6 +1262,7 @@ export async function stop() {
 async function shutdownAde() {
   const stopper = currentStopper();
   if (stopper) return stopper();
+  // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
   await stop().catch(() => {});
   process.exit(0);
 }
@@ -1284,6 +1290,7 @@ function mount(server) {
   if (httpServer) {
     httpServer.on("upgrade", (req, socket, head) => handleUpgrade(req, socket, head));
     httpServer.once("listening", () => setListenAddress(httpServer.address()));
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     httpServer.once("close", () => void stop().catch(() => {}));
   }
   server.middlewares.use("/api", (req, res) => {

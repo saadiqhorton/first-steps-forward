@@ -67,6 +67,7 @@ export async function provideDeps({ paths, run, dir, installed, home, timeout = 
     env: { HOME: home, USERPROFILE: home, CI: "1" },
     timeout,
   });
+  // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
   await fs.rm(home, { recursive: true, force: true }).catch(() => {});
   if (result.code !== 0 || result.timedOut)
     throw new Error(
@@ -138,6 +139,7 @@ export async function pruneBuilds(paths) {
   const names = await fs.readdir(paths.builds).catch(() => []);
   for (const name of names)
     if (!keep.has(name))
+      // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
       await fs.rm(path.join(paths.builds, name), { recursive: true, force: true }).catch(() => {});
 }
 
@@ -161,6 +163,7 @@ export async function prepareBuild({
 }) {
   const dir = buildDir(paths, sha);
   if (usableBuild(paths, sha)) {
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     if (output) await fs.rm(output, { recursive: true, force: true }).catch(() => {});
     return dir;
   }
@@ -197,6 +200,7 @@ export async function prepareBuild({
         env: { HOME: home, USERPROFILE: home, CI: "1" },
         timeout,
       });
+      // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
       await fs.rm(home, { recursive: true, force: true }).catch(() => {});
       if (built.code !== 0 || built.timedOut)
         throw Object.assign(
@@ -213,10 +217,13 @@ export async function prepareBuild({
     await fs.rename(partial, dir);
     return dir;
   } catch (error) {
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     await fs.rm(partial, { recursive: true, force: true }).catch(() => {});
     throw error;
   } finally {
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     await fs.rm(scratch, { recursive: true, force: true }).catch(() => {});
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     if (output) await fs.rm(output, { recursive: true, force: true }).catch(() => {});
   }
 }

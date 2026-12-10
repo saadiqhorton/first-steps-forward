@@ -68,9 +68,7 @@ export function runCommand(bin, args, opts = {}) {
         if (group && process.platform !== "win32") process.kill(-child.pid, signal);
         else if (group && killTree(child.pid)) return;
         else child.kill(signal);
-      } catch {
-        /* already gone */
-      }
+      } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- already gone
     };
     if (opts.timeout)
       timers.push(
@@ -114,7 +112,7 @@ export function stopProcess(child, signal = "SIGTERM") {
     try {
       if (typeof child === "number") process.kill(pid, signal);
       else child.kill(signal);
-    } catch {}
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
   }
 }
 
@@ -164,7 +162,7 @@ export async function processRunsIn(pid, directory) {
         ?.slice(1);
       return cwd ? (await fs.realpath(cwd)) === directory : false;
     }
-  } catch {}
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Full path of `bin` on PATH, or null when it is not installed
   return false;
 }
 

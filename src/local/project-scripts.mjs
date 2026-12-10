@@ -39,9 +39,7 @@ async function detectNonNodeHint(projectPath) {
     if (set.has("Cargo.toml")) return " This looks like a Rust project.";
     if (set.has("go.mod")) return " This looks like a Go project.";
     if (set.has("Gemfile")) return " This looks like a Ruby project.";
-  } catch {
-    /* ignore */
-  }
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- ignore
   return "";
 }
 

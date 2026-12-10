@@ -106,6 +106,7 @@ export function createCustomize({
     },
     git: createGit({ run, cwd: paths.source }),
     changed() {
+      // eslint-disable-next-line ade/no-swallowed-error -- Every state change so far is on disk (before ADE is restarted)
       writes = writes.then(() => store.save(data)).catch(() => {});
       emit("customize");
     },
@@ -171,6 +172,7 @@ export function createCustomize({
       if (data.setup.status === "ready") {
         await updater.resume();
         // Is ADE newer than the copy? Looks in the background; failures are not the user's to handle.
+        // eslint-disable-next-line ade/no-swallowed-error -- Is ADE newer than the copy? Looks in the background; failures are not the user's to handle
         void updater.check().catch(() => {});
       }
     },
@@ -222,6 +224,7 @@ export function createCustomize({
     onTurnStart(session) {
       const change = data.changes.find((item) => item.sessionId === session.id);
       if (change && ["starting", "running"].includes(change.preview?.status))
+        // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
         void previews.stop(change.id).catch(() => {});
     },
     startPreview: (changeId) => previews.start(changeId),

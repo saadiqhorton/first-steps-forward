@@ -228,6 +228,7 @@ export async function writeEditorFile(projectPath, relative, content, expectedVe
     await fs.chmod(staged, current.stat.mode & 0o777);
     await fs.rename(staged, current.target);
   } finally {
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     await fs.rm(staged, { force: true }).catch(() => {});
   }
   return { path: relative, version: versionOf(Buffer.from(content, "utf8")) };
@@ -366,6 +367,7 @@ async function readSnippet(file) {
   } catch {
     return null;
   } finally {
+    // eslint-disable-next-line ade/no-swallowed-error -- Size, modified time, media kind and a text snippet for each file directly inside a folder
     await handle?.close().catch(() => {});
   }
 }

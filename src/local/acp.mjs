@@ -60,6 +60,7 @@ export function createRpc(input, output, { onRequest, onNotification, onInvalid 
   const pending = new Map();
   // An agent that dies mid-write turns our next write into EPIPE; the close
   // path reports the exit, so the write error itself is not the story.
+  // eslint-disable-next-line ade/no-swallowed-error -- process already exiting; exit path rejects waiters
   output.on?.("error", () => {});
   const send = (message) => {
     if (!closed && output.writable !== false) output.write(`${JSON.stringify(message)}\n`);
@@ -375,10 +376,7 @@ export async function listAcpModels({ child, name, cwd, sessionMeta, clientVersi
         value: row.id,
       });
       if (Array.isArray(changed?.configOptions)) Object.assign(row, effortFields(changed));
-    } catch {
-      // Some offered models cannot be selected on this account. Keep their
-      // model rows, but never invent their effort choices.
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Some offered models cannot be selected on this account; keep their rows without inventing effort choices
   }
   return rows;
 }

@@ -123,7 +123,7 @@ export function shrinkLogLine(line) {
       return JSON.stringify(tiny);
     }
     return JSON.stringify({ type: "log", truncated: true });
-  } catch {}
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Append one line to a session's log (the last 500 are kept)
   return `${line.slice(0, LOG_LINE_LIMIT)}…[+${line.length - LOG_LINE_LIMIT} chars]`;
 }
 

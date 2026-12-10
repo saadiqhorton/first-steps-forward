@@ -98,9 +98,7 @@ export const adjustBrowserSettings = async (
         settingsKey(projectId, tabId, conversationId),
         JSON.stringify(next),
       );
-    } catch {
-      /* Storage is optional. */
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Storage is optional
   }
   return next;
 };

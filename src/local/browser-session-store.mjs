@@ -10,6 +10,7 @@ export function createBrowserSessionStore(root) {
   return {
     async read(key) {
       try {
+        // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
         await pending.get(key)?.catch(() => {});
         const value = JSON.parse(await fs.readFile(fileFor(key), "utf8"));
         if (!value || !Array.isArray(value.tabs) || value.tabs.length > 200) return null;
@@ -48,6 +49,7 @@ export function createBrowserSessionStore(root) {
     write(key, value) {
       const previous = pending.get(key) ?? Promise.resolve();
       const next = previous
+        // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
         .catch(() => {})
         .then(async () => {
           await fs.mkdir(root, { recursive: true, mode: 0o700 });
@@ -57,6 +59,7 @@ export function createBrowserSessionStore(root) {
             await fs.writeFile(temporary, JSON.stringify(value), { mode: 0o600 });
             await fs.rename(temporary, target);
           } finally {
+            // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
             await fs.rm(temporary, { force: true }).catch(() => {});
           }
         });
@@ -65,10 +68,12 @@ export function createBrowserSessionStore(root) {
         .finally(() => {
           if (pending.get(key) === next) pending.delete(key);
         })
+        // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
         .catch(() => {});
       return next;
     },
     async remove(key) {
+      // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
       await pending.get(key)?.catch(() => {});
       await fs.rm(fileFor(key), { force: true });
     },

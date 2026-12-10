@@ -129,7 +129,7 @@ export async function runChecks({
   try {
     scripts =
       JSON.parse(await fs.readFile(path.join(sourceDir, "package.json"), "utf8")).scripts ?? {};
-  } catch {}
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
   await fs.mkdir(home, { recursive: true, mode: 0o700 });
   const checks = pendingChecks();
   onUpdate?.(checks);

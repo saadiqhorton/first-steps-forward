@@ -44,6 +44,7 @@ export async function tabAudioState(context, cdp, muted) {
   if (!targetInfo?.targetId) return null;
   for (let attempt = 0; attempt < WORKER_ATTEMPTS; attempt += 1) {
     // A worker that is already running rejects "start"; that is fine, it is awake.
+    // eslint-disable-next-line ade/no-swallowed-error -- A worker that is already running rejects "start"; that is fine, it is awake
     await cdp.send("ServiceWorker.startWorker", { scopeURL: WORKER_SCOPE }).catch(() => {});
     const worker = await findWorker(context);
     if (!worker) continue;

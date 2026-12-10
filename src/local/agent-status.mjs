@@ -122,6 +122,7 @@ export function createAgentStatus({ state, dataDir, emit, harnessOverrides }) {
   async function ensureLoginPathOnce() {
     if (loginPathApplied) return;
     loginPathApplied = true;
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     await applyHarnessPath({ env: process.env, run, login: true }).catch(() => {});
   }
   async function userNpmPrefixIfNeeded() {
@@ -169,15 +170,19 @@ export function createAgentStatus({ state, dataDir, emit, harnessOverrides }) {
       clearModelsCache(dataDir, Object.keys(adapters));
       npmRootLookup = null;
       ensureNpmGlobalBinOnPath()
+        // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
         .catch(() => {})
+        // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
         .then(() => run("mise", ["reshim"], { timeout: 5000 }).catch(() => {}))
         .then(() => agentStatus({ forceLatest: true }))
+        // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
         .catch(() => {});
     },
   });
 
   function agentStatus(options = {}) {
     const next = probeQueue.then(() => runAgentStatus(options));
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     probeQueue = next.catch(() => {});
     return next;
   }
@@ -185,7 +190,9 @@ export function createAgentStatus({ state, dataDir, emit, harnessOverrides }) {
   async function runAgentStatus({ forceLatest = false } = {}) {
     const generation = ++statusGeneration;
     lastProbeStartedAt = now();
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     await ensureLoginPathOnce().catch(() => {});
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     await ensureNpmGlobalBinOnPath().catch(() => {});
     const userPrefix = await userNpmPrefixIfNeeded().catch(() => null);
     const allOverrides = await overrides.list().catch(() => ({}));
@@ -336,6 +343,7 @@ export function createAgentStatus({ state, dataDir, emit, harnessOverrides }) {
       await fs.writeFile(tmp, snapshot, { mode: 0o600 });
       await fs.rename(tmp, AGENTS_STATUS_FILE);
     } catch {
+      // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
       await fs.rm(tmp, { force: true }).catch(() => {});
     }
   }
@@ -353,7 +361,7 @@ export function createAgentStatus({ state, dataDir, emit, harnessOverrides }) {
     let cached = null;
     try {
       cached = JSON.parse(await fs.readFile(AGENTS_STATUS_FILE, "utf8"));
-    } catch {}
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- What an agent is comes from its adapter, never from an older cache;
     if (!cacheLoaded && statusGeneration === 0 && cached?.agents) {
       // What an agent is comes from its adapter, never from an older cache;
       // only detection (installed, version, sign-in) is reused until the
@@ -409,6 +417,7 @@ export function createAgentStatus({ state, dataDir, emit, harnessOverrides }) {
       return;
     probingAgents = true;
     agentStatus()
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       .catch(() => {})
       .finally(() => {
         probingAgents = false;

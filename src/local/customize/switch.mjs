@@ -21,6 +21,7 @@ export async function backupWorkspace(paths, at = Date.now(), kept = BACKUPS_KEP
   let file = path.join(paths.backups, `${stamp}.json`);
   for (let n = 2; existsSync(file); n++) file = path.join(paths.backups, `${stamp}-${n}.json`);
   await fs.copyFile(paths.workspace, file);
+  // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
   await fs.chmod(file, 0o600).catch(() => {});
   const all = (await fs.readdir(paths.backups)).filter((name) => name.endsWith(".json")).sort();
   for (const old of all.slice(0, Math.max(0, all.length - kept)))

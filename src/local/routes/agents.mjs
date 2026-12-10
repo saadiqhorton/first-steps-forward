@@ -179,6 +179,7 @@ export async function agents(ctx) {
     try {
       const store = ctx.harnessOverrides ?? harnessOverridesStore(ctx.DATA_DIR);
       const saved = await store.save(agentId, await body(req));
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       await agentStatus?.().catch(() => {});
       return json(res, 200, { commands: saved });
     } catch (error) {

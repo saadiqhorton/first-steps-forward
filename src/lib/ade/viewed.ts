@@ -106,9 +106,7 @@ export function markViewed(sessionId: string, at: number): void {
   const next = { ...readViewed(), [sessionId]: at };
   try {
     window.localStorage.setItem(VIEWED_KEY, JSON.stringify(next));
-  } catch {
-    // quota / private mode
-  }
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Re-renders on markViewed and on cross-tab `storage` events
   emit();
 }
 

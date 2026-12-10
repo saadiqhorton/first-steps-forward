@@ -115,9 +115,7 @@ export function inspectElementAt({ x, y, region }) {
           break;
         }
       }
-    } catch {
-      // React metadata is optional and may not be exposed in a production build.
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- React metadata is optional and may not be exposed in a production build
     return {
       pageUrl: location.href,
       pageTitle: document.title || null,

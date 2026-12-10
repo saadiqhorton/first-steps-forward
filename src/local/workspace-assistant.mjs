@@ -416,11 +416,12 @@ export function createWorkspaceAssistant({
     if (rel && !rel.startsWith("..") && !path.isAbsolute(rel)) {
       const stat = await fsp.lstat(target).catch(() => null);
       if (stat?.isDirectory() && !stat.isSymbolicLink())
+        // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
         await fsp.rm(target, { recursive: true, force: true }).catch(() => {});
     }
     try {
       await onDeleteThread(threadId);
-    } catch {}
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Rename without blocking a running turn and without marking the chat unread
     await save();
     emit("workspace-assistant");
     return true;

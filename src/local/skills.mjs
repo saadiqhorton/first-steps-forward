@@ -316,6 +316,7 @@ export async function writeSkillFile(
     await fs.chmod(staged, stat.mode & 0o777);
     await fs.rename(staged, filePath);
   } finally {
+    // eslint-disable-next-line ade/no-swallowed-error -- Add a file to a skill
     await fs.rm(staged, { force: true }).catch(() => {});
   }
   return { path: toPosix(parts.join("/")), version: versionOf(Buffer.from(content, "utf8")) };

@@ -53,7 +53,7 @@ async function readFileCache(cacheDir, fingerprint) {
         command: raw.command,
         ...(raw.note ? { note: raw.note } : {}),
       };
-  } catch {}
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
   return null;
 }
 async function writeFileCache(cacheDir, fingerprint, entry) {
@@ -68,7 +68,7 @@ async function writeFileCache(cacheDir, fingerprint, entry) {
       ),
       { mode: 0o600 },
     );
-  } catch {}
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- ACP agents have no list command: their model choices arrive in each
 }
 
 // ACP agents have no list command: their model choices arrive in each
@@ -98,7 +98,7 @@ export async function rememberAcpModels(
   let previous;
   try {
     previous = JSON.parse(await fsp.readFile(acpModelsFile(cacheDir, agentId), "utf8"));
-  } catch {}
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
   if (previous?.version !== version) previous = undefined;
   const oldRows = new Map((previous?.models ?? []).map((model) => [model.id, model]));
   const rows = models
@@ -122,7 +122,7 @@ export async function rememberAcpModels(
       ),
       { mode: 0o600 },
     );
-  } catch {}
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
   return rows;
 }
 
@@ -148,7 +148,7 @@ export async function acpModelListing(
       raw.models.length
     )
       return acpListed(agentName, raw.models);
-  } catch {}
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
   if (!probe)
     return {
       available: false,
@@ -228,6 +228,7 @@ export function clearModelsCache(cacheDir, agentIds = []) {
   // Best-effort: drop on-disk catalogs so a truncated probe cannot linger for
   // the file TTL after an intentional clear (e.g. harness install/update).
   for (const agentId of agentIds) {
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     fsp.unlink(path.join(cacheDir, `models-cache-${agentId}.json`)).catch(() => {});
   }
 }

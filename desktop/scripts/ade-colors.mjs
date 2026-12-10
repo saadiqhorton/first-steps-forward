@@ -120,6 +120,7 @@ export function writeAdeColors(out = OUT) {
   let current = null;
   try {
     current = readFileSync(out, "utf8");
+  // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
   } catch {
     /* first build */
   }

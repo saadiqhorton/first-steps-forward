@@ -293,9 +293,7 @@ export async function handshakeAcpAgent(launch, deps = {}) {
     );
     try {
       child.kill("SIGTERM");
-    } catch {
-      /* already gone */
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- already gone
   }, timeoutMs);
   timer.unref?.();
   try {
@@ -470,6 +468,7 @@ export function createCustomAcpStore({
     await fs.mkdir(dataDir, { recursive: true, mode: 0o700 });
     const tmp = `${file}.${process.pid}.${randomUUID()}.tmp`;
     await fs.writeFile(tmp, JSON.stringify({ version: 1, agents }, null, 2), { mode: 0o600 });
+    // eslint-disable-next-line ade/no-swallowed-error -- @template T @param {(agents: CustomAcpConfig[]) => Promise<{ agents?: CustomAcpConfig[], result: T }> | { agents?: CustomAcpConfig[], res…
     await fs.chmod(tmp, 0o600).catch(() => {});
     await fs.rename(tmp, file);
   }

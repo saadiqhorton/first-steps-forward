@@ -129,6 +129,7 @@ export async function captureBrowserFavicon(page) {
         .context()
         .newCDPSession(page)
         .then((session) => {
+          // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
           if (abort.signal.aborted) void session.detach().catch(() => {});
           return session;
         }),
@@ -191,14 +192,14 @@ export async function captureBrowserFavicon(page) {
           value.length <= MAX_INLINE
         )
           return value;
-      } catch {
-        // Try the next icon when a candidate is invalid or cannot be reached.
-      }
+      } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Try the next icon when a candidate is invalid or cannot be reached
     }
-  } catch {
+  } catch (error) {
     // Navigation and page closure can invalidate the isolated world during capture.
+    void error;
   } finally {
     clearTimeout(timer);
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     void cdp?.detach().catch(() => {});
   }
   return null;

@@ -405,9 +405,7 @@ function refusalMessage(code: number, reason: string): string | null {
     try {
       const parsed = JSON.parse(reason) as { message?: unknown };
       if (isString(parsed.message)) return parsed.message;
-    } catch {
-      // Fall through to the generic message.
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Fall through to the generic message
     return "The browser is not available on this computer.";
   }
   return null;
@@ -454,6 +452,7 @@ export function connectBrowserStream(options: BrowserStreamOptions): BrowserStre
         if (stopped) bitmap.close();
         else options.onFrame(bitmap);
       })
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       .catch(() => undefined)
       .finally(() => {
         decoding = false;

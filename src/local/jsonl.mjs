@@ -14,9 +14,7 @@ export function jsonObject(line) {
   try {
     const value = JSON.parse(line);
     if (value && typeof value === "object" && !Array.isArray(value)) return value;
-  } catch {
-    /* malformed JSON is not an event */
-  }
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- malformed JSON is not an event
   return null;
 }
 

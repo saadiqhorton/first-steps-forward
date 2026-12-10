@@ -256,9 +256,7 @@ export function BrowserChromeRow({
     try {
       window.localStorage.setItem("ade.browser.searchEngine", searchEngine);
       window.localStorage.setItem("ade.browser.customSearch", customSearch);
-    } catch {
-      // Storage is optional.
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Storage is optional
   }, [searchEngine, customSearch]);
 
   useEffect(() => {
@@ -372,8 +370,10 @@ export function BrowserChromeRow({
     const frame = frameRef.current;
     if (!frame) return;
     if (document.fullscreenElement === frame) {
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       void document.exitFullscreen().catch(() => undefined);
     } else {
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       void frame.requestFullscreen().catch(() => undefined);
     }
   };
@@ -855,9 +855,7 @@ export function BrowserChromeRow({
                   setRecordingFrameRate(value);
                   try {
                     window.localStorage.setItem(RECORDING_STORAGE_KEYS.frameRate, value);
-                  } catch {
-                    /* Storage is optional. */
-                  }
+                  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Storage is optional
                 }}
                 className="rounded border border-border bg-background p-1"
               >
@@ -877,9 +875,7 @@ export function BrowserChromeRow({
                       RECORDING_STORAGE_KEYS.showMousePresses,
                       value ? "1" : "0",
                     );
-                  } catch {
-                    /* Storage is optional. */
-                  }
+                  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Storage is optional
                 }}
               />{" "}
               Show mouse clicks in recordings
@@ -899,9 +895,7 @@ export function BrowserChromeRow({
                       RECORDING_STORAGE_KEYS.showKeyPresses,
                       value ? "1" : "0",
                     );
-                  } catch {
-                    /* Storage is optional. */
-                  }
+                  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Storage is optional
                 }}
               />{" "}
               Show key presses in recordings

@@ -87,6 +87,7 @@ export async function saveRecording(dataDir, source) {
     await fsp.writeFile(path.join(dir, "meta.json"), JSON.stringify(meta), { mode: 0o600 });
     return meta;
   } catch (error) {
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     await handle.close().catch(() => {});
     await fsp.rm(dir, { recursive: true, force: true });
     throw error;
@@ -106,6 +107,7 @@ function touchRecording(upload) {
     recordingUploads.delete(upload.id);
     void upload.queue
       .finally(() => fsp.rm(upload.dir, { recursive: true, force: true }))
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       .catch(() => {});
   }, RECORDING_IDLE_MS);
   upload.timer.unref?.();
@@ -166,6 +168,7 @@ export async function appendRecordingChunk(id, sequence, source) {
     upload.size += size;
     upload.next++;
   });
+  // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
   upload.queue = work.catch(() => {});
   await work;
   return { ok: true };
@@ -205,6 +208,7 @@ export async function finishRecordingUpload(dataDir, id) {
     clearTimeout(upload.timer);
     return meta;
   });
+  // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
   upload.queue = work.catch(() => {});
   return work;
 }

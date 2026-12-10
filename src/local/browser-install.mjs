@@ -313,6 +313,7 @@ export function createBrowserInstaller({
       await fs.rm(destination, { recursive: true, force: true });
       await fs.rename(unpacked, destination);
     } finally {
+      // eslint-disable-next-line ade/no-swallowed-error -- Two ADE instances can share a home, so a staging directory touched within the last hour
       await fs.rm(staging, { recursive: true, force: true }).catch(() => {});
     }
     // Two ADE instances can share a home, so a staging directory touched within the last hour
@@ -327,7 +328,7 @@ export function createBrowserInstaller({
           if (now - info.mtimeMs < STAGING_STALE_AFTER_MS) continue;
         }
         await fs.rm(target, { recursive: true, force: true });
-      } catch {}
+      } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Serializes state changes, so two callers never start two installs
     }
     return path.join(installRoot, release.version, executableName);
   }
@@ -335,6 +336,7 @@ export function createBrowserInstaller({
   // Serializes state changes, so two callers never start two installs.
   function withGate(fn) {
     const run = gate.then(fn);
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     gate = run.catch(() => {});
     return run;
   }
@@ -369,6 +371,7 @@ export function createBrowserInstaller({
           throw error;
         },
       );
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       done.catch(() => {});
       state = { tag: "installing", done };
       return state;

@@ -111,6 +111,7 @@ export async function createRecordingUpload(onFailure: (error: Error) => void) {
     },
     async discard() {
       await queue;
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       await recordingFetch(base, { method: "DELETE" }, 10_000).catch(() => {});
     },
   };

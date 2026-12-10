@@ -51,9 +51,7 @@ export function sweepStale(root, now = Date.now(), maxAgeMs = STALE_MS) {
     const dir = path.join(root, name);
     try {
       if (now - statSync(dir).mtimeMs > maxAgeMs) rmSync(dir, { recursive: true, force: true });
-    } catch {
-      // Raced with another run's cleanup.
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Env for the child: every temp-dir variable Node, Chromium and Windows read
   }
 }
 

@@ -178,6 +178,7 @@ export class Discovery {
     const retry = [...this.#hints.values()].filter((s) => !lanOrigins(s).some((o) => confirmed.has(o)));
     const [tailscale] = await Promise.all([
       this.#o.tailscale().catch((): DiscoveredServer[] => []),
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       this.#o.onScan?.().catch(() => undefined),
       mapLimit(this.#lan.origins(), 16, async (origin) => {
         const r = await this.#probe(origin);

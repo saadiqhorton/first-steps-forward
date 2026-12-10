@@ -94,7 +94,7 @@ export function opencodeComputerEnv(
   try {
     const parsed = existing ? JSON.parse(existing) : {};
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) base = parsed;
-  } catch {}
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
   const config = {
     ...base,
     mcp: {

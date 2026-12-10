@@ -121,9 +121,7 @@ export function useTheme() {
     root.setAttribute("data-theme-switching", "");
     try {
       window.localStorage.setItem(THEME_KEY, next);
-    } catch {
-      // Private windows can refuse storage; the choice still applies for this visit.
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Private windows can refuse storage; the choice still applies for this visit
     applyTheme(next);
     setThemeState(next);
 
@@ -168,6 +166,7 @@ export function useTheme() {
         easing: "cubic-bezier(.22,1,.36,1)",
         fill: "none",
       })
+      // eslint-disable-next-line ade/no-swallowed-error -- Cancelled by a newer toggle; the newer animation owns the element
       .finished.catch(() => {
         // Cancelled by a newer toggle; the newer animation owns the element.
       });

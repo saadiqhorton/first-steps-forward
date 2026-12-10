@@ -172,6 +172,7 @@ export class ServerUpdates {
       // "Updated to X" stays for its while; the page reloading after a restart checks again.
       if (this.#info.get(id)?.phase === "done") return;
       this.#set(id, status ? this.#infoOf(id, status) : IDLE);
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     } catch {
       /* unreachable: the rail already says so; keep what we knew */
     }
@@ -244,6 +245,7 @@ export class ServerUpdates {
       try {
         const res = await this.#o.get(id, "/api/update");
         status = res.ok ? await readStatus(res) : null;
+        // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
         if (!res.ok) await res.body?.cancel().catch(() => undefined);
       } catch {
         status = null;
@@ -344,15 +346,18 @@ export class ServerUpdates {
       try {
         const j = (await res.json()) as { error?: unknown };
         if (typeof j.error === "string" && j.error) error = j.error;
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       } catch {
         /* keep the status line */
       }
       return { ok: false, error };
     }
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     await res.body?.cancel().catch(() => undefined);
     this.#following.add(id);
     this.#set(id, { ...before, phase: "updating", message: choice.action === "stay" ? "Staying on the current version…" : "Re-applying your changes…", needsYou: null });
     void this.#follow(id, before.target)
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       .catch(() => undefined)
       .finally(() => this.#following.delete(id));
     return { ok: true };

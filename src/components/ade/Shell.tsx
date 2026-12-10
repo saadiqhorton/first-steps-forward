@@ -352,17 +352,13 @@ function ShellInner({
     try {
       const stored = window.localStorage.getItem(DOCK_PREF_KEY);
       if (stored === "side" || stored === "bottom") setDockPref(stored);
-    } catch {
-      // Private mode etc. — keep the default.
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Private mode etc.; keep the default
   }, []);
   const setDock = useCallback((next: RightDock) => {
     setDockPref(next);
     try {
       window.localStorage.setItem(DOCK_PREF_KEY, next);
-    } catch {
-      // Storage may be full or disabled; the in-memory pref still applies.
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Storage may be full or disabled; the in-memory pref still applies
   }, []);
   const effectiveDock: RightDock = sideFits ? dockPref : "bottom";
 
@@ -375,9 +371,7 @@ function ShellInner({
     let stored = false;
     try {
       stored = window.localStorage.getItem(RIGHT_COLLAPSED_KEY) === "true";
-    } catch {
-      // Private mode etc. — start expanded.
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Private mode etc.; start expanded
     collapsedBeforeFullWidth.current = stored;
     setCollapsedRight(stored);
     setCollapseLoaded(true);
@@ -386,9 +380,7 @@ function ShellInner({
     if (!collapseLoaded) return;
     try {
       window.localStorage.setItem(RIGHT_COLLAPSED_KEY, String(collapsedRight));
-    } catch {
-      // Storage may be full or disabled; the in-memory state still applies.
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Storage may be full or disabled; the in-memory state still applies
   }, [collapsedRight, collapseLoaded]);
 
   // The pane is sized in pixels; the main column takes the rest and keeps its floor.

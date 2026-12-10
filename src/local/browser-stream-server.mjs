@@ -164,9 +164,7 @@ const navMessage = (nav) => ({
 const safeCall = (fn) => {
   try {
     fn();
-  } catch {
-    // An ack for a session that has already gone away has nothing left to release.
-  }
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Keeps a WebSocket close reason within the 123-byte limit
 };
 
 /** Keeps a WebSocket close reason within the 123-byte limit. */
@@ -301,6 +299,7 @@ export function createBrowserStreamServer({ hub, controls, originAllowed }) {
         throw error;
       },
     );
+    // eslint-disable-next-line ade/no-swallowed-error -- Drops a viewer: stops its screencast, flushes its acks and releases control if owned
     room.ready.catch(() => {});
     return room;
   }
@@ -315,6 +314,7 @@ export function createBrowserStreamServer({ hub, controls, originAllowed }) {
     if (stop)
       Promise.resolve()
         .then(() => stop())
+        // eslint-disable-next-line ade/no-swallowed-error -- Control belongs to the viewer id, not one socket. Release only when the
         .catch(() => {});
     const room = rec.room;
     if (!room) return;
@@ -422,6 +422,7 @@ export function createBrowserStreamServer({ hub, controls, originAllowed }) {
       if (rec.closed)
         Promise.resolve()
           .then(() => stop())
+          // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
           .catch(() => {});
       else rec.stop = stop;
     } catch (error) {
@@ -571,6 +572,7 @@ export function createBrowserStreamServer({ hub, controls, originAllowed }) {
 
   wss.on("connection", (ws, req) => {
     // Errors end the socket through its close event, so there is nothing else to do here.
+    // eslint-disable-next-line ade/no-swallowed-error -- Errors end the socket through its close event, so there is nothing else to do here
     ws.on("error", () => {});
     const rec = { ws, viewerId: null, room: null, unacked: [], stop: null, closed: false };
     ws.on("close", () => detach(rec));

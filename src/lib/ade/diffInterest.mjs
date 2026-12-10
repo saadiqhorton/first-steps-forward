@@ -17,6 +17,7 @@ export function createDiffInterestController(post) {
       let active = false;
 
       chain = chain
+        // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
         .catch(() => {})
         .then(async () => {
           if (cancelled) return;
@@ -32,11 +33,13 @@ export function createDiffInterestController(post) {
         cancelled = true;
         if (!active) return;
         active = false;
+        // eslint-disable-next-line ade/no-swallowed-error -- Drain the queue (tests)
         chain = chain.catch(() => {}).then(() => post(projectId, false));
       };
     },
     /** Drain the queue (tests). */
     idle() {
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       return chain.catch(() => {});
     },
   };

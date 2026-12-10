@@ -144,6 +144,7 @@ export function createBrowserDevtools({ hub, originAllowed }) {
             sessionId: parent,
             message: JSON.stringify(payload),
           });
+          // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
         })().catch(() => {});
         return;
       }
@@ -208,6 +209,7 @@ export function createBrowserDevtools({ hub, originAllowed }) {
     ready.catch(() => {
       if (ws.readyState === WebSocket.OPEN) ws.close(1011, "Could not attach DevTools");
     });
+    // eslint-disable-next-line ade/no-swallowed-error -- peer already gone; owning close/exit path reports the failure
     ws.on("error", () => {});
     ws.on("close", () => {
       closed = true;

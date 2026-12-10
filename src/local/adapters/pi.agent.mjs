@@ -141,7 +141,7 @@ const piCli = defineCliAgent({
       );
       const configured = Object.keys(store ?? {}).filter(Boolean);
       if (configured.length) candidates = configured;
-    } catch {}
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
     const ready = [];
     await Promise.all(
       candidates.map(async (provider) => {
@@ -154,7 +154,7 @@ const piCli = defineCliAgent({
         );
         try {
           if (JSON.parse(result.stdout).status === "ready") ready.push(provider);
-        } catch {}
+        } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
       }),
     );
     ready.sort();

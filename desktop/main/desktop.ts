@@ -363,6 +363,7 @@ export class Desktop {
     this.#views.set(server.id, live);
     this.#status.set(server.id, { status: "loading", error: null });
     this.#layout();
+    // eslint-disable-next-line ade/no-swallowed-error -- load failures arrive as did-fail-load
     void wc.loadURL(loadUrl).catch(() => undefined); // failures arrive as did-fail-load
     return live;
   }
@@ -375,6 +376,7 @@ export class Desktop {
     this.#status.delete(id);
     try {
       this.win?.contentView.removeChildView(live.view);
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     } catch {
       /* window already gone */
     }
@@ -604,6 +606,7 @@ export class Desktop {
       const { hostname, port } = endpointOf(server.url);
       const probe = await probeAde(`http://${hostname.includes(":") ? `[${hostname}]` : hostname}:${port}`, { timeoutMs: 1500 });
       if (probe.kind === "ade") announced = probe.hello?.fingerprint ?? null;
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     } catch {
       /* the hint is optional */
     }
@@ -629,6 +632,7 @@ export class Desktop {
     this.#prompt = null;
     const live = this.#views.get(id);
     if (!live) this.#startView(server, loadUrl ?? `${server.url}/`);
+    // eslint-disable-next-line ade/no-swallowed-error -- load failures arrive as did-fail-load
     else if (loadUrl) void live.view.webContents.loadURL(loadUrl).catch(() => undefined);
     for (const evicted of this.#cap.touch(id)) if (evicted !== id) this.#destroyView(evicted);
     this.#active = id;
@@ -671,6 +675,7 @@ export class Desktop {
     this.#leave(id);
     this.store.remove(id);
     this.#dropPairing(id);
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     await session.fromPartition(partitionFor(id)).clearStorageData().catch(() => undefined);
     this.#applyVisibility();
     this.push();
@@ -696,6 +701,7 @@ export class Desktop {
       const live = this.#views.get(id);
       if (live) {
         live.painted = false;
+        // eslint-disable-next-line ade/no-swallowed-error -- load failures arrive as did-fail-load
         void live.view.webContents.loadURL(`${live.origin}/`).catch(() => undefined);
       }
     }
@@ -705,8 +711,11 @@ export class Desktop {
 
   async #clearPartition(id: string): Promise<void> {
     const ses = session.fromPartition(partitionFor(id));
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     await ses.clearStorageData().catch(() => undefined);
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     await ses.clearAuthCache().catch(() => undefined);
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     await ses.closeAllConnections().catch(() => undefined);
   }
 
@@ -724,6 +733,7 @@ export class Desktop {
     if (!live) return this.openServer(id);
     live.painted = false;
     this.#setStatus(id, "loading");
+    // eslint-disable-next-line ade/no-swallowed-error -- load failures arrive as did-fail-load
     void live.view.webContents.loadURL(`${live.origin}/`).catch(() => undefined);
   }
 
@@ -1021,6 +1031,7 @@ export class Desktop {
         for (const s of this.store.list()) {
           this.store.remove(s.id);
           this.creds.forget(s.id);
+          // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
           await session.fromPartition(partitionFor(s.id)).clearStorageData().catch(() => undefined);
         }
         this.push();

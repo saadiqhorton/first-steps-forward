@@ -393,9 +393,7 @@ export function AdeProvider({ children }: { children: ReactNode }) {
       let detail: { scope?: string } = {};
       try {
         detail = JSON.parse(event.data);
-      } catch {
-        // Ignore malformed invalidations; reconnect/fallback will refresh state.
-      }
+      } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Ignore malformed invalidations; reconnect/fallback will refresh state
       const scope = detail.scope ?? "";
       if (scope === "bootstrap") {
         void queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
@@ -568,6 +566,7 @@ export function AdeProvider({ children }: { children: ReactNode }) {
         if (inFlight) return inFlight;
         const call = request(`/api/sessions/${id}/complete`, "POST")
           .then(refresh)
+          // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
           .catch((e) => void warnUser(e.message))
           .finally(() => completeCalls.current.delete(id));
         completeCalls.current.set(id, call);
@@ -576,11 +575,13 @@ export function AdeProvider({ children }: { children: ReactNode }) {
       reopen: (id) => {
         void request(`/api/sessions/${id}/reopen`, "POST")
           .then(refresh)
+          // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
           .catch((e) => void warnUser(e.message));
       },
       stop: (id) => {
         void request(`/api/sessions/${id}/stop`, "POST")
           .then(refresh)
+          // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
           .catch((e) => void warnUser(e.message));
       },
       answerPermission: async (sessionId, requestId, optionId) => {
@@ -621,6 +622,7 @@ export function AdeProvider({ children }: { children: ReactNode }) {
       setDefaultAgent: (projectId, agentId) => {
         void request(`/api/projects/${projectId}/default-agent`, "POST", { agentId })
           .then(refresh)
+          // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
           .catch((e) => void warnUser(e.message));
       },
       runChecks: async (id) => {

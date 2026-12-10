@@ -164,6 +164,7 @@ export async function projects(ctx) {
       parts[1],
       ...removedSessions.map((session) => browserScope(parts[1], session.id)),
     ];
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     await Promise.all(scopes.map((scope) => computers.stop(scope).catch(() => {})));
     await Promise.all(scopes.map((scope) => controls.delete(scope)));
     await Promise.all(scopes.map((scope) => browserSessionStore?.remove(scope)));

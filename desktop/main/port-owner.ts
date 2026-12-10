@@ -198,6 +198,7 @@ export async function findPortOwners(port: number, opts: PortOwnerOptions = {}):
     if (ps.code === 0) {
       try {
         return parsePowerShell(ps.stdout).map(({ pid, commandLine }) => ({ pid, commandLine, argv: commandLine ? splitWindowsCommandLine(commandLine) : null }));
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       } catch {
         /* fall through to netstat */
       }
@@ -291,6 +292,7 @@ export async function stopPortOwner(port: number, opts: PortOwnerOptions = {}): 
   if (await gone(graceMs)) return { ok: true, pid };
   try {
     kill(pid, "SIGKILL");
+  // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
   } catch {
     /* gone meanwhile */
   }

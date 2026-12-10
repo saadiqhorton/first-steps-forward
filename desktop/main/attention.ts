@@ -30,6 +30,7 @@ export async function fetchAttention(origin: string, fetchImpl: typeof fetch): P
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
     if (response.status !== 200) {
+      // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
       await response.body?.cancel().catch(() => undefined);
       return 0;
     }

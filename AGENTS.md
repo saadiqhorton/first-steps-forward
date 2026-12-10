@@ -59,6 +59,8 @@ Before you edit, list what the change can affect: files, APIs, data, tests, docs
 
 If the same review comment, failed check, or agent mistake shows up more than once, do not keep warning about it in prose. Add a lint rule, type check, unit test, or CI step that fails automatically. Prefer a check the agent cannot ignore over another sentence in this file.
 
+- **Swallowed errors:** empty `catch`, no-op `.catch(() => {})` / `.catch(() => undefined)`, and empty `error` listeners are blocked by `ade/no-swallowed-error` (plus `no-empty`) in `npm run lint`; justify exceptions inline, do not hide stdin/stream failures.
+
 ## 3. Keep agent context small
 
 Keep this file, skills, and tool descriptions short. Add a rule only when agents actually miss it. Do not paste architecture essays, ticket history, or docs the agent can open on demand.

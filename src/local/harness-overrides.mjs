@@ -61,6 +61,7 @@ export function createHarnessOverridesStore({ dataDir }) {
     await fs.mkdir(dataDir, { recursive: true, mode: 0o700 });
     const tmp = `${file}.${process.pid}.${randomUUID()}.tmp`;
     await fs.writeFile(tmp, JSON.stringify({ version: 1, commands }, null, 2), { mode: 0o600 });
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     await fs.chmod(tmp, 0o600).catch(() => {});
     await fs.rename(tmp, file);
   }

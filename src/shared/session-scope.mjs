@@ -19,8 +19,6 @@ export function browserScopeParts(key) {
       value.every((part) => typeof part === "string" && part)
     )
       return { projectId: value[0], sessionId: value[1] };
-  } catch {
-    /* An invalid key is not a scoped browser. */
-  }
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- An invalid key is not a scoped browser
   throw new Error("Invalid browser session identity.");
 }

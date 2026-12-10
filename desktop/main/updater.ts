@@ -49,6 +49,7 @@ export function parseOverride(text: string | undefined | null, allowHttp = false
   try {
     const url = new URL(t);
     if (url.protocol === "https:" || (allowHttp && url.protocol === "http:")) return { kind: "generic", url: url.toString() };
+  // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
   } catch {
     /* not a URL */
   }

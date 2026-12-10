@@ -78,6 +78,7 @@ export function CustomizeStart({ state }: { state: CustomizeState }) {
 
   // The composer restores its saved draft when it mounts, so an idea is saved as the draft first.
   const seedIdea = async (text: string) => {
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     await saveComposerDraft(DRAFT_KEY, { text, files: [], contextItems: [] }).catch(() => {});
     setSeed((prev) => ({ text, nonce: prev.nonce + 1 }));
   };

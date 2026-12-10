@@ -128,6 +128,7 @@ function ChangeView({ change, state }: { change: Change; state: CustomizeState }
   const askAgain = async () => {
     setPane("conversation");
     const text = askAgainText(change);
+    // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
     await saveComposerDraft(draftKey, { text, files: [], contextItems: [] }).catch(() => {});
     setSeed((s) => ({ text, nonce: s.nonce + 1 }));
   };

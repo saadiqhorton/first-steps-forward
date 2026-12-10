@@ -167,6 +167,7 @@ function setMenu() {
 let desktop: Desktop | null = null;
 
 app.whenReady().then(async () => {
+  // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
   await applyHarnessPath({ env: process.env, run: runCommand, login: true }).catch(() => undefined);
   const devUrl = !app.isPackaged ? process.env["ELECTRON_RENDERER_URL"] : undefined;
   const shellUrl = devUrl ?? `${SHELL_ORIGIN}/index.html`;

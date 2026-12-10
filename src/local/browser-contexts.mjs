@@ -142,6 +142,7 @@ export function createBrowserContexts({
     try {
       return await start();
     } catch (cause) {
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       throw (await diagnose?.(options.executablePath, cause).catch(() => undefined)) ?? cause;
     }
   }
@@ -274,6 +275,7 @@ export function createBrowserContexts({
           const pending = contexts.get(key);
           if (pending) {
             contexts.delete(key);
+            // eslint-disable-next-line ade/no-swallowed-error -- A clear/delete applies to the profile in both launch modes
             const context = await pending.catch(() => undefined);
             await context?.close();
           }
@@ -298,6 +300,7 @@ export function createBrowserContexts({
         await Promise.allSettled(
           [...contexts.values()].map(async (pending) => (await pending).close()),
         );
+        // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
         const instance = await browser?.catch(() => undefined);
         await instance?.close().catch(noop);
         contexts.clear();

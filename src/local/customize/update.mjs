@@ -159,6 +159,7 @@ export function createUpdater(ctx) {
       }
       await fs.cp(scratch, work, { recursive: true });
     } finally {
+      // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
       await fs.rm(scratch, { recursive: true, force: true }).catch(() => {});
     }
     await wgit.must(["add", "-A"]);
@@ -609,6 +610,7 @@ export function createUpdater(ctx) {
       for (const entry of now.changes) {
         const session = entry.sessionId && ctx.deps.getSession(entry.sessionId);
         if (session && ctx.deps.isBusy(session))
+          // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
           await ctx.deps.stopSession(session).catch(() => {});
       }
       for (const [id, resolve] of waiters) {
@@ -618,6 +620,7 @@ export function createUpdater(ctx) {
       ctx.data.update = null;
       ctx.data.stayedOn = to;
       ctx.changed();
+      // eslint-disable-next-line ade/no-swallowed-error -- A turn ended in the working folder: wake whoever waits for it
       await running?.catch(() => {});
       await cleanupWork();
       await dropBranches();

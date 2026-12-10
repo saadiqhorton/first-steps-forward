@@ -138,7 +138,7 @@ export async function getDiff(project) {
               hunk = ["@@ added file @@", ...lines.map((line) => `+${line}`)];
             }
           }
-        } catch {}
+        } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- best-effort path; failure is non-fatal for this caller
       }
       changes.push({ path: file.path, added, removed: 0, hunk });
     }

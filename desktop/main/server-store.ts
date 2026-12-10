@@ -74,6 +74,7 @@ export class ServerStore {
       // Keep the unreadable file for inspection and start empty rather than crash.
       try {
         renameSync(this.file, `${this.file}.corrupt-${Date.now()}`);
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       } catch {
         /* already gone */
       }

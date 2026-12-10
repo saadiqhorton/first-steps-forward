@@ -36,9 +36,7 @@ function readCollapsed() {
 function writeCollapsed(value: boolean) {
   try {
     localStorage.setItem(COLLAPSED_KEY, value ? "1" : "0");
-  } catch {
-    // Private mode: the panel still toggles for this visit.
-  }
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Private mode: the panel still toggles for this visit
 }
 
 function defaultTab(change: Change): PanelTab {

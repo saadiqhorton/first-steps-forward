@@ -4,6 +4,13 @@ import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
+import ade from "./eslint/ade-plugin.mjs";
+
+/** Product source where swallowed errors are gated (not tests or generated bundles). */
+const PRODUCT_TEST_IGNORES = [
+  "**/*.{test,spec,integration.test}.{mjs,js,cjs,ts,tsx}",
+  "**/browser-react-grab.bundle.js",
+];
 
 export default tseslint.config(
   {
@@ -35,6 +42,7 @@ export default tseslint.config(
       globals: globals.browser,
     },
     plugins: {
+      ade,
       "react-hooks": reactHooks,
       "react-refresh": reactRefresh,
     },
@@ -54,6 +62,32 @@ export default tseslint.config(
       ],
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
+      "no-empty": ["error", { allowEmptyCatch: false }],
+      "ade/no-swallowed-error": "error",
+    },
+  },
+  // Local service / scripts are mostly .mjs; only gate swallowed errors here so we do not
+  // suddenly enforce the whole recommended set on files that were never under ESLint before.
+  {
+    files: ["src/**/*.{mjs,js,cjs}", "scripts/**/*.{mjs,js,cjs}"],
+    ignores: PRODUCT_TEST_IGNORES,
+    languageOptions: {
+      // 2025+: import attributes (`with { type: "json" }`) in local .mjs modules.
+      ecmaVersion: 2025,
+      sourceType: "module",
+      globals: globals.node,
+    },
+    plugins: { ade },
+    rules: {
+      "no-empty": ["error", { allowEmptyCatch: false }],
+      "ade/no-swallowed-error": "error",
+    },
+  },
+  {
+    files: PRODUCT_TEST_IGNORES.filter((p) => p.includes("test") || p.includes("spec")),
+    rules: {
+      "no-empty": "off",
+      "ade/no-swallowed-error": "off",
     },
   },
   eslintPluginPrettier,

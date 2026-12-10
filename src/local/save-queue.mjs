@@ -29,6 +29,7 @@ export function createSaveQueue(write, { delayMs = 400, onError = () => {} } = {
       return running;
     }
     next ??= running
+      // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
       .catch(() => {})
       .then(() => {
         next = null;

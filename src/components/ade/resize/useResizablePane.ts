@@ -78,9 +78,7 @@ function writeStored(key: string, size: number | null): void {
   try {
     if (size === null) window.localStorage.removeItem(key);
     else window.localStorage.setItem(key, String(Math.round(size)));
-  } catch {
-    // Private mode or a full quota: the size still holds for this session.
-  }
+  } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- Private mode or a full quota: the size still holds for this session
 }
 
 /**

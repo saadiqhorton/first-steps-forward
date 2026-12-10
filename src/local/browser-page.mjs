@@ -509,9 +509,7 @@ class BrowserSession {
           await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
           // Used again while this was being sent.
           if (this.#resting !== resting) await this.#resume(cdp);
-        } catch {
-          /* a page that is closing needs no rest */
-        }
+        } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- a page that is closing needs no rest
       }),
     );
   }
@@ -2324,8 +2322,9 @@ export function createBrowserHub({
       // Someone may have come back while the pages were asked.
       if (open.get(key) === session && session.viewerCount === 0 && unusedFor(key) > idleMs)
         await close(key);
-    } catch {
-      /* looked at again by the next sweep */
+    } catch (error) {
+      // Looked at again by the next sweep.
+      void error;
     } finally {
       asking.delete(key);
     }
@@ -2399,9 +2398,7 @@ export function createBrowserHub({
             await session.wake?.();
             return session;
           }
-        } catch {
-          // A failed connect is retried below.
-        }
+        } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- A failed connect is retried below
         if (sessions.get(key) === current) sessions.delete(key);
       }
       const entry = connect(projectId, () => {

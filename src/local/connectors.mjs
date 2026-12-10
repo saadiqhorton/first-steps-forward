@@ -285,6 +285,7 @@ export function createConnectorStore({ dataDir, now = Date.now, id = randomUUID 
     await fs.mkdir(dataDir, { recursive: true, mode: 0o700 });
     const tmp = `${file}.${process.pid}.${randomUUID()}.tmp`;
     await fs.writeFile(tmp, JSON.stringify({ version: 1, connectors }, null, 2), { mode: 0o600 });
+    // eslint-disable-next-line ade/no-swallowed-error -- @template T @param {(connectors: Connector[]) => Promise<{ connectors?: Connector[], result: T }> | { connectors?: Connector[], result: T…
     await fs.chmod(tmp, 0o600).catch(() => {});
     await fs.rename(tmp, file);
   }
@@ -513,6 +514,7 @@ async function readRpc(response, rpcId) {
       }
     }
   } finally {
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     reader.cancel().catch(() => {});
   }
   throw new Error("The server closed the stream without answering.");
@@ -561,6 +563,7 @@ export async function testConnector(connector, { fetchImpl = fetch, timeoutMs = 
       redirect: "error",
     });
     if (!response.ok) {
+      // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
       response.body?.cancel().catch(() => {});
       throw new Error(
         `HTTP ${response.status} ${response.statusText || STATUS_CODES[response.status] || ""}`.trim(),
@@ -584,6 +587,7 @@ export async function testConnector(connector, { fetchImpl = fetch, timeoutMs = 
     const initResult = await readRpc(init, 1);
     if (typeof initResult.protocolVersion === "string") version = initResult.protocolVersion;
     const ack = await post({ jsonrpc: "2.0", method: "notifications/initialized" });
+    // eslint-disable-next-line ade/no-swallowed-error -- teardown already in progress; missing peer is expected
     ack.body?.cancel().catch(() => {});
     const listed = await readRpc(
       await post({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }),

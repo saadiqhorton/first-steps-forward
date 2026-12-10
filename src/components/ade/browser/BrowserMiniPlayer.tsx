@@ -237,6 +237,7 @@ function FloatingBrowser({ dock }: { dock: RightDock }) {
             disabled={!canvas || !supportsBrowserPictureInPicture()}
             onClick={() => {
               if (!canvas) return;
+              // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
               void openBrowserPictureInPicture(canvas, "ADE browser").catch(() => undefined);
             }}
             className={`${ICON_BUTTON} disabled:opacity-40`}

@@ -73,5 +73,6 @@ export async function openBrowserPictureInPicture(source, title = "ADE browser")
   };
   active = { window: popup, close };
   popup.addEventListener("pagehide", close, { once: true });
+  // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
   await video.play().catch(() => undefined);
 }

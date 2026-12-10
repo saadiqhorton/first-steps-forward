@@ -130,6 +130,7 @@ export function HostTerminalPane({
       const data = pendingInput.current.slice(0, 8192);
       pendingInput.current = pendingInput.current.slice(8192);
       sendChain.current = sendChain.current
+        // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
         .catch(() => undefined)
         .then(() => request(`/api/terminal/${id}/input`, "POST", { data }))
         .catch((error) => {
@@ -199,6 +200,7 @@ export function HostTerminalPane({
             void request(`/api/terminal/${currentId}/resize`, "POST", {
               cols: instance.cols,
               rows: instance.rows,
+              // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
             }).catch(() => undefined);
         }, 100);
       }
@@ -218,6 +220,7 @@ export function HostTerminalPane({
           headers: { "content-type": "application/json" },
           body: "{}",
           keepalive: true,
+          // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
         }).catch(() => undefined);
     };
     window.addEventListener("pagehide", closeOnPageHide);
@@ -231,6 +234,7 @@ export function HostTerminalPane({
     void opening
       .then((session) => {
         if (cancelled) {
+          // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
           void request(`/api/terminal/${session.id}/close`, "POST", {}).catch(() => undefined);
           return;
         }
@@ -264,6 +268,7 @@ export function HostTerminalPane({
           headers: { "content-type": "application/json" },
           body: "{}",
           keepalive: true,
+          // eslint-disable-next-line ade/no-swallowed-error -- Long-poll only while the pane is visible. Hiding aborts the wait without /close
         }).catch(() => undefined);
       }
     };
@@ -306,6 +311,7 @@ export function HostTerminalPane({
         const finishedId = currentId;
         if (sessionRef.current === finishedId) sessionRef.current = null;
         if (finishedId)
+          // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
           void request(`/api/terminal/${finishedId}/close`, "POST", {}).catch(() => undefined);
         setStatus("exited");
         setMessage(`Shell exited with code ${output.exitCode ?? "unknown"}.`);

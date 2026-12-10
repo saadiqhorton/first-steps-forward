@@ -78,9 +78,7 @@ export async function listFirefoxImportSources() {
       profiles = profileSections(ini)
         .map((profile) => ({ directory: profileDirectory(root, profile), name: profile.name }))
         .filter((profile) => profile.directory);
-    } catch {
-      // A profile can exist even if profiles.ini is missing or damaged.
-    }
+    } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- A profile can exist even if profiles.ini is missing or damaged
     const found = [];
     const add = async ({ directory, name }) => {
       let db;
@@ -105,9 +103,7 @@ export async function listFirefoxImportSources() {
           if (entry.isDirectory() || entry.isSymbolicLink())
             await add({ directory: path.join(fallback, entry.name), name: entry.name });
         }
-      } catch {
-        // The browser may not be installed at this location.
-      }
+      } catch {} // eslint-disable-line ade/no-swallowed-error, no-empty -- The browser may not be installed at this location
     }
     sources.push(...found);
   }

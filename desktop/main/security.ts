@@ -54,6 +54,7 @@ export function openExternal(url: string, viewKey: string | number = "app"): boo
     externalLog.push(url);
     return true;
   }
+  // eslint-disable-next-line ade/no-swallowed-error -- best-effort follow-up; caller does not own a user-visible failure path
   void shell.openExternal(url).catch(() => undefined);
   return true;
 }
