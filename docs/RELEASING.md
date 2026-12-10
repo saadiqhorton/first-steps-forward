@@ -9,6 +9,13 @@ manifest), and contains only what the Node server needs at runtime.
 GitHub CI workflow for the exact HEAD commit completed with `success` on a push to `main`
 (skipped, cancelled, or in-progress counts as failure).
 
+**PR CI also gates earlier failures.** The `Earlier PR failures` job blocks when a test failed
+on commit X and later passed on the same SHA (retry / re-run hide), unless that test is in
+`ci/flake-ledger.json`. A failure on X that later passes on a different commit Y clears only
+when the PR body includes `<!-- earlier-failure-fixed: <test name> @ <sha> -->` and that sha
+is a commit on this PR after X. The job reads the body from the `PR_BODY` env var (same as
+the PR description job) and re-runs on `pull_request` `edited`.
+
 1. Open a PR that bumps `version` in the root `package.json` (and the matching root entries in
    `package-lock.json`). npm never accepts the same version twice.
    Bump `desktop/package.json` and its lock to the same version: ADE and ADE Desktop release

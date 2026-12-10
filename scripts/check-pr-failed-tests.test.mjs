@@ -1,6 +1,6 @@
-// Earlier PR CI failures must fail the check unless ledgered; PR #16's dictation
-// flake is the recorded proof. Re-run of the same run id (attempt 1 fail, attempt 2
-// green) must still fail with an empty ledger.
+// Earlier PR CI failures must fail the check unless ledgered or declared fixed;
+// PR #16's dictation flake is the recorded proof. Same-SHA re-runs stay blocked;
+// later-commit greens need an earlier-failure-fixed marker.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -12,12 +12,15 @@ import {
   failuresFromFixture,
   parseJUnitFailures,
   parseSpecLogFailures,
+  parseEarlierFailureFixedMarkers,
   normalizeLedger,
   isExpired,
   maxAttemptToInspect,
   pickAttemptArtifact,
   attemptRunUrl,
   runBelongsToPr,
+  shaMatches,
+  commitIsAfter,
 } from "./check-pr-failed-tests.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,6 +29,21 @@ const fixture = path.join(root, "src", "local", "fixtures", "pr-16-earlier-failu
 const rerunFixture = path.join(root, "src", "local", "fixtures", "pr-rerun-same-run-id");
 const unnamedFixture = path.join(root, "src", "local", "fixtures", "pr-failed-unnamed-attempt");
 const otherForkFixture = path.join(root, "src", "local", "fixtures", "pr-other-fork-same-branch");
+const laterFixFixture = path.join(root, "src", "local", "fixtures", "pr-later-commit-fix");
+const laterFixMarkedFixture = path.join(
+  root,
+  "src",
+  "local",
+  "fixtures",
+  "pr-later-commit-fix-with-marker",
+);
+const unknownShaFixture = path.join(
+  root,
+  "src",
+  "local",
+  "fixtures",
+  "pr-fixed-marker-unknown-sha",
+);
 const liveLedger = path.join(root, "ci", "flake-ledger.json");
 const seededLedger = path.join(
   root,
@@ -35,6 +53,13 @@ const seededLedger = path.join(
   "flake-ledger-dictation-seeded.json",
 );
 const DICTATION = "dictation records from the chosen mic and writes speech at the caret";
+const emptyLedgerPath = () => {
+  const tmp = path.join(root, "test-tmp");
+  mkdirSync(tmp, { recursive: true });
+  const p = path.join(tmp, `empty-flake-ledger-${process.pid}-${Date.now()}.json`);
+  writeFileSync(p, '{"entries":[]}\n');
+  return p;
+};
 
 test("parseJUnitFailures reads failed testcase names", () => {
   const xml = `<?xml version="1.0"?><testsuites>
@@ -63,6 +88,30 @@ test("parseSpecLogFailures ignores ESLint problem summaries in Actions logs", ()
 2026-12-10T03:50:28.5724588Z ✖ ${DICTATION} (7927.295242ms)
 `;
   assert.deepEqual(parseSpecLogFailures(log), [DICTATION]);
+});
+
+test("parseEarlierFailureFixedMarkers reads test @ sha HTML comments", () => {
+  const body = `
+<!-- earlier-failure-fixed: ${DICTATION} @ 2222222222222222222222222222222222222222 -->
+<!-- earlier-failure-fixed: other test @ abcdef0 -->
+`;
+  assert.deepEqual(parseEarlierFailureFixedMarkers(body), [
+    { test: DICTATION, sha: "2222222222222222222222222222222222222222" },
+    { test: "other test", sha: "abcdef0" },
+  ]);
+});
+
+test("shaMatches and commitIsAfter compare abbreviated SHAs in PR order", () => {
+  const commits = ["1111111111111111111111111111111111111111", "2222222deadbeef"];
+  assert.equal(shaMatches("2222222", "2222222deadbeef"), true);
+  assert.equal(
+    commitIsAfter("2222222deadbeef", "1111111111111111111111111111111111111111", commits),
+    true,
+  );
+  assert.equal(
+    commitIsAfter("1111111111111111111111111111111111111111", "2222222deadbeef", commits),
+    false,
+  );
 });
 
 test("maxAttemptToInspect skips the current run's latest attempt only", () => {
@@ -98,29 +147,48 @@ test("pickAttemptArtifact prefers per-attempt names and legacy attempt-1 names",
   assert.equal(pickAttemptArtifact(artifacts, 8, 2), null);
 });
 
-test("runBelongsToPr rejects another fork's run with the same branch name", () => {
+test("runBelongsToPr keeps this PR via pull_requests or commit SHA; rejects forks and other PRs", () => {
   const ours = {
     id: 200,
+    head_sha: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     head_branch: "patch-1",
     head_repository: { full_name: "saadiqhorton/first-steps-forward" },
     pull_requests: [{ number: 18 }],
   };
-  const theirs = {
+  const fork = {
     id: 100,
+    head_sha: "ffffffffffffffffffffffffffffffffffffffff",
     head_branch: "patch-1",
     head_repository: { full_name: "other-user/first-steps-forward" },
     pull_requests: [{ number: 99 }],
+  };
+  const otherPr = {
+    id: 150,
+    head_sha: "cccccccccccccccccccccccccccccccccccccccc",
+    head_branch: "patch-1",
+    head_repository: { full_name: "saadiqhorton/first-steps-forward" },
+    pull_requests: [{ number: 77 }],
+  };
+  const byShaOnly = {
+    id: 180,
+    head_sha: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    head_branch: "patch-1",
+    head_repository: { full_name: "saadiqhorton/first-steps-forward" },
+    pull_requests: [],
   };
   const ctx = {
     prNumber: 18,
     headRepo: "saadiqhorton/first-steps-forward",
     headBranch: "patch-1",
+    prCommitShas: ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"],
   };
   assert.equal(runBelongsToPr(ours, ctx), true);
-  assert.equal(runBelongsToPr(theirs, ctx), false);
+  assert.equal(runBelongsToPr(fork, ctx), false);
+  assert.equal(runBelongsToPr(otherPr, ctx), false);
+  assert.equal(runBelongsToPr(byShaOnly, ctx), true);
 });
 
-test("other-fork same-branch failures are ignored for this PR", async () => {
+test("other-fork and other-PR same-branch failures are ignored for this PR", async () => {
   const { failures, unnamed } = await failuresFromFixture(otherForkFixture);
   assert.deepEqual(failures, []);
   assert.deepEqual(unnamed, []);
@@ -146,10 +214,13 @@ test("PR #16 fixture lists the dictation failure on the real run URLs", async ()
 });
 
 test("empty ledger fails naming the dictation test (real PR #16 mistake)", async () => {
-  const { failures, unnamed } = await failuresFromFixture(fixture);
+  const { failures, unnamed, successes, prCommits, prBody } = await failuresFromFixture(fixture);
   const result = evaluatePrFailedTests({
     failures,
+    successes,
     unnamed,
+    prCommits,
+    prBody,
     ledger: [],
     now: new Date("2026-12-10"),
   });
@@ -161,30 +232,74 @@ test("empty ledger fails naming the dictation test (real PR #16 mistake)", async
   assert.match(result.message, /48466634523/);
 });
 
-test("same run id rerun: attempt 1 dictation failure still fails with empty ledger", async () => {
-  const { failures, unnamed } = await failuresFromFixture(rerunFixture);
+test("same-SHA rerun green is hidden and fails with empty ledger", async () => {
+  const { failures, successes, unnamed, prCommits, prBody } =
+    await failuresFromFixture(rerunFixture);
   assert.equal(unnamed.length, 0);
   assert.ok(
     failures.some((f) => f.test === DICTATION && f.runId === 48471109807 && f.attempt === 1),
     JSON.stringify(failures),
   );
   assert.ok(
-    failures.every((f) => f.attempt !== 2),
-    "attempt 2 is the current green attempt and must be skipped",
+    successes.some((s) => s.runId === 48471109807 && s.attempt === 2),
+    JSON.stringify(successes),
   );
   const result = evaluatePrFailedTests({
     failures,
+    successes,
     unnamed,
+    prCommits,
+    prBody,
     ledger: [],
     now: new Date("2026-12-10"),
   });
   assert.equal(result.ok, false);
+  assert.match(result.message, /hidden by a later green on the same commit/i);
   assert.match(
     result.message,
     /dictation records from the chosen mic and writes speech at the caret/,
   );
   assert.match(result.message, /48471109807/);
   assert.match(result.message, /attempt 1/);
+});
+
+test("later-commit fix without earlier-failure-fixed marker fails", async () => {
+  const collected = await failuresFromFixture(laterFixFixture);
+  assert.ok(collected.failures.some((f) => f.test === DICTATION));
+  assert.ok(collected.successes.some((s) => s.headSha.startsWith("2222222")));
+  const result = evaluatePrFailedTests({
+    ...collected,
+    ledger: [],
+    now: new Date("2026-12-10"),
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.message, /without an earlier-failure-fixed marker/i);
+  assert.match(
+    result.message,
+    /dictation records from the chosen mic and writes speech at the caret/,
+  );
+});
+
+test("later-commit fix with earlier-failure-fixed marker passes", async () => {
+  const collected = await failuresFromFixture(laterFixMarkedFixture);
+  const result = evaluatePrFailedTests({
+    ...collected,
+    ledger: [],
+    now: new Date("2026-12-10"),
+  });
+  assert.equal(result.ok, true, result.message);
+});
+
+test("earlier-failure-fixed marker naming a SHA not on the PR fails", async () => {
+  const collected = await failuresFromFixture(unknownShaFixture);
+  const result = evaluatePrFailedTests({
+    ...collected,
+    ledger: [],
+    now: new Date("2026-12-10"),
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.message, /not commits on this PR/i);
+  assert.match(result.message, /deadbeef/);
 });
 
 test("failed attempt with no JUnit or log names fails closed", async () => {
@@ -208,11 +323,14 @@ test("live flake ledger is empty once the dictation race is fixed", () => {
 });
 
 test("seeded fixture ledger covers the dictation test before expiry", async () => {
-  const { failures, unnamed } = await failuresFromFixture(fixture);
+  const { failures, unnamed, successes, prCommits, prBody } = await failuresFromFixture(fixture);
   const entries = normalizeLedger(JSON.parse(readFileSync(seededLedger, "utf8")));
   const result = evaluatePrFailedTests({
     failures,
+    successes,
     unnamed,
+    prCommits,
+    prBody,
     ledger: entries,
     now: new Date("2026-12-10T12:00:00Z"),
   });
@@ -250,10 +368,7 @@ test("expired ledger entries fail even when they name the test", () => {
 });
 
 test("check-pr-failed-tests.mjs --fixture with empty ledger exits 1 naming dictation", () => {
-  const tmp = path.join(root, "test-tmp");
-  mkdirSync(tmp, { recursive: true });
-  const emptyLedger = path.join(tmp, "empty-flake-ledger.json");
-  writeFileSync(emptyLedger, '{"entries":[]}\n');
+  const emptyLedger = emptyLedgerPath();
   const out = spawnSync(process.execPath, [script, "--fixture", fixture, "--ledger", emptyLedger], {
     encoding: "utf8",
     cwd: root,
@@ -263,19 +378,49 @@ test("check-pr-failed-tests.mjs --fixture with empty ledger exits 1 naming dicta
   assert.match(out.stdout, /48466634523/);
 });
 
-test("check-pr-failed-tests.mjs rerun fixture with empty ledger exits 1", () => {
-  const tmp = path.join(root, "test-tmp");
-  mkdirSync(tmp, { recursive: true });
-  const emptyLedger = path.join(tmp, "empty-flake-ledger-rerun.json");
-  writeFileSync(emptyLedger, '{"entries":[]}\n');
+test("check-pr-failed-tests.mjs same-SHA rerun fixture exits 1 as hidden", () => {
+  const emptyLedger = emptyLedgerPath();
   const out = spawnSync(
     process.execPath,
     [script, "--fixture", rerunFixture, "--ledger", emptyLedger],
     { encoding: "utf8", cwd: root },
   );
   assert.equal(out.status, 1, out.stdout + out.stderr);
+  assert.match(out.stdout, /hidden by a later green on the same commit/i);
   assert.match(out.stdout, /dictation records from the chosen mic and writes speech at the caret/);
   assert.match(out.stdout, /48471109807/);
+});
+
+test("check-pr-failed-tests.mjs later-commit fix without marker exits 1", () => {
+  const emptyLedger = emptyLedgerPath();
+  const out = spawnSync(
+    process.execPath,
+    [script, "--fixture", laterFixFixture, "--ledger", emptyLedger],
+    { encoding: "utf8", cwd: root },
+  );
+  assert.equal(out.status, 1, out.stdout + out.stderr);
+  assert.match(out.stdout, /without an earlier-failure-fixed marker/i);
+});
+
+test("check-pr-failed-tests.mjs later-commit fix with marker exits 0", () => {
+  const emptyLedger = emptyLedgerPath();
+  const out = spawnSync(
+    process.execPath,
+    [script, "--fixture", laterFixMarkedFixture, "--ledger", emptyLedger],
+    { encoding: "utf8", cwd: root },
+  );
+  assert.equal(out.status, 0, out.stdout + out.stderr);
+});
+
+test("check-pr-failed-tests.mjs marker with unknown SHA exits 1", () => {
+  const emptyLedger = emptyLedgerPath();
+  const out = spawnSync(
+    process.execPath,
+    [script, "--fixture", unknownShaFixture, "--ledger", emptyLedger],
+    { encoding: "utf8", cwd: root },
+  );
+  assert.equal(out.status, 1, out.stdout + out.stderr);
+  assert.match(out.stdout, /not commits on this PR/i);
 });
 
 test("check-pr-failed-tests.mjs --fixture with seeded ledger exits 0", () => {
@@ -300,7 +445,7 @@ test("check-pr-failed-tests.mjs --fixture with live empty ledger still fails PR 
   assert.match(out.stdout, /48466634523/);
 });
 
-test("check-pr-failed-tests.mjs rerun fixture with seeded ledger exits 0", () => {
+test("check-pr-failed-tests.mjs same-SHA rerun with seeded ledger exits 0", () => {
   const out = spawnSync(
     process.execPath,
     [script, "--fixture", rerunFixture, "--ledger", seededLedger],

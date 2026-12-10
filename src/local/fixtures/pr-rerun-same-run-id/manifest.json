@@ -2,10 +2,12 @@
   "headBranch": "main",
   "currentRunId": 48471109807,
   "currentRunAttempt": 2,
+  "prCommits": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],
   "runs": [
     {
       "id": 48471109807,
       "html_url": "https://github.com/saadiqhorton/first-steps-forward/actions/runs/48471109807",
+      "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "run_attempt": 2,
       "status": "completed",
       "conclusion": "success",

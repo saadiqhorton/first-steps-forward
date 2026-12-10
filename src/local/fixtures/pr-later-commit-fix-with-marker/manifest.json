@@ -1,0 +1,69 @@
+{
+  "prNumber": 18,
+  "headRepo": "saadiqhorton/first-steps-forward",
+  "headBranch": "cursor/ci-flake-and-release-guards-5433",
+  "currentRunId": 300,
+  "currentRunAttempt": 1,
+  "prCommits": [
+    "1111111111111111111111111111111111111111",
+    "2222222222222222222222222222222222222222"
+  ],
+  "prBody": "<!-- earlier-failure-fixed: dictation records from the chosen mic and writes speech at the caret @ 2222222222222222222222222222222222222222 -->",
+  "runs": [
+    {
+      "id": 100,
+      "html_url": "https://github.com/saadiqhorton/first-steps-forward/actions/runs/100",
+      "head_sha": "1111111111111111111111111111111111111111",
+      "head_branch": "cursor/ci-flake-and-release-guards-5433",
+      "head_repository": { "full_name": "saadiqhorton/first-steps-forward" },
+      "pull_requests": [{ "number": 18 }],
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "failure",
+          "junit": "failing.xml"
+        }
+      ]
+    },
+    {
+      "id": 200,
+      "html_url": "https://github.com/saadiqhorton/first-steps-forward/actions/runs/200",
+      "head_sha": "2222222222222222222222222222222222222222",
+      "head_branch": "cursor/ci-flake-and-release-guards-5433",
+      "head_repository": { "full_name": "saadiqhorton/first-steps-forward" },
+      "pull_requests": [{ "number": 18 }],
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 300,
+      "html_url": "https://github.com/saadiqhorton/first-steps-forward/actions/runs/300",
+      "head_sha": "2222222222222222222222222222222222222222",
+      "head_branch": "cursor/ci-flake-and-release-guards-5433",
+      "head_repository": { "full_name": "saadiqhorton/first-steps-forward" },
+      "pull_requests": [{ "number": 18 }],
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}

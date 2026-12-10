@@ -1,9 +1,10 @@
-// Fail a PR when earlier completed CI runs/attempts on its head branch had test
-// failures that are not covered by a non-expired entry in ci/flake-ledger.json.
-// Walks every earlier attempt (including earlier attempts of the current run id,
-// so "Re-run failed jobs" cannot hide a flake). Prefer per-attempt JUnit
-// artifacts; fall back to that attempt's logs. A failed attempt with no named
-// tests fails the check (no silent pass).
+// Fail a PR when earlier completed CI runs/attempts on this PR hid test failures
+// by retrying the same commit until green, or left a real fix undeclared.
+// Same-SHA later green = hidden (blocks) unless ledgered. Later-commit green
+// clears only with `<!-- earlier-failure-fixed: <test> @ <sha> -->` where sha is
+// a commit on this PR after the failing commit. Flake ledger is for known flakes.
+// Prefers per-attempt JUnit artifacts; falls back to that attempt's logs. A failed
+// attempt with no named tests fails closed.
 import { createWriteStream } from "node:fs";
 import { readFile, mkdtemp, rm } from "node:fs/promises";
 import path from "node:path";
@@ -17,6 +18,7 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 export const DEFAULT_LEDGER = path.join(REPO_ROOT, "ci", "flake-ledger.json");
 const WORKFLOW_FILE = "ci.yml";
 const JUNIT_ARTIFACT_PREFIX = "test-results";
+const FIXED_MARKER_RE = /<!--\s*earlier-failure-fixed:\s*(.+?)\s+@\s*([0-9a-fA-F]{7,40})\s*-->/g;
 
 /**
  * @param {string} xml
@@ -92,8 +94,24 @@ export function parseSpecLogFailures(log) {
 
 /**
  * @typedef {{ test: string, reason: string, expires: string, issue: string }} LedgerEntry
- * @typedef {{ test: string, runUrl: string, runId: number, attempt?: number }} NamedFailure
+ * @typedef {{
+ *   test: string,
+ *   runUrl: string,
+ *   runId: number,
+ *   attempt?: number,
+ *   headSha?: string | null,
+ *   sortKey?: number,
+ *   kind?: string,
+ * }} NamedFailure
  * @typedef {{ runId: number, attempt: number, runUrl: string, reason: string }} UnnamedFailure
+ * @typedef {{
+ *   headSha: string,
+ *   runId: number,
+ *   attempt: number,
+ *   runUrl: string,
+ *   sortKey: number,
+ * }} GreenAttempt
+ * @typedef {{ test: string, sha: string }} FixedMarker
  * @param {unknown} raw
  * @returns {LedgerEntry[]}
  */
@@ -149,14 +167,48 @@ export function expiredEntries(entries, now = new Date()) {
   return entries.filter((e) => isExpired(e.expires, now));
 }
 
+/** @param {string | null | undefined} a @param {string | null | undefined} b */
+export function shaMatches(a, b) {
+  if (!a || !b) return false;
+  const x = String(a).toLowerCase();
+  const y = String(b).toLowerCase();
+  return x === y || x.startsWith(y) || y.startsWith(x);
+}
+
 /**
- * @param {NamedFailure[]} failures
- * @param {LedgerEntry[]} ledger
- * @param {Date} [now]
+ * @param {string} body
+ * @returns {FixedMarker[]}
  */
-export function uncoveredFailures(failures, ledger, now = new Date()) {
-  const covered = new Set(ledger.filter((e) => !isExpired(e.expires, now)).map((e) => e.test));
-  return failures.filter((f) => !covered.has(f.test));
+export function parseEarlierFailureFixedMarkers(body) {
+  /** @type {FixedMarker[]} */
+  const out = [];
+  if (!body) return out;
+  FIXED_MARKER_RE.lastIndex = 0;
+  let match;
+  while ((match = FIXED_MARKER_RE.exec(body))) {
+    out.push({ test: match[1].trim(), sha: match[2].toLowerCase() });
+  }
+  return out;
+}
+
+/**
+ * @param {string} sha
+ * @param {string[]} prCommits oldest-first
+ */
+export function commitIndex(sha, prCommits) {
+  return prCommits.findIndex((c) => shaMatches(c, sha));
+}
+
+/**
+ * True when `later` appears after `earlier` in this PR's commit list.
+ * @param {string} later
+ * @param {string} earlier
+ * @param {string[]} prCommits
+ */
+export function commitIsAfter(later, earlier, prCommits) {
+  const iLater = commitIndex(later, prCommits);
+  const iEarlier = commitIndex(earlier, prCommits);
+  return iLater >= 0 && iEarlier >= 0 && iLater > iEarlier;
 }
 
 /** @param {string} htmlUrl @param {number} attempt */
@@ -168,8 +220,10 @@ export function attemptRunUrl(htmlUrl, attempt) {
 }
 
 /**
- * Highest attempt number to inspect for a run. The current run's latest attempt
- * is skipped (n < run_attempt); other runs include every completed attempt.
+ * Highest attempt number to inspect for failures on a run. The current run's
+ * latest attempt is skipped for failure collection (n < run_attempt); other
+ * runs include every completed attempt. Successes may still include the current
+ * attempt when it already completed green (fixture / finished re-run).
  * @param {{ id: number, run_attempt?: number }} run
  * @param {{ currentRunId?: number | string | null, currentRunAttempt?: number | string | null }} ctx
  */
@@ -182,20 +236,26 @@ export function maxAttemptToInspect(run, { currentRunId = null, currentRunAttemp
 }
 
 /**
- * Keep only workflow runs for this PR's head repo (and PR number when the run
- * lists pull_requests). Branch name alone is not enough: two forks can both
- * use `patch-1` / `main`.
+ * Keep only workflow runs for this PR. Ignore other forks. A run counts when
+ * pull_requests includes this PR number, or head_sha is one of this PR's commits.
  * @param {any} run
  * @param {{
  *   prNumber?: number | string | null,
  *   headRepo?: string | null,
  *   headBranch?: string | null,
  *   currentRunId?: number | string | null,
+ *   prCommitShas?: string[] | null,
  * }} ctx
  */
 export function runBelongsToPr(
   run,
-  { prNumber = null, headRepo = null, headBranch = null, currentRunId = null } = {},
+  {
+    prNumber = null,
+    headRepo = null,
+    headBranch = null,
+    currentRunId = null,
+    prCommitShas = null,
+  } = {},
 ) {
   if (currentRunId != null && Number(run.id) === Number(currentRunId)) return true;
   if (headBranch && run.head_branch && run.head_branch !== headBranch) return false;
@@ -203,9 +263,24 @@ export function runBelongsToPr(
     const full = run.head_repository?.full_name || null;
     if (full && full !== headRepo) return false;
   }
-  if (prNumber != null && Array.isArray(run.pull_requests) && run.pull_requests.length > 0) {
-    return run.pull_requests.some((pr) => Number(pr.number) === Number(prNumber));
+
+  const hasPrFilter = prNumber != null && String(prNumber).trim() !== "";
+  const commits = Array.isArray(prCommitShas) ? prCommitShas : [];
+  const hasCommitFilter = commits.length > 0;
+
+  if (hasPrFilter && Array.isArray(run.pull_requests) && run.pull_requests.length > 0) {
+    if (run.pull_requests.some((pr) => Number(pr.number) === Number(prNumber))) return true;
+    // Listed against other PR(s) only — not ours.
+    if (!hasCommitFilter) return false;
   }
+
+  if (hasCommitFilter) {
+    const sha = run.head_sha || null;
+    if (sha && commits.some((c) => shaMatches(c, sha))) return true;
+  }
+
+  if (hasPrFilter || hasCommitFilter) return false;
+  // Fixture / local mode without PR identity: keep the run.
   return true;
 }
 
@@ -214,10 +289,17 @@ export function runBelongsToPr(
  *   uncovered: NamedFailure[],
  *   expired: LedgerEntry[],
  *   unnamed?: UnnamedFailure[],
+ *   invalidMarkers?: FixedMarker[],
  * }} report
  */
-export function formatFailureReport({ uncovered, expired, unnamed = [] }) {
+export function formatFailureReport({ uncovered, expired, unnamed = [], invalidMarkers = [] }) {
   const lines = [];
+  if (invalidMarkers.length) {
+    lines.push("earlier-failure-fixed markers name commit SHAs that are not commits on this PR:");
+    for (const m of invalidMarkers) {
+      lines.push(`  - ${m.test} @ ${m.sha}`);
+    }
+  }
   if (expired.length) {
     lines.push("Expired flake-ledger entries (remove or renew with a new issue):");
     for (const e of expired) {
@@ -233,15 +315,30 @@ export function formatFailureReport({ uncovered, expired, unnamed = [] }) {
       lines.push(`    run: ${u.runUrl}`);
     }
   }
-  if (uncovered.length) {
+  const hidden = uncovered.filter((f) => f.kind === "hidden");
+  const undeclared = uncovered.filter((f) => f.kind === "undeclared-fix");
+  const unresolved = uncovered.filter((f) => f.kind !== "hidden" && f.kind !== "undeclared-fix");
+  if (hidden.length) {
     lines.push(
-      "Earlier CI runs on this PR branch failed tests that are not in ci/flake-ledger.json:",
+      "Earlier failures were hidden by a later green on the same commit (re-run / new run, same SHA):",
     );
-    for (const f of uncovered) {
-      const attempt = f.attempt != null ? ` (attempt ${f.attempt})` : "";
-      lines.push(`  - ${f.test}${attempt}`);
-      lines.push(`    run: ${f.runUrl}`);
-    }
+    for (const f of hidden) pushFailureLines(lines, f);
+    lines.push(
+      "Ledger the flake in ci/flake-ledger.json, or fix it and push a new commit (then declare the fix).",
+    );
+  }
+  if (undeclared.length) {
+    lines.push(
+      "Earlier failures later passed on a different commit without an earlier-failure-fixed marker:",
+    );
+    for (const f of undeclared) pushFailureLines(lines, f);
+    lines.push(
+      "Add `<!-- earlier-failure-fixed: <test name> @ <fixing-sha> -->` to the PR body (sha must be a commit on this PR after the failing commit), or ledger a known flake.",
+    );
+  }
+  if (unresolved.length) {
+    lines.push("Earlier CI runs on this PR failed tests that are not in ci/flake-ledger.json:");
+    for (const f of unresolved) pushFailureLines(lines, f);
     lines.push(
       "Add a ledger entry (test, reason, expires YYYY-MM-DD, issue URL) or fix the flake.",
     );
@@ -249,26 +346,99 @@ export function formatFailureReport({ uncovered, expired, unnamed = [] }) {
   return lines.join("\n");
 }
 
+/** @param {string[]} lines @param {NamedFailure} f */
+function pushFailureLines(lines, f) {
+  const attempt = f.attempt != null ? ` (attempt ${f.attempt})` : "";
+  const sha = f.headSha ? ` @ ${f.headSha.slice(0, 7)}` : "";
+  lines.push(`  - ${f.test}${attempt}${sha}`);
+  lines.push(`    run: ${f.runUrl}`);
+}
+
 /**
  * @param {{
  *   failures: NamedFailure[],
+ *   successes?: GreenAttempt[],
  *   ledger: LedgerEntry[],
  *   unnamed?: UnnamedFailure[],
+ *   prCommits?: string[],
+ *   prBody?: string,
  *   now?: Date,
  * }} args
  */
-export function evaluatePrFailedTests({ failures, ledger, unnamed = [], now = new Date() }) {
+export function evaluatePrFailedTests({
+  failures,
+  successes = [],
+  ledger,
+  unnamed = [],
+  prCommits = [],
+  prBody = "",
+  now = new Date(),
+}) {
+  const markers = parseEarlierFailureFixedMarkers(prBody);
+  const invalidMarkers = markers.filter((m) => !prCommits.some((c) => shaMatches(c, m.sha)));
   const expired = expiredEntries(ledger, now);
-  const uncovered = uncoveredFailures(failures, ledger, now);
-  const ok = expired.length === 0 && uncovered.length === 0 && unnamed.length === 0;
+  const covered = new Set(ledger.filter((e) => !isExpired(e.expires, now)).map((e) => e.test));
+
+  /** @type {NamedFailure[]} */
+  const uncovered = [];
+  const seen = new Set();
+
+  for (const f of failures) {
+    if (covered.has(f.test)) continue;
+    const key = `${f.test}\0${f.headSha || ""}\0${f.runId}\0${f.attempt ?? 0}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const sortKey = f.sortKey ?? 0;
+    const x = f.headSha || null;
+
+    const laterSameShaGreen = Boolean(
+      x && successes.some((s) => shaMatches(s.headSha, x) && (s.sortKey ?? 0) > sortKey),
+    );
+    if (laterSameShaGreen) {
+      uncovered.push({ ...f, kind: "hidden" });
+      continue;
+    }
+
+    const laterOtherGreens = x
+      ? successes.filter(
+          (s) =>
+            s.headSha &&
+            !shaMatches(s.headSha, x) &&
+            commitIsAfter(s.headSha, x, prCommits) &&
+            (s.sortKey ?? 0) > sortKey,
+        )
+      : [];
+
+    if (laterOtherGreens.length) {
+      const cleared = markers.some(
+        (m) =>
+          m.test === f.test &&
+          commitIsAfter(m.sha, x, prCommits) &&
+          laterOtherGreens.some((s) => shaMatches(s.headSha, m.sha)),
+      );
+      if (cleared) continue;
+      uncovered.push({ ...f, kind: "undeclared-fix" });
+      continue;
+    }
+
+    uncovered.push({ ...f, kind: "unresolved" });
+  }
+
+  const ok =
+    expired.length === 0 &&
+    uncovered.length === 0 &&
+    unnamed.length === 0 &&
+    invalidMarkers.length === 0;
   return {
     ok,
     expired,
     uncovered,
     unnamed,
+    invalidMarkers,
     message: ok
       ? "No unledgered earlier test failures; flake ledger entries are current."
-      : formatFailureReport({ uncovered, expired, unnamed }),
+      : formatFailureReport({ uncovered, expired, unnamed, invalidMarkers }),
   };
 }
 
@@ -279,12 +449,20 @@ export async function loadLedgerFile(ledgerPath = DEFAULT_LEDGER) {
 
 /**
  * @param {string} fixtureDir
- * @returns {Promise<{ failures: NamedFailure[], unnamed: UnnamedFailure[] }>}
+ * @returns {Promise<{
+ *   failures: NamedFailure[],
+ *   successes: GreenAttempt[],
+ *   unnamed: UnnamedFailure[],
+ *   prCommits: string[],
+ *   prBody: string,
+ * }>}
  */
 export async function failuresFromFixture(fixtureDir) {
   const manifest = JSON.parse(await readFile(path.join(fixtureDir, "manifest.json"), "utf8"));
   /** @type {NamedFailure[]} */
   const failures = [];
+  /** @type {GreenAttempt[]} */
+  const successes = [];
   /** @type {UnnamedFailure[]} */
   const unnamed = [];
   const currentRunId = manifest.currentRunId ?? null;
@@ -292,29 +470,60 @@ export async function failuresFromFixture(fixtureDir) {
   const prNumber = manifest.prNumber ?? null;
   const headRepo = manifest.headRepo ?? null;
   const headBranch = manifest.headBranch ?? null;
+  const prCommits = Array.isArray(manifest.prCommits)
+    ? manifest.prCommits.map((s) => String(s).toLowerCase())
+    : [];
+  const prBody = typeof manifest.prBody === "string" ? manifest.prBody : "";
 
+  let runOrdinal = 0;
   for (const run of manifest.runs || []) {
+    runOrdinal += 1;
     if (
       !runBelongsToPr(run, {
         prNumber,
         headRepo,
         headBranch,
         currentRunId,
+        prCommitShas: prCommits,
       })
     ) {
       continue;
     }
+    const headSha = run.head_sha || null;
     const attempts = normalizeFixtureAttempts(run);
-    const maxAttempt = maxAttemptToInspect(
-      { id: Number(run.id), run_attempt: Number(run.run_attempt) || attempts.length || 1 },
+    const latestAttempt =
+      Number(run.run_attempt) || Math.max(0, ...attempts.map((a) => Number(a.attempt) || 0)) || 1;
+    const maxFailureAttempt = maxAttemptToInspect(
+      { id: Number(run.id), run_attempt: latestAttempt },
       { currentRunId, currentRunAttempt },
     );
+    const maxSuccessAttempt =
+      currentRunId != null && Number(run.id) === Number(currentRunId)
+        ? Number(currentRunAttempt) || latestAttempt
+        : latestAttempt;
+
     for (const attemptRow of attempts) {
       const attempt = Number(attemptRow.attempt);
-      if (attempt < 1 || attempt > maxAttempt) continue;
+      if (attempt < 1) continue;
       if (attemptRow.status && attemptRow.status !== "completed") continue;
-      if (attemptRow.conclusion !== "failure") continue;
       const runUrl = attemptRunUrl(run.html_url, attempt);
+      const sortKey = runOrdinal * 1000 + attempt;
+
+      if (attemptRow.conclusion === "success") {
+        if (attempt <= maxSuccessAttempt && headSha) {
+          successes.push({
+            headSha,
+            runId: Number(run.id),
+            attempt,
+            runUrl,
+            sortKey,
+          });
+        }
+        continue;
+      }
+      if (attemptRow.conclusion !== "failure") continue;
+      if (attempt > maxFailureAttempt) continue;
+
       let names = [];
       let hadSource = false;
       if (attemptRow.junit) {
@@ -338,11 +547,24 @@ export async function failuresFromFixture(fixtureDir) {
         continue;
       }
       for (const test of names) {
-        failures.push({ test, runUrl, runId: Number(run.id), attempt });
+        failures.push({
+          test,
+          runUrl,
+          runId: Number(run.id),
+          attempt,
+          headSha,
+          sortKey,
+        });
       }
     }
   }
-  return { failures: dedupeFailures(failures), unnamed };
+  return {
+    failures: dedupeFailures(failures),
+    successes,
+    unnamed,
+    prCommits,
+    prBody,
+  };
 }
 
 /**
@@ -359,7 +581,7 @@ function normalizeFixtureAttempts(run) {
       log: a.log,
     }));
   }
-  if (run.conclusion === "failure" || run.junit || run.log) {
+  if (run.conclusion === "failure" || run.conclusion === "success" || run.junit || run.log) {
     return [
       {
         attempt: 1,
@@ -410,6 +632,16 @@ export async function failuresFromGithub({
   headRepo = null,
   fetchImpl = fetch,
 }) {
+  const prCommits =
+    prNumber != null
+      ? await listPullRequestCommitShas({
+          owner,
+          repo,
+          prNumber,
+          token,
+          fetchImpl,
+        })
+      : [];
   const runs = (
     await listBranchCiRuns({
       owner,
@@ -425,16 +657,38 @@ export async function failuresFromGithub({
       headRepo,
       headBranch: branch,
       currentRunId,
+      prCommitShas: prCommits,
     }),
   );
   /** @type {NamedFailure[]} */
   const failures = [];
+  /** @type {GreenAttempt[]} */
+  const successes = [];
   /** @type {UnnamedFailure[]} */
   const unnamed = [];
 
-  for (const run of runs) {
-    const maxAttempt = maxAttemptToInspect(run, { currentRunId, currentRunAttempt });
-    for (let attempt = 1; attempt <= maxAttempt; attempt++) {
+  // Oldest first so sortKeys reflect history.
+  const ordered = [...runs].sort((a, b) => {
+    const ta = Date.parse(a.created_at || a.updated_at || 0) || 0;
+    const tb = Date.parse(b.created_at || b.updated_at || 0) || 0;
+    return ta - tb || Number(a.id) - Number(b.id);
+  });
+
+  let runOrdinal = 0;
+  for (const run of ordered) {
+    runOrdinal += 1;
+    const headSha = run.head_sha || null;
+    const latestAttempt = Number(run.run_attempt) || 1;
+    const maxFailureAttempt = maxAttemptToInspect(run, {
+      currentRunId,
+      currentRunAttempt,
+    });
+    const maxSuccessAttempt =
+      currentRunId != null && Number(run.id) === Number(currentRunId)
+        ? Number(currentRunAttempt) || latestAttempt
+        : latestAttempt;
+
+    for (let attempt = 1; attempt <= Math.max(maxFailureAttempt, maxSuccessAttempt); attempt++) {
       const info = await fetchRunAttempt({
         owner,
         repo,
@@ -443,8 +697,27 @@ export async function failuresFromGithub({
         token,
         fetchImpl,
       });
-      if (info.status !== "completed" || info.conclusion !== "failure") continue;
+      if (info.status !== "completed") continue;
       const runUrl = attemptRunUrl(info.html_url || run.html_url, attempt);
+      const sortKey =
+        (Date.parse(info.run_started_at || info.created_at || run.created_at || 0) ||
+          runOrdinal * 1_000_000) + attempt;
+
+      if (info.conclusion === "success") {
+        if (attempt <= maxSuccessAttempt && headSha) {
+          successes.push({
+            headSha,
+            runId: Number(run.id),
+            attempt,
+            runUrl,
+            sortKey,
+          });
+        }
+        continue;
+      }
+      if (info.conclusion !== "failure") continue;
+      if (attempt > maxFailureAttempt) continue;
+
       const names = await failedTestsForAttempt({
         owner,
         repo,
@@ -463,11 +736,52 @@ export async function failuresFromGithub({
         continue;
       }
       for (const test of names) {
-        failures.push({ test, runUrl, runId: Number(run.id), attempt });
+        failures.push({
+          test,
+          runUrl,
+          runId: Number(run.id),
+          attempt,
+          headSha,
+          sortKey,
+        });
       }
     }
   }
-  return { failures: dedupeFailures(failures), unnamed };
+  return {
+    failures: dedupeFailures(failures),
+    successes,
+    unnamed,
+    prCommits,
+  };
+}
+
+/**
+ * @param {{
+ *   owner: string,
+ *   repo: string,
+ *   prNumber: number | string,
+ *   token: string,
+ *   fetchImpl: typeof fetch,
+ * }} args
+ */
+export async function listPullRequestCommitShas({ owner, repo, prNumber, token, fetchImpl }) {
+  /** @type {string[]} */
+  const shas = [];
+  let page = 1;
+  for (;;) {
+    const url = new URL(`https://api.github.com/repos/${owner}/${repo}/pulls/${prNumber}/commits`);
+    url.searchParams.set("per_page", "100");
+    url.searchParams.set("page", String(page));
+    const rows = await ghJson(url, token, fetchImpl);
+    if (!Array.isArray(rows) || !rows.length) break;
+    for (const row of rows) {
+      if (row?.sha) shas.push(String(row.sha).toLowerCase());
+    }
+    if (rows.length < 100) break;
+    page += 1;
+    if (page > 20) break;
+  }
+  return shas;
 }
 
 /**
@@ -702,7 +1016,8 @@ function printHelp() {
   node scripts/check-pr-failed-tests.mjs --branch <head-branch> [--repo owner/name]
 
 Env (CI): GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_HEAD_REF or GITHUB_REF_NAME,
-  GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_PR_NUMBER, GITHUB_HEAD_REPOSITORY
+  GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_PR_NUMBER, GITHUB_HEAD_REPOSITORY,
+  PR_BODY (same as the PR description job — never interpolate the body into run:)
 Ledger: ci/flake-ledger.json (override with --ledger)
 `);
 }
@@ -715,8 +1030,15 @@ async function main(argv = process.argv.slice(2)) {
   }
   const ledgerPath = typeof args.ledger === "string" ? args.ledger : DEFAULT_LEDGER;
   const ledger = await loadLedgerFile(ledgerPath);
+  const prBody = process.env.PR_BODY || "";
 
-  /** @type {{ failures: NamedFailure[], unnamed: UnnamedFailure[] }} */
+  /** @type {{
+   *   failures: NamedFailure[],
+   *   successes: GreenAttempt[],
+   *   unnamed: UnnamedFailure[],
+   *   prCommits: string[],
+   *   prBody?: string,
+   * }} */
   let collected;
   if (typeof args.fixture === "string") {
     collected = await failuresFromFixture(path.resolve(args.fixture));
@@ -750,8 +1072,12 @@ async function main(argv = process.argv.slice(2)) {
 
   const result = evaluatePrFailedTests({
     failures: collected.failures,
+    successes: collected.successes,
     unnamed: collected.unnamed,
     ledger,
+    prCommits: collected.prCommits || [],
+    // Fixture manifest body wins for local proofs; CI uses PR_BODY env.
+    prBody: collected.prBody != null && collected.prBody !== "" ? collected.prBody : prBody,
   });
   process.stdout.write(`${result.message}\n`);
   return result.ok ? 0 : 1;

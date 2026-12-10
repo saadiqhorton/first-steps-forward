@@ -39,13 +39,22 @@ test("ci.yml and AGENTS.md both list the full local contract", () => {
   assert.match(workflow, /\.agents\/skills\/concise-pr-description\/scripts\/check-pr-body\.sh/);
   assert.match(workflow, /concise-pr-description: no-evidence/);
   assert.match(workflow, /concise-pr-description: kind=/);
-  // Body reaches the checker only via "$PR_BODY" / a temp file — never an
-  // Actions `${{ github.event.pull_request.body }}` expression inside `run`.
+  // Body reaches checkers only via "$PR_BODY" / a temp file — never an
+  // Actions `${{ github.event.pull_request.body }}` expression inside `run:`.
   assert.match(workflow, /printf '%s\\n' "\$\{PR_BODY\}"/);
-  assert.doesNotMatch(workflow, /run:[\s\S]{0,800}\$\{\{\s*github\.event\.pull_request\.body/);
-  // Earlier PR failures: actions:read + pr-failed-tests:check; JUnit artifact from Full suite.
+  assert.doesNotMatch(workflow, /^[ \t]*run:[^\n]*\$\{\{\s*github\.event\.pull_request\.body/m);
+  for (const block of workflow.matchAll(/^[ \t]*run:\s*\|\s*\n((?:[ \t]+.+\n)*)/gm)) {
+    assert.doesNotMatch(
+      block[1],
+      /\$\{\{\s*github\.event\.pull_request\.body/,
+      "PR body must not be interpolated inside a multiline run: block",
+    );
+  }
+  // Earlier PR failures: actions:read + pull-requests:read + pr-failed-tests:check;
+  // PR_BODY env for earlier-failure-fixed markers (never body interpolation in run:).
   assert.match(workflow, /name:\s*Earlier PR failures/);
   assert.match(workflow, /actions:\s*read/);
+  assert.match(workflow, /pull-requests:\s*read/);
   assert.match(workflow, /npm run pr-failed-tests:check/);
   assert.match(workflow, /GITHUB_RUN_ATTEMPT:\s*\$\{\{\s*github\.run_attempt\s*\}\}/);
   assert.match(workflow, /GITHUB_PR_NUMBER:\s*\$\{\{\s*github\.event\.pull_request\.number\s*\}\}/);
@@ -53,6 +62,11 @@ test("ci.yml and AGENTS.md both list the full local contract", () => {
     workflow,
     /GITHUB_HEAD_REPOSITORY:\s*\$\{\{\s*github\.event\.pull_request\.head\.repo\.full_name\s*\}\}/,
   );
+  assert.match(
+    workflow,
+    /pr-failed-tests:[\s\S]*?PR_BODY:\s*\$\{\{\s*github\.event\.pull_request\.body\s*\}\}/,
+  );
+  assert.match(workflow, /earlier-failure-fixed/);
   assert.match(workflow, /ADE_JUNIT_OUT:/);
   assert.match(workflow, /upload-artifact@/);
   assert.match(
