@@ -5,7 +5,7 @@ description: Drive a throwaway ADE instance to prove each coding harness (Codex,
 
 # Verify ADE harnesses
 
-Project-local control skill for every coding agent (Codex, Claude Code, OpenCode, Pi, Cursor, and others). Canonical copy: `.agents/skills/verify-ade-harnesses/`. Identical real-file mirror: `.cursor/skills/verify-ade-harnesses/` (not a symlink). Read this file, then the matching file under `features/`. Drive the real app. Do not call ADE store setters, test-only endpoints, or `ade-local.mjs` internals as a substitute for the UI.
+Project-local control skill for every coding agent (Codex, Claude Code, OpenCode, Pi, Cursor, and others). Canonical copy: `.agents/skills/verify-ade-harnesses/`. Read this file, then the matching file under `features/`. Drive the real app. Do not call ADE store setters, test-only endpoints, or `ade-local.mjs` internals as a substitute for the UI.
 
 Repo root is the working directory for every command below. Invoke helpers from the canonical path.
 
