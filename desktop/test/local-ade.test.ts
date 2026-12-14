@@ -86,7 +86,7 @@ test("a failing ade surfaces its exit code and output", posix, async () => {
     assert.equal(st.status, "failed");
     assert.equal(st.owned, false);
     assert.match(st.error ?? "", /exited with code 3/);
-    assert.ok(st.log.some((l) => l.includes("boom: the fake ADE could not start")), st.log.join("\n"));
+    assert.ok(st.log.some((l) => l.includes("boom: the fake FSF could not start")), st.log.join("\n"));
   } finally {
     t.done();
   }
