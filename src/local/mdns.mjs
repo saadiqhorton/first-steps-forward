@@ -48,7 +48,7 @@ export async function advertiseAde({
           .catch(() => {})),
     };
   } catch (error) {
-    log(`ADE could not announce itself on the local network: ${error?.message ?? error}`);
+    log(`FSF could not announce itself on the local network: ${error?.message ?? error}`);
     await Promise.resolve(responder?.shutdown()).catch(() => {});
     return { advertised: false, stop: async () => {} };
   }
