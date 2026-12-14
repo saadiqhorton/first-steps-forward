@@ -1,4 +1,4 @@
-// End to end through ADE's API with a scripted ACP agent standing in for
+// End to end through FSF's API with a scripted ACP agent standing in for
 // claude-agent-acp on PATH (and a stand-in `claude` beside it): real spawn,
 // real JSON-RPC, real turn lifecycle.
 import test from "node:test";
@@ -75,7 +75,7 @@ const {
 const { callApi } = await import("./api-request.test-helper.mjs");
 _setAgentsForTest([claudeAgent]);
 await startFsf();
-// On exit, not in after(): ADE's last workspace save can land after the tests end.
+// On exit, not in after(): FSF's last workspace save can land after the tests end.
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
 
 const call = async (urlPath, body) => {
@@ -201,7 +201,7 @@ test(
       startups().map((line) => line.startup.CLAUDE_CODE_EXECUTABLE),
       [path.join(binDir, "claude")],
     );
-    // What ADE told the agent when the session opened.
+    // What FSF told the agent when the session opened.
     const opened = received().find((m) => m.method === "session/new").params;
     assert.equal(opened.cwd, projectDir);
     assert.equal(opened._meta.claudeCode.options.allowDangerouslySkipPermissions, false);

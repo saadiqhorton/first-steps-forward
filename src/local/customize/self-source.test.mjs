@@ -1,4 +1,4 @@
-// What the npm package ships as `self-source/` for Customize ADE: tracked source only,
+// What the npm package ships as `self-source/` for Customize FSF: tracked source only,
 // never secrets or private machine state.
 import test from "node:test";
 import assert from "node:assert/strict";

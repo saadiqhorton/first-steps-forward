@@ -1,8 +1,8 @@
 # Color
 
-Semantic colour names for ADE UI. Components use these names directly — never raw hex/rgb/oklch, and never the Layer 1 workbench names (`--ink`, `--amber`, `--neutral-*`) when a semantic role exists.
+Semantic colour names for FSF UI. Components use these names directly — never raw hex/rgb/oklch, and never the Layer 1 workbench names (`--ink`, `--amber`, `--neutral-*`) when a semantic role exists.
 
-Source: ADE `:root` in `src/styles.css` (overrides Arc `foundation.css`). `src/tokens.css` does not redefine colours. Tailwind utilities such as `bg-accent` resolve through the `@theme` block in `src/styles.css`, which uses some of the same names with different meanings. Prefer the `var(--name)` form in component CSS.
+Source: FSF `:root` in `src/styles.css` (overrides Arc `foundation.css`). `src/tokens.css` does not redefine colours. Tailwind utilities such as `bg-accent` resolve through the `@theme` block in `src/styles.css`, which uses some of the same names with different meanings. Prefer the `var(--name)` form in component CSS.
 
 ## Tokens
 
@@ -30,7 +30,7 @@ Source: ADE `:root` in `src/styles.css` (overrides Arc `foundation.css`). `src/t
 | `--deck` | `oklch(0.18 0.006 70)` | Code/log/command surfaces (dark in both themes) |
 | `--deck-foreground` | `oklch(0.945 0.02 90)` | Text on deck |
 | `--scrim` | `oklch(0.18 0.006 70 / 0.45)` | Modal / overlay backdrop |
-| `--focus-ring` | `var(--accent)` on ADE `:root` (Arc default is transparent) | Keyboard outline (WCAG 2.4.7) |
+| `--focus-ring` | `var(--accent)` on FSF `:root` (Arc default is transparent) | Keyboard outline (WCAG 2.4.7) |
 | `--border-width-hairline` | `1px` | Default borders and rules |
 | `--border-width-thick` | `2px` | Emphasized outlines |
 | `--border-width-heavy` | `3px` | Rare high-emphasis edges |
@@ -39,11 +39,11 @@ Source: ADE `:root` in `src/styles.css` (overrides Arc `foundation.css`). `src/t
 
 ## Light / dark
 
-- ADE remaps Layer 1 workbench hues under `:root[data-theme="dark"]`; the semantic names above follow automatically.
+- FSF remaps Layer 1 workbench hues under `:root[data-theme="dark"]`; the semantic names above follow automatically.
 - Dark highlights: paper/panel shift to warm charcoal; amber/teal lighten; borders darken; `--deck` stays near-black for code.
 - `--accent-foreground` remains dark ink in both themes (amber needs dark type on top).
-- `--focus-ring` is `var(--accent)` on ADE `:root` in both themes (WCAG 2.4.7). Arc’s vendored default remains transparent; do not copy it into product UI.
-- ADE’s accent is amber-only. The vendored Arc `data-accent="violet"` maps and `--arc-gradient*` brand wash are gone from `foundation.css`. `tsx-arc-kit` still errors if product code reintroduces them.
+- `--focus-ring` is `var(--accent)` on FSF `:root` in both themes (WCAG 2.4.7). Arc’s vendored default remains transparent; do not copy it into product UI.
+- FSF’s accent is amber-only. The vendored Arc `data-accent="violet"` maps and `--arc-gradient*` brand wash are gone from `foundation.css`. `tsx-arc-kit` still errors if product code reintroduces them.
 
 ## Do
 
@@ -55,4 +55,4 @@ Source: ADE `:root` in `src/styles.css` (overrides Arc `foundation.css`). `src/t
 
 - Don't use Layer 1 names (`--ink`, `--amber`, `--neutral-*`) in component CSS when a semantic name exists.
 - Don't hard-code hex/oklch for UI chrome — theme flips will break.
-- Don't use `--arc-gradient*` or `data-accent="violet"` in ADE product UI (removed from the vendored kit; gated by `tsx-arc-kit`).
+- Don't use `--arc-gradient*` or `data-accent="violet"` in FSF product UI (removed from the vendored kit; gated by `tsx-arc-kit`).

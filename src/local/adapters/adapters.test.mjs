@@ -325,7 +325,7 @@ test("Pi adapter restricts shell tools and parses actual JSON events", () => {
     prompt: "Inspect",
     session,
     continuing: false,
-    dataDir: "/tmp/ade",
+    dataDir: "/tmp/fsf",
   });
   assert.equal(bin, "pi");
   // Extensions stay enabled so package-registered providers resolve, but the
@@ -444,7 +444,7 @@ test("Pi reports only assistant messages, never the echoed user prompt", () => {
   );
 });
 
-test("Pi surfaces a settled failed turn so ADE does not report success", () => {
+test("Pi surfaces a settled failed turn so FSF does not report success", () => {
   // Print mode's JSON path exits 0 even when every retry failed, so the
   // adapter's agent_end event is the only failure signal.
   const failed = pi.parse(
@@ -534,20 +534,20 @@ test("adapters omit the model flag entirely when no model is chosen", () => {
     prompt: "Go",
     session,
     continuing: false,
-    dataDir: "/tmp/ade",
+    dataDir: "/tmp/fsf",
     providers: ["opencode-go"],
   })[1];
   assert.ok(!piArgs.includes("--model"));
   // With exactly one ready provider it is pinned explicitly so Pi's own
   // default cannot resolve to an unauthenticated provider.
   assert.ok(piArgs.includes("--provider") && piArgs.includes("opencode-go"));
-  // With several ready providers ADE stays out of the way and lets Pi
+  // With several ready providers FSF stays out of the way and lets Pi
   // resolve its own default across the providers the user set up.
   const piMultiArgs = pi.command({
     prompt: "Go",
     session,
     continuing: false,
-    dataDir: "/tmp/ade",
+    dataDir: "/tmp/fsf",
     providers: ["opencode-go", "anthropic"],
   })[1];
   assert.ok(!piMultiArgs.includes("--provider"));
@@ -574,7 +574,7 @@ test("adapters pass the chosen model with each CLI's own flag spelling", () => {
     prompt: "Go",
     session,
     continuing: false,
-    dataDir: "/tmp/ade",
+    dataDir: "/tmp/fsf",
     providers: ["opencode-go"],
     model: "opencode-go/gpt-5.6-luna",
   })[1];
@@ -595,7 +595,7 @@ test("Codex resume carries the model flag and Pi drops --provider when a model i
     prompt: "Continue",
     session: { id: "s", agentSessionId: "pi-1" },
     continuing: true,
-    dataDir: "/tmp/ade",
+    dataDir: "/tmp/fsf",
     providers: ["opencode-go"],
     model: "opencode-go/gpt-5.6-luna",
   })[1];
@@ -622,10 +622,10 @@ test("adapters omit effort/speed/permission flags when options are absent (byte-
     "Go",
   ]);
   // `opencode run` has no --dir option (only `attach` does); the project comes
-  // from the process cwd ADE spawns the CLI in. Passing --dir made the CLI
+  // from the process cwd FSF spawns the CLI in. Passing --dir made the CLI
   // print usage and exit 1 without ever sending the prompt.
   assert.deepEqual(opencode.command(base)[1], ["run", "--format", "json", "Go"]);
-  assert.deepEqual(pi.command({ ...base, dataDir: "/tmp/ade", providers: ["opencode-go"] })[1], [
+  assert.deepEqual(pi.command({ ...base, dataDir: "/tmp/fsf", providers: ["opencode-go"] })[1], [
     "--mode",
     "rpc",
     "--tools",
@@ -633,7 +633,7 @@ test("adapters omit effort/speed/permission flags when options are absent (byte-
     "--provider",
     "opencode-go",
     "--session",
-    "/tmp/ade/sessions/s.jsonl",
+    "/tmp/fsf/sessions/s.jsonl",
   ]);
 });
 
@@ -870,12 +870,12 @@ test("adapters pass native attachment flags when provided", () => {
     prompt: "Look",
     session: { id: "s" },
     continuing: false,
-    dataDir: "/tmp/ade",
+    dataDir: "/tmp/fsf",
     providers: ["opencode-go"],
     attachments: [imageAttachment, fileAttachment],
   })[1];
   // RPC rejects @file argv; images go on the prompt/steer command, other files
-  // stay in the prompt text ADE already assembled.
+  // stay in the prompt text FSF already assembled.
   assert.ok(!piArgs.includes("Look"));
   assert.ok(!piArgs.includes("@/tmp/shot.png"));
   assert.ok(!piArgs.includes("@/tmp/notes.txt"));
@@ -887,7 +887,7 @@ test("Pi maps effort to --thinking and plan to a read-only tools allowlist", () 
     prompt: "Review",
     session: { id: "s" },
     continuing: false,
-    dataDir: "/tmp/ade",
+    dataDir: "/tmp/fsf",
     providers: ["opencode-go"],
     model: "opencode-go/gpt-5.6-luna",
     effort: "high",
@@ -901,7 +901,7 @@ test("Pi maps effort to --thinking and plan to a read-only tools allowlist", () 
     prompt: "Edit",
     session: { id: "s" },
     continuing: false,
-    dataDir: "/tmp/ade",
+    dataDir: "/tmp/fsf",
     providers: ["opencode-go"],
     permission: "build",
   })[1];
@@ -926,7 +926,7 @@ test("every agent gets the computer: Codex MCP overrides, OpenCode inline config
     ),
   );
   // `codex exec` runs with approval policy "never", which denies MCP tools
-  // unless their server pre-approves them; only ADE's own server is approved.
+  // unless their server pre-approves them; only FSF's own server is approved.
   assert.ok(codexArgs.includes('mcp_servers.fsf_computer.default_tools_approval_mode="approve"'));
   assert.ok(!codexArgs.some((a) => a.startsWith("approval_policy")));
   assert.equal(codexArgs.at(-1), "Test it");
@@ -1069,7 +1069,7 @@ test("Claude Code runs over ACP: the bridge drives the user's own claude", async
   );
 });
 
-test("Claude pre-allows only ADE's own MCP server and enables bypass only when chosen", () => {
+test("Claude pre-allows only FSF's own MCP server and enables bypass only when chosen", () => {
   assert.deepEqual(claude.sessionMeta({ computer: true }), {
     claudeCode: {
       options: { allowDangerouslySkipPermissions: false, allowedTools: ["mcp__fsf_computer"] },

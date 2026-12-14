@@ -1,4 +1,4 @@
-// Proves ade/no-synthetic-stdio-error fails on the exact PR #13 test pattern.
+// Proves fsf/no-synthetic-stdio-error fails on the exact PR #13 test pattern.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";

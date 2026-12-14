@@ -73,7 +73,7 @@ const MAIN_MIN_HEIGHT_PX = 200;
 /**
  * The narrowest window where the pane can sit beside the page: both floors plus the sash. The
  * top bar's `lg` (1024px) layout is a different question; tying the dock to it sent the pane to
- * the bottom in ADE Desktop beside its server rail, in snapped windows and at high zoom.
+ * the bottom in FSF Desktop beside its server rail, in snapped windows and at high zoom.
  */
 const SIDE_DOCK_MIN_PX = MAIN_MIN_PX + RIGHT_MIN_PX + 40;
 

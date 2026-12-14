@@ -1,4 +1,4 @@
-// The ADE processes page links to the agent processes in the right pane
+// The FSF processes page links to the agent processes in the right pane
 // (`/conversations?pane=processes`). The shell strips `pane` from the URL once it
 // has read it, and it used to rebuild that URL from useAppPathname, which still
 // held `/processes` for one effect after the navigation: the link replaced
@@ -42,7 +42,7 @@ async function startFsf(t) {
       processes: [],
     }),
   );
-  // A fresh probe result, so ADE never runs the real agent CLIs on this machine.
+  // A fresh probe result, so FSF never runs the real agent CLIs on this machine.
   await writeFile(
     path.join(home, ".fsf", "agents-status.json"),
     JSON.stringify({ fetchedAt: Date.now(), agents: [] }),
@@ -73,7 +73,7 @@ async function startFsf(t) {
   });
   return new Promise((resolve, reject) => {
     let output = "";
-    const timer = setTimeout(() => reject(new Error(`ADE did not start:\n${output}`)), 30_000);
+    const timer = setTimeout(() => reject(new Error(`FSF did not start:\n${output}`)), 30_000);
     const read = (chunk) => {
       output += chunk;
       const match = output.match(/listening on (http:\/\/\S+)/);
@@ -84,12 +84,12 @@ async function startFsf(t) {
     };
     child.stdout.on("data", read);
     child.stderr.on("data", read);
-    child.on("exit", (code) => reject(new Error(`ADE exited with ${code}:\n${output}`)));
+    child.on("exit", (code) => reject(new Error(`FSF exited with ${code}:\n${output}`)));
   });
 }
 
 test(
-  "Agent processes on the ADE processes page opens the right pane's Processes tab",
+  "Agent processes on the FSF processes page opens the right pane's Processes tab",
   { skip: !existsSync(executablePath) || !existsSync(built) },
   async (t) => {
     const url = await startFsf(t);

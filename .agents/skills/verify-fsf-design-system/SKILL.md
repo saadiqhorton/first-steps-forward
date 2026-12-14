@@ -1,9 +1,9 @@
 ---
 name: verify-fsf-design-system
-description: Prove ADE UI values resolve to design tokens and that design/ matches the code. Run token-audit, tokens.json freshness, documented component sources, and the design-system guard tests. Use before claiming design-system or token-audit work.
+description: Prove FSF UI values resolve to design tokens and that design/ matches the code. Run token-audit, tokens.json freshness, documented component sources, and the design-system guard tests. Use before claiming design-system or token-audit work.
 ---
 
-# Verify ADE design system
+# Verify FSF design system
 
 Canonical copy: `.agents/skills/verify-fsf-design-system/`. Repo root is the working directory.
 
@@ -26,7 +26,7 @@ Do not edit live `~/.fsf`. Evidence lives under gitignored `test-tmp/` if you ca
 ## After a token or component change
 
 1. Use semantic names (`text-foreground`, `bg-background`, `border-border`, `bg-primary`), not Layer-1 (`text-ink`, `bg-paper`, `bg-amber`).
-2. Product buttons are `btn-amber` / `btn-quiet` plus `btn-xs|sm|md`. Hit targets stay ≥ 24px. Focus uses `--focus-ring` (`--accent`). Overlays use `shadow-floating` and `animate-rise`, not `zoom-in-95`, `backdrop-blur-*`, or `tracking-widest`. ADE accent is amber-only.
+2. Product buttons are `btn-amber` / `btn-quiet` plus `btn-xs|sm|md`. Hit targets stay ≥ 24px. Focus uses `--focus-ring` (`--accent`). Overlays use `shadow-floating` and `animate-rise`, not `zoom-in-95`, `backdrop-blur-*`, or `tracking-widest`. FSF accent is amber-only.
 3. If you add a token in CSS, run `node scripts/export-tokens.mjs` and land `design/tokens.json` in the same change.
 4. If you add a product surface, add `design/components/<name>.md` with a `Source:` path that exists.
 5. Do not weaken token-audit rules to go green.

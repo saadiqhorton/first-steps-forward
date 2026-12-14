@@ -1,5 +1,5 @@
 // Typed server addresses. A bare IP or host becomes http://<host>:<defaultPort>
-// (ADE's port, 3100); host:port and full http/https URLs are kept as typed. The
+// (FSF's port, 3100); host:port and full http/https URLs are kept as typed. The
 // sign-in link (`…/?token=…`, ADR 0004) is accepted: the token rides on the first
 // load only and never reaches `origin`, which is the only part that is saved.
 

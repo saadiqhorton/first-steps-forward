@@ -1,13 +1,13 @@
-# ADE verification map
+# FSF verification map
 
-Maintained source for verifying ADE's user-facing behavior. Read this index, then the feature file, then drive with `verify-fsf-harnesses.mjs`.
+Maintained source for verifying FSF's user-facing behavior. Read this index, then the feature file, then drive with `verify-fsf-harnesses.mjs`.
 
 ## Baseline preconditions
 
 - Launch with `node .agents/skills/verify-fsf-harnesses/bin/verify-fsf-harnesses.mjs launch` (PORT=0, HOME under `test-tmp/verify-fsf-harnesses/home`).
 - `node .agents/skills/verify-fsf-harnesses/bin/verify-fsf-harnesses.mjs doctor` reports the sandbox URL, version from `package.json`, and a non-3100 port.
 - Seeded project id `p-demo`, name `demo`, at `$HOME/demo`.
-- Never drive an ADE that doctor did not pass.
+- Never drive an FSF that doctor did not pass.
 
 ## Driving conventions
 

@@ -1,4 +1,4 @@
-// "Try it": run the change's built ADE on a free loopback port with a
+// "Try it": run the change's built FSF on a free loopback port with a
 // throwaway HOME, so the user can use it before keeping it. Test data only:
 // the preview never sees the user's ~/.fsf.
 import { existsSync, promises as fs, readFileSync } from "node:fs";
@@ -16,7 +16,7 @@ const SHOWN_LINES = 40;
 const tail = (lines, n = SHOWN_LINES) => lines.slice(-n).join("\n").trim();
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** The environment the preview runs with: no FSF_* settings of this ADE, a throwaway HOME. */
+/** The environment the preview runs with: no FSF_* settings of this FSF, a throwaway HOME. */
 export function previewEnv(home, base = process.env) {
   const env = {};
   for (const [key, value] of Object.entries(base))
@@ -73,7 +73,7 @@ function answers(url) {
   });
 }
 
-/** Linux can confirm the pid still runs ADE's launcher, not some recycled process. */
+/** Linux can confirm the pid still runs FSF's launcher, not some recycled process. */
 function runsLauncher(pid) {
   if (process.platform !== "linux") return true;
   try {
@@ -215,7 +215,7 @@ export function createPreviews(
       env: previewEnv(home),
       stdio: ["ignore", "pipe", "pipe"],
       shell: false,
-      // Under the `ade` supervisor the preview stays in this server's process
+      // Under the `fsf` supervisor the preview stays in this server's process
       // group, so it stops with it even when this server is killed outright.
       detached: process.platform !== "win32" && process.env.FSF_SUPERVISED !== "1",
     });
@@ -332,7 +332,7 @@ export function createPreviews(
       for (const id of ids) await stop(id);
     },
 
-    /** ADE is shutting down: signal every preview now (synchronous; safe in an exit handler). */
+    /** FSF is shutting down: signal every preview now (synchronous; safe in an exit handler). */
     shutdown() {
       for (const [id, { child }] of children) {
         generations.set(id, ++generation);
@@ -346,7 +346,7 @@ export function createPreviews(
       children.clear();
     },
 
-    /** ADE started: previews from before are gone; stop any leftover of ours, never anyone else's. */
+    /** FSF started: previews from before are gone; stop any leftover of ours, never anyone else's. */
     async reset() {
       for (const change of ctx.data.changes) {
         if (!change.preview || (!ACTIVE.includes(change.preview.status) && !change.previewProcess))

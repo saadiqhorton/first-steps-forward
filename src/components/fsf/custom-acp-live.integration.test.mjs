@@ -91,7 +91,7 @@ async function startFsf(t, extra = {}) {
   await git("add", ".");
   await git(
     "-c",
-    "user.name=ADE test",
+    "user.name=FSF test",
     "-c",
     "user.email=test@example.com",
     "commit",
@@ -140,7 +140,7 @@ async function startFsf(t, extra = {}) {
   });
   const url = await new Promise((resolve, reject) => {
     let output = "";
-    const timer = setTimeout(() => reject(new Error(`ADE did not start:\n${output}`)), 30_000);
+    const timer = setTimeout(() => reject(new Error(`FSF did not start:\n${output}`)), 30_000);
     const read = (chunk) => {
       output += chunk;
       const match = output.match(/listening on (http:\/\/\S+)/);
@@ -151,7 +151,7 @@ async function startFsf(t, extra = {}) {
     };
     child.stdout.on("data", read);
     child.stderr.on("data", read);
-    child.on("exit", (code) => reject(new Error(`ADE exited with ${code}:\n${output}`)));
+    child.on("exit", (code) => reject(new Error(`FSF exited with ${code}:\n${output}`)));
   });
   assert.doesNotMatch(url, /:3100(?:\/|$)/);
   return { url, home };
@@ -173,7 +173,7 @@ async function openAgents(page) {
 }
 
 test(
-  "live ADE handshake states against the fake ACP agent",
+  "live FSF handshake states against the fake ACP agent",
   { skip: !existsSync(executablePath) || !existsSync(built), timeout: 180_000 },
   async (t) => {
     const { url } = await startFsf(t);
@@ -283,7 +283,7 @@ test(
 );
 
 test(
-  "live ADE shows a custom harness whose command is missing",
+  "live FSF shows a custom harness whose command is missing",
   { skip: !existsSync(executablePath) || !existsSync(built), timeout: 60_000 },
   async (t) => {
     const { url } = await startFsf(t, {

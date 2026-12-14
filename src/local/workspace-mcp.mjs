@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// stdio MCP server entry for ADE's workspace tools (the `fsf_workspace` server).
+// stdio MCP server entry for FSF's workspace tools (the `fsf_workspace` server).
 // Spawned by Claude (ACP), Codex and OpenCode with FSF_WORKSPACE_TOOL_URL,
 // FSF_WORKSPACE_TOOL_TOKEN and FSF_WORKSPACE_THREAD_ID in the environment; every
 // call is authorized by that one-turn host capability. Tool definitions live in
-// workspace-tools.mjs, which ADE also imports.
+// workspace-tools.mjs, which FSF also imports.
 import { createInterface } from "node:readline";
 import { TOOLS } from "./workspace-tools.mjs";
 

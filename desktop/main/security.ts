@@ -3,7 +3,7 @@
 // - server views: the ONLY preload is the speech one (preload/speech.ts), which exposes
 //   window.fsfDesktop.speech and nothing else; the main frame stays on its server's origin,
 //   anything else goes to the OS browser (http/https only); no in-app windows;
-// - permissions are denied unless ADE needs them (see SERVER_PERMISSIONS), and the microphone
+// - permissions are denied unless FSF needs them (see SERVER_PERMISSIONS), and the microphone
 //   (audio only, never camera or screen) is allowed only for the view's own server origin.
 import { app, shell, systemPreferences, type Session, type WebContents, type WebPreferences } from "electron";
 import { isWebUrl, sameOrigin } from "../shared/address.ts";
@@ -14,8 +14,8 @@ import { installPermissionRules, type HardenOptions, type PermissionSession } fr
 export { mediaAllowed } from "./permissions.ts";
 
 /**
- * What ADE's web UI uses (checked in src/): `navigator.clipboard.writeText` (copy buttons)
- * and element fullscreen (the browser pane). ADE shows no web notifications. Its dictation
+ * What FSF's web UI uses (checked in src/): `navigator.clipboard.writeText` (copy buttons)
+ * and element fullscreen (the browser pane). FSF shows no web notifications. Its dictation
  * asks for the microphone, which is decided separately by `mediaAllowed` (audio only, own origin).
  */
 export const SERVER_PERMISSIONS: ReadonlySet<string> = new Set(["clipboard-sanitized-write", "fullscreen"]);

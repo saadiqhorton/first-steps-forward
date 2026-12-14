@@ -31,7 +31,7 @@ export async function agents(ctx) {
   if (req.method === "POST" && parts[0] === "agents" && parts[2] === "login") {
     const agent = state.agents.find((a) => a.id === parts[1]);
     if (!agent?.installed) return json(res, 400, { error: "Install this CLI first." });
-    // ADE starts only a sign-in the agent offers as a device flow; any
+    // FSF starts only a sign-in the agent offers as a device flow; any
     // other sign-in happens in the agent's own terminal UI.
     const signIn = adapters[agent.id]?.signIn;
     if (!signIn?.device)

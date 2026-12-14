@@ -1,6 +1,6 @@
-// Claude Code over ACP. The user's own `claude` is what ADE detects, signs in
+// Claude Code over ACP. The user's own `claude` is what FSF detects, signs in
 // with and runs; ACP comes from @agentclientprotocol/claude-agent-acp (the
-// renamed @zed-industries/claude-code-acp), a bridge ADE sets up itself (see
+// renamed @zed-industries/claude-code-acp), a bridge FSF sets up itself (see
 // ../acp-bridge.mjs). The turn itself runs in ../acp.mjs; this preset only
 // says how to launch it and what to ask for.
 import { acpComputerServers } from "./computer-tools.mjs";
@@ -28,8 +28,8 @@ export const claude = defineAcpAgent({
     command: "claude auth login",
   },
   // Claude Code's documented npm update is a reinstall at @latest. Its
-  // native installer updates itself, so ADE flags no update for it
-  // (selfUpdates); the ACP bridge is ADE's own (acp-bridge.mjs).
+  // native installer updates itself, so FSF flags no update for it
+  // (selfUpdates); the ACP bridge is FSF's own (acp-bridge.mjs).
   harness: {
     pkg: "@anthropic-ai/claude-code",
     install: npmHarnessCommand("@anthropic-ai/claude-code"),
@@ -37,7 +37,7 @@ export const claude = defineAcpAgent({
     selfUpdates: true,
     brews: [{ kind: "cask", name: "claude-code" }],
   },
-  // `build` is the persisted ADE ID for Claude's Accept edits mode.
+  // `build` is the persisted FSF ID for Claude's Accept edits mode.
   permissions: ["manual", "build", "plan", "auto", "dont-ask", "bypass"],
   permissionLabels: {
     manual: "Manual",
@@ -57,7 +57,7 @@ export const claude = defineAcpAgent({
     bypass:
       "Claude Code accepts every permission request without asking. Only choose this in a project you trust.",
   },
-  // ADE installs this pinned version under ~/.fsf the first time Claude runs.
+  // FSF installs this pinned version under ~/.fsf the first time Claude runs.
   bridge: {
     pkg: "@agentclientprotocol/claude-agent-acp",
     version: "0.99.0",
@@ -70,8 +70,8 @@ export const claude = defineAcpAgent({
   installHint: "Install Claude Code from https://code.claude.com/docs/en/setup",
   tools:
     "Claude Code tools: Build accepts file edits and asks you in FSF before shell commands and other actions; Plan is read-only. Plus FSF's agent computer tools",
-  // ADE permission → Claude Code permission modes, first one offered wins.
-  // "Don't ask" runs Claude in its Manual mode and ADE declines every request
+  // FSF permission → Claude Code permission modes, first one offered wins.
+  // "Don't ask" runs Claude in its Manual mode and FSF declines every request
   // that would prompt; the bridge does not advertise the CLI's dontAsk mode.
   modes: {
     manual: ["default", "manual"],
@@ -117,7 +117,7 @@ export const claude = defineAcpAgent({
           // The bridge only advertises Bypass permissions when this is true,
           // and it has no effect unless the user selects that mode.
           allowDangerouslySkipPermissions: permission === "bypass",
-          // ADE's own browser tools run without a prompt, like Codex's
+          // FSF's own browser tools run without a prompt, like Codex's
           // default_tools_approval_mode="approve" for that one server.
           ...(computer ? { allowedTools: ["mcp__fsf_computer"] } : {}),
           ...(ephemeral ? { persistSession: false, settings: { autoMemoryEnabled: false } } : {}),

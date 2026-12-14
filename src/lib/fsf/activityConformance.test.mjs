@@ -4,8 +4,8 @@
 // Fixtures are raw log lines, one per line, as they are stored in ~/.fsf/session-logs:
 // - pi.ndjson: event shapes, ids and tool names from a real Pi session log; file contents,
 //   paths and screenshots were replaced.
-// - acp.ndjson: the lines ADE writes for Claude Code over ACP (src/local/acp.mjs), with Claude
-//   Code's own tool names. acp-legacy.ndjson is the same session as ADE wrote it before it
+// - acp.ndjson: the lines FSF writes for Claude Code over ACP (src/local/acp.mjs), with Claude
+//   Code's own tool names. acp-legacy.ndjson is the same session as FSF wrote it before it
 //   logged ids, kinds and summaries (the real output of that older code).
 // - codex.ndjson and opencode.ndjson are written to the formats their CLIs document
 //   (`codex exec --json`, `opencode run --format json`); no real session log of either was

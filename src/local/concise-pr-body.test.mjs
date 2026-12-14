@@ -66,7 +66,7 @@ test("HTML comment markers in the body are what CI maps to those flags", () => {
   const marked = [
     "<!-- concise-pr-description: kind=docs -->",
     "",
-    "Updates the README install line for the local ADE binary.",
+    "Updates the README install line for the local FSF binary.",
     "",
   ].join("\n");
   assert.match(marked, /^<!-- concise-pr-description: kind=docs -->$/m);

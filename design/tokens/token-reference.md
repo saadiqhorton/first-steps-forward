@@ -3,10 +3,10 @@
 Exhaustive list of tokens agents may use in component CSS.
 
 - **Canonical Layer 2:** defined in `src/tokens.css` (every custom property there is listed below).
-- **Layer 2 by convention:** Arc/ADE tokens (`--space-*`, `--text-*`, `--radius-*`, `--shadow-resting|raised|floating`, `--duration-*`, `--ease-*`, `--leading-*`, `--tracking-*`, `--control-height-*`, `--font-display|--font-body|--font-mono`) that components may reference even though they are declared in `foundation.css` / ADE `:root`.
-- **Semantic color vocabulary (Layer 2 by convention):** existing ADE/Arc names (`--foreground`, `--background`, `--border`, `--border-subtle`, `--border-strong`, `--text-muted`, `--text-secondary`, `--surface`, `--surface-raised`, `--surface-muted`, `--ink`, `--paper`, `--panel`, `--line`, `--dim`, `--danger`, `--danger-foreground`, `--accent`, `--accent-strong`, `--accent-subtle`, `--accent-foreground`, `--success`, `--warning`, `--deck`, `--deck-foreground`, `--scrim`, `--focus-ring`, `--teal`, `--teal-deep`, `--amber`, `--amber-deep`, etc.) are the colour tokens. Components use them directly; never raw hex/rgb/oklch literals.
+- **Layer 2 by convention:** Arc/FSF tokens (`--space-*`, `--text-*`, `--radius-*`, `--shadow-resting|raised|floating`, `--duration-*`, `--ease-*`, `--leading-*`, `--tracking-*`, `--control-height-*`, `--font-display|--font-body|--font-mono`) that components may reference even though they are declared in `foundation.css` / FSF `:root`.
+- **Semantic color vocabulary (Layer 2 by convention):** existing FSF/Arc names (`--foreground`, `--background`, `--border`, `--border-subtle`, `--border-strong`, `--text-muted`, `--text-secondary`, `--surface`, `--surface-raised`, `--surface-muted`, `--ink`, `--paper`, `--panel`, `--line`, `--dim`, `--danger`, `--danger-foreground`, `--accent`, `--accent-strong`, `--accent-subtle`, `--accent-foreground`, `--success`, `--warning`, `--deck`, `--deck-foreground`, `--scrim`, `--focus-ring`, `--teal`, `--teal-deep`, `--amber`, `--amber-deep`, etc.) are the colour tokens. Components use them directly; never raw hex/rgb/oklch literals.
 
-Values below are **ADE-effective** (after `src/styles.css` overrides) unless noted. Dark values shown when they differ.
+Values below are **FSF-effective** (after `src/styles.css` overrides) unless noted. Dark values shown when they differ.
 
 ---
 
@@ -21,9 +21,9 @@ Colours are not declared in `src/tokens.css`. Use the semantic names on `:root` 
 | Token | Value / source | Usage |
 | --- | --- | --- |
 | `--font-family-mono` | `var(--font-mono, "IBM Plex Mono", monospace)` | Mono family alias |
-| `--font-display` | `"Geist", …` via --font-geist (Arc/ADE) | Display family |
-| `--font-body` | `"Inter", …` via --font-inter (Arc/ADE) | Body family |
-| `--font-mono` | `"IBM Plex Mono", ui-monospace, monospace` (ADE `@theme`) | Mono family |
+| `--font-display` | `"Geist", …` via --font-geist (Arc/FSF) | Display family |
+| `--font-body` | `"Inter", …` via --font-inter (Arc/FSF) | Body family |
+| `--font-mono` | `"IBM Plex Mono", ui-monospace, monospace` (FSF `@theme`) | Mono family |
 | `--font-weight-regular` | `400` | Regular weight |
 | `--font-weight-medium` | `500` | Medium weight |
 | `--text-3xs` / `text-3xs` | `9px` | Tiny mono / workshop chrome (Tailwind utility: font-size only) |
@@ -56,7 +56,7 @@ Colours are not declared in `src/tokens.css`. Use the semantic names on `:root` 
 | `--leading-display` | `1.1` | Display line-height |
 | `--leading-body` | `1.4` | Body line-height |
 | `--tracking-display` | `-0.03em` | Display tracking |
-| `--tracking-body` | `0` (ADE override; Arc was `-0.01em`) | Body tracking |
+| `--tracking-body` | `0` (FSF override; Arc was `-0.01em`) | Body tracking |
 
 ---
 
@@ -101,9 +101,9 @@ Colours are not declared in `src/tokens.css`. Use the semantic names on `:root` 
 
 | Token | Value / source | Usage |
 | --- | --- | --- |
-| `--radius-control` | `0.625rem` (ADE; Arc `1.125rem`) | Controls |
-| `--radius-panel` | `1rem` (ADE; Arc `1.625rem`) | Panels |
-| `--radius-surface` | `1.25rem` (ADE; Arc `2.125rem`) | Large surfaces |
+| `--radius-control` | `0.625rem` (FSF; Arc `1.125rem`) | Controls |
+| `--radius-panel` | `1rem` (FSF; Arc `1.625rem`) | Panels |
+| `--radius-surface` | `1.25rem` (FSF; Arc `2.125rem`) | Large surfaces |
 | `--radius-pill` | `9999px` | Pill / capsule |
 | `--radius-xs` | `0.375rem` (6px); `rounded-xs` | Tiny corners |
 | `--radius-sm` | `0.5rem` (8px); `rounded-sm` | Small corners |
@@ -126,7 +126,7 @@ Colours are not declared in `src/tokens.css`. Use the semantic names on `:root` 
 | `--shadow-resting` | light `0 1px 2px oklch(0% 0 0 / .035)`; dark `… / .18` | Resting elevation |
 | `--shadow-raised` | light `0 6px 18px … / .065, 0 1px 3px … / .035`; dark `0 8px 22px … / .22` | Raised elevation |
 | `--shadow-floating` | light `0 20px 48px … / .105, 0 3px 10px … / .045`; dark `0 22px 55px … / .34` | Floating elevation |
-| `--shadow-process-key` | ADE keycap stack (see `tokens.css`; dark override) | Process-key default |
+| `--shadow-process-key` | FSF keycap stack (see `tokens.css`; dark override) | Process-key default |
 | `--shadow-process-key-hover` | Hover keycap stack | Process-key hover |
 | `--shadow-process-key-active` | Pressed keycap stack | Process-key active |
 | `--shadow-process-key-disabled` | Muted inset only | Process-key disabled |
@@ -251,7 +251,7 @@ Preserved prior px/em values for workshops and harness chrome. Prefer scale toke
 
 ## Doop canvas names
 
-The Doop canvas "ADE Design System" uses Tailwind-namespace names, so its frames resolve like the app's `@theme` names. Values match `src/styles.css`; only the names differ from the Layer 2 names above.
+The Doop canvas "FSF Design System" uses Tailwind-namespace names, so its frames resolve like the app's `@theme` names. Values match `src/styles.css`; only the names differ from the Layer 2 names above.
 
 | Doop canvas token | Code name (`@theme`) | Layer 2 variable |
 | --- | --- | --- |
@@ -268,7 +268,7 @@ The Doop canvas "ADE Design System" uses Tailwind-namespace names, so its frames
 - Code's `--color-accent` is the shadcn hover fill (`--surface-muted`), not amber, so the canvas does not use that name for amber.
 - Spacing: the canvas `--spacing-N` matches `--space-N` in value (for example `--spacing-4` = `--space-4` = 1rem).
 - Radius, type, leading, tracking and font names are the same on the canvas as in code.
-- ADE `--focus-ring` is `var(--accent)` so keyboard outlines are visible. The canvas `--color-focus-ring` should match.
+- FSF `--focus-ring` is `var(--accent)` so keyboard outlines are visible. The canvas `--color-focus-ring` should match.
 
 ## Foundations map
 

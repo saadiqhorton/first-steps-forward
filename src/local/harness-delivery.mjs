@@ -1,4 +1,4 @@
-// How a follow-up joins a running turn. ADE never pretends a harness can
+// How a follow-up joins a running turn. FSF never pretends a harness can
 // steer mid-turn: `native` injects into the current run, `interrupt` stops
 // that run and sends the message next, `none` can only queue.
 export const STEER_NATIVE = "native";
@@ -17,7 +17,7 @@ export function steerNote(mode) {
 }
 
 /**
- * Waiting follow-ups ADE owns (not the harness). Old sessions stored plain
+ * Waiting follow-ups FSF owns (not the harness). Old sessions stored plain
  * strings; those still send. New items keep an id so the UI can edit or drop
  * one without sending the rest.
  * @param {unknown[]} [queued]

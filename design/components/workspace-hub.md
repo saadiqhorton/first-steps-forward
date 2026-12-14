@@ -2,7 +2,7 @@
 
 ## 1. Metadata
 - **Name:** WorkspaceHub
-- **Category:** ADE / home
+- **Category:** FSF / home
 - **Status:** active
 - **Source:** `src/components/fsf/WorkspaceHub.tsx`
 

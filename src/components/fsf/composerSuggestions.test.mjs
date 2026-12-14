@@ -41,7 +41,7 @@ test("replaces the active token without losing surrounding draft text", () => {
   );
 });
 
-test("slash menu offers only skills added to ADE, not detected ones", () => {
+test("slash menu offers only skills added to FSF, not detected ones", () => {
   const skills = [
     { name: "deploy", description: "Ship it", scope: "fsf" },
     { name: "review", description: "Review code", scope: "fsf" },

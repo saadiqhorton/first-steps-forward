@@ -1,5 +1,5 @@
 /**
- * How a change's conversation is laid out around ADE's automatic fix requests.
+ * How a change's conversation is laid out around FSF's automatic fix requests.
  *
  * - A change whose checks now pass (ready or kept): the fix requests and the agent's replies
  *   before the last one fold into one "resolved" item, so the thread does not show failures

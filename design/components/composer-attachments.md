@@ -3,7 +3,7 @@
 ## 1. Metadata
 
 - **Name:** ComposerAttachments
-- **Category:** ADE / composer
+- **Category:** FSF / composer
 - **Status:** active
 - **Source:** `src/components/fsf/ComposerAttachments.tsx`
 

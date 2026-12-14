@@ -1,7 +1,7 @@
 // The Address bar connect screen (workshop Option 2, WS.addressBar). One large input;
 // focus opens grouped suggestions; This computer and the Recent tiles stay below it.
 // Suggestion groups: This computer, On your network, On Tailscale, Saved. The two found
-// groups hold only servers confirmed with ADE's hello; empty groups are hidden.
+// groups hold only servers confirmed with FSF's hello; empty groups are hidden.
 import { Ellipsis, LoaderCircle, RotateCw, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { parseAddress } from "../../shared/address.ts";
@@ -12,9 +12,9 @@ import { NO_KEYRING_LINE, PasswordStep } from "./PasswordStep.tsx";
 
 export type ConfirmRequest =
   | { kind: "forget" | "remove-rail" | "remove-saved" | "npx" | "repair"; id: string }
-  /** Stop ADE on this computer (`then: "start"`: Restart ADE); `working`: the server said agents are. */
+  /** Stop FSF on this computer (`then: "start"`: Restart FSF); `working`: the server said agents are. */
   | { kind: "stop-local"; id: string; working?: number; then?: "start" }
-  /** Update an npx ADE on this computer by restarting it; asked only when agents are working. */
+  /** Update an npx FSF on this computer by restarting it; asked only when agents are working. */
   | { kind: "update-local"; id: string; working: number };
 
 type Props = {
@@ -41,7 +41,7 @@ const versionLabel = (v: string) => (v ? ` · ${/^\d/.test(v) ? "v" : ""}${v}` :
 
 const ICON = { className: "i", strokeWidth: 1.5 } as const;
 
-/** One real button per row, tile or suggestion: Start ADE, Connect, Open or Retry (ghost). */
+/** One real button per row, tile or suggestion: Start FSF, Connect, Open or Retry (ghost). */
 function localAction(local: LocalState, connected: boolean): { label: string; disabled: boolean } {
   if (local.status === "checking") return { label: "Checking…", disabled: true };
   if (local.status === "starting") return { label: "Starting…", disabled: true };
@@ -178,7 +178,7 @@ export function AddressBar({ st, compact, title, sub, openSignal, autoOpen, onCo
   function pick(item: Item | undefined) {
     if (!item) return;
     if (item.kind === "typed") return void submit(item.text);
-    // Starting ADE from the list keeps the list open, so its progress stays in view.
+    // Starting FSF from the list keeps the list open, so its progress stays in view.
     if (item.kind === "local") {
       if (local.status !== "running") return goLocal();
       setOpen(false);
@@ -570,7 +570,7 @@ export function menuKeys(e: KeyboardEvent<HTMLElement>) {
   items[next]?.focus();
 }
 
-/** ADE's output: selectable, wrapped, scrolls; stays at the end unless the person scrolled up. */
+/** FSF's output: selectable, wrapped, scrolls; stays at the end unless the person scrolled up. */
 function OutputView({ id, lines }: { id: string; lines: string[] }) {
   const ref = useRef<HTMLPreElement>(null);
   const pinned = useRef(true);

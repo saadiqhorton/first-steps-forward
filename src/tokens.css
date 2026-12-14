@@ -6,7 +6,7 @@
  * --danger, --success, --warning, --teal-deep) plus the --space-*, --text-*,
  * --radius-*, --shadow-*, --duration-* and --ease-* tokens in this file.
  * Never use raw colour, px spacing, font-size, radius, shadow or motion literals.
- * Layer 1 lives in foundation.css + ADE :root maps in styles.css.
+ * Layer 1 lives in foundation.css + FSF :root maps in styles.css.
  */
 :root {
   /* Typography aliases */
@@ -167,7 +167,7 @@
   /* Soft status pulse (StatusPill). */
   --duration-pulse: 1.6s;
 
-  /* Process-key elevation (ADE) — values match current processes.css */
+  /* Process-key elevation (FSF) — values match current processes.css */
   --shadow-process-key: inset 0 1px 0 color-mix(in oklab, white 80%, transparent),
     0 2px 0 color-mix(in oklab, var(--ink) 6%, transparent),
     0 2px 4px oklch(0.18 0.006 70 / 0.05);

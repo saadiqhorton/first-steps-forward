@@ -92,7 +92,7 @@ test(
   },
 );
 
-// Regression: a Customize ADE "Tests" check hung for 38 minutes because the
+// Regression: a Customize FSF "Tests" check hung for 38 minutes because the
 // timeout killed only `npm`, while the test runner it started kept the output
 // pipes open, so the command never ended.
 test(

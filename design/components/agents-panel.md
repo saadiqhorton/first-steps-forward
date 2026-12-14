@@ -2,7 +2,7 @@
 
 ## 1. Metadata
 - **Name:** AgentsPanel
-- **Category:** ADE / settings
+- **Category:** FSF / settings
 - **Status:** active
 - **Source:** `src/components/fsf/AgentsPanel.tsx`
 

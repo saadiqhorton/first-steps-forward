@@ -1,5 +1,5 @@
 /**
- * Deterministic project colors from the ADE token palette: the badge tint pair, plus `tone`,
+ * Deterministic project colors from the FSF token palette: the badge tint pair, plus `tone`,
  * a CSS color for solid fills such as folder icons. Same id always maps to the same entry.
  */
 const PALETTE = [

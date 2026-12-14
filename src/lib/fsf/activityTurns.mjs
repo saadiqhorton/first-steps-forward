@@ -2,7 +2,7 @@
  * Group the Activity pane's formatted log rows into one block per turn, in plain words.
  * A tool call and its result become one row, found by call id and never by position (calls
  * overlap and their results arrive in any order). A result that cannot be matched stays a
- * row of its own. Lines from before ADE logged ids for ACP agents have none to match by, so a
+ * row of its own. Lines from before FSF logged ids for ACP agents have none to match by, so a
  * result joins a call only when exactly one call of that tool is still waiting for one.
  */
 
@@ -320,7 +320,7 @@ function buildItems(rows, lineOffset) {
 }
 
 /**
- * ADE can write the same notice twice in a row (a stop is logged by both the stop and the
+ * FSF can write the same notice twice in a row (a stop is logged by both the stop and the
  * switch that follows it). Say it once.
  * @param {TurnItem[]} items
  * @returns {TurnItem[]}
@@ -411,7 +411,7 @@ function plainItem(row, id) {
 }
 
 /**
- * Split rows into turns. A turn starts at the "Context manifest" line ADE writes for every
+ * Split rows into turns. A turn starts at the "Context manifest" line FSF writes for every
  * turn of every agent. Pi's own turn_start and turn_end mark each model response, so using
  * those would cut one request into dozens of groups. Rows before the first manifest form their
  * own group, which is also the whole log when it has none (plain CLI output). Routine rows are
@@ -437,7 +437,7 @@ export function groupActivityTurns(rows, lineOffset = 0) {
 }
 
 /**
- * How many lines were dropped from the front of the log between two snapshots. ADE keeps only
+ * How many lines were dropped from the front of the log between two snapshots. FSF keeps only
  * the last 500 lines, so once the log is full every new line pushes the first one out and
  * every index shifts by one. Counting what was dropped keeps ids stable.
  * @param {string[]} prev

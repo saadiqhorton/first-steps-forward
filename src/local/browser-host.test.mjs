@@ -68,7 +68,7 @@ test("other launch failures name missing libraries on Linux and stay as they are
   );
 });
 
-test("the sandbox counts as blocked only under the userns restriction without ADE's profile", async () => {
+test("the sandbox counts as blocked only under the userns restriction without FSF's profile", async () => {
   const files = (map) => async (file) => {
     if (file in map) return map[file];
     throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });

@@ -1,5 +1,5 @@
 // `npm test`: runs node --test with TMPDIR/TMP/TEMP pointed at a per-run folder in this
-// repo's gitignored test-tmp/ and deletes it afterwards, so fixtures, ADE data dirs and Chromium
+// repo's gitignored test-tmp/ and deletes it afterwards, so fixtures, FSF data dirs and Chromium
 // profiles stay in the project and never pile up in the system /tmp.
 import { spawn } from "node:child_process";
 import { mkdtempSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -65,7 +65,7 @@ export function tmpEnv(env, dir) {
 /**
  * Fixtures live inside this repo, so cut them off from it: a stub package.json stops Node
  * inheriting "type": "module" (fixture server.js files are CommonJS), and the run dir is a
- * git ceiling so fixture repos never discover ADE's own .git.
+ * git ceiling so fixture repos never discover FSF's own .git.
  */
 function isolate(root) {
   writeFileSync(path.join(root, "package.json"), "{}\n");

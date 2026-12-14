@@ -113,7 +113,7 @@ function systemBinDirs() {
   return ["/usr/bin", "/bin", "/usr/local/bin"].filter(existsSync);
 }
 function sandboxEnv(extra = {}) {
-  // Never put the operator's nvm/global bin on PATH — ADE would see those
+  // Never put the operator's nvm/global bin on PATH — FSF would see those
   // CLIs as "installed" and `npm -g` would write outside the sandbox.
   const pathValue = [
     prefixBin(),
@@ -173,7 +173,7 @@ async function seedHome() {
   git(["add", "."]);
   git([
     "-c",
-    "user.name=ADE verify",
+    "user.name=FSF verify",
     "-c",
     "user.email=verify@example.com",
     "commit",
@@ -218,7 +218,7 @@ async function launch() {
   });
   let output = "";
   const url = await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`ADE did not start:\n${output}`)), 30_000);
+    const timer = setTimeout(() => reject(new Error(`FSF did not start:\n${output}`)), 30_000);
     const read = (chunk) => {
       output += chunk;
       const match = output.match(/listening on (http:\/\/\S+)/);
@@ -229,7 +229,7 @@ async function launch() {
     };
     child.stdout.on("data", read);
     child.stderr.on("data", read);
-    child.on("exit", (code) => reject(new Error(`ADE exited with ${code}:\n${output}`)));
+    child.on("exit", (code) => reject(new Error(`FSF exited with ${code}:\n${output}`)));
   });
   const parsed = new URL(url);
   if (parsed.port === String(DEFAULT_PORT))
@@ -496,7 +496,7 @@ async function proveHarness() {
         action: "install",
         result: "not a live built-in",
         reason:
-          "src/local/adapters/grok.adapter.mjs exists but is not a *.agent.mjs, so ADE does not list Grok",
+          "src/local/adapters/grok.adapter.mjs exists but is not a *.agent.mjs, so FSF does not list Grok",
       });
       record({
         harness: "grok",
@@ -504,7 +504,7 @@ async function proveHarness() {
         action: "update",
         result: "not a live built-in",
         reason:
-          "src/local/adapters/grok.adapter.mjs exists but is not a *.agent.mjs, so ADE does not list Grok",
+          "src/local/adapters/grok.adapter.mjs exists but is not a *.agent.mjs, so FSF does not list Grok",
       });
       record({
         harness: "grok",
@@ -512,7 +512,7 @@ async function proveHarness() {
         action: "chat-steer-queue",
         result: "not a live built-in",
         reason:
-          "src/local/adapters/grok.adapter.mjs exists but is not a *.agent.mjs, so ADE does not list Grok",
+          "src/local/adapters/grok.adapter.mjs exists but is not a *.agent.mjs, so FSF does not list Grok",
       });
     }
     for (const row of extraBuiltins) {

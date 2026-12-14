@@ -220,7 +220,7 @@ export const importBrowserCookies = (
     "POST",
     { sourceId, ...(tabId ? { tabId } : {}), ...(profileId ? { profileId } : {}) },
   );
-/** Answer ADE's "Run this dev command?" (session card or right pane). */
+/** Answer FSF's "Run this dev command?" (session card or right pane). */
 export const answerDevCommand = (projectId: string, requestId: string, allow: boolean) =>
   request(`/api/projects/${projectId}/dev/command/answer`, "POST", {
     requestId,

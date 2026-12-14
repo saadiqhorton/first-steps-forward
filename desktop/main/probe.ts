@@ -48,7 +48,7 @@ function failure(error: unknown): ProbeResult {
   return { kind: "unreachable", reason };
 }
 
-/** `GET /api/hello`: the hello, `null` when the server has none (404, 401, not JSON, not ADE's). */
+/** `GET /api/hello`: the hello, `null` when the server has none (404, 401, not JSON, not FSF's). */
 async function fetchHello(origin: string, fetchImpl: typeof fetch, signal: AbortSignal): Promise<Hello | null> {
   const response = await fetchImpl(new URL("/api/hello", origin), {
     redirect: "manual",

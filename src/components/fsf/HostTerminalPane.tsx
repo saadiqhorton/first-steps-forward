@@ -149,7 +149,7 @@ export function HostTerminalPane({
   const listeners = useMemo(() => ({ onData }), [onData]);
   const { ref, instance } = useXtermTerminal({ options, addons, listeners });
 
-  // Links printed by the shell open in ADE's browser, or the system browser with a modifier.
+  // Links printed by the shell open in FSF's browser, or the system browser with a modifier.
   useEffect(() => {
     if (!instance) return;
     const provider = instance.registerLinkProvider(terminalLinks(instance));

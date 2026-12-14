@@ -1,9 +1,9 @@
 import { useState } from "react";
 
-// Shown when ADE is shared beyond this machine (`fsf --remote`, or FSF_HOST +
+// Shown when FSF is shared beyond this machine (`fsf --remote`, or FSF_HOST +
 // FSF_TOKEN) and this browser has not proven the token yet: POST /api/auth
 // exchanges it for an HttpOnly cookie, then the provider's normal polling resumes.
-// The sign-in link ADE prints does the same exchange without this form.
+// The sign-in link FSF prints does the same exchange without this form.
 export function TokenGate({ onUnlocked }: { onUnlocked: () => Promise<void> }) {
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);

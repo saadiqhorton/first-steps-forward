@@ -14,7 +14,7 @@ export type DesktopSpeechEvent =
   | { id: number; type: "end" }
   | { id: number; type: "error"; code: string; message: string };
 
-/** `window.fsfDesktop.speech`, provided by ADE Desktop's server-view preload. */
+/** `window.fsfDesktop.speech`, provided by FSF Desktop's server-view preload. */
 export type DesktopSpeechBridge = {
   status(): Promise<DesktopSpeechStatus>;
   onStatus(listener: (status: DesktopSpeechStatus) => void): () => void;

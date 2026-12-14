@@ -30,7 +30,7 @@ export type LocalFsfOptions = {
   readyTimeoutMs?: number;
   npxReadyTimeoutMs?: number;
   pollMs?: number;
-  /** How often the Output tail is re-read while this instance owns an ADE. */
+  /** How often the Output tail is re-read while this instance owns an FSF. */
   tailMs?: number;
   /** How long a stopped FSF may keep answering on the port. */
   stopTimeoutMs?: number;

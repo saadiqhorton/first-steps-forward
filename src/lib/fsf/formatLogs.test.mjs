@@ -52,11 +52,11 @@ test("Codex plan and web_search are not quiet tools", () => {
   const search = formatLogLine(
     JSON.stringify({
       type: "item.completed",
-      item: { id: "w", type: "web_search", query: "ade traces", status: "completed" },
+      item: { id: "w", type: "web_search", query: "fsf traces", status: "completed" },
     }),
   );
   assert.equal(search?.kind, "fetch");
-  assert.match(search?.body ?? "", /ade traces/);
+  assert.match(search?.body ?? "", /fsf traces/);
 });
 
 test("OpenCode and Codex failed commands keep the error's first line", () => {
@@ -215,7 +215,7 @@ test("formatLogLine summarizes Codex command items", () => {
   assert.match(row?.body ?? "", /npm test/);
 });
 
-test("formatLogLine keeps plain ADE system lines", () => {
+test("formatLogLine keeps plain FSF system lines", () => {
   const row = formatLogLine("Stopped by user. Existing worktree changes are kept.");
   assert.equal(row?.tone, "system");
   assert.match(row?.title ?? "", /Stopped by user/);
@@ -478,7 +478,7 @@ test("formatSessionLogs says which input line each row came from", () => {
   );
 });
 
-test("ADE's own lines are notices, and their tone is unchanged", () => {
+test("FSF's own lines are notices, and their tone is unchanged", () => {
   for (const line of [
     "agent switch: Pi → Codex (conversation not carried)",
     "Switching to your message.",
@@ -566,7 +566,7 @@ test("ACP tool calls carry their id, and the agent's own kind decides what they 
   // No kind, or one ACP does not define, falls back to the name.
   assert.equal(acpCall({ toolName: "Grep" })?.kind, "search");
   assert.equal(acpCall({ toolName: "Grep", kind: "invented" })?.kind, "search");
-  // The agent's kind wins over the name, except for ADE's own preview and browser tools.
+  // The agent's kind wins over the name, except for FSF's own preview and browser tools.
   assert.equal(acpCall({ toolName: "Write", kind: "other" })?.kind, "edit");
   assert.equal(acpCall({ toolName: "Task", kind: "read" })?.kind, "read");
   assert.equal(acpCall({ toolName: "browser_click", kind: "other" })?.kind, "browse");
@@ -614,7 +614,7 @@ test("ACP results carry their id and say how the step went", () => {
   assert.equal(failed?.title, "Edit failed");
   assert.equal(failed?.body, "Exit code 1: no such file");
   assert.equal(failed?.callId, "c1");
-  // A mode switch is routine, even when the agent reports it as failed (ADE declined it).
+  // A mode switch is routine, even when the agent reports it as failed (FSF declined it).
   assert.equal(result({ kind: "switch_mode", isError: true })?.kind, "lifecycle");
   assert.equal(acpCall({ kind: "switch_mode" })?.kind, "lifecycle");
   // A result that amends an earlier one keeps its marker, and says nothing about what is live.
@@ -647,7 +647,7 @@ test("the live phrase follows an ACP agent's kind, whatever the tool is called",
   assert.equal(phrase({ kind: "fetch", input: { url: "https://x.test" } }), "Looking something up");
   assert.equal(phrase({ kind: "think" }), "Working");
   assert.equal(phrase({}), "Working");
-  // ADE's own tools keep their phrases, and a routine mode switch says nothing new.
+  // FSF's own tools keep their phrases, and a routine mode switch says nothing new.
   assert.equal(phrase({ toolName: "browser_click", kind: "other" }), "Looking at the page");
   assert.equal(
     currentActivity([

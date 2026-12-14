@@ -57,7 +57,7 @@ test("each agent adapter lists its npm install and vendor update argv", () => {
     ],
     brews: [{ kind: "formula", name: "pi-coding-agent" }],
   });
-  // Claude Code itself, not its ACP bridge (ADE sets that up on its own).
+  // Claude Code itself, not its ACP bridge (FSF sets that up on its own).
   assert.deepEqual(HARNESS.claude, {
     pkg: "@anthropic-ai/claude-code",
     install: ["npm", ["install", "-g", "--ignore-scripts=false", "@anthropic-ai/claude-code"]],
@@ -442,7 +442,7 @@ test("Homebrew update checks use brew outdated and never fall back to npm", asyn
     }),
     { brewItem: { kind: "cask", name: "codex" }, installedVersion: "0.170.0", force: true },
   );
-  assert.equal(pinned, "0.170.0", "a pinned package is never offered an upgrade ADE cannot apply");
+  assert.equal(pinned, "0.170.0", "a pinned package is never offered an upgrade FSF cannot apply");
 
   const failed = await latestVersion(
     adapters.codex,

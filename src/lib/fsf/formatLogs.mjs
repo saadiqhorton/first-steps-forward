@@ -1,5 +1,5 @@
 /**
- * Turn raw agent log lines (NDJSON from Codex, OpenCode and Pi, and the lines ADE writes for
+ * Turn raw agent log lines (NDJSON from Codex, OpenCode and Pi, and the lines FSF writes for
  * ACP agents) into short Activity-pane rows, in two steps.
  *
  * 1. A decoder reads one raw event in one agent's format and says what happened, as an
@@ -8,7 +8,7 @@
  *    the live status line. Kinds, tones and wording live there and nowhere else.
  *
  * A native CLI that prints JSON lines needs one decoder added to DECODERS and a fixture test
- * (activityConformance.test.mjs). An ACP agent needs nothing: ADE logs its tool calls in
+ * (activityConformance.test.mjs). An ACP agent needs nothing: FSF logs its tool calls in
  * the canonical format (src/local/acp.mjs) and `decodeFsf` reads it. Keep the event trail, and
  * humanize tool payloads so the pane is readable without dumping JSON blobs.
  */
@@ -17,15 +17,15 @@
 /**
  * What a row is, for grouping. Tool calls are read, edit, run, search, fetch (the web), preview
  * (the dev server), browse (the agent's browser and computer) or tool (anything else).
- * "lifecycle" rows are routine (session, turn and step markers) and "turn" is the line ADE
+ * "lifecycle" rows are routine (session, turn and step markers) and "turn" is the line FSF
  * writes when it starts a turn, which is where the Activity pane begins a new group.
  * @typedef {"lifecycle" | "turn" | "read" | "edit" | "run" | "search" | "fetch" | "preview" |
  *   "browse" | "tool" | "message" | "plan" | "permission" | "result" | "error" | "output" |
  *   "notice"} LogKind
  */
 /**
- * `callId` ties a tool call to its result: ADE's ACP `callId`, Pi `toolCallId`, OpenCode
- * `part.callID` or `part.id`, Codex `item.id`. Lines ADE wrote before it logged ACP ids carry
+ * `callId` ties a tool call to its result: FSF's ACP `callId`, Pi `toolCallId`, OpenCode
+ * `part.callID` or `part.id`, Codex `item.id`. Lines FSF wrote before it logged ACP ids carry
  * none. `state` is how a tool-call row stands when it is written. `additions` and `deletions`
  * are changed line counts (an ACP diff, or an edit result's `details.diff`). `files` are the
  * paths a change touched. `summary` is a result's plain outcome, such as "95 lines", written
@@ -62,7 +62,7 @@
  * worked out from the event itself; `null` says it has none.
  *
  * - lifecycle: a routine marker (session, turn, step); hidden from turns.
- * - turn: ADE's line that starts a turn.
+ * - turn: FSF's line that starts a turn.
  * - message: the agent wrote a reply.
  * - plan: the agent updated its plan; `step` is the one it is on.
  * - permission: a permission request and what became of it.
@@ -501,9 +501,9 @@ function decodeToolResult(event) {
 }
 
 /**
- * ADE's own lines for an ACP agent (written by src/local/acp.mjs and fsf-local.mjs): tool calls
+ * FSF's own lines for an ACP agent (written by src/local/acp.mjs and fsf-local.mjs): tool calls
  * and results with their `callId` and ACP `kind`, plans and permission decisions. Lines from
- * before ADE logged ids have no `callId`, `kind` or `title`, and decode the same way.
+ * before FSF logged ids have no `callId`, `kind` or `title`, and decode the same way.
  * @param {Record<string, unknown>} event
  * @returns {ActivityEvent | null | undefined}
  */
@@ -841,7 +841,7 @@ function decodeGeneric(event) {
 }
 
 /**
- * A line that is not JSON: what ADE itself writes (the turn's context manifest, the notices
+ * A line that is not JSON: what FSF itself writes (the turn's context manifest, the notices
  * about stops and agent switches) and whatever a CLI prints.
  * @param {string} line
  * @returns {ActivityEvent}
@@ -860,7 +860,7 @@ function decodeText(line) {
       title: truncate(trimmed, 220),
       ...(trimmed.startsWith("Stopped by user") ? { live: "Stopped" } : {}),
     };
-  // Other lines ADE writes itself. They are notices, though their tone has always been "output".
+  // Other lines FSF writes itself. They are notices, though their tone has always been "output".
   if (
     /^agent switch:/.test(trimmed) ||
     /^(Switching to your message\.|Follow-up queued|Sending the waiting message\.)/.test(trimmed)
@@ -902,7 +902,7 @@ export function decodeLogEvent(event) {
 // ── Rendering ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Which kind of step a tool call is. ADE's own preview and browser tools are named for what
+ * Which kind of step a tool call is. FSF's own preview and browser tools are named for what
  * they are, whatever kind the agent files them under; for the rest the agent's own kind decides
  * and a tool name stands in for an agent that gives none.
  * @param {{ tool: string, kind?: ToolKind }} call
@@ -1153,7 +1153,7 @@ function startedPhrase(itemType, item) {
 }
 
 /**
- * The phrase for a tool call. ADE's preview and browser tools are named first; then the
+ * The phrase for a tool call. FSF's preview and browser tools are named first; then the
  * agent's own kind, which holds for any ACP agent; then the tool's name.
  * @param {{ tool: string, kind?: ToolKind, input?: unknown }} call
  * @returns {string | null}

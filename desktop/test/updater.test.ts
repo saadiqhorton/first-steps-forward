@@ -190,9 +190,9 @@ test("an install that can't update ignores checks and says why; the setting stil
 });
 
 test("an override feed is handed to electron-updater; the bundled one is left alone", () => {
-  const generic: UpdateSource = { kind: "generic", url: "https://updates.example.test/ade/" };
+  const generic: UpdateSource = { kind: "generic", url: "https://updates.example.test/fsf/" };
   const a = make({ source: generic, overrideFeed: true });
-  assert.deepEqual(a.fake.feed, { provider: "generic", url: "https://updates.example.test/ade/" });
+  assert.deepEqual(a.fake.feed, { provider: "generic", url: "https://updates.example.test/fsf/" });
   const b = make({ source: GITHUB });
   assert.equal(b.fake.feed, null);
   assert.equal(feedOf({ kind: "none" }), null);
@@ -218,8 +218,8 @@ test("codesign output: only a real identity counts as signed", () => {
 });
 
 test("update source: https feeds and github:owner/repo; plain http only when allowed; junk is no source", () => {
-  assert.deepEqual(parseOverride("https://updates.example.test/ade"), { kind: "generic", url: "https://updates.example.test/ade" });
-  assert.equal(parseOverride("http://updates.example.test/ade"), null);
+  assert.deepEqual(parseOverride("https://updates.example.test/fsf"), { kind: "generic", url: "https://updates.example.test/fsf" });
+  assert.equal(parseOverride("http://updates.example.test/fsf"), null);
   assert.deepEqual(parseOverride("http://127.0.0.1:9/x", true), { kind: "generic", url: "http://127.0.0.1:9/x" });
   assert.deepEqual(parseOverride("github:saadiqhorton/first-steps-forward"), GITHUB);
   for (const bad of ["", "ftp://x/y", "github:a", "github:a/b/c", "not a url", "file:///etc/passwd", "javascript:alert(1)"]) assert.equal(parseOverride(bad), null, bad);
@@ -227,11 +227,11 @@ test("update source: https feeds and github:owner/repo; plain http only when all
 
 test("the bundled app-update.yml: GitHub and generic feeds; a template placeholder is no source", () => {
   assert.deepEqual(parseBundledSource("provider: github\nowner: saadiqhorton\nrepo: first-steps-forward\nreleaseType: release\n"), GITHUB);
-  assert.deepEqual(parseBundledSource("provider: generic\nurl: 'https://updates.example.test/ade'\n"), { kind: "generic", url: "https://updates.example.test/ade" });
-  assert.deepEqual(parseBundledSource("provider: generic\nurl: https://updates.example.invalid/ade\n"), { kind: "none" });
+  assert.deepEqual(parseBundledSource("provider: generic\nurl: 'https://updates.example.test/fsf'\n"), { kind: "generic", url: "https://updates.example.test/fsf" });
+  assert.deepEqual(parseBundledSource("provider: generic\nurl: https://updates.example.invalid/fsf\n"), { kind: "none" });
   assert.deepEqual(parseBundledSource("provider: s3\nbucket: x\n"), { kind: "none" });
   assert.equal(sourceLabel(GITHUB), "GitHub Releases, saadiqhorton/first-steps-forward");
-  assert.equal(sourceLabel({ kind: "generic", url: "https://updates.example.test/ade" }), "updates.example.test");
+  assert.equal(sourceLabel({ kind: "generic", url: "https://updates.example.test/fsf" }), "updates.example.test");
 });
 
 test("release notes: arrays per version, HTML stripped, capped", () => {
@@ -247,10 +247,10 @@ test("the settings file: missing or garbage means on, off round-trips, and the s
     assert.equal(loadAutoUpdate(dir), true);
     writeFileSync(path.join(dir, "settings.json"), "{nope");
     assert.equal(loadAutoUpdate(dir), true);
-    writeFileSync(path.join(dir, "settings.json"), JSON.stringify({ updateSource: "https://updates.example.test/ade" }));
+    writeFileSync(path.join(dir, "settings.json"), JSON.stringify({ updateSource: "https://updates.example.test/fsf" }));
     saveAutoUpdate(dir, false);
     assert.equal(loadAutoUpdate(dir), false);
-    assert.equal(loadSettings(dir).updateSource, "https://updates.example.test/ade");
+    assert.equal(loadSettings(dir).updateSource, "https://updates.example.test/fsf");
     assert.equal(JSON.parse(readFileSync(path.join(dir, "settings.json"), "utf8")).autoUpdate, false);
     saveAutoUpdate(dir, true);
     assert.equal(loadAutoUpdate(dir), true);
@@ -260,7 +260,7 @@ test("the settings file: missing or garbage means on, off round-trips, and the s
 });
 
 test("a feed that isn't the built-in one is never contacted until its host is confirmed, once", async () => {
-  const generic: UpdateSource = { kind: "generic", url: "https://updates.example.test/ade/" };
+  const generic: UpdateSource = { kind: "generic", url: "https://updates.example.test/fsf/" };
   const a = make({ source: generic, overrideFeed: true, feedHost: foreignFeedHost(generic, true) as string });
   await a.u.start();
   await a.u.check();

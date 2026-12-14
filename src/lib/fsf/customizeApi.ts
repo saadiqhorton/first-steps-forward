@@ -45,7 +45,7 @@ export interface ChangePreview {
   url?: string;
   port?: number;
   error?: string;
-  /** The last lines the build or ADE printed, when it failed. */
+  /** The last lines the build or FSF printed, when it failed. */
   output?: string;
 }
 
@@ -76,9 +76,9 @@ export interface CustomizeSwitch {
   waitingFor?: number;
   /** When failed: why your version did not start. */
   error?: string;
-  /** ADE runs under its launcher, so it can restart itself. */
+  /** FSF runs under its launcher, so it can restart itself. */
   launcher: boolean;
-  /** Without a launcher: the command that starts ADE again. */
+  /** Without a launcher: the command that starts FSF again. */
   command?: string;
   /** When failed: where it stopped, and the last lines printed. */
   step?: string;
@@ -118,7 +118,7 @@ export interface CustomizeState {
   version: string;
   setup: CustomizeSetup;
   changes: Change[];
-  /** `stock`: ADE was started without your changes (`ade --stock`). */
+  /** `stock`: FSF was started without your changes (`fsf --stock`). */
   current: { stock: boolean; sha: string | null; withoutChanges?: boolean };
   switch: CustomizeSwitch;
   update: CustomizeUpdate | null;
@@ -190,7 +190,7 @@ export const previewChange = (id: string, action: "start" | "stop") =>
     action,
   });
 
-/** ADE updated and a kept change did not carry over: ask the agent again for that change. */
+/** FSF updated and a kept change did not carry over: ask the agent again for that change. */
 export const retryUpdateChange = (input: { changeId: string; agentId?: string; model?: string }) =>
   call<unknown>("/api/customize/update/retry", "POST", {
     changeId: input.changeId,
@@ -203,7 +203,7 @@ export const skipUpdateChange = (changeId: string) =>
 /** Cancel the update and keep the version you have, with all your changes. */
 export const stayOnVersion = () => call<unknown>("/api/customize/update/stay", "POST");
 
-/** Restart ADE on your version; only when the launcher runs ADE (`switch.launcher`). */
+/** Restart FSF on your version; only when the launcher runs FSF (`switch.launcher`). */
 export const restartFsf = () =>
   call<{ switch?: CustomizeSwitch }>("/api/customize/restart", "POST");
 
@@ -213,7 +213,7 @@ export function useCustomize() {
     queryKey: CUSTOMIZE_KEY,
     queryFn: getCustomize,
     enabled: serviceAvailable,
-    // The `customize` SSE event invalidates this. Poll while setup runs, and quickly while ADE
+    // The `customize` SSE event invalidates this. Poll while setup runs, and quickly while FSF
     // switches versions: the event stream drops during a restart and does not refetch on return.
     refetchInterval: (query) => {
       const data = query.state.data;
@@ -245,7 +245,7 @@ export const IN_PROGRESS: ChangeStatus[] = [
 export const BUSY: ChangeStatus[] = ["working", "checking", "fixing"];
 export const NEEDS_YOU: ChangeStatus[] = ["ready", "failed", "needs-you"];
 
-/** ADE runs now without kept changes: started with `ade --stock`, or not restarted since. */
+/** FSF runs now without kept changes: started with `fsf --stock`, or not restarted since. */
 export function runningWithoutChanges(state: CustomizeState): boolean {
   if (state.current.withoutChanges) return true;
   return (
@@ -269,7 +269,7 @@ export function updateRowFor(state: CustomizeState | undefined, changeId: string
 
 /**
  * The status the rail, its filters and the header show: a kept change that did not fit a new
- * ADE version needs you until you choose, even though it is still kept on the version you run.
+ * FSF version needs you until you choose, even though it is still kept on the version you run.
  */
 export function shownStatus(change: Change, state: CustomizeState | undefined): ChangeStatus {
   if (change.status !== "kept") return change.status;

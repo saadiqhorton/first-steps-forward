@@ -95,7 +95,7 @@ export class SpeechBroker {
     if (!session?.engine || !isChunk(samples)) return;
     session.samples += samples.length;
     if (session.samples > (this.#opts.maxSessionSamples ?? MAX_SESSION_SAMPLES)) {
-      // A long session ends like a browser's does: ADE's dictation starts the next one.
+      // A long session ends like a browser's does: FSF's dictation starts the next one.
       this.end(sender, id);
       return;
     }

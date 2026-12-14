@@ -1,6 +1,6 @@
 // An ACP bridge is the small program that speaks ACP for a CLI that does not
 // (claude-agent-acp for Claude Code). The user installs the CLI; the bridge
-// is ADE's own plumbing: one already on PATH is used as is, otherwise ADE
+// is FSF's own plumbing: one already on PATH is used as is, otherwise FSF
 // installs the version it was tested with once under ~/.fsf/acp.
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -15,14 +15,14 @@ const exists = (file) =>
     () => false,
   );
 
-/** Where ADE keeps its own copy of a bridge: one directory per pinned version. */
+/** Where FSF keeps its own copy of a bridge: one directory per pinned version. */
 export function bridgeDir(dataDir, spec) {
   return path.join(dataDir, "acp", `${spec.bin}-${spec.version}`);
 }
 
 /**
  * The [bin, args] that start a bridge. `spec` is { pkg, version, bin, entry }
- * (entry is the bin script inside the package); `which`/`run` are ADE's own
+ * (entry is the bin script inside the package); `which`/`run` are FSF's own
  * argv-only helpers. `onInstall` runs before a turn waits on the one-time
  * install, so the session can say why it is slow.
  */
@@ -51,7 +51,7 @@ async function install(spec, dir, entry, run) {
   const target = `${spec.pkg}@${spec.version}`;
   try {
     // A bridge also ships its own copy of the agent as an optional binary
-    // (Claude Code's is ~280 MB); ADE points it at the user's CLI instead.
+    // (Claude Code's is ~280 MB); FSF points it at the user's CLI instead.
     const result = await run(
       "npm",
       [
@@ -76,7 +76,7 @@ async function install(spec, dir, entry, run) {
     try {
       await fs.rename(partial, dir);
     } catch (error) {
-      // Another ADE process finished the same install first.
+      // Another FSF process finished the same install first.
       if (!(await exists(entry))) throw error;
     }
   } finally {

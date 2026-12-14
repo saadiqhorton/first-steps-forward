@@ -48,7 +48,7 @@ test("a bridge already on PATH is used as is", async () => {
   });
 });
 
-test("otherwise ADE installs the pinned bridge once, without its bundled binary", async () => {
+test("otherwise FSF installs the pinned bridge once, without its bundled binary", async () => {
   await withDataDir(async (dataDir) => {
     const npm = fakeNpm();
     let notices = 0;

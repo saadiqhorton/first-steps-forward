@@ -1,4 +1,4 @@
-// Speech to text for ADE's dictation: the one API a server view's preload exposes, its IPC
+// Speech to text for FSF's dictation: the one API a server view's preload exposes, its IPC
 // channels and payload validators. Audio flows page -> preload -> main -> a utility process
 // that runs the recognizer on this computer; nothing here touches the network.
 
@@ -18,7 +18,7 @@ export const SPEECH_CH = {
 export const SPEECH_SAMPLE_RATE = 16_000;
 /** One IPC message carries at most one second of audio. */
 export const MAX_CHUNK_SAMPLES = SPEECH_SAMPLE_RATE;
-/** A session ends by itself after this much audio; ADE's dictation then starts the next one. */
+/** A session ends by itself after this much audio; FSF's dictation then starts the next one. */
 export const MAX_SESSION_SAMPLES = SPEECH_SAMPLE_RATE * 60 * 30;
 
 export type SpeechStatus =
@@ -32,7 +32,7 @@ export type SpeechStatus =
   | { state: "error"; message: string; sizeBytes: number; modelName: string }
   | { state: "ready"; languages: string[]; modelName: string };
 
-/** Codes ADE's dictation maps to messages (`speech-*`), plus the Web Speech ones it already knows. */
+/** Codes FSF's dictation maps to messages (`speech-*`), plus the Web Speech ones it already knows. */
 export type SpeechErrorCode =
   | "speech-model-missing"
   | "speech-engine-failed"

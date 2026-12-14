@@ -1,4 +1,4 @@
-// ADE's dictation inside FSF Desktop: microphone permission, the speech preload, the model
+// FSF's dictation inside FSF Desktop: microphone permission, the speech preload, the model
 // download, and a dictation whose transcript reaches the page. Chromium's fake microphone plays
 // e2e/fixtures/speech-sample.wav (LibriSpeech utterance 1089-134686-0000, CC BY 4.0) in place
 // of a real device. The default run uses a fake recognizer and a tiny fake model served locally

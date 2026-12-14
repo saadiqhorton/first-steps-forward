@@ -2,7 +2,7 @@
 
 ## 1. Metadata
 - **Name:** SessionMessage
-- **Category:** ADE / content
+- **Category:** FSF / content
 - **Status:** active
 - **Source:** `src/components/fsf/SessionMessage.tsx`
 

@@ -322,7 +322,7 @@ export function createAgentStatus({ state, dataDir, emit, harnessOverrides }) {
     return typeof pkg === "string" && pkg.length > 0;
   }
 
-  // Write-then-rename: a reader (another ADE instance, or this one restarting) must never see a
+  // Write-then-rename: a reader (another FSF instance, or this one restarting) must never see a
   // truncated file, which would parse as "no cache" and re-probe every CLI.
   async function writeAgentsStatus(agents, fetchedAt) {
     const snapshot = JSON.stringify({ fetchedAt, agents });

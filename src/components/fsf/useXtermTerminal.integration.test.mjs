@@ -103,10 +103,10 @@ test(
     assert.equal(await page.evaluate(() => window.term.options.cursorStyle), "underline");
 
     await page.evaluate(
-      () => new Promise((resolve) => window.term.write("hello ade\r\n", resolve)),
+      () => new Promise((resolve) => window.term.write("hello fsf\r\n", resolve)),
     );
     await page.waitForFunction(() =>
-      document.querySelector(".xterm-rows")?.textContent.includes("hello ade"),
+      document.querySelector(".xterm-rows")?.textContent.includes("hello fsf"),
     );
 
     await page.keyboard.type("ls");

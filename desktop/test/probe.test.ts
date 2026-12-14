@@ -62,7 +62,7 @@ test("a server with no /api/hello (404 or 401) falls back to the page-title prob
   }
 });
 
-test("a hello that isn't FSF's (ade not true, or not JSON) doesn't make it FSF", async () => {
+test("a hello that isn't FSF's (fsf not true, or not JSON) doesn't make it FSF", async () => {
   for (const body of [
     JSON.stringify({ fsf: false, name: "x" }),
     "<title>Router</title>",
@@ -97,7 +97,7 @@ test("another app is not FSF", async () => {
 test("a 404 at / is not FSF", async () => {
   const server = http.createServer((_q, res) => {
     res.writeHead(404, { "content-type": "text/html" });
-    res.end("<title>ADE</title>");
+    res.end("<title>FSF</title>");
   });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   try {

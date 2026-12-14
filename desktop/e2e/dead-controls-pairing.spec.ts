@@ -1,6 +1,6 @@
-// The dead-control sweep (see sweep.ts) over the pairing UI: the ADE password step, its error
+// The dead-control sweep (see sweep.ts) over the pairing UI: the FSF password step, its error
 // state, the paired-server menus and confirmations, the "removed this device" step and the
-// "isn't the server you paired with" card. Against a real ADE (see real-fsf.ts).
+// "isn't the server you paired with" card. Against a real FSF (see real-fsf.ts).
 import { expect, test } from "@playwright/test";
 import { connectByAddress, launch, main, serverPage, type Launched } from "./helpers.ts";
 import { PASSWORD, removeAllDevices, startRealFsf, type RealFsf } from "./real-fsf.ts";

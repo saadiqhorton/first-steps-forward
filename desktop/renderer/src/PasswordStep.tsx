@@ -1,4 +1,4 @@
-// The ADE password step (workshop Option 2): opens inline under the address bar. The main
+// The FSF password step (workshop Option 2): opens inline under the address bar. The main
 // process owns the step (`ShellState.prompt`); this draws it and sends the password once.
 import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";

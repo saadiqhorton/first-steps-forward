@@ -411,7 +411,7 @@ handoffs = createWorkspaceHandoffs({
   },
 });
 sessionWorkspaceTools = (session) => handoffs.sessionCapability(session);
-// Customize ADE: a private copy of ADE's source an agent changes (a hidden project).
+// Customize FSF: a private copy of FSF's source an agent changes (a hidden project).
 const customize = createCustomize({
   dataDir: DATA_DIR,
   appState: state,
@@ -436,7 +436,7 @@ const customize = createCustomize({
     listModels: (agentId) => listAgentModels(agentId),
   },
 });
-// Updating ADE itself from npm (ADE Desktop's "Update ADE on <server>"); host tools only.
+// Updating FSF itself from npm (FSF Desktop's "Update FSF on <server>"); host tools only.
 const selfUpdate = createSelfUpdate({
   dataDir: DATA_DIR,
   sessions: () => state.sessions,
@@ -445,7 +445,7 @@ const selfUpdate = createSelfUpdate({
   customize,
   version: JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version,
 });
-// A preview of a change is a detached ADE; it must not outlive this one.
+// A preview of a change is a detached FSF; it must not outlive this one.
 const stopPreviews = () => customize.shutdown();
 process.once("exit", stopPreviews);
 // Viewers reach the stream through /preview-stream on the server that serves
@@ -478,8 +478,8 @@ const loopbackBind = () => {
   return !host || ["localhost", "::1"].includes(host.toLowerCase()) || isLoopbackAddress(host);
 };
 const sha256 = (value) => createHash("sha256").update(value).digest();
-// ADE password and paired devices (ADR 0006). The certificate fingerprint is set by the server
-// that terminates TLS on ADE's port (src/local/server.mjs); null means no TLS listener.
+// FSF password and paired devices (ADR 0006). The certificate fingerprint is set by the server
+// that terminates TLS on FSF's port (src/local/server.mjs); null means no TLS listener.
 let tlsFingerprint = null;
 const devices = createDeviceStore(DATA_DIR);
 const pairing = createPairing({ dataDir: DATA_DIR, devices, getFingerprint: () => tlsFingerprint });
@@ -582,7 +582,7 @@ const summaryOf = (session) => {
     lastUserMessageAt,
   };
 };
-// The private ADE copy (a hidden project) and its sessions never show in project lists.
+// The private FSF copy (a hidden project) and its sessions never show in project lists.
 const bootstrapPayload = () => ({
   projects: state.projects.filter((p) => !isHiddenProject(p)).map(safeProject),
   sessions: state.sessions.filter((s) => !isHiddenSession(state, s)).map(summaryOf),
@@ -661,7 +661,7 @@ async function load() {
       p.output = p.output ?? [];
     }
     if (await turns.recover()) changed = true;
-    // Older ADE versions queried Git only at the selected folder. Recover a
+    // Older FSF versions queried Git only at the selected folder. Recover a
     // completed task's missing count when a nested repo's changed files still
     // have timestamps inside that task's run. Never attribute later edits.
     for (const session of state.sessions) {
@@ -691,7 +691,7 @@ async function load() {
       changed = true;
     }
     if (changed) await save();
-    // Expired snoozes and handoffs whose target finished while ADE was closed
+    // Expired snoozes and handoffs whose target finished while FSF was closed
     // become visible on boot, before the first page asks for them.
     await handoffs?.reconcile?.().catch(() => {});
     await organizationService?.reconcile?.().catch(() => {});
@@ -823,10 +823,10 @@ export function setListenAddress(address) {
 }
 /**
  * What a turn needs to drive this project's agent computer: Node plus the env
- * that points tools at this ADE instance. Null when that URL is not known yet
+ * that points tools at this FSF instance. Null when that URL is not known yet
  * — the tools are then omitted rather than pointed at a guessed address. Each
  * adapter's `wireComputer` resolves the MCP script or Pi extension path.
- * With the turn's session id, the tools tell ADE which session asks (a dev
+ * With the turn's session id, the tools tell FSF which session asks (a dev
  * command proposal waits for the user's answer in that session).
  * @param {{ id: string }} project
  * @param {string} [sessionId]
@@ -991,7 +991,7 @@ function setAuthCookie(res) {
   );
 }
 /**
- * The sign-in link `fsf --remote` prints: any ADE page with `?token=<FSF_TOKEN>`. The right token
+ * The sign-in link `fsf --remote` prints: any FSF page with `?token=<FSF_TOKEN>`. The right token
  * gets the same cookie POST /api/auth sets. Either way the browser goes on to that page without
  * the token, so it does not stay in the address bar; a wrong one lands on the unlock screen.
  * Returns false, untouched, for any other request.
@@ -1032,7 +1032,7 @@ export async function handle(req, res) {
   // Discovery: the one route any peer may call, and it answers with no user data.
   if (parts[0] === "hello" && parts.length === 1)
     return serveHello(req, res, { pairing: pairing.enabled(), fingerprint: tlsFingerprint });
-  // Pairing: reachable without credentials, since proving the ADE password is how a device
+  // Pairing: reachable without credentials, since proving the FSF password is how a device
   // gets them. The route itself refuses anything not on TLS and rate-limits every address.
   if (parts[0] === "pair" && (parts[1] === "start" || parts[1] === "finish") && parts.length === 2)
     return servePair(pairing, req, res, parts[1]);
@@ -1251,7 +1251,7 @@ export async function stop() {
   await browserContexts.close();
 }
 /**
- * Stops ADE for good (POST /api/shutdown): the way bin/fsf.mjs registered (port freed, services
+ * Stops FSF for good (POST /api/shutdown): the way bin/fsf.mjs registered (port freed, services
  * stopped, process gone; under the supervisor, the whole group), or else stop() and exit.
  */
 async function shutdownFsf() {

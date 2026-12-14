@@ -462,7 +462,7 @@ export function SkillDrawer({
                     </div>
                     <ul className="overflow-hidden rounded-lg border border-border">
                       {files.map((file) => {
-                        // SKILL.md is edited through the skill's own fields; a skill ADE
+                        // SKILL.md is edited through the skill's own fields; a skill FSF
                         // only found has no fields to edit, so its row just reports itself.
                         const editableRow = file.path !== SKILL_FILE || skill.editable;
                         return (

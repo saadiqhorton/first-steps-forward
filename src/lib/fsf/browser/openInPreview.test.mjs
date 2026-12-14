@@ -38,7 +38,7 @@ test("chat file links are recognised only for local HTML pages and PDFs", () => 
   assert.equal(workspaceFileFromLink("diagram.png"), null);
 });
 
-test("opening a link announces it once, and a file becomes an ADE asset URL", () => {
+test("opening a link announces it once, and a file becomes an FSF asset URL", () => {
   const events = [];
   globalThis.window = {
     location: { origin: "http://127.0.0.1:3100" },

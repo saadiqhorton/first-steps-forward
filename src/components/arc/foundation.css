@@ -38,7 +38,7 @@
   --control-on-subtle: color-mix(in oklch, var(--control-on) 10%, transparent);
   /* Slider fills. Same as --control-on except neutral dark, where a mid grey keeps the white thumb distinct. */
   --control-fill: var(--control-on);
-  /* ADE overrides this to --accent on :root in styles.css (WCAG 2.4.7). */
+  /* FSF overrides this to --accent on :root in styles.css (WCAG 2.4.7). */
   --focus-ring: transparent;
   --success: oklch(49% .19 150);
   --warning: oklch(58% .18 75);
@@ -154,7 +154,7 @@
   }
 }
 
-/* Keyboard focus uses --focus-ring. ADE sets that token to --accent so the ring is visible (WCAG 2.4.7). */
+/* Keyboard focus uses --focus-ring. FSF sets that token to --accent so the ring is visible (WCAG 2.4.7). */
 :focus-visible {
   outline: var(--border-width-thick) solid var(--focus-ring);
   outline-offset: var(--space-focus-offset);

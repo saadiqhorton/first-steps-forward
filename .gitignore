@@ -56,7 +56,7 @@ scratch-logs/
 /tmp/
 /unslop/
 
-# Local ADE state and credentials
+# Local FSF state and credentials
 .fsf/
 .env
 .env.*

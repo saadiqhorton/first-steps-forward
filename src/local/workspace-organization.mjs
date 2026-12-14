@@ -76,7 +76,7 @@ export function createWorkspaceOrganization({
     };
     for (const s of rows) {
       // A durable "mark unread" marker wins over any older read cursor, so a
-      // stale read saved by another ADE process cannot clear it on merge.
+      // stale read saved by another FSF process cannot clear it on merge.
       const unreadAt = unreadMarkers[s.id];
       const row = {
         id: s.id,
@@ -123,7 +123,7 @@ export function createWorkspaceOrganization({
       else groups.ready.push(row);
       if (orderPins(state).some((p) => p.sessionId === s.id)) groups.pinned.push(row);
     }
-    // ADE can hold one dev-command approval at project scope when there is no
+    // FSF can hold one dev-command approval at project scope when there is no
     // session attached to the proposal. It still belongs in the live queue.
     for (const project of state.projects) {
       if (isHiddenProject(project)) continue;

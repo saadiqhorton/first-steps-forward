@@ -3,7 +3,7 @@
 ## 1. Metadata
 
 - **Name:** AgentPicker
-- **Category:** ADE / overlay
+- **Category:** FSF / overlay
 - **Status:** active
 - **Source:** `src/components/fsf/AgentPicker.tsx`
 

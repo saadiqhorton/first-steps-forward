@@ -1,5 +1,5 @@
 // Tailscale discovery: find the CLI, read `tailscale status --json` (argv array, timeout,
-// never a shell), keep the online peers, and probe each for ADE. A missing, stopped or
+// never a shell), keep the online peers, and probe each for FSF. A missing, stopped or
 // unreadable Tailscale is "no peers", not an error: the On Tailscale group just stays hidden.
 import { execFile } from "node:child_process";
 import { accessSync, constants, statSync } from "node:fs";
@@ -95,7 +95,7 @@ export type TailscaleOptions = {
   port?: number;
 };
 
-/** Origins to probe for one peer: its tailnet IP on ADE's port, and its https name (`tailscale serve`). */
+/** Origins to probe for one peer: its tailnet IP on FSF's port, and its https name (`tailscale serve`). */
 export function peerOrigins(peer: TailscalePeer, port: number): string[] {
   const host = peer.ip.includes(":") ? `[${peer.ip}]` : peer.ip;
   return [...(peer.dnsName ? [`https://${peer.dnsName}`] : []), `http://${host}:${port}`];
@@ -103,7 +103,7 @@ export function peerOrigins(peer: TailscalePeer, port: number): string[] {
 
 const peerKey = (p: TailscalePeer) => `${p.dnsName}|${p.ip}`;
 
-/** Find ADE on the tailnet. Quiet by design: any failure is an empty list. */
+/** Find FSF on the tailnet. Quiet by design: any failure is an empty list. */
 export async function scanTailscale({
   env = process.env,
   platform = process.platform,

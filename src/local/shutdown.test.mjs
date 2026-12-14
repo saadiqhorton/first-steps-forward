@@ -1,5 +1,5 @@
-// POST /api/shutdown: ADE Desktop's Stop for an ADE it did not start. In-process for the guard
-// and the 409 (HOME remapped before fsf-local is imported), then a real `ade` process on an
+// POST /api/shutdown: FSF Desktop's Stop for an FSF it did not start. In-process for the guard
+// and the 409 (HOME remapped before fsf-local is imported), then a real `fsf` process on an
 // ephemeral port (never 3100) that must answer, exit 0 and stop answering.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -40,7 +40,7 @@ const seed = (dir) => {
       processes: [],
     }),
   );
-  // A fresh probe result, so ADE never runs the real agent CLIs.
+  // A fresh probe result, so FSF never runs the real agent CLIs.
   writeFileSync(
     path.join(dir, "agents-status.json"),
     JSON.stringify({ fetchedAt: Date.now(), agents: [] }),
@@ -49,7 +49,7 @@ const seed = (dir) => {
 seed(dataDir);
 process.env.HOME = home;
 process.env.USERPROFILE = home;
-// Exposed with a token: the token alone must still not stop ADE.
+// Exposed with a token: the token alone must still not stop FSF.
 process.env.FSF_HOST = "0.0.0.0";
 process.env.FSF_TOKEN = "shutdown-test-token";
 
@@ -70,12 +70,12 @@ const local = (extra = {}) =>
     ...extra,
   });
 
-test("hello says this ADE can be asked to stop", async () => {
+test("hello says this FSF can be asked to stop", async () => {
   const res = await callApi(handle, { url: "http://127.0.0.1:3100/api/hello" });
   assert.equal((await res.json()).canShutdown, true);
 });
 
-test("other machines can't stop ADE, even with the token", async () => {
+test("other machines can't stop FSF, even with the token", async () => {
   const lan = { url: "http://192.168.1.20:3100/api/shutdown", remoteAddress: "192.168.1.50" };
   const without = await local(lan);
   assert.equal(without.status, 401);
@@ -140,7 +140,7 @@ const answers = (port) =>
     socket.once("error", () => resolve(false));
   });
 
-test("a real `ade` answers, exits 0, and its port stops answering", async () => {
+test("a real `fsf` answers, exits 0, and its port stops answering", async () => {
   const childHome = mkdtempSync(path.join(home, "real-"));
   mkdirSync(path.join(childHome, ".fsf"), { recursive: true });
   seed(path.join(childHome, ".fsf"));
@@ -162,7 +162,7 @@ test("a real `ade` answers, exits 0, and its port stops answering", async () => 
   try {
     const deadline = Date.now() + 30_000;
     while (!output.includes("FSF is listening")) {
-      assert.ok(Date.now() < deadline, `ade did not start:\n${output}`);
+      assert.ok(Date.now() < deadline, `fsf did not start:\n${output}`);
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
     const res = await fetch(`http://127.0.0.1:${port}/api/shutdown`, {

@@ -123,7 +123,7 @@ function forkWorker(workerPath: string, lib: string | undefined): ProcessLike {
     tail = (tail + chunk.toString()).slice(-2000);
   });
   child.once("exit", (code) => {
-    if (code !== 0 && tail) console.error(`ade speech worker exited ${code}: ${tail.trim()}`);
+    if (code !== 0 && tail) console.error(`fsf speech worker exited ${code}: ${tail.trim()}`);
   });
   child.stdout?.on("data", () => undefined);
   return child as unknown as ProcessLike;

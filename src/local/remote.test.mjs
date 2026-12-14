@@ -123,7 +123,7 @@ test("network addresses split Tailscale from the local network and skip bridges"
   });
 });
 
-/** launchRemote with fakes; returns what ADE was launched with and what it printed. */
+/** launchRemote with fakes; returns what FSF was launched with and what it printed. */
 async function remote({
   run,
   script = sharing,
@@ -155,7 +155,7 @@ async function remote({
   return { result, launched, output: lines.join("\n"), env, tailscale };
 }
 
-test("without Tailscale, ADE prints a Wi-Fi sign-in link and nothing about Tailscale", async () => {
+test("without Tailscale, FSF prints a Wi-Fi sign-in link and nothing about Tailscale", async () => {
   const { result, launched, output, env } = await remote({
     run: noTailscale,
     interfaces: { wlan0: interfaces.wlan0 },
@@ -171,7 +171,7 @@ test("without Tailscale, ADE prints a Wi-Fi sign-in link and nothing about Tails
 
 test("with Tailscale connected, the Wi-Fi link comes first and an HTTPS tailnet link follows", async () => {
   const { result, launched, env } = await remote({ run: status() });
-  assert.equal(launched[0].host, "0.0.0.0", "Wi-Fi devices without Tailscale still reach ADE");
+  assert.equal(launched[0].host, "0.0.0.0", "Wi-Fi devices without Tailscale still reach FSF");
   assert.deepEqual(result.links, [
     `http://192.168.1.20:3000/?token=${env.FSF_TOKEN}`,
     `https://box.tail1234.ts.net/?token=${env.FSF_TOKEN}`,

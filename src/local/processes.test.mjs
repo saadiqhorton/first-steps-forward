@@ -31,7 +31,7 @@ writeFileSync(
   "require('node:http').createServer((q, s) => s.end('ok')).listen(Number(process.env.PORT), '127.0.0.1');\n",
 );
 
-/** A long-lived process whose working folder is the project, so ADE can recognise it. */
+/** A long-lived process whose working folder is the project, so FSF can recognise it. */
 function alive(cwd = projectDir) {
   const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], {
     cwd,

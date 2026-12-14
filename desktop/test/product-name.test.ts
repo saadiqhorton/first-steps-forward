@@ -15,7 +15,7 @@ test("the probe still recognises a renamed server by its page title", () => {
   assert.ok(isFsfTitle(web.pageTitle("Project home")));
 });
 
-test("the installed app is called First Steps Forward Desktop, with no ADE in its display strings", () => {
+test("the installed app is called First Steps Forward Desktop, with no bare product name in its display strings", () => {
   const desktop = path.resolve(import.meta.dirname, "..");
   const yml = readFileSync(path.join(desktop, "electron-builder.yml"), "utf8");
   const pkg = JSON.parse(readFileSync(path.join(desktop, "package.json"), "utf8")) as { productName: string };

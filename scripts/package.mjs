@@ -32,7 +32,7 @@ const PACKAGE_CONTENTS = [
   { from: "LICENSE" },
   { from: "THIRD_PARTY_NOTICES.md" },
 ];
-// ADE's own source, so Customize ADE can copy this exact version (see scripts/self-source.mjs).
+// FSF's own source, so Customize FSF can copy this exact version (see scripts/self-source.mjs).
 const SELF_SOURCE = "self-source";
 
 // node-pty@1.1.0 has no Linux prebuild, so installing it compiles C++ (python3, make, g++).

@@ -113,7 +113,7 @@ function crc32(buffer) {
   return (crc ^ -1) >>> 0;
 }
 
-test("ADE keeps its own folders and treats other clients' folders as read-only", async () => {
+test("FSF keeps its own folders and treats other clients' folders as read-only", async () => {
   const { project, home } = await workspace();
   const roots = skillRoots(project, home);
   assert.deepEqual(
@@ -126,7 +126,7 @@ test("ADE keeps its own folders and treats other clients' folders as read-only",
   assert.equal(roots[2].editable, false);
 });
 
-test("listing finds ADE skills, project skills and user skills", async () => {
+test("listing finds FSF skills, project skills and user skills", async () => {
   const { project, home } = await workspace();
   await writeSkillFolder(path.join(project, ".fsf", "skills"), "my-skill", {
     "SKILL.md": SKILL_MD,
@@ -196,7 +196,7 @@ test("a skill name that breaks the format rules is refused", async () => {
   );
 });
 
-test("a detected skill is read-only until it is copied into ADE", async () => {
+test("a detected skill is read-only until it is copied into FSF", async () => {
   const { project, home } = await workspace();
   await writeSkillFolder(path.join(project, ".agents", "skills"), "found-skill", {
     "SKILL.md": SKILL_MD.replace("release-checklist", "found-skill"),
@@ -297,7 +297,7 @@ test("a zip package is read as the skills it holds", async () => {
   ]);
 });
 
-test("importing a package writes every file into ADE's own folder", async () => {
+test("importing a package writes every file into FSF's own folder", async () => {
   const { project, home } = await workspace();
   const bytes = await zipOf({
     "code-review/SKILL.md": `---\nname: code-review\ndescription: Review a diff.\n---\n\nBody\n`,
@@ -342,7 +342,7 @@ test("the optional frontmatter fields are written and read back", async () => {
       license: "CC-BY-4.0",
       compatibility: "Requires git and network access.",
       allowedTools: "Bash(git:*) Read",
-      metadata: { author: "ade" },
+      metadata: { author: "fsf" },
     },
     home,
   );
@@ -353,15 +353,15 @@ test("the optional frontmatter fields are written and read back", async () => {
   assert.match(written, /license: CC-BY-4\.0/);
   assert.match(written, /compatibility: Requires git and network access\./);
   assert.match(written, /allowed-tools: "Bash\(git:\*\) Read"/);
-  assert.match(written, /metadata:\n {2}author: ade/);
+  assert.match(written, /metadata:\n {2}author: fsf/);
 
   const [skill] = await listSkills(project, home);
   assert.equal(skill.license, "CC-BY-4.0");
   assert.equal(skill.allowedTools, "Bash(git:*) Read");
-  assert.deepEqual(skill.metadata, { author: "ade" });
+  assert.deepEqual(skill.metadata, { author: "fsf" });
 });
 
-test("frontmatter ADE does not edit survives a save", async () => {
+test("frontmatter FSF does not edit survives a save", async () => {
   const { project, home } = await workspace();
   await writeSkillFolder(path.join(project, ".fsf", "skills"), "kept", {
     "SKILL.md": `---
@@ -454,7 +454,7 @@ test("a bundled binary can be served without pretending it is text", async () =>
   );
 });
 
-test("copying a project skill into My ADE leaves the original in place", async () => {
+test("copying a project skill into My FSF leaves the original in place", async () => {
   const { project, home } = await workspace();
   await writeSkillFolder(path.join(project, ".fsf", "skills"), "shared", {
     "SKILL.md": SKILL_MD.replace("release-checklist", "shared"),
@@ -479,7 +479,7 @@ test("copying a project skill into My ADE leaves the original in place", async (
   assert.equal(userCopy, "notes");
 });
 
-test("moving a project skill into My ADE removes it from the project", async () => {
+test("moving a project skill into My FSF removes it from the project", async () => {
   const { project, home } = await workspace();
   await writeSkillFolder(path.join(project, ".fsf", "skills"), "shared", {
     "SKILL.md": SKILL_MD.replace("release-checklist", "shared"),
@@ -495,7 +495,7 @@ test("moving a project skill into My ADE removes it from the project", async () 
   );
 });
 
-test("moving a skill ADE only found is refused, so no other client loses files", async () => {
+test("moving a skill FSF only found is refused, so no other client loses files", async () => {
   const { project, home } = await workspace();
   await writeSkillFolder(path.join(project, ".claude", "skills"), "theirs", {
     "SKILL.md": SKILL_MD.replace("release-checklist", "theirs"),

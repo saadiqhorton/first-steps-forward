@@ -1,6 +1,6 @@
 --------------------------- MODULE SelfUpdateHandoff ---------------------------
 (***************************************************************************
- ADE self-update / Customize restart handoff.
+ FSF self-update / Customize restart handoff.
 
  Tool: TLA+ with TLC (ordering and races between afterInstall's poll loop
  and Customize's updater/switch). Not a sequential theorem: the cc5de8e bug
@@ -60,7 +60,7 @@ ProtectedSwitch == {"pending", "preparing", "waiting", "restarting", "failed"}
 \*   "failed", not a second restart.
 \* - Customize agent turns, cherry-picks, and checks collapse to
 \*   UpdaterNeedsYou | UpdaterFinishes.
-\* - launcher().restart is present (Desktop / supervised ADE). The
+\* - launcher().restart is present (Desktop / supervised FSF). The
 \*   `installed` status (no launcher) is not explored.
 \* - Smoke-test ports, HOME remapping, npm registry, git fetch: out of scope.
 \* - desktop/main/server-update.ts status mapping: out of scope.
@@ -446,17 +446,17 @@ JobDoneIsTerminal ==
   (~jobLive /\ ~watching) =>
     workState \in {"idle", "restarting", "installed", "failed"}
 
-\* Harm: the status says "restarting" while the new ADE is not installed
+\* Harm: the status says "restarting" while the new FSF is not installed
 \* (smoke never ran, or install failed).
 NoRestartingBeforeInstallDone ==
   workState = "restarting" => installOk
 
-\* Harm: ADE is asked to die twice (Customize switch and restartWhenIdle
+\* Harm: FSF is asked to die twice (Customize switch and restartWhenIdle
 \* both call launcher.restart).
 AtMostOneRestart ==
   restartCount <= 1
 
-\* Harm: ADE restarts into a half-applied Customize tree while Customize
+\* Harm: FSF restarts into a half-applied Customize tree while Customize
 \* still needs a retry/skip/stay (`ctx.data.update.status === "needs-you"`).
 \* self-update `work.state` can lag one afterInstall poll after skip() already
 \* moved Customize to "done" (see AfterInstallHandoff); that lag is not this
@@ -466,7 +466,7 @@ NeedsYouDoesNotRestart ==
     /\ restartCount = 0
     /\ switchStatus \notin {"waiting", "restarting"}
 
-\* Harm: ADE restarts into the new version after "Stay on the current version".
+\* Harm: FSF restarts into the new version after "Stay on the current version".
 StayDoesNotRestart ==
   stayed =>
     /\ restartCount = 0

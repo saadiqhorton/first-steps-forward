@@ -24,7 +24,7 @@ const railItem = (shell: Page, name: string) =>
 const views = (launched: Launched) => main(launched.app, (api) => api.views());
 const nameOf = (f: Fixture, first: boolean) => (first ? "127.0.0.1" : `127.0.0.1:${f.port}`);
 
-test("connects by typed address and shows that server's own ADE", async () => {
+test("connects by typed address and shows that server's own FSF", async () => {
   const a = await fixture({ name: "alpha" });
   l = await launch();
   await expect(l.shell.getByRole("heading", { name: "Where to?" })).toBeVisible();
@@ -239,7 +239,7 @@ test("every web contents is sandboxed and isolated; server views get only the sp
   expect(csp).toBe(false);
 });
 
-test("a server that needs its token shows ADE's unlock screen; a pasted sign-in link signs in", async () => {
+test("a server that needs its token shows FSF's unlock screen; a pasted sign-in link signs in", async () => {
   const a = await fixture({ name: "locked", auth: true, token: "good-token" });
   l = await launch();
   await connectByAddress(l.shell, a.origin);
@@ -336,7 +336,7 @@ test("Start FSF runs `fsf` from PATH, connects, and stops only what it started",
   await expect(row).toContainText("Not running");
 });
 
-test("Start FSF opens Output on the card, shows what ADE printed, and it can be closed", async () => {
+test("Start FSF opens Output on the card, shows what FSF printed, and it can be closed", async () => {
   const fake = await launchBinRoot(["fsf"]);
   l = await launch({ pathFirst: [fake], isolatedPath: true, env: { FAKE_FSF_LATER: "e2e: a line printed after ready" } });
   const row = l.shell.locator('[data-srv="local"]');
@@ -390,7 +390,7 @@ test("FSF already answering on the local port: connect, don't start a second one
   l = await launch({ pathFirst: [fake], isolatedPath: true, localPort: running.port });
   const row = l.shell.locator('[data-srv="local"]');
   await expect(row).toContainText("Already running");
-  // Any ADE on this computer can be stopped from here (local-stop.spec.ts stops one).
+  // Any FSF on this computer can be stopped from here (local-stop.spec.ts stops one).
   await expect(row.getByRole("button", { name: "Stop" })).toBeVisible();
   await row.getByRole("button", { name: "Connect" }).click();
   const page = await serverPage(l.app, running.origin);

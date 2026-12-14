@@ -9,7 +9,7 @@ export type Hello = {
   tls: boolean;
   /** The certificate fingerprint the server announces. A hint for wording errors; never trusted. */
   fingerprint?: string;
-  /** It has POST /api/shutdown; older ADE leaves this out. */
+  /** It has POST /api/shutdown; older FSF leaves this out. */
   canShutdown?: true;
 };
 
@@ -18,7 +18,7 @@ const isFingerprint = (value: unknown): value is string => typeof value === "str
 const clean = (value: unknown, max: number): string =>
   typeof value === "string" ? value.replace(/\p{Cc}/gu, " ").replace(/\s+/g, " ").trim().slice(0, max) : "";
 
-/** Validate a hello body. `null` when it isn't ADE's: `ade` must be exactly true. */
+/** Validate a hello body. `null` when it isn't FSF's: `fsf` must be exactly true. */
 export function parseHello(body: unknown): Hello | null {
   if (!body || typeof body !== "object") return null;
   const b = body as Record<string, unknown>;

@@ -148,5 +148,5 @@ test("POST /api/mkdir creates one folder for the picker", async () => {
   assert.equal(nested.status, 400);
 });
 
-// On exit, not in test.after(): ADE's last workspace save can land after the tests end.
+// On exit, not in test.after(): FSF's last workspace save can land after the tests end.
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));

@@ -1,4 +1,4 @@
-// `npm run desktop` / `npm run desktop:dist`: one command for ADE Desktop from a fresh clone.
+// `npm run desktop` / `npm run desktop:dist`: one command for FSF Desktop from a fresh clone.
 // Installs desktop/ dependencies only when missing (npm ci), then runs the chosen desktop script.
 // Downloads stay in desktop/.cache (desktop/scripts/run.mjs sets that), never ~/.cache.
 import crossSpawn from "cross-spawn";

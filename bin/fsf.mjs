@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The `fsf` command: `fsf [--port N] [--host H | --remote] [--open] [--stock]` serves the UI and
-// API from one process (with kept Customize ADE changes, a thin supervisor runs the kept version
+// API from one process (with kept Customize FSF changes, a thin supervisor runs the kept version
 // as a child: src/local/supervisor.mjs), `fsf doctor` reports what this machine is missing, `fsf update` updates FSF itself,
 // and `fsf browser-setup` prepares a Linux host for the agent browser. The small runtime contract is
 // loaded before checking Node; the application modules stay dynamic so unsupported Node versions
@@ -50,7 +50,7 @@ function openBrowser(url) {
   child.unref();
 }
 
-/** The command that starts this ADE again, for "Restart ADE to use your changes". */
+/** The command that starts this FSF again, for "Restart FSF to use your changes". */
 function commandLine({ port, host, remote }) {
   const base =
     process.env.npm_command === "exec" ? "npx @dezignerdrugz/first-steps-forward" : "fsf";
@@ -85,8 +85,8 @@ async function supervise({ port, host, remote, open, dataDir, stockBin, announce
 
 /**
  * Let go of everything this server holds: its signal handlers, `--remote`'s extras (mDNS,
- * `tailscale serve`), the port, and ADE's services (saves flushed, agent browser closed).
- * Shared by "Restart ADE" (handOff) and stopping for good (POST /api/shutdown).
+ * `tailscale serve`), the port, and FSF's services (saves flushed, agent browser closed).
+ * Shared by "Restart FSF" (handOff) and stopping for good (POST /api/shutdown).
  */
 async function release(live) {
   for (const [signal, handler] of live.handlers) process.off(signal, handler);
@@ -103,7 +103,7 @@ async function release(live) {
 }
 
 /**
- * "Restart ADE" in stock one-process ADE: free the port, stop this server's
+ * "Restart FSF" in stock one-process FSF: free the port, stop this server's
  * services, and run the kept version under a supervisor in this same process
  * (the same stop() a dev-server reload uses), so Ctrl+C and the terminal keep working.
  */
@@ -215,7 +215,7 @@ async function main() {
   const supervised = process.env.FSF_SUPERVISED === "1" && typeof process.send === "function";
   const quiet = process.env.FSF_LAUNCH_QUIET === "1";
   const flags = { port, host: values.host, remote: values.remote };
-  // A tip, never a prompt: only the outermost ADE, only in a terminal, until a password is set.
+  // A tip, never a prompt: only the outermost FSF, only in a terminal, until a password is set.
   if (values.remote && !supervised && !quiet && process.stdin.isTTY) {
     const { needsPasswordTip } = await import("../src/local/password-cli.mjs");
     if (needsPasswordTip(dataDir))
@@ -250,7 +250,7 @@ async function main() {
       running: null,
       stockFlag: !!values.stock,
       command: commandLine(flags),
-      // Stock ADE in one process hands its port to a supervisor running the kept version.
+      // Stock FSF in one process hands its port to a supervisor running the kept version.
       restart: values.stock ? null : () => handOff({ ...flags, live, dataDir, stockBin }),
     });
   try {
@@ -262,7 +262,7 @@ async function main() {
       url = remote.url;
       live.server = remote.server;
       live.stopRemote = remote.stop;
-      // A terminal's Ctrl+C reaches `tailscale serve` too, but a plain `kill` of ADE would not.
+      // A terminal's Ctrl+C reaches `tailscale serve` too, but a plain `kill` of FSF would not.
       for (const signal of ["SIGINT", "SIGTERM"]) {
         const handler = () => {
           // Goodbye packets for the mDNS announcement take a moment; never hang on them.

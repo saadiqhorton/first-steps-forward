@@ -1,7 +1,7 @@
 // Adapted from T3 Code (https://github.com/pingdotgg/t3code): apps/web/src/components/preview/previewMiniPlayerLayout.ts.
 // Copyright (c) 2026 T3 Tools Inc. MIT License; see THIRD_PARTY_NOTICES.md.
 //
-// Geometry for the floating browser preview. ADE has no composer or details card, so the
+// Geometry for the floating browser preview. FSF has no composer or details card, so the
 // T3 obstacle avoidance is left out; everything else follows the T3 numbers.
 
 export const MINI_PLAYER_EDGE_GAP = 12;

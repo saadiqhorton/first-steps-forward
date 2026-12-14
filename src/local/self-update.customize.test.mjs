@@ -1,7 +1,7 @@
-// "Update ADE" on a server with kept Customize changes: the new base is installed, then Customize's
-// own updater re-applies the kept changes (scripted agent, real git and checks), and ADE restarts
+// "Update FSF" on a server with kept Customize changes: the new base is installed, then Customize's
+// own updater re-applies the kept changes (scripted agent, real git and checks), and FSF restarts
 // into the result only when that worked. Injected: the npm registry, a fake `npm`, the agent, and
-// the launcher. HOME is remapped before anything could resolve ADE's data dir.
+// the launcher. HOME is remapped before anything could resolve FSF's data dir.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -11,7 +11,7 @@ import path from "node:path";
 import { tempDir, git, makeStockRepo } from "./customize/fixture.test-helper.mjs";
 
 /**
- * ADE's restart is Customize's switch's job once it is handed off, and it runs a moment after
+ * FSF's restart is Customize's switch's job once it is handed off, and it runs a moment after
  * the update settles. Wait for it (bounded) instead of reading it one tick too early, which
  * failed under a loaded full run.
  */
@@ -51,7 +51,7 @@ function release(root, version, edit) {
   return dir;
 }
 
-/** Customize with one kept change, a fake global ADE install, a registry offering 1.3.0, and ADE's updater on top. */
+/** Customize with one kept change, a fake global FSF install, a registry offering 1.3.0, and FSF's updater on top. */
 async function harness({ newRelease }) {
   const dataDir = tempDir("fsf-selfcust-data-");
   const root = makeStockRepo();
@@ -111,7 +111,7 @@ async function harness({ newRelease }) {
   await customize.keep(created.id);
   await customize.idle();
 
-  // ADE's own install and the registry; `npm install -g` makes the new release the installed one.
+  // FSF's own install and the registry; `npm install -g` makes the new release the installed one.
   const fsfRoot = path.join(
     dataDir,
     "global",
@@ -205,7 +205,7 @@ const conflicting = (root) =>
   release(root, "1.3.0", write("src/feature.txt", "one\ntwo\nthree\nfour but different\n"));
 const RESOLVED = "one\ntwo\nthree\nfour but different\nfour\n";
 
-test("kept changes are re-applied onto the new version by Customize, then ADE restarts into it", async () => {
+test("kept changes are re-applied onto the new version by Customize, then FSF restarts into it", async () => {
   const h = await harness({
     newRelease: (root) => release(root, "1.3.0", write("src/other.txt", "new in 1.3.0\n")),
   });
@@ -220,7 +220,7 @@ test("kept changes are re-applied onto the new version by Customize, then ADE re
   assert.deepEqual(await restartsOnce(h), [1]);
   assert.equal(after.customize.status, "done");
   assert.equal(after.customize.to, "1.3.0");
-  // The new base with the kept change intact, and a build of it is what ADE restarts into.
+  // The new base with the kept change intact, and a build of it is what FSF restarts into.
   assert.equal(
     readFileSync(path.join(h.source, "src", "feature.txt"), "utf8"),
     "one\ntwo\nthree\nfour\n",
@@ -235,7 +235,7 @@ test("kept changes are re-applied onto the new version by Customize, then ADE re
   );
 });
 
-test("a change that can't be re-applied needs you; Let the agent try again resolves it, then ADE restarts", async () => {
+test("a change that can't be re-applied needs you; Let the agent try again resolves it, then FSF restarts", async () => {
   const h = await harness({ newRelease: conflicting });
   const view = await h.toNeedsYou();
   assert.equal(view.status, "needs-you");
@@ -249,7 +249,7 @@ test("a change that can't be re-applied needs you; Let the agent try again resol
   assert.equal(readFileSync(path.join(h.source, "src", "feature.txt"), "utf8"), RESOLVED);
 });
 
-test("Update without it: the change is left out and ADE restarts into the new version", async () => {
+test("Update without it: the change is left out and FSF restarts into the new version", async () => {
   const h = await harness({ newRelease: conflicting });
   const view = await h.toNeedsYou();
   await h.customize.skipUpdate(view.changes[0].id);

@@ -33,28 +33,28 @@ npm run build
 PORT=3999 npm start
 
 # terminal 2, from the repository root
-ADE_DESKTOP_LOCAL_PORT=3999 ADE_DESKTOP_USER_DATA=../test-tmp/desk npm run desktop
+FSF_DESKTOP_LOCAL_PORT=3999 FSF_DESKTOP_USER_DATA=../test-tmp/desk npm run desktop
 ```
 
-`PORT=3999` keeps the server off 3100, which the installed `ade` uses. To keep FSF's data out of your real `~/.ade/`, start the server with `HOME` set to a scratch folder.
+`PORT=3999` keeps the server off 3100, which the installed `fsf` uses. To keep FSF's data out of your real `~/.fsf/`, start the server with `HOME` set to a scratch folder.
 
 | Variable                 | Default                                             | What it does                                                                                                      |
 | ------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `ADE_DESKTOP_LOCAL_PORT` | `3100`                                              | Port of "This computer's" FSF: the port it probes and starts, and the port a bare typed address gets.             |
-| `ADE_DESKTOP_USER_DATA`  | The `ADE Desktop` folder in your app-data directory | Where `servers.json`, `settings.json` and `logs/local-ade.log` live. A relative path is resolved from `desktop/`. |
-| `ADE_DESKTOP_MAX_LIVE`   | `4`                                                 | How many server views stay loaded at once (1 to 32).                                                              |
+| `FSF_DESKTOP_LOCAL_PORT` | `3100`                                              | Port of "This computer's" FSF: the port it probes and starts, and the port a bare typed address gets.             |
+| `FSF_DESKTOP_USER_DATA`  | The `FSF Desktop` folder in your app-data directory | Where `servers.json`, `settings.json` and `logs/local-fsf.log` live. A relative path is resolved from `desktop/`. |
+| `FSF_DESKTOP_MAX_LIVE`   | `4`                                                 | How many server views stay loaded at once (1 to 32).                                                              |
 
-Switches that start with `ADE_DESKTOP_` and are not in this table exist only for tests and work only with `ADE_DESKTOP_E2E=1`.
+Switches that start with `FSF_DESKTOP_` and are not in this table exist only for tests and work only with `FSF_DESKTOP_E2E=1`.
 
 ### How the app finds or starts a server
 
-The code is `desktop/main/local-ade.ts` and `desktop/main/discovery.ts`.
+The code is `desktop/main/local-fsf.ts` and `desktop/main/discovery.ts`.
 
 1. **This computer.** The app probes `http://127.0.0.1:<port>`. If an FSF answers (`GET /api/hello`, with a page-title fallback for older versions), it connects and starts nothing.
-2. **Start FSF.** If nothing answers, the connect screen offers to start one. The app looks for `ade` on `PATH` and runs `ade --port <port>` as an argument array, never through a shell. It gives FSF 60 seconds to answer.
-3. **No `ade` installed.** It offers `npx -y @dezignerdrugz/ade@latest --port <port>`, only after you confirm, and waits up to 180 seconds.
-4. **Quitting** leaves a server it started running, because an agent may be mid-turn. Its output goes to `<userData>/logs/local-ade.log`. Stop ends a process this app instance started, or asks another FSF to stop with `POST /api/shutdown`.
-5. **Other computers.** The app also lists ADEs it finds on your network (mDNS `_ade._tcp`) and on Tailscale, and you can type any address. Each candidate is confirmed with `GET /api/hello` before it is shown.
+2. **Start FSF.** If nothing answers, the connect screen offers to start one. The app looks for `fsf` on `PATH` and runs `fsf --port <port>` as an argument array, never through a shell. It gives FSF 60 seconds to answer.
+3. **No `fsf` installed.** It offers `npx -y @dezignerdrugz/first-steps-forward@latest --port <port>`, only after you confirm, and waits up to 180 seconds.
+4. **Quitting** leaves a server it started running, because an agent may be mid-turn. Its output goes to `<userData>/logs/local-fsf.log`. Stop ends a process this app instance started, or asks another FSF to stop with `POST /api/shutdown`.
+5. **Other computers.** The app also lists FSF servers it finds on your network (mDNS `_fsf._tcp`) and on Tailscale, and you can type any address. Each candidate is confirmed with `GET /api/hello` before it is shown.
 
 ## Checks
 
@@ -74,11 +74,11 @@ From the repository root, `npm run desktop:dist` builds for the system you are o
 
 | Script               | Output in `desktop/release/`                                                                                |
 | -------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `npm run dist:linux` | `ADE-Desktop-<version>-linux-x86_64.AppImage`, `ADE-Desktop-<version>-linux-x64.tar.gz`, `latest-linux.yml` |
-| `npm run dist:win`   | `ADE-Desktop-Setup-<version>-win-x64.exe` (NSIS), `latest.yml`                                              |
-| `npm run dist:mac`   | `ADE-Desktop-<version>-mac-universal.dmg` and `.zip`, `latest-mac.yml`                                      |
+| `npm run dist:linux` | `FSF-Desktop-<version>-linux-x86_64.AppImage`, `FSF-Desktop-<version>-linux-x64.tar.gz`, `latest-linux.yml` |
+| `npm run dist:win`   | `FSF-Desktop-Setup-<version>-win-x64.exe` (NSIS), `latest.yml`                                              |
+| `npm run dist:mac`   | `FSF-Desktop-<version>-mac-universal.dmg` and `.zip`, `latest-mac.yml`                                      |
 
-All three run `electron-builder` with `--publish never`, so building never uploads anything. The packaging settings are in `desktop/electron-builder.yml`. There is deliberately no `pacman` target. Electron fuses are set on every packaged binary; check one with `npx @electron/fuses read --app release/linux-unpacked/ade-desktop`.
+All three run `electron-builder` with `--publish never`, so building never uploads anything. The packaging settings are in `desktop/electron-builder.yml`. There is deliberately no `pacman` target. Electron fuses are set on every packaged binary; check one with `npx @electron/fuses read --app release/linux-unpacked/fsf-desktop`.
 
 A universal macOS build needs both `sherpa-onnx-darwin-arm64` and `sherpa-onnx-darwin-x64`. npm installs only the one for your CPU, so on an Apple Silicon Mac add the other with `npm install --no-save --force --os=darwin --cpu=x64 sherpa-onnx-darwin-x64@2.0.3`.
 
@@ -103,7 +103,7 @@ The updater reads a published, non-draft, non-prerelease release. Its source is 
 
 **The first start hangs on "Downloading Electron binary".** Electron's binary downloads to `desktop/.cache/electron` on first use. Re-run once the network is back.
 
-**Port 3100 is already in use.** Another FSF is running. Connect to it, or set `ADE_DESKTOP_LOCAL_PORT` to another port.
+**Port 3100 is already in use.** Another FSF is running. Connect to it, or set `FSF_DESKTOP_LOCAL_PORT` to another port.
 
 **No window on a headless Linux machine.** Run `xvfb-run -a npm run desktop`. The Playwright tests need no display.
 

@@ -8,7 +8,7 @@ import type { ThreadTrace } from "./workspaceChatTrace.mjs";
  * Deliberately the same shape as `ActivityPanel` (and the same rows): a full-height `aside`,
  * `label-section` headings, an agent-context `card-panel`, and `ActivityLogs` under "Logs".
  * A Luna thread has no project checks, so there is no Checks section. The notice, error and
- * permission entries ADE writes into a thread are already part of `trace.lines`, so they show
+ * permission entries FSF writes into a thread are already part of `trace.lines`, so they show
  * as the readable rows `ActivityLogs` builds rather than as raw JSON.
  */
 export function AssistantActivityPanel({

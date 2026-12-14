@@ -38,7 +38,7 @@ test("classifyFailure prefers API codes and falls back to handshake wording", ()
     "timeout",
   );
   assert.equal(
-    classifyFailure({ message: "Fixture speaks ACP protocol version 99; ADE supports version 1." }),
+    classifyFailure({ message: "Fixture speaks ACP protocol version 99; FSF supports version 1." }),
     "protocol",
   );
   assert.equal(

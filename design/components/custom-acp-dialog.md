@@ -2,7 +2,7 @@
 
 ## 1. Metadata
 - **Name:** CustomAcpDialog
-- **Category:** ADE / overlay
+- **Category:** FSF / overlay
 - **Status:** active
 - **Source:** `src/components/fsf/CustomAcpDialog.tsx`, `CustomAcpSection.tsx`
 
@@ -37,4 +37,4 @@
 ```
 
 ## 8. Cross-references
-- AgentsPanel, HarnessDialog, AgentPicker, `.agents/skills/verify-ade-harnesses/features/custom-acp.md`
+- AgentsPanel, HarnessDialog, AgentPicker, `.agents/skills/verify-fsf-harnesses/features/custom-acp.md`

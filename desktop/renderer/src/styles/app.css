@@ -1,9 +1,9 @@
 /* FSF Desktop shell: the Server rail (workshop Option 6) and the Address bar connect
  * screen (Option 2), ported from artifacts/desktop-shell-workshop/shared.css and
- * options/option-2.js / option-6.js. Tokens only: colours come from ADE's src/styles.css
+ * options/option-2.js / option-6.js. Tokens only: colours come from FSF's src/styles.css
  * (generated into ../../generated/fsf-colors.css), sizes from tokens.css/foundation.css. */
 
-/* Shell-local tokens, built from ADE's. */
+/* Shell-local tokens, built from FSF's. */
 :root {
   --shell-ring-accent: inset 0 0 0 var(--border-width-thick) var(--accent);
   --shell-ring-strong: inset 0 0 0 var(--border-width-hairline) var(--border-strong);
@@ -133,7 +133,7 @@ svg.i {
 .btn-quiet:active {
   transform: scale(0.97);
 }
-/* ADE Button variant="ghost" (src/components/arc/button/button.module.css): text at rest,
+/* FSF Button variant="ghost" (src/components/arc/button/button.module.css): text at rest,
  * pointer and highlight on hover/press. Row actions use it. */
 .btn-ghost {
   color: var(--text-secondary);
@@ -171,7 +171,7 @@ svg.i {
   opacity: var(--opacity-disabled);
   pointer-events: none;
 }
-/* ADE TopBar ICON_BUTTON */
+/* FSF TopBar ICON_BUTTON */
 .icon-btn {
   display: grid;
   place-items: center;
@@ -727,7 +727,7 @@ kbd {
   text-align: center;
 }
 
-/* ---- ADE password step (Option 2): inline under the address bar ---- */
+/* ---- FSF password step (Option 2): inline under the address bar ---- */
 .pw-card {
   margin-top: var(--space-3);
 }

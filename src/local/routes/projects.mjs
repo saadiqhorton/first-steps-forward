@@ -35,7 +35,7 @@ export async function projects(ctx) {
     json,
   } = ctx;
   if (req.method === "GET" && parts[0] === "browse") {
-    // Read-only directory listing for ADE's built-in folder picker. Same
+    // Read-only directory listing for FSF's built-in folder picker. Same
     // loopback/origin guards as every other route; never exposes file
     // contents, only directory names one level at a time.
     const query = new URL(req.url, "http://127.0.0.1").searchParams;

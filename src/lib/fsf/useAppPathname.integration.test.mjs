@@ -22,11 +22,11 @@ test(
     );
     await writeFile(
       path.join(root, "index.html"),
-      '<div id="root"><a href="/workspace/customize" class="inactive">Customize ADE</a></div><script type="module" src="/fixture.jsx"></script>',
+      '<div id="root"><a href="/workspace/customize" class="inactive">Customize FSF</a></div><script type="module" src="/fixture.jsx"></script>',
     );
     await writeFile(
       path.join(root, "fixture.jsx"),
-      `import React from "react"; import {hydrateRoot} from "react-dom/client"; import {useAppPathname} from "${path.resolve("src/lib/fsf/useAppPathname.ts")}"; function App(){const p=useAppPathname();return <a suppressHydrationWarning href="/workspace/customize" className={p.startsWith("/workspace/customize") ? "active" : "inactive"}>Customize ADE</a>} hydrateRoot(document.getElementById("root"),<App/>);`,
+      `import React from "react"; import {hydrateRoot} from "react-dom/client"; import {useAppPathname} from "${path.resolve("src/lib/fsf/useAppPathname.ts")}"; function App(){const p=useAppPathname();return <a suppressHydrationWarning href="/workspace/customize" className={p.startsWith("/workspace/customize") ? "active" : "inactive"}>Customize FSF</a>} hydrateRoot(document.getElementById("root"),<App/>);`,
     );
     const server = await createServer({
       configFile: false,

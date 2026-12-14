@@ -96,7 +96,7 @@ const SCENARIOS = [
   {
     id: "codex-plan-websearch",
     title: "Codex plan and web search are labeled",
-    expect: /Updated its plan|Looked something up|ade traces/,
+    expect: /Updated its plan|Looked something up|fsf traces/,
     lines: [
       MANIFEST,
       JSON.stringify({
@@ -105,7 +105,7 @@ const SCENARIOS = [
       }),
       JSON.stringify({
         type: "item.completed",
-        item: { id: "w", type: "web_search", query: "ade traces", status: "completed" },
+        item: { id: "w", type: "web_search", query: "fsf traces", status: "completed" },
       }),
     ],
   },

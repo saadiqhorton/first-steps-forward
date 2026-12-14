@@ -6,9 +6,9 @@ import { processesQuery } from "@/lib/fsf/queries";
 import { pageTitle } from "@/shared/product-name.mjs";
 
 /**
- * ADE's own processes, in every project. Agent servers stay in the right-pane
- * Processes tab; this page is the app itself and other ADE instances sharing the
- * ADE checkout, read-only.
+ * FSF's own processes, in every project. Agent servers stay in the right-pane
+ * Processes tab; this page is the app itself and other FSF instances sharing the
+ * FSF checkout, read-only.
  */
 export const Route = createFileRoute("/p/$projectId/processes")({
   head: () => ({ meta: [{ title: pageTitle("FSF processes") }] }),

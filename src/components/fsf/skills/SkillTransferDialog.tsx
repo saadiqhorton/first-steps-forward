@@ -27,7 +27,7 @@ type Props = {
 };
 
 /**
- * Move or copy one skill into another of ADE's own folders — from a project
+ * Move or copy one skill into another of FSF's own folders — from a project
  * into the machine-wide set, or the other way round. Moving removes the
  * original; copying leaves it where it is.
  */

@@ -1,17 +1,17 @@
-# ADE Product Design Spec
+# FSF Product Design Spec
 
-**Status:** Original product direction. Several open decisions in section 12 have since been settled; see the other pages in this folder for how ADE behaves today.  
+**Status:** Original product direction. Several open decisions in section 12 have since been settled; see the other pages in this folder for how FSF behaves today.  
 **Audience:** Product, design, and engineering  
-**Product:** ADE  
+**Product:** FSF  
 **Positioning:** A free, open-source workspace for building and shipping software with AI coding agents
 
 ## 1. Product vision
 
-ADE makes working with capable coding agents feel like working on a project, instead of juggling a collection of model-specific apps, terminals, browser tabs, and handoff notes.
+FSF makes working with capable coding agents feel like working on a project, instead of juggling a collection of model-specific apps, terminals, browser tabs, and handoff notes.
 
-A person should be able to open a project, describe a change in plain language, see the agent make it, try the result in a built-in preview, and move on. ADE keeps project switching, agent sessions, previews, local processes, and useful run status in one calm workspace. It should help people spend their attention on deciding what to build and getting it in front of users.
+A person should be able to open a project, describe a change in plain language, see the agent make it, try the result in a built-in preview, and move on. FSF keeps project switching, agent sessions, previews, local processes, and useful run status in one calm workspace. It should help people spend their attention on deciding what to build and getting it in front of users.
 
-ADE is a free, open-source alternative in the spirit of Enjoy.dev. The product itself should not require a paid subscription or time-limited trial. The first release is self-hosted only: ADE runs on the user’s own computer or infrastructure, and the project does not depend on an ADE-hosted service or relay. Model access is a separate concern: users can connect providers or local models they choose, and those providers may charge for inference.
+FSF is a free, open-source alternative in the spirit of Enjoy.dev. The product itself should not require a paid subscription or time-limited trial. The first release is self-hosted only: FSF runs on the user’s own computer or infrastructure, and the project does not depend on an FSF-hosted service or relay. Model access is a separate concern: users can connect providers or local models they choose, and those providers may charge for inference.
 
 ## 2. Problem
 
@@ -23,7 +23,7 @@ Solo builders and small teams often move between coding agents, IDEs, terminals,
 - Agent output exposes a lot of technical detail without making it clear what needs attention.
 - Builders spend time organizing work into systems instead of testing ideas with real users.
 
-ADE brings the working surface together and keeps the next useful action visible. It does not try to replace the codebase as the durable source of truth.
+FSF brings the working surface together and keeps the next useful action visible. It does not try to replace the codebase as the durable source of truth.
 
 ## 3. Target users
 
@@ -38,7 +38,7 @@ ADE brings the working surface together and keeps the next useful action visible
 - Small product teams using AI coding agents for prototypes and routine changes.
 - Developers who want a local-first desktop workspace with replaceable agent and model integrations.
 
-ADE is not initially designed for regulated or safety-critical software delivery. Those use cases need organization-specific controls and review processes. ADE’s runtime should still provide meaningful safeguards; the product should not imply that quick iteration is appropriate for every codebase.
+FSF is not initially designed for regulated or safety-critical software delivery. Those use cases need organization-specific controls and review processes. FSF’s runtime should still provide meaningful safeguards; the product should not imply that quick iteration is appropriate for every codebase.
 
 ## 4. Product principles
 
@@ -47,7 +47,7 @@ ADE is not initially designed for regulated or safety-critical software delivery
 3. **Make the work visible.** Put the preview, running process, and the agent’s current state close to the task.
 4. **Hide machinery until it matters.** Git, logs, diffs, permissions, and runtime details are available when useful, but they do not dominate the default view.
 5. **Use simple defaults; add structure in response to evidence.** Don’t require task boards, long project bibles, agent hierarchies, or elaborate workflows to start.
-6. **Let users choose their agents.** ADE coordinates existing coding agents and model providers; it does not lock users into one model or require a proprietary inference service.
+6. **Let users choose their agents.** FSF coordinates existing coding agents and model providers; it does not lock users into one model or require a proprietary inference service.
 7. **Match safeguards to risk.** Routine reversible work should feel direct. Potentially destructive, external, or sensitive actions need clear controls and review.
 8. **Help users ship and learn.** The goal is a working change that can be tried by a person, not an ever-growing backlog or activity feed.
 
@@ -62,13 +62,13 @@ The project home gives a readable snapshot of what is useful now:
 - Recent completed work, with concise summaries and links to the actual code changes.
 - Workflows such as tests, CI, or deployment when configured.
 
-Avoid a dashboard full of charts, agent traces, and project-management ceremony. A new user should understand the project without asking an agent to explain ADE’s own status system.
+Avoid a dashboard full of charts, agent traces, and project-management ceremony. A new user should understand the project without asking an agent to explain FSF’s own status system.
 
 ### Start a task
 
-The primary action is **New task**. The user selects a project, writes a short request, optionally adds acceptance criteria or a screenshot, and chooses an agent/provider if they want to override the project default. ADE starts a fresh session with the right repository and a small, relevant context package.
+The primary action is **New task**. The user selects a project, writes a short request, optionally adds acceptance criteria or a screenshot, and chooses an agent/provider if they want to override the project default. FSF starts a fresh session with the right repository and a small, relevant context package.
 
-A task can run while the user views another project or session. Users may have several concurrent tasks, but ADE should not encourage overlapping edits to the same files. If scopes overlap, ADE should surface the conflict and offer isolation or sequencing. The same project should be usable through different supported coding agents without requiring handoff documents or ADE-specific project files.
+A task can run while the user views another project or session. Users may have several concurrent tasks, but FSF should not encourage overlapping edits to the same files. If scopes overlap, FSF should surface the conflict and offer isolation or sequencing. The same project should be usable through different supported coding agents without requiring handoff documents or FSF-specific project files.
 
 ### Work session
 
@@ -80,17 +80,17 @@ A session is a focused conversation associated with a project and a concrete cha
 - A preview when the project can be run.
 - Optional access to diff, files changed, logs, tool activity, and verification details.
 
-The user can steer or answer questions without writing a handoff document. They can switch agent/provider where supported; ADE should pass the relevant repository and task state directly and clearly disclose when a provider switch cannot preserve the prior conversation.
+The user can steer or answer questions without writing a handoff document. They can switch agent/provider where supported; FSF should pass the relevant repository and task state directly and clearly disclose when a provider switch cannot preserve the prior conversation.
 
 When the task is finished, the user can mark it complete. It leaves the active view but remains searchable and reopenable. Do not delete work or session history merely because a task is completed.
 
 ### Design workshop
 
-For visual work, users can ask an agent to explore a few options before changing the product. ADE should support disposable preview artifacts that can be compared side by side. The user selects a direction, gives concise feedback, then asks the agent to implement it. Workshop files are clearly marked as explorations and are not silently shipped as production code.
+For visual work, users can ask an agent to explore a few options before changing the product. FSF should support disposable preview artifacts that can be compared side by side. The user selects a direction, gives concise feedback, then asks the agent to implement it. Workshop files are clearly marked as explorations and are not silently shipped as production code.
 
 ### Preview and local processes
 
-ADE provides a built-in browser preview beside the task. It can start, open, stop, and show output for local development processes, so users do not have to remember which terminal owns a server. Multiple processes are named by project and purpose. The interface should explain which URL is local and which actions affect external environments.
+FSF provides a built-in browser preview beside the task. It can start, open, stop, and show output for local development processes, so users do not have to remember which terminal owns a server. Multiple processes are named by project and purpose. The interface should explain which URL is local and which actions affect external environments.
 
 ### Workflows
 
@@ -98,16 +98,16 @@ Users can run and monitor project workflows such as tests, CI, and deployment. T
 
 ### Mobile access
 
-The longer-term experience should let a user check project status, answer a question, start a task, or open a preview from a phone or another browser. A phone or another computer can already open the full ADE in its browser with `ade --remote` (see the README); an experience designed for small screens remains a later milestone, not a requirement for the first usable release.
+The longer-term experience should let a user check project status, answer a question, start a task, or open a preview from a phone or another browser. A phone or another computer can already open the full FSF in its browser with `fsf --remote` (see the README); an experience designed for small screens remains a later milestone, not a requirement for the first usable release.
 
 ## 6. Functional requirements
 
 ### MVP: self-hosted project workspace
 
 1. **Self-hosted deployment**
-   - Provide a straightforward setup for running ADE on the user’s own computer or infrastructure.
+   - Provide a straightforward setup for running FSF on the user’s own computer or infrastructure.
    - Keep project files, session data, process control, and previews under the user’s control.
-   - Do not require an ADE cloud account, hosted backend, hosted relay, or ADE-operated storage service.
+   - Do not require an FSF cloud account, hosted backend, hosted relay, or FSF-operated storage service.
    - Clearly document any optional third-party provider connection and what data it receives.
 
 2. **Projects**
@@ -126,7 +126,7 @@ The longer-term experience should let a user check project status, answer a ques
 
 4. **Simple sign-in and account selection**
    - Make the selected agent, provider, and account visible.
-   - Guide the user through sign-in inside ADE, using the provider’s OAuth or device authorization flow wherever supported. The normal setup path should not require API keys, editing JSON, environment variables, or terminal commands.
+   - Guide the user through sign-in inside FSF, using the provider’s OAuth or device authorization flow wherever supported. The normal setup path should not require API keys, editing JSON, environment variables, or terminal commands.
    - Detect supported agent installations and explain any required setup in plain language. Prefer launching the agent’s own sign-in flow over reimplementing or storing provider credentials.
    - If a provider does not offer a supported OAuth/device flow, explain that limitation before offering an optional credential entry path; never make manual configuration the default.
    - Allow switching among configured accounts and agents without a handoff document.
@@ -152,7 +152,7 @@ The longer-term experience should let a user check project status, answer a ques
 
 - Claude Code adapter and additional agent integrations, based on user demand and supported authentication paths.
 - Workflow integrations for CI and deployment providers.
-- Mobile controls designed for small screens, connecting only to a user-controlled ADE host unless the project later chooses to add a hosted service. (Browser access from another device already exists through `ade --remote`.)
+- Mobile controls designed for small screens, connecting only to a user-controlled FSF host unless the project later chooses to add a hosted service. (Browser access from another device already exists through `fsf --remote`.)
 - Optional project notes and pinned documents, without requiring them for agent context.
 - Safe concurrency support for independent tasks, with workspace isolation when tasks overlap.
 - Additional agent and model adapters, including local inference options.
@@ -189,7 +189,7 @@ The everyday interface stays light, while the execution layer enforces protectio
 
 These are runtime guarantees, not a reason to make every task feel like a compliance workflow. The amount of review should grow with the impact and reversibility of the requested action.
 
-## 8. What ADE will not require
+## 8. What FSF will not require
 
 - A Kanban board or backlog to use the product.
 - A long agent instruction file, project bible, or generated handoff note for every change.
@@ -202,17 +202,17 @@ These are runtime guarantees, not a reason to make every task feel like a compli
 
 ## 9. Nonfunctional requirements
 
-- **Self-hosted first:** The initial product runs on the user’s own machine or infrastructure. There is no ADE-hosted control plane, account requirement, relay, or storage dependency. Repository files remain under the user’s control; any optional remote execution or sync is explicit and clearly described.
+- **Self-hosted first:** The initial product runs on the user’s own machine or infrastructure. There is no FSF-hosted control plane, account requirement, relay, or storage dependency. Repository files remain under the user’s control; any optional remote execution or sync is explicit and clearly described.
 - **Open and replaceable:** Core project/session data uses documented, exportable formats. Agent and provider integrations are adapter-based.
 - **Reliable:** A crash or provider interruption must not lose the user’s request, completed edits, or recorded run state.
 - **Responsive:** Project switching, session navigation, and opening a local preview should feel immediate; long-running work must remain observable without blocking the workspace.
 - **Accessible:** Primary controls are keyboard accessible, status is not communicated by color alone, and nontechnical language is used by default.
 - **Private:** No telemetry by default; credentials are stored securely; remote exposure of a local preview requires deliberate configuration.
-- **Network exposure is opt-in and token-gated:** ADE binds loopback by default. Non-loopback exposure happens only through an explicit `ADE_HOST` + `ADE_TOKEN` configuration (`scripts/start-local.mjs` refuses a non-loopback bind without a token), and every API request from a non-loopback client must prove that token (bearer header or the browser's `HttpOnly` session cookie). Local agent CLIs and loopback clients remain exempt. With a token set, browsers reaching ADE through a local proxy such as `tailscale serve` must prove it too. `ade --remote` is the supported path for remote access: it makes and keeps the token, listens on the local network, adds a Tailscale link when Tailscale is connected, and prints a sign-in link that carries the token (see `docs/adr/0004-remote-access.md`).
+- **Network exposure is opt-in and token-gated:** FSF binds loopback by default. Non-loopback exposure happens only through an explicit `FSF_HOST` + `FSF_TOKEN` configuration (`scripts/start-local.mjs` refuses a non-loopback bind without a token), and every API request from a non-loopback client must prove that token (bearer header or the browser's `HttpOnly` session cookie). Local agent CLIs and loopback clients remain exempt. With a token set, browsers reaching FSF through a local proxy such as `tailscale serve` must prove it too. `fsf --remote` is the supported path for remote access: it makes and keeps the token, listens on the local network, adds a Tailscale link when Tailscale is connected, and prints a sign-in link that carries the token (see `docs/adr/0004-remote-access.md`).
 
 ## 10. Success measures
 
-Measure whether ADE reduces friction and helps users reach feedback, rather than whether it maximizes time in the app.
+Measure whether FSF reduces friction and helps users reach feedback, rather than whether it maximizes time in the app.
 
 - Time from opening a project to starting the first useful task.
 - Share of sessions that reach a clear outcome: implemented, deliberately stopped, or blocked with an explanation.
@@ -247,9 +247,9 @@ These should be resolved during implementation discovery without blocking the pr
 - Which additional coding-agent adapters should follow Codex, OpenCode, and Pi Agent?
 - Which platforms are first-class for the desktop workspace?
 - What session metadata is stored locally, and what export format is the minimum useful baseline?
-- If remote access is added, what secure connection method should users configure to reach their self-hosted ADE instance?
+- If remote access is added, what secure connection method should users configure to reach their self-hosted FSF instance?
 - Which project actions need confirmation in the first release, beyond destructive changes and external side effects?
 
 ## 13. Product acceptance test
 
-A first-time user can add a local project, sign in to a supported coding agent through a guided flow, ask it for a small feature in plain language, see the agent’s state, open the running preview, inspect what changed, and mark the task complete. The user can then start a separate task without preparing a handoff document or reorganizing the project into ADE-specific process files. If the agent needs input, the workspace makes that obvious. If a requested action could overwrite user work or change external state, ADE stops and explains the decision in plain language.
+A first-time user can add a local project, sign in to a supported coding agent through a guided flow, ask it for a small feature in plain language, see the agent’s state, open the running preview, inspect what changed, and mark the task complete. The user can then start a separate task without preparing a handoff document or reorganizing the project into FSF-specific process files. If the agent needs input, the workspace makes that obvious. If a requested action could overwrite user work or change external state, FSF stops and explains the decision in plain language.

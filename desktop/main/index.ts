@@ -285,7 +285,7 @@ app.whenReady().then(async () => {
   if (e2e) (globalThis as Record<string, unknown>)["__fsfDesktop"] = desktop.testApi();
 });
 
-// ADE started from here keeps running after quit: an agent may be mid-turn.
+// FSF started from here keeps running after quit: an agent may be mid-turn.
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
 });

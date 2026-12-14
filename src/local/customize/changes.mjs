@@ -233,7 +233,7 @@ const listOf = (labels) =>
   labels.length < 2 ? labels.join("") : `${labels.slice(0, -1).join(", ")} and ${labels.at(-1)}`;
 
 /**
- * How an automatic fix prompt shows in the conversation: one line from ADE,
+ * How an automatic fix prompt shows in the conversation: one line from FSF,
  * not the 80-line prompt the agent receives (`kind: "fsf"` marks the row).
  */
 export const fixPresentation = (failed, attempt) => ({

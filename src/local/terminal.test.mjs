@@ -60,7 +60,7 @@ test("host terminal runs a real shell in the selected project and closes cleanly
     assert.equal((await call(`/api/terminal/${id}/resize`, { cols: 100, rows: 30 })).status, 200);
     assert.equal((await call(`/api/terminal/${id}/resize`, { cols: 0, rows: 30 })).status, 400);
     assert.equal(
-      (await call(`/api/terminal/${id}/input`, { data: 'printf "__ADE_PTY_TEST__%s\\n" "$PWD"\r' }))
+      (await call(`/api/terminal/${id}/input`, { data: 'printf "__FSF_PTY_TEST__%s\\n" "$PWD"\r' }))
         .status,
       200,
     );
@@ -68,7 +68,7 @@ test("host terminal runs a real shell in the selected project and closes cleanly
     let output = "";
     for (
       let attempt = 0;
-      attempt < 30 && !output.includes(`__ADE_PTY_TEST__${projectPath}`);
+      attempt < 30 && !output.includes(`__FSF_PTY_TEST__${projectPath}`);
       attempt++
     ) {
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -77,7 +77,7 @@ test("host terminal runs a real shell in the selected project and closes cleanly
       cursor = read.body.cursor;
       output += read.body.data;
     }
-    assert.ok(output.includes(`__ADE_PTY_TEST__${projectPath}`));
+    assert.ok(output.includes(`__FSF_PTY_TEST__${projectPath}`));
   } finally {
     assert.equal((await call(`/api/terminal/${id}/close`, {})).status, 200);
   }
@@ -148,7 +148,7 @@ test(
       assert.equal(
         (
           await call(`/api/terminal/${id}/input`, {
-            data: "nohup sleep 30 >/dev/null 2>&1 & echo __ADE_JOB__$!\r",
+            data: "nohup sleep 30 >/dev/null 2>&1 & echo __FSF_JOB__$!\r",
           })
         ).status,
         200,
@@ -158,7 +158,7 @@ test(
         await new Promise((resolve) => setTimeout(resolve, 25));
         const output = await call(`/api/terminal/${id}?cursor=${cursor}`);
         cursor = output.body.cursor;
-        jobPid = Number(output.body.data.match(/__ADE_JOB__(\d+)/)?.[1] || 0);
+        jobPid = Number(output.body.data.match(/__FSF_JOB__(\d+)/)?.[1] || 0);
       }
       assert.ok(jobPid && running(jobPid), "the background job started");
       assert.equal((await call(`/api/terminal/${id}/close`, {})).status, 200);
@@ -277,5 +277,5 @@ test("host terminal rejects private-LAN peers when no token gate is configured",
   assert.equal(await lanCall("127.0.0.1"), 403);
 });
 
-// On exit, not in test.after(): ADE's last workspace save can land after the tests end.
+// On exit, not in test.after(): FSF's last workspace save can land after the tests end.
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));

@@ -1,9 +1,9 @@
-// The ADE password (ADR 0006). `fsf password` registers an OPAQUE record in `<dataDir>/pairing.json`;
-// ADE Desktop proves the password against it over TLS (`POST /api/pair/start` and `/finish`) and
+// The FSF password (ADR 0006). `fsf password` registers an OPAQUE record in `<dataDir>/pairing.json`;
+// FSF Desktop proves the password against it over TLS (`POST /api/pair/start` and `/finish`) and
 // receives a device key sealed under the OPAQUE session key. The password is never stored or sent.
 //
 // Certificate binding. @serenity-kit/opaque 1.1.0 has no `context` option, only `identifiers`, so
-// ADE uses the identifiers: the server identity is the ASCII hex SHA-256 of the certificate's DER
+// FSF uses the identifiers: the server identity is the ASCII hex SHA-256 of the certificate's DER
 // and the client identity is "fsf". They are fixed when the password is registered, so a client
 // that sees any other certificate gets `undefined` from `client.finishLogin` and cannot answer.
 import { createCipheriv, hkdfSync, randomBytes } from "node:crypto";
@@ -72,7 +72,7 @@ export function readPairing(dataDir) {
 export const pairingFileExists = (dataDir) => existsSync(pairingFile(dataDir));
 
 /**
- * Sets or changes the ADE password. Runs both halves of OPAQUE registration in this process, so
+ * Sets or changes the FSF password. Runs both halves of OPAQUE registration in this process, so
  * the password never leaves it, and keeps the server setup (the server's long-term key) when one
  * already exists. Existing paired devices are not touched.
  * @param {{ dataDir: string, password: string, fingerprint: string, now?: () => number }} options

@@ -1,4 +1,4 @@
-// On Windows in ADE Desktop the right pane took ~98% of the window and its divider moved the
+// On Windows in FSF Desktop the right pane took ~98% of the window and its divider moved the
 // wrong way after a drag. The old resize library worked in percentages of measured sizes and
 // hit-tested the whole document; panes are now pixel-sized and the seam captures the pointer.
 // This drives the built app with a real mouse: drags in both directions, the limits, a release
@@ -20,7 +20,7 @@ const MAIN_MIN = 480;
 const RIGHT_MIN = 300;
 const RAIL = 40;
 
-/** Starts the built ADE on a free port with HOME in a temp folder, never ~/.fsf. */
+/** Starts the built FSF on a free port with HOME in a temp folder, never ~/.fsf. */
 async function startFsf(t) {
   const sandbox = await mkdtemp(path.join(os.tmpdir(), "fsf-right-pane-resize-"));
   const home = path.join(sandbox, "home");
@@ -44,7 +44,7 @@ async function startFsf(t) {
       processes: [],
     }),
   );
-  // A fresh probe result, so ADE never runs the real agent CLIs on this machine.
+  // A fresh probe result, so FSF never runs the real agent CLIs on this machine.
   await writeFile(
     path.join(home, ".fsf", "agents-status.json"),
     JSON.stringify({ fetchedAt: Date.now(), agents: [] }),
@@ -75,7 +75,7 @@ async function startFsf(t) {
   });
   return new Promise((resolve, reject) => {
     let output = "";
-    const timer = setTimeout(() => reject(new Error(`ADE did not start:\n${output}`)), 30_000);
+    const timer = setTimeout(() => reject(new Error(`FSF did not start:\n${output}`)), 30_000);
     const read = (chunk) => {
       output += chunk;
       const match = output.match(/listening on (http:\/\/\S+)/);
@@ -86,7 +86,7 @@ async function startFsf(t) {
     };
     child.stdout.on("data", read);
     child.stderr.on("data", read);
-    child.on("exit", (code) => reject(new Error(`ADE exited with ${code}:\n${output}`)));
+    child.on("exit", (code) => reject(new Error(`FSF exited with ${code}:\n${output}`)));
   });
 }
 

@@ -1,4 +1,4 @@
-// Per-tab sound state for ADE's explicitly configured full-Chromium mode. Chrome's tabs API
+// Per-tab sound state for FSF's explicitly configured full-Chromium mode. Chrome's tabs API
 // controls the actual WebContents, including media elements, WebAudio, and cross-origin frames.
 // The worker has no externally connectable extension interface.
 export const AUDIO_EXTENSION_ID = "ikpnhjcnkphpkcgmhlmlgofdeajaodhp";

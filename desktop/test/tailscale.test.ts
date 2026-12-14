@@ -27,7 +27,7 @@ test("status: only a Running backend counts; online peers only; Self and trailin
   assert.deepEqual(parseTailscaleStatus({ BackendState: "Running", Peer: { a: null, b: { Online: true, TailscaleIPs: [] } } }), []);
 });
 
-test("peer origins: the https name first, then the tailnet address on ADE's port (IPv6 bracketed)", () => {
+test("peer origins: the https name first, then the tailnet address on FSF's port (IPv6 bracketed)", () => {
   assert.deepEqual(peerOrigins({ host: "s", dnsName: "s.t.ts.net", ip: "100.64.0.5" }, 3100), ["https://s.t.ts.net", "http://100.64.0.5:3100"]);
   assert.deepEqual(peerOrigins({ host: "s", dnsName: "", ip: "fd7a::5" }, 3100), ["http://[fd7a::5]:3100"]);
 });
@@ -75,7 +75,7 @@ test("CLI on Windows: PATH is searched with PATHEXT", () => {
 
 test("scan: confirmed peers only; a stopped, missing or broken Tailscale is an empty list", async () => {
   const studio = await startFixture({ name: "studio", hello: { name: "studio", version: "0.1.17" } });
-  const pixel = await startFixture({ title: "Plex" }); // answers, isn't ADE
+  const pixel = await startFixture({ title: "Plex" }); // answers, isn't FSF
   try {
     const one = (host: string, online = true) =>
       statusJson({ peers: [{ host, dns: `${host}.invalid.`, ips: ["127.0.0.1"], online }, { host: "gone", dns: "gone.invalid.", ips: ["127.0.0.1"], online: false }] });

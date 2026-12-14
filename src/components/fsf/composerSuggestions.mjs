@@ -21,7 +21,7 @@ export function replaceComposerTrigger(text, trigger, value) {
 }
 
 /**
- * Skills the slash menu offers: only ones added to ADE (this project or My ADE).
+ * Skills the slash menu offers: only ones added to FSF (this project or My FSF).
  * Skills merely found in `.agents`/`.claude` folders stay importable, not offered.
  */
 export function commandSkills(skills, query = "") {

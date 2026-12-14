@@ -3,7 +3,7 @@
 ## 1. Metadata
 
 - **Name:** HarnessDialog
-- **Category:** ADE / overlay
+- **Category:** FSF / overlay
 - **Status:** active
 - **Source:** `src/components/fsf/HarnessDialog.tsx`
 

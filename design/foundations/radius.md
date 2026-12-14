@@ -1,8 +1,8 @@
 # Radius
 
-Corner radii for controls, panels, and surfaces. ADE sizes Arc’s pill-like radii down for a dense workbench.
+Corner radii for controls, panels, and surfaces. FSF sizes Arc’s pill-like radii down for a dense workbench.
 
-Sources: Arc `foundation.css` defines the Arc tokens; ADE `:root` in `src/styles.css` overrides control/panel/surface values. `src/tokens.css` defines `--radius-xs`, `--radius-sm`, `--radius-lg`, `--radius-xl`. The Tailwind `@theme` block in `src/styles.css` maps `rounded-xs` … `rounded-2xl` onto the same scale.
+Sources: Arc `foundation.css` defines the Arc tokens; FSF `:root` in `src/styles.css` overrides control/panel/surface values. `src/tokens.css` defines `--radius-xs`, `--radius-sm`, `--radius-lg`, `--radius-xl`. The Tailwind `@theme` block in `src/styles.css` maps `rounded-xs` … `rounded-2xl` onto the same scale.
 
 ## Scale (Tailwind utilities)
 
@@ -19,7 +19,7 @@ The scale increases with each step.
 
 ## Tokens
 
-| Name | Resolves to (ADE effective) | When to use |
+| Name | Resolves to (FSF effective) | When to use |
 | --- | --- | --- |
 | `--radius-control` | `0.625rem` (10px) | Buttons, inputs, chips, segmented controls |
 | `--radius-panel` | `1rem` (16px) | Panels, dialogs, medium containers |
@@ -30,7 +30,7 @@ The scale increases with each step.
 | `--radius-lg` | `0.75rem` | Medium-large corners |
 | `--radius-xl` | `1rem` | Panel-sized corners |
 
-Arc foundation defaults (before ADE override): control `1.125rem`, panel `1.625rem`, surface `2.125rem`. Prefer the ADE-effective values above when documenting or mocking this app.
+Arc foundation defaults (before FSF override): control `1.125rem`, panel `1.625rem`, surface `2.125rem`. Prefer the FSF-effective values above when documenting or mocking this app.
 
 ## Light / dark
 
@@ -45,5 +45,5 @@ Radius is theme-invariant.
 ## Don't
 
 - Don't invent one-off `border-radius: 7px` values.
-- Don't use Arc’s larger marketing radii for dense ADE chrome without an explicit product decision.
+- Don't use Arc’s larger marketing radii for dense FSF chrome without an explicit product decision.
 - Don't mix pill and sharp corners on the same interactive cluster without hierarchy.

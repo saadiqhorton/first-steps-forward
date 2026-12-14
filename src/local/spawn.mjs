@@ -1,11 +1,11 @@
-// Cross-platform process launching for everything ADE starts: agent CLIs,
+// Cross-platform process launching for everything FSF starts: agent CLIs,
 // package-manager scripts (dev servers, checks), and harness installs.
 //
 // On Windows, npm/pnpm/yarn and npm-installed CLIs are `.cmd` shims. Node's
 // spawn() cannot run them without a shell: plain `npm` is ENOENT, and
 // `npm.cmd` is refused with EINVAL since the CVE-2024-27980 fix. cross-spawn
 // resolves the shim through PATHEXT and runs it via cmd.exe with every
-// argument escaped (including the double escaping .cmd files need), so ADE
+// argument escaped (including the double escaping .cmd files need), so FSF
 // keeps passing argument arrays and nothing is ever interpolated by a shell.
 // Elsewhere this is plain spawn(), so Linux/WSL/macOS behavior is unchanged.
 import { spawn, spawnSync } from "node:child_process";
@@ -95,8 +95,8 @@ export function runCommand(bin, args, opts = {}) {
 }
 
 /**
- * Stop a process ADE started, with everything it started: the whole process
- * group on POSIX (ADE spawns long-lived children detached), the tree on
+ * Stop a process FSF started, with everything it started: the whole process
+ * group on POSIX (FSF spawns long-lived children detached), the tree on
  * Windows. Takes the child or a bare pid; a missing pid is a no-op.
  * `signal` defaults to SIGTERM; pass SIGKILL when a linger after abort is over.
  * @param {import("node:child_process").ChildProcess | number | null | undefined} child
@@ -146,7 +146,7 @@ export function lingerThenKill(child, { termMs = 3000, killMs = 2000 } = {}) {
 }
 
 /**
- * Whether `pid` is alive and working in `directory`: how ADE recognises its
+ * Whether `pid` is alive and working in `directory`: how FSF recognises its
  * own processes after a restart, so it never signals a recycled pid.
  */
 export async function processRunsIn(pid, directory) {

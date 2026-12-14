@@ -1,4 +1,4 @@
-// Agent probing through ADE's API: the bootstrap poll must not re-probe the CLIs every few
+// Agent probing through FSF's API: the bootstrap poll must not re-probe the CLIs every few
 // seconds, while explicit refreshes still do. Stand-ins for the CLIs and npm on PATH log every
 // invocation, so the tests count the processes a probe really spawns.
 import test from "node:test";

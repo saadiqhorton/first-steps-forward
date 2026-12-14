@@ -42,7 +42,7 @@ export function ChangeHeader({
   const agents = useFsfState((s) => s.agents);
   const agent = agents.find((a) => a.id === change.agentId);
   const tone = TONE_CLASS[STATUS_META[change.status].tone];
-  // A kept change's line follows the switch: amber until ADE runs it, red if it didn't start.
+  // A kept change's line follows the switch: amber until FSF runs it, red if it didn't start.
   const keptTone =
     change.status !== "kept"
       ? null

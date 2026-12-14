@@ -1,4 +1,4 @@
-// ADE's right pane inside FSF Desktop, against a real ADE (see real-fsf.ts). On Windows the pane
+// FSF's right pane inside FSF Desktop, against a real FSF (see real-fsf.ts). On Windows the pane
 // took nearly the whole window, squeezing the conversation to a sliver, and dragging its divider
 // went past the limits. Opens Home first (as the app does), moves to Conversations inside the
 // page, then drags the divider hard both ways: the page keeps its 480px floor and the divider
@@ -34,7 +34,7 @@ async function dragDivider(page: Page, toX: number) {
 for (const zoom of [1, 0.9]) {
   test(`the right pane keeps its limits on open and while dragging (zoom ${zoom})`, async () => {
     fsf = await startRealFsf({ password: null, project: "p-pane", host: "127.0.0.1" });
-    // "This computer": the desktop finds the ADE already running on its local port.
+    // "This computer": the desktop finds the FSF already running on its local port.
     l = await launch({ localPort: fsf.port });
     await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1920, 1000));
     await l.shell.getByRole("region", { name: "This computer" }).getByRole("button", { name: "Connect" }).click({ timeout: 20_000 });

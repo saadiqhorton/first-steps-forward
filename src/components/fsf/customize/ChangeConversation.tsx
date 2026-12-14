@@ -26,8 +26,8 @@ interface FixPresentation {
 }
 
 /**
- * ADE's own follow-up after failed checks, as opposed to something the person typed. Uses the
- * message's presentation when the local service marks it, else ADE's fixed opening line.
+ * FSF's own follow-up after failed checks, as opposed to something the person typed. Uses the
+ * message's presentation when the local service marks it, else FSF's fixed opening line.
  */
 function fixPromptInfo(
   message: Message,
@@ -55,7 +55,7 @@ function names(checks: string[]) {
   return `${checks.slice(0, -1).join(", ")} and ${checks[checks.length - 1]}`;
 }
 
-/** A compact system row for ADE's automatic fix request; the full text stays one click away. */
+/** A compact system row for FSF's automatic fix request; the full text stays one click away. */
 function FixPromptRow({
   message,
   info,

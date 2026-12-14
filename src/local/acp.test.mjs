@@ -182,7 +182,7 @@ test("a fresh turn: handshake, Build mode, streamed text, compact tool logs", as
   ]);
   const init = received[0].params;
   assert.equal(init.protocolVersion, 1);
-  // ADE never becomes the agent's file server or shell.
+  // FSF never becomes the agent's file server or shell.
   assert.deepEqual(init.clientCapabilities, {
     fs: { readTextFile: false, writeTextFile: false },
     terminal: false,
@@ -240,7 +240,7 @@ test("a follow-up resumes the conversation and restores the recorded default mod
   assert.deepEqual(out.defaults, [], "only a fresh session reports its default");
 });
 
-test("session/load replays history that ADE already has: it is not shown again", async () => {
+test("session/load replays history that FSF already has: it is not shown again", async () => {
   const { out, received } = await turn({ FAKE_ACP_LOAD: "1" }, { resumeId: "s-old" });
   assert.ok(methods(received).includes("session/load"));
   assert.ok(!out.texts.join("").includes("OLD"));
@@ -362,7 +362,7 @@ test("an unsupported protocol version is refused before any session opens", asyn
   });
 });
 
-test("requests ADE did not advertise get Method not found", async () => {
+test("requests FSF did not advertise get Method not found", async () => {
   const { out } = await turn({ FAKE_ACP_SCENARIO: "fs" });
   assert.deepEqual(out.texts, ["fs:-32601"]);
 });
@@ -384,7 +384,7 @@ test("images go as image blocks when the agent accepts them", async () => {
   }
 });
 
-test("stop reasons pass through for ADE to judge", async () => {
+test("stop reasons pass through for FSF to judge", async () => {
   const { result } = await turn({ FAKE_ACP_SCENARIO: "refusal" });
   assert.deepEqual(result, { stopReason: "refusal" });
 });

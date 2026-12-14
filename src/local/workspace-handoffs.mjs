@@ -55,7 +55,7 @@ function comparePermission(target, source) {
 
 /**
  * @param {object} options
- * @param {any} options.state shared ADE workspace state
+ * @param {any} options.state shared FSF workspace state
  * @param {() => Promise<void>} options.save host persistence (locked, cross-process)
  * @param {(input: object) => Promise<any>} options.projectStart validated project launch
  * @param {(session: any, text: string, meta: object) => Promise<any>} options.sendToSession

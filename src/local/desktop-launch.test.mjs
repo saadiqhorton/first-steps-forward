@@ -11,7 +11,7 @@ test("targets per platform; dist is refused where it is unsupported", () => {
 });
 
 test("a desktop path with spaces and forwarded args stay single argv entries", () => {
-  const dir = "C:\\Users\\A B\\ade repo\\desktop";
+  const dir = "C:\\Users\\A B\\fsf repo\\desktop";
   assert.deepEqual(desktopInstallArgs(dir), ["--prefix", dir, "ci"]);
   assert.deepEqual(desktopRunArgs(dir, "dev", ["--flag", "a & b", '"q"']), [
     "--prefix",

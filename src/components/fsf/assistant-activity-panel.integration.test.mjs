@@ -13,7 +13,7 @@ const executablePath = process.env.FSF_TEST_CHROMIUM || "/usr/bin/chromium";
 /**
  * Luna's activity is the Shell's right pane, in the same shape as a project conversation's
  * Activity panel. This checks the parts a user reads: the agent context rows, the readable
- * activity rows (an ADE notice, an error and a permission ask must never surface as raw
+ * activity rows (an FSF notice, an error and a permission ask must never surface as raw
  * JSON), no project Checks section, and a clean empty state.
  */
 test(

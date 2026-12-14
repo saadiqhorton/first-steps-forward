@@ -29,7 +29,7 @@ test("development servers on separate ports use separate dependency caches", asy
   assert.ok(first.server.watch.ignored.includes("**/.pack/**"));
 });
 
-test("local Vite refuses network binds before mounting ADE's API", async () => {
+test("local Vite refuses network binds before mounting FSF's API", async () => {
   for (const [options, isPreview] of [
     [{ server: { host: true } }, false],
     [{ preview: { host: "0.0.0.0" } }, true],
@@ -47,7 +47,7 @@ test("local Vite refuses network binds before mounting ADE's API", async () => {
   }
 });
 
-test("Lovable's network-facing design sandbox never mounts ADE's local API", async (t) => {
+test("Lovable's network-facing design sandbox never mounts FSF's local API", async (t) => {
   const original = process.env.LOVABLE_SANDBOX;
   process.env.LOVABLE_SANDBOX = "1";
   t.after(() => {

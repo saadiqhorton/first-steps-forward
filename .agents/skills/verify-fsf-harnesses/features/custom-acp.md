@@ -1,6 +1,6 @@
 # Custom ACP add, validate, install, update
 
-A user adds a local ACP command from Agents & accounts. ADE handshakes `initialize` (15s). Optional install / update / version argv rows override detection. Missing custom harnesses Install with that argv; unknown source without argv is the only manual dead-end.
+A user adds a local ACP command from Agents & accounts. FSF handshakes `initialize` (15s). Optional install / update / version argv rows override detection. Missing custom harnesses Install with that argv; unknown source without argv is the only manual dead-end.
 
 ## Sub-features
 

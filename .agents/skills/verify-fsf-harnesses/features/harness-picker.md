@@ -1,6 +1,6 @@
 # Harness picker install and update
 
-The composer agent chip opens a dialog where every built-in (Codex, Claude Code, OpenCode, Pi) can be installed when missing or updated from its detected source. A source label sits under Update (`via npm`, `self-update`, `via Homebrew`, `via npm (user install)`). Built-ins never show a dead-end "ADE cannot tell" message.
+The composer agent chip opens a dialog where every built-in (Codex, Claude Code, OpenCode, Pi) can be installed when missing or updated from its detected source. A source label sits under Update (`via npm`, `self-update`, `via Homebrew`, `via npm (user install)`). Built-ins never show a dead-end "FSF cannot tell" message.
 
 ## Sub-features
 
@@ -35,6 +35,6 @@ Preconditions:
 ## Gotchas
 
 - Probe cache: after deleting a binary, `GET /api/agents` (not bootstrap) forces a new probe.
-- Arch `/usr` npm prefix is not writable. ADE rewrites to `$HOME/.npm-global`. Assert that prefix in `harness-command`.
-- `PORT=3100` is the operator's ADE. Doctor must reject it.
+- Arch `/usr` npm prefix is not writable. FSF rewrites to `$HOME/.npm-global`. Assert that prefix in `harness-command`.
+- `PORT=3100` is the operator's FSF. Doctor must reject it.
 - Homebrew, winget, scoop, pacman/AUR, and mise are **argv-only** on this Linux VM unless those tools exist. Do not claim them live.

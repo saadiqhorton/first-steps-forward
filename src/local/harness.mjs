@@ -1,5 +1,5 @@
 /**
- * Harness install/update jobs for ADE agent CLIs. What to install and how to
+ * Harness install/update jobs for FSF agent CLIs. What to install and how to
  * update comes from each agent adapter's `harness` profile.
  *
  * Latest-version checks use `npm view <pkg> version` as a registry convention;
@@ -108,7 +108,7 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-/** Detect the manager of the exact binary ADE will launch. */
+/** Detect the manager of the exact binary FSF will launch. */
 export async function detectInstallMethod(agent, deps) {
   const source = await detectInstallSource(agent, deps);
   if (source.method === "missing") return source;
@@ -139,7 +139,7 @@ export async function detectInstallMethod(agent, deps) {
 
   // Only use mise's global upgrade when the active binary and globally
   // configured installation agree. A tool provided by Node (e.g. a globally
-  // installed npm package) must never cause ADE to upgrade Node itself.
+  // installed npm package) must never cause FSF to upgrade Node itself.
   if (deps.run && (await deps.which("mise"))) {
     try {
       const [whichResult, pluginResult] = await Promise.all([
@@ -167,7 +167,7 @@ export async function detectInstallMethod(agent, deps) {
         }
       }
     } catch {
-      /* Unknown managers are never modified by ADE. */
+      /* Unknown managers are never modified by FSF. */
     }
   }
 
@@ -235,7 +235,7 @@ export async function latestVersion(
       const result = await checkBrewUpdate(brewItem, run);
       if (!result) throw new Error("Homebrew update check failed");
       // A pinned package is outdated by Homebrew's count but `brew upgrade`
-      // will refuse it, so ADE must not offer an update it cannot apply.
+      // will refuse it, so FSF must not offer an update it cannot apply.
       version = result.outdated && !result.pinned ? result.latestVersion : installedVersion;
     } else if (miseTool) {
       if (!miseUpdateCommand(agent, miseTool)) return null;

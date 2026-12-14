@@ -4,7 +4,7 @@ import remarkGfm from "remark-gfm";
 import { markdownBlocks } from "@/lib/fsf/markdownBlocks.mjs";
 
 // Agents write GitHub-flavored Markdown (tables, task lists, strikethrough,
-// bare links). Every Markdown surface in ADE renders through here so none of
+// bare links). Every Markdown surface in FSF renders through here so none of
 // them silently falls back to plain CommonMark.
 const remarkPlugins = [remarkGfm];
 

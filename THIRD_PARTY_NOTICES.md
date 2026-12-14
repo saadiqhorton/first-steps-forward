@@ -107,7 +107,7 @@ SOFTWARE.
 
 ## beUI
 
-FSF's Activity pane uses the Agent Activity component from beUI (https://beui.dev), copyright (c) 2026 Saurabh Chauhan, released under the MIT License. The files were copied as published, and each starts with a header naming the source. Where a file differs from the original, the change is marked `// ADE:`. The license text is also in `src/components/agents/BEUI-LICENSE`.
+FSF's Activity pane uses the Agent Activity component from beUI (https://beui.dev), copyright (c) 2026 Saurabh Chauhan, released under the MIT License. The files were copied as published, and each starts with a header naming the source. Where a file differs from the original, the change is marked `// FSF:`. The license text is also in `src/components/agents/BEUI-LICENSE`.
 
 Files copied from beUI:
 

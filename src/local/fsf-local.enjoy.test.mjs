@@ -327,7 +327,7 @@ test("optional built-in command overrides persist and win the next update", asyn
   }
 });
 
-test("an unknown-path Codex still updates with ADE's official npm installer", async () => {
+test("an unknown-path Codex still updates with FSF's official npm installer", async () => {
   const npm = path.join(binDir, "npm");
   writeFileSync(npm, '#!/bin/sh\necho "npm $*"\n');
   chmodSync(npm, 0o755);
@@ -380,7 +380,7 @@ test("a Homebrew-managed agent updates with its detected formula or cask", async
     }
     assert.equal(finished?.status, "succeeded");
     assert.deepEqual(finished.output, ["brew upgrade --cask codex"]);
-    // A package identity ADE cannot validate never becomes an update command.
+    // A package identity FSF cannot validate never becomes an update command.
     _setAgentsForTest([
       {
         ...seedAgents[0],
@@ -626,5 +626,5 @@ test("documents endpoint lists fixture Markdown files", async () => {
   assert.equal(res.json.documents[0].name, "guide.md");
 });
 
-// On exit, not in test.after(): ADE's last workspace save can land after the tests end.
+// On exit, not in test.after(): FSF's last workspace save can land after the tests end.
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));

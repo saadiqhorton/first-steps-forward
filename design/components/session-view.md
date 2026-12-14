@@ -2,13 +2,13 @@
 
 ## 1. Metadata
 - **Name:** SessionView
-- **Category:** ADE / content
+- **Category:** FSF / content
 - **Status:** active
 - **Source:** `src/components/fsf/SessionView.tsx`, `src/components/fsf/Composer.tsx`
 
 ## 2. Overview
 - When to use: The running conversation: messages, permissions, failure banners, composer, queued follow-ups.
-- Steer vs queue is one job, two moments: while the turn is running, Composer offers **Send now** / **Send later**. After ADE stops the process, the same items are **Waiting to send** with **Send these** / **Don't send**. Same `btn-amber` / `btn-quiet` `btn-sm` and `rounded-md` on both.
+- Steer vs queue is one job, two moments: while the turn is running, Composer offers **Send now** / **Send later**. After FSF stops the process, the same items are **Waiting to send** with **Send these** / **Don't send**. Same `btn-amber` / `btn-quiet` `btn-sm` and `rounded-md` on both.
 
 ## 3. Anatomy
 - Thread + goal + permission / dev-command cards
@@ -36,4 +36,4 @@ Composer while running:
 ```
 
 ## 8. Cross-references
-- Composer, SessionMessage, PermissionRequestCard, `.agents/skills/verify-ade-harnesses/features/steer-and-queue.md`
+- Composer, SessionMessage, PermissionRequestCard, `.agents/skills/verify-fsf-harnesses/features/steer-and-queue.md`

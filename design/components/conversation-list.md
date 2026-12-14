@@ -2,7 +2,7 @@
 
 ## 1. Metadata
 - **Name:** ConversationList
-- **Category:** ADE / navigation
+- **Category:** FSF / navigation
 - **Status:** active
 - **Source:** `src/components/fsf/ConversationList.tsx`
 
@@ -24,7 +24,7 @@
 - SegmentedControl call-site overrides for compact filter chrome
 
 ## 5. Props/API
-- No props — reads route params/search and ADE store (`useFsfState`, `useViewed`, search query)
+- No props — reads route params/search and FSF store (`useFsfState`, `useViewed`, search query)
 
 ## 6. States
 - filter selection, search empty vs results, active session highlight, unread

@@ -1,4 +1,4 @@
-// Tool invocation and MCP protocol handling for ADE's agent computer.
+// Tool invocation and MCP protocol handling for FSF's agent computer.
 import { SUPPORTED_PROTOCOLS, TOOLS } from "./computer-tool-schemas.mjs";
 
 export { TOOLS } from "./computer-tool-schemas.mjs";
@@ -55,7 +55,7 @@ const text = (value, isError = false) => ({
 
 /**
  * @param {{ api: string, projectId: string, sessionId?: string, fetchImpl?: typeof fetch }} options
- *   sessionId: the ADE session whose turn runs these tools, so a dev command proposal waits for
+ *   sessionId: the FSF session whose turn runs these tools, so a dev command proposal waits for
  *   the user's answer in that session
  */
 export function createToolCaller({ api, projectId, sessionId = "", fetchImpl = fetch }) {

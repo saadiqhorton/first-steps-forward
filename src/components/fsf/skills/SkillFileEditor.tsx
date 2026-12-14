@@ -27,7 +27,7 @@ type Props = {
 /**
  * Every file inside a skill: text opens in the editor, markdown switches
  * between source and document, images and other binaries get a preview. A
- * skill ADE only found is shown read-only with the same viewer.
+ * skill FSF only found is shown read-only with the same viewer.
  */
 export function SkillFileEditor({ projectId, skill, openFile, onOpenFile }: Props) {
   const queryClient = useQueryClient();

@@ -2,7 +2,7 @@
 
 ## 1. Metadata
 - **Name:** SkillCard
-- **Category:** ADE / skills
+- **Category:** FSF / skills
 - **Status:** active
 - **Source:** `src/components/fsf/skills/SkillCard.tsx`
 

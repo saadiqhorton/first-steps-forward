@@ -4,7 +4,7 @@
 let viewerId: string | null = null;
 
 function newId(): string {
-  // randomUUID exists only in secure contexts, and ADE can be opened over plain http on a LAN.
+  // randomUUID exists only in secure contexts, and FSF can be opened over plain http on a LAN.
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;

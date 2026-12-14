@@ -2,7 +2,7 @@
 
 ## Metadata
 
-- **Category:** ADE / feedback
+- **Category:** FSF / feedback
 - **Status:** active
 - **Source:** `src/components/fsf/SessionGoalCard.tsx` (rendered by `SessionView.tsx`)
 
@@ -10,7 +10,7 @@
 
 Show a persistent goal and its controls in the session footer, above the composer. The condition
 is primary; status, turn count, and any stop reason or reported evidence support it. “Agent reports
-goal met” is the agent's claim, not ADE verification.
+goal met” is the agent's claim, not FSF verification.
 
 ## Design
 

@@ -1,6 +1,6 @@
 import { request } from "./api";
 
-/** A process ADE manages, as the Processes UI reads it. */
+/** A process FSF manages, as the Processes UI reads it. */
 export interface ProcessRecord {
   id: string;
   projectId: string;
@@ -34,7 +34,7 @@ export interface ProcessOutput {
   source: "log";
 }
 
-/** ADE itself, shown only while the open project is the ADE checkout. */
+/** FSF itself, shown only while the open project is the FSF checkout. */
 export interface FsfSelf {
   app: { address: string | null; port: number } | null;
   unmanaged: { address: string; port: number }[];
@@ -72,7 +72,7 @@ export function startProcess(processId: string): Promise<ProcessRecord> {
   return request(`/api/processes/${encodeURIComponent(processId)}/start`, "POST");
 }
 
-/** Mark a process ADE could not confirm as good. */
+/** Mark a process FSF could not confirm as good. */
 export function acknowledgeProcess(processId: string): Promise<ProcessRecord> {
   return request<{ process: ProcessRecord }>(
     `/api/processes/${encodeURIComponent(processId)}/ack`,

@@ -175,7 +175,7 @@ function formatScalar(value) {
 
 /**
  * Read the frontmatter of a `SKILL.md`. Unknown keys are kept so a skill
- * written for another client (or an older ADE) survives a round trip.
+ * written for another client (or an older FSF) survives a round trip.
  */
 export function parseSkillDocument(text) {
   const source = typeof text === "string" ? text : "";

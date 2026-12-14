@@ -1,5 +1,5 @@
-// ADE updating itself from npm, with no network: a local registry, a fake `npm` and a fake
-// install folder. HOME is remapped before anything could resolve ADE's data dir.
+// FSF updating itself from npm, with no network: a local registry, a fake `npm` and a fake
+// install folder. HOME is remapped before anything could resolve FSF's data dir.
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
@@ -35,7 +35,7 @@ ${mode === "hang" ? "setInterval(() => {}, 1000);" : `http.createServer((q, r) =
 `;
 };
 
-/** A registry answering `latest`, and a global npm folder with ADE 0.1.17 installed. */
+/** A registry answering `latest`, and a global npm folder with FSF 0.1.17 installed. */
 async function fixture({
   latest = "0.1.18",
   failInstall = false,
@@ -180,7 +180,7 @@ test("npx is not updated in place; starting it again with @latest is the update"
   assert.match(npx.message, /starts again with `npx @dezignerdrugz\/first-steps-forward@latest`/);
 });
 
-test("an npx ADE still asks the registry and reports the newer version, to restart into", async () => {
+test("an npx FSF still asks the registry and reports the newer version, to restart into", async () => {
   const f = await fixture();
   const root = path.join(
     f.dir,
@@ -265,7 +265,7 @@ test("update: installs the exact version, then restarts only once no agent is wo
   assert.equal((await u.status()).state, "restarting");
 });
 
-test("nothing can restart ADE: installed, and it says to restart it yourself", async () => {
+test("nothing can restart FSF: installed, and it says to restart it yourself", async () => {
   const f = await fixture();
   const u = make(f);
   await u.refresh();
@@ -317,7 +317,7 @@ test("two concurrent starts give one job; the second is told it is busy", async 
   assert.equal(f.installs().length, 1, "only one npm install ran");
 });
 
-test("a yarn-style or unlisted project folder is not an install ADE can update", async () => {
+test("a yarn-style or unlisted project folder is not an install FSF can update", async () => {
   const f = await fixture();
   const project = path.join(f.dir, "yarnproj");
   const root = path.join(project, "node_modules", "@dezignerdrugz", "first-steps-forward");
@@ -365,7 +365,7 @@ test("a new version whose server never answers times out and is rolled back", as
   assert.equal(s.installedVersion, "0.1.17");
 });
 
-test("a server answering only the pre-rename ade hello is not the new version running, so it rolls back", async () => {
+test("a server answering only the pre-rename hello field is not the new version running, so it rolls back", async () => {
   const f = await fixture({ legacyStart: true });
   const u = make(f, { smokeTimeout: 800 });
   await u.refresh();

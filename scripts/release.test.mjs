@@ -5,12 +5,19 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import crossSpawn from "cross-spawn";
 import { checkMainCiGreen } from "./check-main-ci-green.mjs";
+import { stagedManifest } from "./package.mjs";
 import { releaseTarball, tarballDigest } from "./release-artifact.mjs";
 import { publishTarball, release } from "./release.mjs";
 import { ensureTestTmp } from "./run-tests.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const fixtures = path.join(root, "src", "local", "fixtures", "main-ci-runs");
+
+test("the packed tarball is named the way npm pack names the staged package", () => {
+  const { name } = stagedManifest({ version: "1.2.3" }, {}, {});
+  const npmName = `${name.replace(/^@/, "").replace("/", "-")}-1.2.3.tgz`;
+  assert.equal(path.basename(releaseTarball("/repo", "1.2.3")), npmName);
+});
 
 async function scratchDir(t) {
   const dir = await mkdtemp(path.join(process.env.TMPDIR || ensureTestTmp(), "release-test-"));

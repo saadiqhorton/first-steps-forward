@@ -3,7 +3,7 @@
 // Copyright (c) 2026 T3 Tools Inc. MIT License; see THIRD_PARTY_NOTICES.md.
 //
 // Browser layer for the agent computer: each project's headless Chrome context, launched on this
-// machine by browser-contexts.mjs. ADE works on the context's active page: viewer frames come
+// machine by browser-contexts.mjs. FSF works on the context's active page: viewer frames come
 // from one CDP screencast per viewer, human input goes straight to CDP Input.*, browser_* tools
 // use Playwright locators on aria refs, and computer_* tools drive the page by coordinates.
 // Pages present as ordinary Chrome, copies made with the viewer's keys reach the viewer's
@@ -46,7 +46,7 @@ const EDITABLE_AT_POINT_SCRIPT = `(x, y) => {
 
 async function reactContextAt(page, point) {
   try {
-    if (!(await page.evaluate(() => typeof globalThis.__adeReactGrab === "function"))) {
+    if (!(await page.evaluate(() => typeof globalThis.__fsfReactGrab === "function"))) {
       let installing = reactGrabInstalling.get(page);
       if (!installing) {
         installing = reactGrabSource.then(async (content) => {
@@ -76,9 +76,9 @@ async function reactContextAt(page, point) {
         if (!inner || inner === element) break;
         element = inner;
       }
-      if (!element || typeof globalThis.__adeReactGrab !== "function") return null;
+      if (!element || typeof globalThis.__fsfReactGrab !== "function") return null;
       const context = await Promise.race([
-        Promise.resolve(globalThis.__adeReactGrab(element)),
+        Promise.resolve(globalThis.__fsfReactGrab(element)),
         new Promise((resolve) => setTimeout(() => resolve(null), 5000)),
       ]);
       if (!context) return null;
@@ -423,7 +423,7 @@ class BrowserSession {
         return;
       }
       // A page opened by page script belongs to its opener's conversation. Pages explicitly
-      // created by ADE are claimed by the caller of #newPage instead.
+      // created by FSF are claimed by the caller of #newPage instead.
       void page
         .opener()
         .then((opener) => {
@@ -2212,7 +2212,7 @@ function browserIdleMs() {
 /**
  * One browser session per project, opened lazily on that project's headless Chrome context and
  * reopened after the context closes. A session nobody uses for `idleMs` and nobody watches is
- * closed, so an idle ADE leaves no Chrome running; the next call reopens it.
+ * closed, so an idle FSF leaves no Chrome running; the next call reopens it.
  * @param {{ contextFor: (projectId: string) => Promise<import("playwright-core").BrowserContext>, idleMs?: number }} options
  */
 export function createBrowserHub({

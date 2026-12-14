@@ -1,4 +1,4 @@
-// Every agent ADE can run, by id. Each `<id>.agent.mjs` file in this folder
+// Every agent FSF can run, by id. Each `<id>.agent.mjs` file in this folder
 // exports one agent adapter (see kit.mjs); adding an agent is adding a file.
 // Under Vite (the dev server's SSR and the production build) the files are
 // found with import.meta.glob; elsewhere (node --test, the config-loaded

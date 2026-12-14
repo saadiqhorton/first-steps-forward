@@ -1,5 +1,5 @@
 // @ts-check
-// Custom ACP harnesses the user adds in ADE settings: a display name, command,
+// Custom ACP harnesses the user adds in FSF settings: a display name, command,
 // argv, optional env and working directory. Stored in <dataDir>/custom-acp-agents.json
 // (0600). Secrets in env live only there and in the spawned process; the public
 // view and every error text omit them. Spawn is always an argv array (no shell).
@@ -237,7 +237,7 @@ export async function resolveExecutable(command, { which = findOnPath } = {}) {
 }
 
 /**
- * ACP initialize handshake. Speaks the same JSON-RPC ADE uses for built-in ACP
+ * ACP initialize handshake. Speaks the same JSON-RPC FSF uses for built-in ACP
  * agents. Does not authenticate; a later turn surfaces a real auth error.
  * @param {{ command: string, args?: string[], env?: Record<string, string>, cwd?: string, name?: string }} launch
  * @param {{ spawn?: typeof spawnCommand, which?: typeof findOnPath, timeoutMs?: number, clientVersion?: string }} [deps]

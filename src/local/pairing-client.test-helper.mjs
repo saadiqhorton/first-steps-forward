@@ -1,4 +1,4 @@
-// The ADE Desktop side of pairing, written out as the ADR describes it, for the server's tests.
+// The FSF Desktop side of pairing, written out as the ADR describes it, for the server's tests.
 // Everything here is the real @serenity-kit/opaque; nothing is mocked.
 import { createDecipheriv, createHash, hkdfSync } from "node:crypto";
 

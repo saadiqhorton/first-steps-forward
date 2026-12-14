@@ -8,7 +8,7 @@ const ok = (raw: string, port?: number) => {
   return r as Extract<typeof r, { ok: true }>;
 };
 
-test("a bare IP or host gets http and ADE's port", () => {
+test("a bare IP or host gets http and FSF's port", () => {
   assert.equal(ok("192.168.1.40").origin, "http://192.168.1.40:3100");
   assert.equal(ok("  studio-mac ").origin, "http://studio-mac:3100");
   assert.equal(ok("studio-mac").display, "studio-mac:3100");

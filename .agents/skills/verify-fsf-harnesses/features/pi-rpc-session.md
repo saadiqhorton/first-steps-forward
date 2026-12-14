@@ -1,6 +1,6 @@
 # Pi RPC session
 
-Pi runs as `pi --mode rpc`: JSONL commands on stdin, events on stdout (`src/local/adapters/pi-rpc.mjs`). ADE drives one process per turn. **Send now** calls Pi's steer; it does not spawn a second process. Abort clears Pi's harness queue then aborts.
+Pi runs as `pi --mode rpc`: JSONL commands on stdin, events on stdout (`src/local/adapters/pi-rpc.mjs`). FSF drives one process per turn. **Send now** calls Pi's steer; it does not spawn a second process. Abort clears Pi's harness queue then aborts.
 
 ## Sub-features
 
@@ -11,7 +11,7 @@ Pi runs as `pi --mode rpc`: JSONL commands on stdin, events on stdout (`src/loca
 ## How to get to it (user POV)
 
 - Choose **Pi** in the agent picker.
-- Start a task. Pi uses `/login` in its own TUI for credentials; ADE does not collect them.
+- Start a task. Pi uses `/login` in its own TUI for credentials; FSF does not collect them.
 - During a working turn, Send now joins the step (native steer copy).
 
 ## Driving it with Playwright
@@ -27,6 +27,6 @@ Preconditions:
 
 ## Gotchas
 
-- Pi's documented npm install uses `--ignore-scripts`. ADE's official installer matches that.
+- Pi's documented npm install uses `--ignore-scripts`. FSF's official installer matches that.
 - Native layout is `~/.pi/bin` / `~/.pi/agent`; that path is `self-update` (`pi update`), not npm.
 - Do not treat a missing `PI_API_KEY` crash as a passing RPC session.

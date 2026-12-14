@@ -22,9 +22,9 @@ async function rpcImages(attachments = []) {
 }
 
 /**
- * Drive one ADE turn over Pi RPC. The process is one turn: prompt, optional
- * steers, then wait for `agent_settled` (or exit). Follow-ups ADE owns stay
- * in ADE's queue so they remain editable until they go out.
+ * Drive one FSF turn over Pi RPC. The process is one turn: prompt, optional
+ * steers, then wait for `agent_settled` (or exit). Follow-ups FSF owns stay
+ * in FSF's queue so they remain editable until they go out.
  * @param {{ parse: Function, keepLog?: Function, heartbeatMs?: number, command: Function, prepare?: Function }} spec
  * @param {import("./kit.mjs").TurnInput} input
  * @param {import("./kit.mjs").TurnIO} io

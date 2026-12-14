@@ -1,12 +1,12 @@
 // @ts-check
 // Detect how an agent CLI (built-in or custom ACP) was installed, and map that
-// source onto an argv-only install/update command ADE can spawn. Never build a
+// source onto an argv-only install/update command FSF can spawn. Never build a
 // command by interpolating a string into a shell.
 import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-/** Methods ADE can install or update in-app. `other` is only the unknowable leftover. */
+/** Methods FSF can install or update in-app. `other` is only the unknowable leftover. */
 export const UPDATABLE_METHODS = new Set([
   "npm",
   "pnpm",
@@ -52,7 +52,7 @@ export function npmHarnessCommand(pkg, { latest = false, scripts = true, prefix 
   return ["npm", args];
 }
 
-/** npm packages ADE may treat as this agent's global install (primary first). */
+/** npm packages FSF may treat as this agent's global install (primary first). */
 export function harnessNpmPackages(agent) {
   const primary = agent?.harness?.pkg;
   const extra = Array.isArray(agent?.harness?.pkgs) ? agent.harness.pkgs : [];
@@ -159,7 +159,7 @@ export function installCommandFor(install, agent) {
 }
 
 /**
- * Map a detected source onto the argv ADE should spawn. Prefer the CLI's own
+ * Map a detected source onto the argv FSF should spawn. Prefer the CLI's own
  * self-update when one exists (except Homebrew/mise, which own the files).
  * @param {object} install
  * @param {object} agent
@@ -206,7 +206,7 @@ export function updateCommandFor(install, agent) {
 }
 
 /**
- * Short label for the updater ADE will spawn, shown under the Update chip.
+ * Short label for the updater FSF will spawn, shown under the Update chip.
  * @param {object} install
  * @param {object} agent
  * @returns {string | null}
@@ -255,7 +255,7 @@ export function updateSourceLabel(install, agent) {
 }
 
 /**
- * Detect the manager of the exact binary ADE will launch. Homebrew and mise
+ * Detect the manager of the exact binary FSF will launch. Homebrew and mise
  * are applied by the caller after this returns `other`.
  * @param {object} agent
  * @param {object} deps
@@ -585,7 +585,7 @@ async function detectNodeInstall({
       method === "npm" ? npmPrefixFromPackageDir(fromPath.pkgDir, pathImpl, platform) : null;
     const currentRoot = typeof deps.npmRoot === "function" ? await deps.npmRoot() : null;
     const currentPrefix = prefixFromNpmRoot(currentRoot, pathImpl, platform);
-    // When ADE's npm is a different Node than the CLI, pass --prefix so the
+    // When FSF's npm is a different Node than the CLI, pass --prefix so the
     // update lands in the tree that actually owns this binary.
     const npmPrefix =
       method === "npm" && prefix && currentPrefix && slash(prefix) !== slash(currentPrefix)

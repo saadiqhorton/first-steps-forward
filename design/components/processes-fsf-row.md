@@ -1,13 +1,13 @@
-# Processes Ade Row
+# Processes FSF Row
 
 ## 1. Metadata
 - **Name:** FsfRow
-- **Category:** ADE / processes
+- **Category:** FSF / processes
 - **Status:** active
 - **Source:** `src/components/fsf/processes/FsfRow.tsx`; related keycap chrome in `src/components/fsf/processes/processes.css`
 
 ## 2. Overview
-- When to use: Read-only process list row for this ADE window or another loopback ADE; opens address in browser preview when available.
+- When to use: Read-only process list row for this FSF window or another loopback FSF; opens address in browser preview when available.
 - When not to use: Editable process controls or generic list rows outside Processes pane.
 
 ## 3. Anatomy
@@ -36,7 +36,7 @@
 ```tsx
 import { FsfRow } from "@/components/fsf/processes/FsfRow";
 
-<FsfRow name="This ADE" note="this window" address={window.location.origin} />
+<FsfRow name="This FSF" note="this window" address={window.location.origin} />
 ```
 
 ## 8. Cross-references

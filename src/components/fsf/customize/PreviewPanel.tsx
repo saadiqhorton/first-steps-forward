@@ -54,7 +54,7 @@ function splitAddress(url: string) {
   }
 }
 
-/** The Preview tab: try the change in a separate ADE, shown in the agent browser. */
+/** The Preview tab: try the change in a separate FSF, shown in the agent browser. */
 export function PreviewPanel({
   change,
   expanded = false,

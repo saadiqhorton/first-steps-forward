@@ -21,11 +21,11 @@ export type ServerInfo = {
   error: string | null;
   /** The rail monogram: a letter or "#" plus a number, never a bare digit. */
   monogram: string;
-  /** Updating this ADE from here (its own /api/update); null when there is nothing to say. */
+  /** Updating this FSF from here (its own /api/update); null when there is nothing to say. */
   update: ServerUpdateInfo | null;
   /** Agents waiting for you on this server (0 when unknown, signed out or in view). */
   attention: number;
-  /** Paired with the ADE password: this app holds a device key for it (this run or remembered). */
+  /** Paired with the FSF password: this app holds a device key for it (this run or remembered). */
   paired: boolean;
   /** The device key is saved on this computer (survives a restart). */
   remembered: boolean;
@@ -33,7 +33,7 @@ export type ServerInfo = {
   certChanged: boolean;
 };
 
-/** One kept Customize change that could not be re-applied onto the new ADE. */
+/** One kept Customize change that could not be re-applied onto the new FSF. */
 export type ServerUpdateChange = {
   id: string;
   title: string;
@@ -44,15 +44,15 @@ export type ServerUpdateChange = {
   model: string | null;
 };
 
-/** What FSF Desktop knows about updating one server's ADE. */
+/** What FSF Desktop knows about updating one server's FSF. */
 export type ServerUpdateInfo = {
   /** What is newer: a version, or "3 new commits" for a source checkout. Null when nothing is. */
   available: string | null;
-  /** Why it can't update (a dirty checkout, an npx run, an old ADE), in its words; else null. */
+  /** Why it can't update (a dirty checkout, an npx run, an old FSF), in its words; else null. */
   note: string | null;
   phase: "idle" | "updating" | "reconnecting" | "installed" | "done" | "failed" | "needs-you";
   target: string | null;
-  /** An npx ADE on this computer: the update is stopping it and starting `npx …@latest`. */
+  /** An npx FSF on this computer: the update is stopping it and starting `npx …@latest`. */
   npx?: true;
   /** The progress line, "Updated to 0.1.18" or the failure. */
   message: string | null;
@@ -72,7 +72,7 @@ export type UpdateChoice =
 
 export type Answer<T> = ({ ok: true } & T) | { ok: false; error: string };
 
-/** The ADE password step: opened by the main process, drawn inline on the connect screen. */
+/** The FSF password step: opened by the main process, drawn inline on the connect screen. */
 export type PairingPrompt = {
   /** Names this step; every IPC call about it must carry it. */
   id: string;
@@ -85,7 +85,7 @@ export type PairingPrompt = {
   reason: "first" | "revoked" | "repair";
 };
 
-/** A server found on the network or on Tailscale and confirmed with ADE's own hello. */
+/** A server found on the network or on Tailscale and confirmed with FSF's own hello. */
 export type DiscoveredServer = {
   /** Its origin; also its identity in the list. */
   origin: string;
@@ -106,10 +106,10 @@ export type LocalState = {
   port: number;
   display: string;
   status: LocalStatus;
-  /** This app instance started the running FSF (stopping it kills that process; any other ADE is asked to stop). */
+  /** This app instance started the running FSF (stopping it kills that process; any other FSF is asked to stop). */
   owned: boolean;
   via: "fsf" | "npx" | null;
-  /** Last ~200 lines of ADE's output (ANSI removed), live while this app owns the ADE. */
+  /** Last ~200 lines of FSF's output (ANSI removed), live while this app owns the FSF. */
   log: string[];
   /** here: from the FSF this app started. earlier: the log file of one it started before; it may not be the one running now. */
   logFrom: "here" | "earlier";
@@ -156,7 +156,7 @@ export type ShellState = {
   discovery: Discovery;
   /** Linux only: safeStorage backend; "basic_text" means no system keyring. */
   keyring: { backend: string; warning: boolean };
-  /** The open ADE password step, if any. */
+  /** The open FSF password step, if any. */
   prompt: PairingPrompt | null;
   maxLive: number;
   update: UpdateState;
@@ -164,7 +164,7 @@ export type ShellState = {
 
 export type ConnectResult =
   | { ok: true; id: string }
-  /** The server needs the ADE password: the step is in `ShellState.prompt`. */
+  /** The server needs the FSF password: the step is in `ShellState.prompt`. */
   | { ok: false; kind: "password"; message: string; display?: string }
   | { ok: false; kind: "invalid" | "unreachable" | "not-fsf" | "local-stopped" | "pairing-off"; message: string; display?: string };
 
@@ -186,7 +186,7 @@ export type ShellApi = {
   retry(id: string): Promise<void>;
   disconnect(id: string): Promise<void>;
   forget(id: string): Promise<ForgetResult>;
-  /** Send the ADE password for the open step. */
+  /** Send the FSF password for the open step. */
   pair(promptId: string, password: string, remember: boolean): Promise<PairResult>;
   cancelPair(promptId: string): Promise<void>;
   /** After a changed certificate: forget this server's pin and key, then open the password step. */
@@ -194,7 +194,7 @@ export type ShellApi = {
   removeFromRail(id: string): Promise<void>;
   removeSaved(id: string): Promise<void>;
   startLocal(useNpx: boolean): Promise<void>;
-  /** Stop ADE on this computer, whoever started it. `force`: even while agents are working. */
+  /** Stop FSF on this computer, whoever started it. `force`: even while agents are working. */
   stopLocal(force?: boolean): Promise<StopLocalResult>;
   setViewport(rect: Rect): void;
   /** Freeze the active server view as an image so shell menus can draw over it. */
@@ -206,16 +206,16 @@ export type ShellApi = {
   confirmUpdateSource(host: string): Promise<void>;
   downloadUpdate(): Promise<void>;
   installUpdate(): Promise<void>;
-  /** Check every connected server for a newer ADE (asks the npm registry now). */
+  /** Check every connected server for a newer FSF (asks the npm registry now). */
   checkServerUpdates(): Promise<void>;
   /**
-   * Install the newer ADE on that server; it restarts once no agent is working. An npx ADE on this
+   * Install the newer FSF on that server; it restarts once no agent is working. An npx FSF on this
    * computer is stopped and started again with `@latest` instead: `busy` asks first, `force` stops anyway.
    */
   updateServer(id: string, force?: boolean): Promise<StopLocalResult | void>;
   /** An update that needs you: retry (optionally with another agent and model), skip a change, or stay. */
   updateChoice(id: string, choice: UpdateChoice): Promise<Answer<object>>;
-  /** The agents that server can run, from ADE's own API, with why one isn't ready. */
+  /** The agents that server can run, from FSF's own API, with why one isn't ready. */
   serverAgents(id: string): Promise<Answer<{ agents: ServerAgent[] }>>;
   serverModels(id: string, agentId: string): Promise<Answer<ServerModels>>;
   /** Windows: colours for the native caption buttons, computed from the shell's tokens. */

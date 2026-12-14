@@ -1,4 +1,4 @@
-// The production ADE server: one node:http listener for the built UI, the
+// The production FSF server: one node:http listener for the built UI, the
 // local API, and the agent-browser stream. `npm run dev` mounts the same API
 // and stream on Vite's server instead (fsfLocalApi in fsf-local.mjs).
 import { createReadStream, promises as fs } from "node:fs";
@@ -44,9 +44,9 @@ const TYPES = {
 };
 
 /**
- * Starts ADE: loads the workspace, then listens. Resolves once listening.
+ * Starts FSF: loads the workspace, then listens. Resolves once listening.
  * Bound to anything but loopback (`fsf --remote`, `--host`), the same port also answers TLS with
- * ADE's own certificate (ADR 0006); a loopback-only ADE stays plain HTTP. `tls` forces either.
+ * FSF's own certificate (ADR 0006); a loopback-only FSF stays plain HTTP. `tls` forces either.
  * @param {{ host?: string, port?: number, staticDir: string, tls?: boolean }} options
  *   `staticDir` is the SPA build's client directory (assets plus the shell HTML).
  * @returns {Promise<import("node:net").Server & { closeAllConnections: () => void }>}
@@ -114,7 +114,7 @@ export async function startFsfServer({
 function requestPath(url = "/") {
   try {
     // Prefix origin-form targets so "//x" stays a path instead of becoming a host.
-    return new URL(url.startsWith("/") ? `http://ade${url}` : url).pathname;
+    return new URL(url.startsWith("/") ? `http://fsf${url}` : url).pathname;
   } catch {
     return null;
   }

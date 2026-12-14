@@ -1,4 +1,4 @@
-// The `ade` supervisor with fixture builds: each kept version's bin/fsf.mjs is
+// The `fsf` supervisor with fixture builds: each kept version's bin/fsf.mjs is
 // a tiny HTTP server that starts a grandchild (to prove the whole process
 // group stops) and asks for a restart over IPC on GET /restart (GET /stop: stop for good).
 import test from "node:test";
@@ -37,7 +37,7 @@ http
       quiet: process.env.FSF_LAUNCH_QUIET ?? null, stockRoot: process.env.FSF_STOCK_ROOT ?? null, args: process.argv.slice(2),
     }));
   })
-  .listen(port, "127.0.0.1", () => console.log("ADE is running: " + who));
+  .listen(port, "127.0.0.1", () => console.log("FSF is running: " + who));
 `;
 const BROKEN = `console.error("TypeError: broken by this change");\nprocess.exit(1);\n`;
 
@@ -130,9 +130,9 @@ test(
     assert.equal(
       first.stockRoot,
       path.dirname(path.dirname(f.stockBin)),
-      "a kept build learns which ADE it is updated to",
+      "a kept build learns which FSF it is updated to",
     );
-    assert.equal(first.quiet, null, "the first start prints ADE's links");
+    assert.equal(first.quiet, null, "the first start prints FSF's links");
     assert.deepEqual(first.args, ["--port", String(port)]);
     await waitFor(() => ready, "onReady");
     assert.equal(ready, `http://127.0.0.1:${port}`);
@@ -237,7 +237,7 @@ test("with no previous version a failed start falls back to stock", { skip }, as
 });
 
 test(
-  "the real `ade` supervises a kept build and a signal stops its whole group",
+  "the real `fsf` supervises a kept build and a signal stops its whole group",
   { skip },
   async () => {
     const userHome = mkdtempSync(path.join(os.tmpdir(), "fsf-supervisor-user-"));
@@ -253,26 +253,26 @@ test(
     const port = await ephemeralPort();
     const bin = fileURLToPath(new URL("../../bin/fsf.mjs", import.meta.url));
     let output = "";
-    const ade = spawn(process.execPath, [bin, "--port", String(port)], {
+    const fsf = spawn(process.execPath, [bin, "--port", String(port)], {
       env: { ...process.env, HOME: userHome, USERPROFILE: userHome },
       stdio: ["ignore", "pipe", "pipe"],
     });
-    ade.stdout.on("data", (chunk) => (output += chunk));
-    ade.stderr.on("data", (chunk) => (output += chunk));
-    const exited = new Promise((resolve) => ade.once("exit", (code) => resolve(code)));
+    fsf.stdout.on("data", (chunk) => (output += chunk));
+    fsf.stderr.on("data", (chunk) => (output += chunk));
+    const exited = new Promise((resolve) => fsf.once("exit", (code) => resolve(code)));
     try {
       const child = await waitFor(() => ask(port), `the kept build (${output})`);
       assert.equal(child.who, SHA1);
-      assert.notEqual(child.pid, ade.pid, "the server is a child, not the supervisor");
-      await waitFor(() => output.includes(`ADE is running: ${SHA1}`), "the child's lines");
-      ade.kill("SIGTERM");
+      assert.notEqual(child.pid, fsf.pid, "the server is a child, not the supervisor");
+      await waitFor(() => output.includes(`FSF is running: ${SHA1}`), "the child's lines");
+      fsf.kill("SIGTERM");
       assert.equal(await exited, 0);
       await waitFor(
         () => !alive(child.pid) && !alive(child.grandchild),
         "the child's process group to stop",
       );
     } finally {
-      ade.kill("SIGKILL");
+      fsf.kill("SIGKILL");
       rmSync(userHome, { recursive: true, force: true });
     }
   },
@@ -324,7 +324,7 @@ test(
 );
 
 test(
-  "`ade --stock` runs stock ADE in one process and says the kept changes are off",
+  "`fsf --stock` runs stock FSF in one process and says the kept changes are off",
   { skip },
   async () => {
     const userHome = mkdtempSync(path.join(os.tmpdir(), "fsf-supervisor-stock-"));
@@ -338,14 +338,14 @@ test(
     );
     const port = await ephemeralPort();
     const bin = fileURLToPath(new URL("../../bin/fsf.mjs", import.meta.url));
-    const ade = spawn(process.execPath, [bin, "--stock", "--port", String(port)], {
+    const fsf = spawn(process.execPath, [bin, "--stock", "--port", String(port)], {
       env: { ...process.env, HOME: userHome, USERPROFILE: userHome },
       stdio: ["ignore", "ignore", "ignore"],
     });
     try {
       const status = await waitFor(
         () => ask(port, "/api/customize").then((json) => (json?.current ? json : null)),
-        "stock ADE",
+        "stock FSF",
         30000,
       );
       assert.deepEqual(status.current, { stock: true, sha: null, withoutChanges: true });
@@ -353,8 +353,8 @@ test(
       assert.equal(status.switch.command, `fsf --port ${port}`);
       assert.equal((await ask(port)).who, undefined, "the kept build is not running");
     } finally {
-      ade.kill("SIGTERM");
-      await new Promise((resolve) => ade.once("exit", resolve));
+      fsf.kill("SIGTERM");
+      await new Promise((resolve) => fsf.once("exit", resolve));
       rmSync(userHome, { recursive: true, force: true });
     }
   },

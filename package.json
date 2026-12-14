@@ -25,6 +25,7 @@
     "tokens:export": "node scripts/export-tokens.mjs",
     "self-update-handoff:check": "node scripts/check-self-update-handoff.mjs",
     "pr-failed-tests:check": "node scripts/check-pr-failed-tests.mjs",
+    "leftover-names:check": "node scripts/check-leftover-names.mjs",
     "main-ci-green:check": "node scripts/check-main-ci-green.mjs",
     "prepublishOnly": "node scripts/refuse-root-publish.mjs",
     "desktop": "node scripts/desktop.mjs dev",
