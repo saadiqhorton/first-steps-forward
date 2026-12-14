@@ -39,39 +39,39 @@ export const COVERED = Object.freeze([
 /** pin key → sha256 of normalize(extract(name)) at the Sync commit. */
 export const PINNED = Object.freeze({
   "src/local/self-update.mjs#createSelfUpdate":
-    "e385da81b34750fc820b6176c979043db3eed44db2184fef6be282054cbc1ab0",
+    "59cb3dc14d6cc9cfc06c3d0cd996547fa558b1adcc5b30dc6de895d521f92187",
   "src/local/self-update.mjs#afterInstall":
-    "f9c261e22d582708a120837c0606fd251ceecb0739f52ceb068056b5d40111e5",
+    "f6b31da159e1ecf1465922305e87e49c68def3bf667d2484a850d005760f2afa",
   "src/local/self-update.mjs#restartWhenIdle":
-    "94fc1d4b387e1d88c09a0a4cf53215db3349556488c1b71b52b31585ea376a67",
+    "909dc53eb447cd4ae26e03460636801e9e4a9f7bf497f365abb10fd1f885da5a",
   "src/local/self-update.mjs#begin":
-    "9a8b196e5298ec2312323c56d94c30a382df0ba0d2ffab4abb954bf7f1a23277",
+    "a263d9f0feb3c6beb9e7bb9f182492a9542cd91bb5de34fedc3d9421bb8a0c69",
   "src/local/self-update.mjs#runNpmJob":
-    "ec1771b964c4357501de0ee525e90d4eaa655706357c48631e6c73d6b086e02d",
+    "b85dae7617f387c51752dd97504322d51c59ad02a2d16d2b4fb7629c0051cd6a",
   "src/local/self-update.mjs#runGitJob":
     "b34c15b098743cc01467605f1e5f2d49d9b8f3c918d3cac77c95dbf0ff97bc7b",
   "src/local/customize/update.mjs#createUpdater":
-    "0849af214690c63f31b9d8ff199065bd8b520991b37c08bd30df1ee7f26d1547",
+    "5acf5ee04f200b8462e2611eeeb80a4ad6ccf2ba02e0df9c7476d31484ac37cd",
   "src/local/customize/update.mjs#check":
     "12ea3a4d0a792bb4c2e0150d906171c0c159e95755ea27fd683a39dc407343e5",
   "src/local/customize/update.mjs#finish":
-    "1c3a50958fa2ad9a320b8ca295c15b4d6e29ab185a20252ddc3e4d7d561922bc",
+    "d3ae0f732013cd71ec4c3131b36e975b4d1daf8afba7b39b76af9302ce4453a0",
   "src/local/customize/update.mjs#settleDone":
     "8e69165c983a57a5caa9d9e9ba65592d1278cef204755d6d6e9913c6aa67d186",
   "src/local/customize/update.mjs#stay":
-    "97ea4d541cec0d7b2e8259a4215c926527adb13725f4f6964e4f91fa114924e9",
+    "3eb611d98405250717113848fe73d9988295095fedc73ef82c3b16abdfffccf2",
   "src/local/customize/update.mjs#skip":
-    "675a1f284540908ba238de559bf85967bf97b5abb8e517b3a76dd1f1c4ece62f",
+    "9d197c132cf4be65bf8ba90ce0461ed50a015ebd5dc9d7f067a11d0e9a8591eb",
   "src/local/customize/update.mjs#retry":
     "2f0a9a31c08f018502a0d1e29404e5f8955150bc3bfc340285b5b33838afe750",
   "src/local/customize/update.mjs#kick":
     "9282b04fc9c1b1e9487b72d84199005cc2106ca4130f03a6a30c790f2d5b2a82",
   "src/local/customize/switch.mjs#createSwitch":
-    "72486edfad29f240a64b9c812c624727a0c789fff96b981be26a7ae779dddd96",
+    "eea9e79efbd16aa4ddf3ba8852eeb67096b76d48c3b44f9d730ffd83ae3c7811",
   "src/local/customize/switch.mjs#restart":
-    "081d5075fb9c6720439ac13721cfc02f7a68180b6c25df5c5e8ae0db70d2636d",
+    "cc0c82b7bc86e5ebe04c061f276dcdfde9565e45b680b6670a70cc3a2248f732",
   "src/local/customize/switch.mjs#waitAndRestart":
-    "853dbadc3266e868938a22717b21724cd943bd4b3f1178a926acdc86d7f32cf6",
+    "3091a89c878719229c88367f789541ded7170bf45d67e950c502f2fc77a7f928",
   "src/local/customize/switch.mjs#queueBuild":
     "dfe983a16e3f0c9fd33f90b933179cb4fb1a180733fd5306add3459750322e51",
   "src/local/customize/switch.mjs#mineChanged":

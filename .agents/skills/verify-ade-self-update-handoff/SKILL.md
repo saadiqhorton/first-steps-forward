@@ -62,7 +62,7 @@ When a covered function is **supposed** to change:
 
 ## Coverage record
 
-Sync commit: `cc5de8e1fdef61005e835d129162e9a0937b2041` (`fix(update): report restarting when Customize hands ADE to the launcher`). Move this hash only after confirming the model still describes the functions above at that commit (or a later commit that does not change them). Pins live in `models/self-update-handoff/coverage.mjs`.
+Sync commit: `ff4e92980985dda62c3512b0d166c4d76b0a8208` (`chore(rename): say FSF in the leftover update and Customize messages`; message text only, no state or restart change). Move this hash only after confirming the model still describes the functions above at that commit (or a later commit that does not change them). Pins live in `models/self-update-handoff/coverage.mjs`.
 
 | Property                        | Claim                                                                                                                                                  | Harm if false                                                       |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
