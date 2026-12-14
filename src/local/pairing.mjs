@@ -4,7 +4,7 @@
 //
 // Certificate binding. @serenity-kit/opaque 1.1.0 has no `context` option, only `identifiers`, so
 // ADE uses the identifiers: the server identity is the ASCII hex SHA-256 of the certificate's DER
-// and the client identity is "ade". They are fixed when the password is registered, so a client
+// and the client identity is "fsf". They are fixed when the password is registered, so a client
 // that sees any other certificate gets `undefined` from `client.finishLogin` and cannot answer.
 import { createCipheriv, hkdfSync, randomBytes } from "node:crypto";
 import { isIP } from "node:net";
@@ -21,8 +21,8 @@ import path from "node:path";
 import { deviceKeyHash } from "./devices.mjs";
 import { body, json } from "./http.mjs";
 
-export const USER_IDENTIFIER = "ade";
-export const CLIENT_IDENTITY = "ade";
+export const USER_IDENTIFIER = "fsf";
+export const CLIENT_IDENTITY = "fsf";
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 1024;
 const LOGIN_TTL_MS = 60_000;
@@ -130,7 +130,7 @@ export function sealingKey(sessionKey, fingerprint) {
       "sha256",
       Buffer.from(String(sessionKey), "base64url"),
       Buffer.from(fingerprint, "utf8"),
-      Buffer.from("ade-device-key", "utf8"),
+      Buffer.from("fsf-device-key", "utf8"),
       32,
     ),
   );

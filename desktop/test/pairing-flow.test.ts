@@ -6,7 +6,7 @@ import { createCipheriv, createHash, hkdfSync, randomBytes } from "node:crypto";
 import test from "node:test";
 import { unsealDeviceKey } from "../main/pairing/crypto.ts";
 import { PairError } from "../main/pairing/errors.ts";
-import { pairWithServer } from "../main/pairing/flow.ts";
+import { CLIENT_IDENTITY, pairWithServer } from "../main/pairing/flow.ts";
 import { FINGERPRINT, makeServer } from "./fixtures/server-pairing.ts";
 
 const OTHER = "cd".repeat(32);
@@ -78,7 +78,7 @@ test("pairing off (404) and plain HTTP (400) are named, not turned into a wrong 
 
 /** Seal `plain` exactly as src/local/pairing.mjs does (HKDF over the session key, AES-256-GCM). */
 function sealLikeServer(sessionKey: string, fingerprint: string, plain: Buffer) {
-  const key = Buffer.from(hkdfSync("sha256", Buffer.from(sessionKey, "base64url"), Buffer.from(fingerprint, "utf8"), Buffer.from("ade-device-key", "utf8"), 32));
+  const key = Buffer.from(hkdfSync("sha256", Buffer.from(sessionKey, "base64url"), Buffer.from(fingerprint, "utf8"), Buffer.from("fsf-device-key", "utf8"), 32));
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
   const ciphertext = Buffer.concat([cipher.update(plain), cipher.final(), cipher.getAuthTag()]);
@@ -105,12 +105,28 @@ test("a fixed vector from the ADR's construction opens (guards the HKDF paramete
   // Derive independently: sha256-based HKDF extract+expand written out by hand.
   const salt = Buffer.from(FINGERPRINT, "utf8");
   const prk = createHmacHex(salt, Buffer.from(sessionKey, "base64url"));
-  const okm = createHmacHex(prk, Buffer.concat([Buffer.from("ade-device-key", "utf8"), Buffer.from([1])]));
+  const okm = createHmacHex(prk, Buffer.concat([Buffer.from("fsf-device-key", "utf8"), Buffer.from([1])]));
   const iv = Buffer.alloc(12, 3);
   const cipher = createCipheriv("aes-256-gcm", okm, iv);
   const ciphertext = Buffer.concat([cipher.update(key), cipher.final(), cipher.getAuthTag()]);
   const sealed = { iv: iv.toString("base64"), ciphertext: ciphertext.toString("base64") };
   assert.deepEqual(unsealDeviceKey({ sessionKey, fingerprint: FINGERPRINT, sealed }), key);
+});
+
+test("the desktop pairs as fsf, the identity the server registers", () => {
+  assert.equal(CLIENT_IDENTITY, "fsf");
+});
+
+test("a key sealed under the old ade-device-key info does not open", () => {
+  const sessionKey = Buffer.alloc(64, 7).toString("base64url");
+  const key = Buffer.alloc(32, 9);
+  const prk = createHmacHex(Buffer.from(FINGERPRINT, "utf8"), Buffer.from(sessionKey, "base64url"));
+  const old = createHmacHex(prk, Buffer.concat([Buffer.from("ade-device-key", "utf8"), Buffer.from([1])]));
+  const iv = Buffer.alloc(12, 3);
+  const cipher = createCipheriv("aes-256-gcm", old, iv);
+  const ciphertext = Buffer.concat([cipher.update(key), cipher.final(), cipher.getAuthTag()]);
+  const sealed = { iv: iv.toString("base64"), ciphertext: ciphertext.toString("base64") };
+  assert.throws(() => unsealDeviceKey({ sessionKey, fingerprint: FINGERPRINT, sealed }));
 });
 
 function createHmacHex(key: Buffer, data: Buffer): Buffer {

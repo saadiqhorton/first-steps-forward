@@ -61,7 +61,7 @@ test("sets the password: record contents, mode, and no password on disk", async 
     "serverSetup",
     "userIdentifier",
   ]);
-  assert.equal(record.userIdentifier, "ade");
+  assert.equal(record.userIdentifier, "fsf");
   assert.equal(record.certFingerprint, FP);
   assert.ok(record.serverSetup.length > 100 && record.registrationRecord.length > 100);
   assert.equal(readFileSync(file, "utf8").includes("a long password"), false);

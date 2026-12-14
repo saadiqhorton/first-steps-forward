@@ -1,6 +1,6 @@
 // Opening the sealed device key (ADR 0006). The server seals the 32 key bytes under a key
 // derived from the OPAQUE session key and the certificate fingerprint:
-//   HKDF-SHA256(ikm = base64url(sessionKey), salt = utf8(fingerprint hex), info = "ade-device-key")
+//   HKDF-SHA256(ikm = base64url(sessionKey), salt = utf8(fingerprint hex), info = "fsf-device-key")
 //   AES-256-GCM, 12-byte iv, 16-byte tag appended to the ciphertext, both base64.
 import { createDecipheriv, hkdfSync } from "node:crypto";
 
@@ -19,7 +19,7 @@ export function isSealed(value: unknown): value is Sealed {
 /** The raw 32-byte device key. Throws when it does not open or has the wrong shape. */
 export function unsealDeviceKey({ sessionKey, fingerprint, sealed }: { sessionKey: string; fingerprint: string; sealed: Sealed }): Buffer {
   const key = Buffer.from(
-    hkdfSync("sha256", Buffer.from(sessionKey, "base64url"), Buffer.from(fingerprint, "utf8"), Buffer.from("ade-device-key", "utf8"), 32),
+    hkdfSync("sha256", Buffer.from(sessionKey, "base64url"), Buffer.from(fingerprint, "utf8"), Buffer.from("fsf-device-key", "utf8"), 32),
   );
   const iv = Buffer.from(sealed.iv, "base64");
   const data = Buffer.from(sealed.ciphertext, "base64");
