@@ -153,7 +153,7 @@ export class ModelStore {
         }
         if (size !== file.size) throw new Failure(`${file.name} came down incomplete (${size} of ${file.size} bytes). Try again.`);
         if (hash.digest("hex") !== file.sha256)
-          throw new Failure(`${file.name} doesn't match what ADE Desktop expects, so it was thrown away. Try again.`);
+          throw new Failure(`${file.name} doesn't match what FSF Desktop expects, so it was thrown away. Try again.`);
       }
       await writeFile(path.join(part, MARKER), JSON.stringify({ id: manifest.id }));
       await rm(dir, { recursive: true, force: true });

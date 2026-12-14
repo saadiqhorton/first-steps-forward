@@ -145,7 +145,7 @@ export class Discovery {
         this.#hints.delete(key);
         if (hint && lanOrigins(hint).some((o) => this.#lan.remove(o))) this.#o.onChange();
       },
-      error: (error) => this.#log("lan", `ADE Desktop: network discovery is unavailable (${(error as Error)?.message ?? String(error)}).`),
+      error: (error) => this.#log("lan", `FSF Desktop: network discovery is unavailable (${(error as Error)?.message ?? String(error)}).`),
     });
     this.#timer = setInterval(() => void this.scan(), this.#o.rescanMs ?? RESCAN_MS);
     this.#pruneTimer = setInterval(() => this.#prune(), 5000);

@@ -48,16 +48,16 @@ export class SpeechBroker {
   }
 
   async begin(sender: number, lang: unknown): Promise<BeginResult> {
-    if (!isLang(lang)) return refuse("speech-language-unsupported", "That language isn't one ADE Desktop can dictate in.");
+    if (!isLang(lang)) return refuse("speech-language-unsupported", "That language isn't one FSF Desktop can dictate in.");
     if (!languageSupported(lang, this.#opts.languages))
       return refuse(
         "speech-language-unsupported",
-        `ADE Desktop's speech model understands ${this.#opts.languages.join(", ")} only, and this page asked for ${lang}.`,
+        `FSF Desktop's speech model understands ${this.#opts.languages.join(", ")} only, and this page asked for ${lang}.`,
       );
     if (!this.#opts.modelReady()) return refuse("speech-model-missing", "Speech model not downloaded.");
     const previous = this.#active;
     if (previous && previous.sender !== sender)
-      return refuse("speech-busy", "Another ADE view is already dictating. Stop it first.");
+      return refuse("speech-busy", "Another FSF view is already dictating. Stop it first.");
     if (previous) this.#close(previous, true);
 
     const session: Session = { id: ++this.#seq, sender, engine: null, samples: 0, closed: false };

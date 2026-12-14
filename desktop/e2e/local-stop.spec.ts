@@ -32,9 +32,9 @@ async function stopFromCard(l: Launched) {
   const row = l.shell.locator('[data-srv="local"]');
   await expect(row).toContainText("Already running", { timeout: 20_000 });
   await row.getByRole("button", { name: "Stop" }).click();
-  const dialog = l.shell.getByRole("alertdialog", { name: "Stop ADE on this computer?" });
+  const dialog = l.shell.getByRole("alertdialog", { name: "Stop FSF on this computer?" });
   await expect(dialog).toContainText("Agents that are working will stop.");
-  await dialog.getByRole("button", { name: "Stop ADE" }).click();
+  await dialog.getByRole("button", { name: "Stop FSF" }).click();
   return row;
 }
 
@@ -55,7 +55,7 @@ test("an ADE started elsewhere: Stop asks first, ADE stops itself, the card offe
   l = await launch({ localPort: ade.port });
   const row = await stopFromCard(l);
   await expect(row).toContainText("Not running", { timeout: 20_000 });
-  await expect(row.getByRole("button", { name: "Start ADE" })).toBeVisible();
+  await expect(row.getByRole("button", { name: "Start FSF" })).toBeVisible();
   expect(await answers(ade.origin)).toBe(false);
   expect(ade.log()).not.toContain("Error");
 });
@@ -76,7 +76,7 @@ test("something else answering like ADE is not stopped, and the card says what i
   child = await spawnServer(path.join(import.meta.dirname, "fixtures/old-ade/not-ade.mjs"), port);
   l = await launch({ localPort: port });
   const row = await stopFromCard(l);
-  await expect(row.locator('[data-role="local-error"]')).toContainText("isn't ADE", { timeout: 20_000 });
+  await expect(row.locator('[data-role="local-error"]')).toContainText("isn't FSF", { timeout: 20_000 });
   await expect(row.locator('[data-role="local-error"]')).toContainText("not-ade.mjs");
   expect(exited(child)).toBe(false);
   expect(await answers(`http://127.0.0.1:${port}`)).toBe(true);
@@ -108,7 +108,7 @@ test("Update ADE on This computer for an npx ADE restarts it with npx @latest, t
   l = await launch({ pathFirst: [bin], isolatedPath: true });
   const { shell, app } = l;
   const row = shell.locator('[data-srv="local"]');
-  await row.getByRole("button", { name: "Start ADE" }).click();
+  await row.getByRole("button", { name: "Start FSF" }).click();
   await row.getByRole("button", { name: "Run with npx…" }).click();
   await shell.getByRole("alertdialog").getByRole("button", { name: "Run with npx" }).click();
   await expect(row).toContainText("Running", { timeout: 20_000 });

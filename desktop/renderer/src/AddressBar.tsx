@@ -47,7 +47,7 @@ function localAction(local: LocalState, connected: boolean): { label: string; di
   if (local.status === "starting") return { label: "Starting…", disabled: true };
   if (local.status === "running") return { label: connected ? "Open" : "Connect", disabled: false };
   if (local.status === "missing") return { label: "Run with npx…", disabled: false };
-  return { label: "Start ADE", disabled: false };
+  return { label: "Start FSF", disabled: false };
 }
 
 function serverAction(v: ServerInfo): { label: string; retry: boolean } {
@@ -471,8 +471,8 @@ export function AddressBar({ st, compact, title, sub, openSignal, autoOpen, onCo
                     {local.logFrom === "earlier" && (
                       <p className="note">
                         {local.status === "running"
-                          ? "Output from the ADE that ADE Desktop last started. It may not be the one running now."
-                          : "Output from the last time ADE Desktop started ADE."}
+                          ? "Output from the FSF server that FSF Desktop last started. It may not be the one running now."
+                          : "Output from the last time FSF Desktop started FSF."}
                       </p>
                     )}
                     <OutputView id="local-output" lines={local.log} />
@@ -584,7 +584,7 @@ function OutputView({ id, lines }: { id: string; lines: string[] }) {
       ref={ref}
       className="deck deck-output"
       role="region"
-      aria-label="Output from ADE"
+      aria-label="Output from FSF"
       tabIndex={0}
       data-role="local-output-view"
       onScroll={(e) => {
@@ -613,9 +613,9 @@ function localStatusText(local: LocalState): string {
 }
 
 function localSubline(local: LocalState): string {
-  if (local.status === "running" && local.owned) return "Started here. It keeps running when you quit ADE Desktop, so agents can finish.";
+  if (local.status === "running" && local.owned) return "Started here. It keeps running when you quit FSF Desktop, so agents can finish.";
   if (local.status === "running") return "Already running";
   if (local.status === "starting")
-    return `Starting with ${local.via === "npx" ? "npx" : "ade"}. It keeps running when you quit ADE Desktop.`;
+    return `Starting with ${local.via === "npx" ? "npx" : "ade"}. It keeps running when you quit FSF Desktop.`;
   return "";
 }

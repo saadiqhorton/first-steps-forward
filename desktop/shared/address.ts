@@ -28,7 +28,7 @@ export function parseAddress(raw: string, defaultPort: number = ADE_PORT): Parse
   if (/\s/.test(text)) return { ok: false, error: "An address can't contain spaces." };
   const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(text)?.[1]?.toLowerCase();
   if (scheme && scheme !== "http" && scheme !== "https")
-    return { ok: false, error: `ADE Desktop opens http and https addresses, not ${scheme}://.` };
+    return { ok: false, error: `FSF Desktop opens http and https addresses, not ${scheme}://.` };
   const explicitScheme = Boolean(scheme);
   if (!explicitScheme) {
     // A bare IPv6 literal (fe80::1) has several colons and no brackets: bracket it.
@@ -44,7 +44,7 @@ export function parseAddress(raw: string, defaultPort: number = ADE_PORT): Parse
     return { ok: false, error: `That doesn't look like an address. ${EMPTY}` };
   }
   if (url.username || url.password)
-    return { ok: false, error: "Leave out the user name and password; ADE signs you in itself." };
+    return { ok: false, error: "Leave out the user name and password; FSF signs you in itself." };
   if (!url.hostname) return { ok: false, error: EMPTY };
   if (!explicitScheme && !url.port) url.port = String(defaultPort);
   const origin = url.origin;

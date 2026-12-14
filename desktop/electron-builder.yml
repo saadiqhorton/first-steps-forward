@@ -1,12 +1,12 @@
-# ADE Desktop packaging (electron-builder 26). Everything is unsigned for now.
+# First Steps Forward Desktop packaging (electron-builder 26). Everything is unsigned for now.
 # Run it through scripts/run.mjs (npm run dist:linux|win|mac) so downloads land in .cache/,
 # not ~/.cache. Output goes to release/ (gitignored).
 appId: dev.ade.desktop
-productName: ADE Desktop
+productName: First Steps Forward Desktop
 # The exe, the macOS .app and the Windows install folder are named after this, not productName,
 # so a later rename of productName doesn't strand existing installs. Linux sets its own below.
 executableName: ADE Desktop
-copyright: ADE Desktop
+copyright: First Steps Forward
 directories:
   output: release
   buildResources: build
@@ -44,15 +44,15 @@ linux:
   syncDesktopName: true
   artifactName: ADE-Desktop-${version}-linux-${arch}.${ext}
   icon: icon.png
-  maintainer: ADE Desktop
-  synopsis: Connect to any ADE and use its own UI
-  description: ADE Desktop connects to any ADE server and shows that server's own web UI.
+  maintainer: First Steps Forward
+  synopsis: Connect to any First Steps Forward server and use its own UI
+  description: First Steps Forward Desktop connects to any First Steps Forward server and shows that server's own web UI.
   desktop:
     entry:
-      Name: ADE Desktop
-      Comment: Connect to any ADE
+      Name: First Steps Forward Desktop
+      Comment: Connect to any First Steps Forward server
       Categories: Development;
-      Keywords: ADE;agents;
+      Keywords: FSF;ADE;agents;
 appImage:
   artifactName: ADE-Desktop-${version}-linux-${arch}.AppImage
 win:
@@ -79,7 +79,7 @@ mac:
   # calls systemPreferences.askForMediaAccess). The audio-input entitlement is for the hardened
   # runtime a signed build gets; both are inert in today's unsigned builds.
   extendInfo:
-    NSMicrophoneUsageDescription: ADE Desktop uses the microphone only when you dictate a message. Speech is turned into text on this computer.
+    NSMicrophoneUsageDescription: First Steps Forward Desktop uses the microphone only when you dictate a message. Speech is turned into text on this computer.
   entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.plist
   artifactName: ADE-Desktop-${version}-mac-${arch}.${ext}

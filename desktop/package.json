@@ -1,9 +1,9 @@
 {
   "name": "ade-desktop",
-  "productName": "ADE Desktop",
+  "productName": "First Steps Forward Desktop",
   "version": "0.1.30",
   "private": true,
-  "description": "ADE Desktop: connects to any ADE and shows that server's own UI.",
+  "description": "First Steps Forward Desktop: connects to any First Steps Forward server and shows that server's own UI.",
   "type": "module",
   "main": "out/main/index.js",
   "engines": {
@@ -49,6 +49,6 @@
     "vite": "8.4.1"
   },
   "homepage": "https://github.com/saadiqhorton/first-steps-forward",
-  "author": "ADE Desktop",
+  "author": "First Steps Forward",
   "desktopName": "ade-desktop.desktop"
 }

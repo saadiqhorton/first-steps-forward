@@ -26,7 +26,7 @@ export function nativeProblem(): string | null {
     createRequire(import.meta.url).resolve(`${name}/sherpa-onnx.node`);
     return null;
   } catch {
-    return `Dictation isn't available in this build of ADE Desktop: its speech engine for ${platform} ${process.arch} is missing.`;
+    return `Dictation isn't available in this build of FSF Desktop: its speech engine for ${platform} ${process.arch} is missing.`;
   }
 }
 
@@ -117,7 +117,7 @@ function forkWorker(workerPath: string, lib: string | undefined): ProcessLike {
     if (process.platform === "linux") env["LD_LIBRARY_PATH"] = lib;
     if (process.platform === "darwin") env["DYLD_LIBRARY_PATH"] = lib;
   }
-  const child = utilityProcess.fork(workerPath, [], { serviceName: "ADE speech", stdio: "pipe", env });
+  const child = utilityProcess.fork(workerPath, [], { serviceName: "FSF speech", stdio: "pipe", env });
   let tail = "";
   child.stderr?.on("data", (chunk: Buffer) => {
     tail = (tail + chunk.toString()).slice(-2000);

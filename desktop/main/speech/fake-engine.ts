@@ -37,7 +37,7 @@ export class FakeEngine implements SpeechEngine {
       finish() {
         if (finished) return;
         finished = true;
-        if (record.audible >= HEARD_SAMPLES) handlers.final("Hello world from ADE Desktop");
+        if (record.audible >= HEARD_SAMPLES) handlers.final("Hello world from FSF Desktop");
         handlers.done();
       },
       abort() {

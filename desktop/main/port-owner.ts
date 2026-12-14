@@ -260,13 +260,13 @@ export async function stopPortOwner(port: number, opts: PortOwnerOptions = {}): 
   const found = await findPortOwners(port, opts);
   if ("error" in found) return { ok: false, message: found.error };
   if (found.length === 0)
-    return { ok: false, message: `Couldn't find the process listening on port ${port}${platform === "win32" ? "" : " (it may belong to another user)"}, so ADE wasn't stopped.` };
-  if (found.length > 1) return { ok: false, message: `${found.length} processes listen on port ${port}, so ADE Desktop left them alone.` };
+    return { ok: false, message: `Couldn't find the process listening on port ${port}${platform === "win32" ? "" : " (it may belong to another user)"}, so FSF wasn't stopped.` };
+  if (found.length > 1) return { ok: false, message: `${found.length} processes listen on port ${port}, so FSF Desktop left them alone.` };
   const owner = found[0]!;
   if (!owner.argv || !owner.commandLine)
-    return { ok: false, message: `Couldn't read the command line of process ${owner.pid} on port ${port}, so ADE Desktop left it alone.` };
+    return { ok: false, message: `Couldn't read the command line of process ${owner.pid} on port ${port}, so FSF Desktop left it alone.` };
   if (!isAdeCommand(owner.argv))
-    return { ok: false, message: `Port ${port} is used by \`${shown(owner.commandLine)}\` (process ${owner.pid}), which isn't ADE, so ADE Desktop left it alone.` };
+    return { ok: false, message: `Port ${port} is used by \`${shown(owner.commandLine)}\` (process ${owner.pid}), which isn't FSF, so FSF Desktop left it alone.` };
   const pid = owner.pid;
   const gone = async (ms: number) => {
     const deadline = Date.now() + ms;
@@ -281,12 +281,12 @@ export async function stopPortOwner(port: number, opts: PortOwnerOptions = {}): 
     if (await gone(graceMs)) return { ok: true, pid };
     const forced = await run("taskkill", ["/pid", String(pid), "/T", "/F"]);
     if (await gone(graceMs)) return { ok: true, pid };
-    return { ok: false, message: `ADE (process ${pid}) didn't stop: ${(forced.stderr || forced.stdout).trim() || "taskkill failed"}.` };
+    return { ok: false, message: `FSF (process ${pid}) didn't stop: ${(forced.stderr || forced.stdout).trim() || "taskkill failed"}.` };
   }
   try {
     kill(pid, "SIGTERM");
   } catch (error) {
-    return { ok: false, message: `Couldn't stop ADE (process ${pid}): ${(error as Error).message}` };
+    return { ok: false, message: `Couldn't stop FSF (process ${pid}): ${(error as Error).message}` };
   }
   if (await gone(graceMs)) return { ok: true, pid };
   try {
@@ -295,6 +295,6 @@ export async function stopPortOwner(port: number, opts: PortOwnerOptions = {}): 
     /* gone meanwhile */
   }
   if (await gone(graceMs)) return { ok: true, pid };
-  return { ok: false, message: `ADE (process ${pid}) didn't stop.` };
+  return { ok: false, message: `FSF (process ${pid}) didn't stop.` };
 }
 

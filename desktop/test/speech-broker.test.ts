@@ -54,7 +54,7 @@ test("a full session: audio in, partial then final out, end last, and the sessio
   b.end(4, id);
   assert.deepEqual(types(), ["partial", "final", "end"]);
   assert.deepEqual(events.map(([sender]) => sender), [4, 4, 4]);
-  assert.equal(events[1]![1].type === "final" && events[1]![1].text, "Hello world from ADE Desktop");
+  assert.equal(events[1]![1].type === "final" && events[1]![1].text, "Hello world from FSF Desktop");
   assert.equal(b.busy, false);
   b.audio(4, id, loud()); // after the end: ignored
   assert.equal(events.length, 3);
