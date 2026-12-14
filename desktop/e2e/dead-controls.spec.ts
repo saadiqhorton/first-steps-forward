@@ -34,7 +34,7 @@ test("every visible control on the rail and connect screen does something", asyn
     statusJson({ peers: [{ host: "tail-box", dns: "tail-box.tail1234.ts.net.", ips: ["127.0.0.1"], online: true }] }),
     path.join(root, "ts.log"),
   );
-  l = await launch({ pathFirst: [bin], isolatedPath: true, tailscale: true, env: { ADE_DESKTOP_TAILSCALE_PORT: String(t.port) } });
+  l = await launch({ pathFirst: [bin], isolatedPath: true, tailscale: true, env: { FSF_DESKTOP_TAILSCALE_PORT: String(t.port) } });
   const { shell, app } = l;
   await main(app, (api, port) => api.lan.up({ key: "lan", name: "lan", host: "lan.local", port, addresses: ["127.0.0.1"] }), n.port);
   await expect.poll(() => main(app, (api) => [api.discovery().network.length, api.discovery().tailscale.length])).toEqual([1, 1]);

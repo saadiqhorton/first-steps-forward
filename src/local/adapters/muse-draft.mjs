@@ -31,7 +31,7 @@ export async function probeMuseAuth(spawn = spawnCommand) {
     await rpc.request("initialize", {
       protocolVersion: 1,
       clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
-      clientInfo: { name: "ade", version: "1" },
+      clientInfo: { name: "fsf", version: "1" },
     });
     await rpc.request("session/new", { cwd: os.tmpdir(), mcpServers: [] });
     return { signedIn: true, account: "Muse Code account" };

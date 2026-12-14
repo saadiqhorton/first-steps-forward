@@ -13,7 +13,7 @@ import { createControlRegistry } from "../../../local/browser-control.mjs";
 import { browserScope } from "../../../local/browser-scope.mjs";
 import { createBrowserStreamServer } from "../../../local/browser-stream-server.mjs";
 
-const executablePath = process.env.ADE_TEST_CHROMIUM || "/usr/bin/chromium";
+const executablePath = process.env.FSF_TEST_CHROMIUM || "/usr/bin/chromium";
 
 /** Three tabs; `failClose` makes the next close fail the way a vanished page does. */
 function fakeSession() {

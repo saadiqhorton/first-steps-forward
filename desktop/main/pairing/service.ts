@@ -60,7 +60,7 @@ export class PairingService {
   /** Does the server still accept this device key? `unknown` when it can't be told (older ADE, errors). */
   async deviceStatus(cred: Credential, cert: ObservedCertificate): Promise<DeviceStatus> {
     try {
-      const res = await this.#request(cred.url, cert, { method: "GET", path: "/api/devices", headers: { "x-ade-device": credentialValue(cred) } });
+      const res = await this.#request(cred.url, cert, { method: "GET", path: "/api/devices", headers: { "x-fsf-device": credentialValue(cred) } });
       if (res.status === 200) return "valid";
       // A removed device falls back to "not loopback, not paired": 403 here, 401 elsewhere.
       if (res.status === 401 || res.status === 403) return "revoked";
@@ -79,7 +79,7 @@ export class PairingService {
       const res = await this.#request(cred.url, check.cert, {
         method: "DELETE",
         path: `/api/devices/${encodeURIComponent(cred.deviceId)}`,
-        headers: { "x-ade-device": credentialValue(cred) },
+        headers: { "x-fsf-device": credentialValue(cred) },
       });
       // 404: already gone. 401/403: the server no longer knows this key, which is the same outcome.
       if (res.status === 204 || res.status === 200 || res.status === 404 || res.status === 401 || res.status === 403) return "removed";

@@ -29,7 +29,7 @@ export type SpeechFixture = {
 };
 
 const PAGE = `<!doctype html>
-<html><head><meta charset="utf-8"><title>ADE speech fixture</title></head>
+<html><head><meta charset="utf-8"><title>First Steps Forward speech fixture</title></head>
 <body>
 <h1 id="name">speech</h1>
 <button id="download" type="button">Download</button>
@@ -42,7 +42,7 @@ import { createDesktopRecognition } from "/shim.mjs";
 const bridge = window.adeDesktop && window.adeDesktop.speech;
 const state = { statuses: [], events: [], results: [], errors: [], lang: "en-US" };
 window.__speech = state;
-document.title = "ADE speech fixture";
+document.title = "First Steps Forward speech fixture";
 if (bridge) {
   bridge.status().then((s) => { state.statuses.push(s); });
   bridge.onStatus((s) => { state.statuses.push(s); document.getElementById("status").textContent = JSON.stringify(s); });
@@ -79,7 +79,7 @@ export async function startSpeechFixture(dir: string): Promise<SpeechFixture> {
     hits.push(`${req.method} ${url.pathname}`);
     if (url.pathname === "/") {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-      return res.end(PAGE.replace("ADE speech fixture", "ADE speech fixture"));
+      return res.end(PAGE.replace("First Steps Forward speech fixture", "First Steps Forward speech fixture"));
     }
     if (url.pathname === "/shim.mjs") {
       res.writeHead(200, { "content-type": "text/javascript" });

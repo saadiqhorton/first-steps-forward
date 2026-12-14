@@ -6,7 +6,7 @@ import path from "node:path";
 import { createServer } from "node:http";
 
 const home = mkdtempSync(path.join(os.tmpdir(), "ade-att-api-"));
-mkdirSync(path.join(home, ".ade"), { mode: 0o700 });
+mkdirSync(path.join(home, ".fsf"), { mode: 0o700 });
 const projectDir = path.join(home, "proj");
 mkdirSync(projectDir);
 writeFileSync(path.join(projectDir, "package.json"), JSON.stringify({ name: "proj" }));
@@ -31,11 +31,11 @@ const seedAgents = [
 ];
 
 writeFileSync(
-  path.join(home, ".ade", "agents-status.json"),
+  path.join(home, ".fsf", "agents-status.json"),
   JSON.stringify({ fetchedAt: Date.now(), agents: seedAgents }),
 );
 writeFileSync(
-  path.join(home, ".ade", "models-cache-codex.json"),
+  path.join(home, ".fsf", "models-cache-codex.json"),
   JSON.stringify({
     version: 3,
     fingerprint: "codex|1.0.0",
@@ -46,7 +46,7 @@ writeFileSync(
   }),
 );
 writeFileSync(
-  path.join(home, ".ade", "workspace.json"),
+  path.join(home, ".fsf", "workspace.json"),
   JSON.stringify({
     projects: [
       {
@@ -68,7 +68,7 @@ writeFileSync(
 
 process.env.HOME = home;
 // os.homedir() reads USERPROFILE on Windows, not HOME; without this the
-// tests would write into the real ~/.ade workspace.
+// tests would write into the real ~/.fsf workspace.
 process.env.USERPROFILE = home;
 
 const { handle, start, _setAgentsForTest, _sessionBusyForTest } = await import("./ade-local.mjs");
@@ -184,7 +184,7 @@ test("session create stores attachment metadata without paths in message text", 
   assert.equal(msg.text, "review this screenshot");
   assert.equal(msg.attachments?.length, 1);
   assert.equal(msg.attachments[0].name, "pic.png");
-  assert.ok(!msg.text.includes(".ade/attachments"));
+  assert.ok(!msg.text.includes(".fsf/attachments"));
 
   await callJson(`/api/sessions/${created.json.id}/stop`, {});
   await settled(created.json.id);

@@ -111,7 +111,7 @@ test("visible mode requires an explicitly selected full browser and does not dow
   const make = (chosen) =>
     createBrowserInstaller({
       baseDir,
-      env: { ADE_BROWSER_HEADED: "1", ADE_BROWSER_EXECUTABLE: chosen },
+      env: { FSF_BROWSER_HEADED: "1", FSF_BROWSER_EXECUTABLE: chosen },
       fetchImpl: () => {
         throw new Error("must not download");
       },

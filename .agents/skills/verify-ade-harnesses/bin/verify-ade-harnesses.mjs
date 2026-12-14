@@ -25,7 +25,7 @@ const ROOT = path.join(REPO, "test-tmp", "verify-ade-harnesses");
 const HOME = path.join(ROOT, "home");
 const EVIDENCE = path.join(ROOT, "evidence");
 const STATE_FILE = path.join(ROOT, "run.json");
-const ARTIFACTS = process.env.ADE_VERIFY_ARTIFACTS || "";
+const ARTIFACTS = process.env.FSF_VERIFY_ARTIFACTS || "";
 const PKG = JSON.parse(readFileSync(path.join(REPO, "package.json"), "utf8"));
 const DEFAULT_PORT = 3100;
 const TINY = path.join(HERE, "tiny-acp.mjs");
@@ -39,7 +39,7 @@ const BUILTINS = [
 
 const OPERATOR_PATH = process.env.PATH;
 const chrome =
-  process.env.ADE_TEST_CHROMIUM ||
+  process.env.FSF_TEST_CHROMIUM ||
   [
     "/usr/local/bin/google-chrome",
     "/usr/bin/google-chrome",
@@ -161,7 +161,7 @@ function copyEvidence(src, name) {
 }
 
 async function seedHome() {
-  mkdirSync(path.join(HOME, ".ade"), { recursive: true, mode: 0o700 });
+  mkdirSync(path.join(HOME, ".fsf"), { recursive: true, mode: 0o700 });
   mkdirSync(prefixBin(), { recursive: true });
   mkdirSync(path.join(HOME, ".local", "bin"), { recursive: true });
   for (const tool of ["node", "npm", "npx", "git", "curl", "bash", "sh"]) linkTool(tool);
@@ -182,7 +182,7 @@ async function seedHome() {
   ]);
   const at = Date.now() - 3_600_000;
   writeFileSync(
-    path.join(HOME, ".ade", "workspace.json"),
+    path.join(HOME, ".fsf", "workspace.json"),
     JSON.stringify({
       projects: [
         {

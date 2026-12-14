@@ -11,13 +11,13 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 
 const executablePath =
-  process.env.ADE_TEST_CHROMIUM ||
+  process.env.FSF_TEST_CHROMIUM ||
   ["/usr/bin/chromium", "/usr/local/bin/google-chrome", "/usr/bin/google-chrome-stable"].find(
     (bin) => existsSync(bin),
   ) ||
   "/usr/bin/chromium";
 const built = path.resolve(".output/public/_shell.html");
-const screenshotDir = process.env.ADE_CUSTOM_ACP_SCREENSHOT_DIR;
+const screenshotDir = process.env.FSF_CUSTOM_ACP_SCREENSHOT_DIR;
 const FAKE = fileURLToPath(new URL("../../local/acp-fake-agent.test-helper.mjs", import.meta.url));
 const PROJECT = "p-demo";
 const SESSION = "s-ready";
@@ -83,7 +83,7 @@ async function startAde(t, extra = {}) {
   const sandbox = await mkdtemp(path.join(os.tmpdir(), "ade-custom-acp-live-"));
   const home = path.join(sandbox, "home");
   const project = path.join(sandbox, "demo");
-  await mkdir(path.join(home, ".ade"), { recursive: true });
+  await mkdir(path.join(home, ".fsf"), { recursive: true });
   await mkdir(project);
   await writeFile(path.join(project, "README.md"), "# demo\n");
   const git = (...args) => promisify(execFile)("git", args, { cwd: project });
@@ -98,9 +98,9 @@ async function startAde(t, extra = {}) {
     "-qm",
     "init",
   );
-  await writeFile(path.join(home, ".ade", "workspace.json"), JSON.stringify(seed(project)));
+  await writeFile(path.join(home, ".fsf", "workspace.json"), JSON.stringify(seed(project)));
   await writeFile(
-    path.join(home, ".ade", "agents-status.json"),
+    path.join(home, ".fsf", "agents-status.json"),
     JSON.stringify({
       fetchedAt: Date.now(),
       agents: [agentRow("codex", "OpenAI Codex"), agentRow("claude", "Claude Code")],
@@ -108,7 +108,7 @@ async function startAde(t, extra = {}) {
   );
   if (extra.customAgents) {
     await writeFile(
-      path.join(home, ".ade", "custom-acp-agents.json"),
+      path.join(home, ".fsf", "custom-acp-agents.json"),
       JSON.stringify({ version: 1, agents: extra.customAgents }),
     );
   }

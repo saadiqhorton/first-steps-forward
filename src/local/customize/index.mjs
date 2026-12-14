@@ -24,9 +24,9 @@ import {
 export { CustomizeError };
 
 // Under the `ade` supervisor this ADE runs from a kept build, but the stock version
-// is the one the supervisor itself was installed with (ADE_STOCK_ROOT).
+// is the one the supervisor itself was installed with (FSF_STOCK_ROOT).
 const DEFAULT_ROOT =
-  process.env.ADE_STOCK_ROOT || fileURLToPath(new URL("../../../", import.meta.url));
+  process.env.FSF_STOCK_ROOT || fileURLToPath(new URL("../../../", import.meta.url));
 
 /**
  * The Customize ADE service: setup of a private copy of ADE's source and the

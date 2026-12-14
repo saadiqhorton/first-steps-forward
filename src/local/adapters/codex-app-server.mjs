@@ -203,7 +203,7 @@ export async function runCodexAppServerTurn(input, io, { args, env }) {
     const timer = setTimeout(() => stopProcess(child), START_MS);
     try {
       await rpc.request("initialize", {
-        clientInfo: { name: "ade", title: "ADE", version: "1" },
+        clientInfo: { name: "fsf", title: "First Steps Forward", version: "1" },
       });
       initialized = true;
       rpc.notify("initialized", {});

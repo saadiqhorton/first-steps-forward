@@ -8,9 +8,9 @@ import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 
-const executablePath = process.env.ADE_TEST_CHROMIUM || "/usr/bin/chromium";
+const executablePath = process.env.FSF_TEST_CHROMIUM || "/usr/bin/chromium";
 const chromePath =
-  process.env.ADE_TEST_CHROMIUM ||
+  process.env.FSF_TEST_CHROMIUM ||
   ["/usr/bin/chromium", "/usr/local/bin/google-chrome", "/usr/bin/google-chrome-stable"].find(
     (bin) => existsSync(bin),
   ) ||
@@ -160,9 +160,9 @@ test(
       "true",
     );
     await page.evaluate(() => {
-      const presets = JSON.parse(localStorage.getItem("ade-agent-presets"));
+      const presets = JSON.parse(localStorage.getItem("fsf-agent-presets"));
       presets[0].selection.effort = "obsolete";
-      localStorage.setItem("ade-agent-presets", JSON.stringify(presets));
+      localStorage.setItem("fsf-agent-presets", JSON.stringify(presets));
     });
     await page.reload();
     await page.getByLabel("Saved presets").selectOption({ label: "Everyday" });
@@ -206,7 +206,7 @@ test(
 );
 
 const screenshotDir =
-  process.env.ADE_CUSTOM_ACP_SCREENSHOT_DIR ||
+  process.env.FSF_CUSTOM_ACP_SCREENSHOT_DIR ||
   (existsSync("/opt/cursor/artifacts") ? "/opt/cursor/artifacts" : "");
 
 test(

@@ -3,7 +3,7 @@ import { app, Menu, net, protocol, safeStorage, session } from "electron";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { ADE_PORT } from "../shared/address.ts";
+import { FSF_PORT } from "../shared/address.ts";
 import { e2eEnabled } from "../shared/e2e-gate.ts";
 import { ATTENTION_MS } from "./attention.ts";
 import { Desktop } from "./desktop.ts";
@@ -74,11 +74,11 @@ function intEnv(name: string, fallback: number, min: number, max: number): numbe
 }
 
 // userData stays appData/"FSF Desktop" whatever productName says (user-data.ts);
-// tests and side-by-side runs pick another folder with ADE_DESKTOP_USER_DATA.
+// tests and side-by-side runs pick another folder with FSF_DESKTOP_USER_DATA.
 app.setPath("userData", userDataDir(app.getPath("appData"), process.env));
 // Tests and side-by-side runs: a separate local FSF port.
-const LOCAL_PORT = intEnv("ADE_DESKTOP_LOCAL_PORT", ADE_PORT, 1, 65535);
-const MAX_LIVE = intEnv("ADE_DESKTOP_MAX_LIVE", 4, 1, 32);
+const LOCAL_PORT = intEnv("FSF_DESKTOP_LOCAL_PORT", FSF_PORT, 1, 65535);
+const MAX_LIVE = intEnv("FSF_DESKTOP_MAX_LIVE", 4, 1, 32);
 
 // Linux: Hyprland and other window managers aren't on Chromium's list of desktops with a
 // keyring, so it would fall back to a plaintext store. Ask for libsecret explicitly,
@@ -99,8 +99,8 @@ app.on("web-contents-created", (_event, contents) => hardenAllContents(contents)
 app.on("certificate-error", denyCertificateError);
 
 /**
- * Test-only (ADE_DESKTOP_E2E=1): a stand-in for the OS keyring, so remembered-device tests need
- * neither libsecret nor a desktop session. `ADE_DESKTOP_TEST_KEYRING=none` behaves like
+ * Test-only (FSF_DESKTOP_E2E=1): a stand-in for the OS keyring, so remembered-device tests need
+ * neither libsecret nor a desktop session. `FSF_DESKTOP_TEST_KEYRING=none` behaves like
  * Linux's `basic_text`: not usable. The key comes from the environment, so a restart of the
  * app in a test can read what the previous run wrote.
  */
@@ -186,36 +186,36 @@ app.whenReady().then(async () => {
   }
   setMenu();
   const backend = process.platform === "linux" ? safeStorage.getSelectedStorageBackend() : "os";
-  // Test-only switches (honored only under ADE_DESKTOP_E2E=1 in an unpackaged app): a fake mDNS browser, another
+  // Test-only switches (honored only under FSF_DESKTOP_E2E=1 in an unpackaged app): a fake mDNS browser, another
   // Tailscale probe port, no Tailscale CLI at all, and a fast attention poll.
   const e2e = e2eEnabled(process.env, app.isPackaged);
   const tailscalePort = e2e
-    ? intEnv("ADE_DESKTOP_TAILSCALE_PORT", TAILSCALE_PORT, 1, 65535)
+    ? intEnv("FSF_DESKTOP_TAILSCALE_PORT", TAILSCALE_PORT, 1, 65535)
     : TAILSCALE_PORT;
   const encryptor =
-    e2e && process.env["ADE_DESKTOP_TEST_KEYRING"]
+    e2e && process.env["FSF_DESKTOP_TEST_KEYRING"]
       ? testEncryptor(
-          process.env["ADE_DESKTOP_TEST_KEYRING"],
-          process.env["ADE_DESKTOP_TEST_KEYRING_SECRET"] ?? "test-secret",
+          process.env["FSF_DESKTOP_TEST_KEYRING"],
+          process.env["FSF_DESKTOP_TEST_KEYRING_SECRET"] ?? "test-secret",
         )
       : safeStorageEncryptor(safeStorage, backend);
-  const noTailscale = e2e && process.env["ADE_DESKTOP_TAILSCALE_CLI"] === "none";
+  const noTailscale = e2e && process.env["FSF_DESKTOP_TAILSCALE_CLI"] === "none";
   // Updates: electron-updater is only touched on an install that can use it (AppImage, Windows
   // installer, signed macOS). Where from: `publish` in electron-builder.yml (GitHub Releases),
   // which electron-builder bakes into resources/app-update.yml, or the override in
-  // settings.json ("updateSource") / ADE_DESKTOP_UPDATE_URL: an https generic feed or
+  // settings.json ("updateSource") / FSF_DESKTOP_UPDATE_URL: an https generic feed or
   // "github:owner/repo". Checks run at start and every 6 hours unless switched off.
   const userData = app.getPath("userData");
   const settings = loadSettings(userData);
   const override = parseOverride(
     e2e
-      ? process.env["ADE_DESKTOP_UPDATE_URL"]
-      : (process.env["ADE_DESKTOP_UPDATE_URL"] ?? settings.updateSource),
+      ? process.env["FSF_DESKTOP_UPDATE_URL"]
+      : (process.env["FSF_DESKTOP_UPDATE_URL"] ?? settings.updateSource),
     e2e,
   );
   const source = override ?? readBundledSource(process.resourcesPath);
-  // E2E (ADE_DESKTOP_E2E=1): pretend to be an AppImage so the real electron-updater runs against a fixture feed.
-  const forced = e2e && process.env["ADE_DESKTOP_E2E_INSTALL"] === "appimage";
+  // E2E (FSF_DESKTOP_E2E=1): pretend to be an AppImage so the real electron-updater runs against a fixture feed.
+  const forced = e2e && process.env["FSF_DESKTOP_E2E_INSTALL"] === "appimage";
   const support = forced
     ? ({ ok: true } as const)
     : detectSupport({
@@ -262,13 +262,13 @@ app.whenReady().then(async () => {
   });
   desktop = new Desktop({
     updater,
-    lan: e2e && process.env["ADE_DESKTOP_FAKE_MDNS"] === "1" ? new FakeLan() : new BonjourLan(),
+    lan: e2e && process.env["FSF_DESKTOP_FAKE_MDNS"] === "1" ? new FakeLan() : new BonjourLan(),
     tailscale: () => scanTailscale({ port: tailscalePort, ...(noTailscale ? { cli: null } : {}) }),
     serverUpdateMs: e2e
-      ? intEnv("ADE_DESKTOP_SERVER_UPDATE_MS", 6 * 60 * 60 * 1000, 100, 6 * 60 * 60 * 1000)
+      ? intEnv("FSF_DESKTOP_SERVER_UPDATE_MS", 6 * 60 * 60 * 1000, 100, 6 * 60 * 60 * 1000)
       : 6 * 60 * 60 * 1000,
     attentionMs: e2e
-      ? intEnv("ADE_DESKTOP_ATTENTION_MS", ATTENTION_MS, 100, 600_000)
+      ? intEnv("FSF_DESKTOP_ATTENTION_MS", ATTENTION_MS, 100, 600_000)
       : ATTENTION_MS,
     userData: app.getPath("userData"),
     localPort: LOCAL_PORT,

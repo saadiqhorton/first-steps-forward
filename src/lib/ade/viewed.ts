@@ -6,7 +6,7 @@ import {
   needsAttention as needsAttentionJs,
 } from "./conversations.mjs";
 
-export const VIEWED_KEY = "ade-session-viewed";
+export const VIEWED_KEY = "fsf-session-viewed";
 
 export type ConversationFilter = "all" | "needs" | "working" | "unread";
 

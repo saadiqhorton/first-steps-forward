@@ -29,7 +29,7 @@ import type {
 } from "@/lib/ade/types";
 import { pickerHarnessStatus } from "@/lib/ade/harnessStatus.mjs";
 
-const CLOSE_AFTER_KEY = "ade-picker-close-after";
+const CLOSE_AFTER_KEY = "fsf-picker-close-after";
 const OTHER = "__other__";
 const COLUMNS = ["agent", "model", "effort", "speed", "permission"] as const;
 type Column = (typeof COLUMNS)[number];

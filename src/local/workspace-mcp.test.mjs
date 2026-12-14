@@ -65,7 +65,7 @@ test("ade_workspace answers the MCP handshake when launched through another path
     const script = path.join(linked, path.basename(workspaceMcpScript()));
     const [init, list] = await talk(
       script,
-      { ADE_WORKSPACE_TOOL_URL: "http://127.0.0.1:9/unused" },
+      { FSF_WORKSPACE_TOOL_URL: "http://127.0.0.1:9/unused" },
       handshake,
       2,
     );
@@ -96,9 +96,9 @@ test("ade_workspace forwards tool calls with the turn's capability", async () =>
     const [, , call] = await talk(
       workspaceMcpScript(),
       {
-        ADE_WORKSPACE_TOOL_URL: `http://127.0.0.1:${port}/api/workspace/assistant/tool-call`,
-        ADE_WORKSPACE_TOOL_TOKEN: "turn-token",
-        ADE_WORKSPACE_THREAD_ID: "thread-1",
+        FSF_WORKSPACE_TOOL_URL: `http://127.0.0.1:${port}/api/workspace/assistant/tool-call`,
+        FSF_WORKSPACE_TOOL_TOKEN: "turn-token",
+        FSF_WORKSPACE_THREAD_ID: "thread-1",
       },
       [
         ...handshake,

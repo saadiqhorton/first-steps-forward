@@ -8,7 +8,7 @@ import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 
-const executablePath = process.env.ADE_TEST_CHROMIUM || "/usr/bin/chromium";
+const executablePath = process.env.FSF_TEST_CHROMIUM || "/usr/bin/chromium";
 
 async function startFixture(t) {
   const root = await mkdtemp(path.join(os.tmpdir(), "ade-session-thread-"));

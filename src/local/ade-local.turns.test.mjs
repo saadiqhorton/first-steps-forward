@@ -12,7 +12,7 @@ const skip = process.platform === "win32" ? "the fake CLIs are POSIX shell shims
 const FAKE = fileURLToPath(new URL("./cli-fake-agent.test-helper.mjs", import.meta.url));
 const home = mkdtempSync(path.join(os.tmpdir(), "ade-turns-"));
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
-mkdirSync(path.join(home, ".ade"), { mode: 0o700 });
+mkdirSync(path.join(home, ".fsf"), { mode: 0o700 });
 const binDir = path.join(home, "bin");
 mkdirSync(binDir);
 for (const name of ["codex", "opencode", "pi"]) {
@@ -107,11 +107,11 @@ const agents = [
   agentRow("pi", "Pi Agent", { providers: ["anthropic"] }),
 ];
 writeFileSync(
-  path.join(home, ".ade", "agents-status.json"),
+  path.join(home, ".fsf", "agents-status.json"),
   JSON.stringify({ fetchedAt: Date.now(), agents }),
 );
 writeFileSync(
-  path.join(home, ".ade", "workspace.json"),
+  path.join(home, ".fsf", "workspace.json"),
   JSON.stringify({
     projects,
     sessions: [
@@ -252,9 +252,9 @@ test("boot recovery stops an interrupted turn and forgets what died with it", { 
 test("boot shrinks stored logs and the next save drops the old megabytes", { skip }, async () => {
   const stored = session("s-biglog").logs;
   assert.equal(stored, undefined);
-  const onDisk = () => readFileSync(path.join(home, ".ade", "workspace.json"), "utf8");
+  const onDisk = () => readFileSync(path.join(home, ".fsf", "workspace.json"), "utf8");
   await waitFor(() => !onDisk().includes("mmmmmmmmmm"), "the shrunk workspace to be saved");
-  const logFile = path.join(home, ".ade", "session-logs", "s-biglog.jsonl");
+  const logFile = path.join(home, ".fsf", "session-logs", "s-biglog.jsonl");
   const lines = readFileSync(logFile, "utf8")
     .trim()
     .split("\n")
@@ -279,7 +279,7 @@ test("a Codex turn runs to ready with the agent's reply", { skip }, async () => 
   // which session asks.
   assert.ok(
     first.args.includes(
-      `mcp_servers.ade_computer.env={ADE_API="http://127.0.0.1:3000",ADE_PROJECT_ID="p-turn",ADE_SESSION_ID="${id}"}`,
+      `mcp_servers.ade_computer.env={FSF_API="http://127.0.0.1:3000",FSF_PROJECT_ID="p-turn",FSF_SESSION_ID="${id}"}`,
     ),
   );
 });
@@ -395,7 +395,7 @@ test(
     assert.ok(flag >= 0);
     assert.equal(
       second.args[flag + 1],
-      path.join(home, ".ade", "attachments", image.json.id, "file"),
+      path.join(home, ".fsf", "attachments", image.json.id, "file"),
     );
     assert.match(promptOf(second), /Review these frames/);
   },
@@ -438,8 +438,8 @@ test(
       "recording feedback turn",
     );
     const second = turns("p-recording-feedback")[1];
-    const videoPath = path.join(home, ".ade", "attachments", video.json.id, "file");
-    const imagePath = path.join(home, ".ade", "attachments", image.json.id, "file");
+    const videoPath = path.join(home, ".fsf", "attachments", video.json.id, "file");
+    const imagePath = path.join(home, ".fsf", "attachments", image.json.id, "file");
     assert.deepEqual(readFileSync(videoPath), videoBytes);
     assert.match(promptOf(second), /Review the recording and timeline/);
     assert.ok(promptOf(second).includes(videoPath));

@@ -21,7 +21,7 @@ import path from "node:path";
 // A throwaway HOME before ade-local is imported, so start() loads only this workspace.
 const home = realpathSync(mkdtempSync(path.join(os.tmpdir(), "ade-devcmd-")));
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
-mkdirSync(path.join(home, ".ade"), { mode: 0o700 });
+mkdirSync(path.join(home, ".fsf"), { mode: 0o700 });
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 
@@ -143,11 +143,11 @@ seed("e2e", {
 });
 
 writeFileSync(
-  path.join(home, ".ade", "agents-status.json"),
+  path.join(home, ".fsf", "agents-status.json"),
   JSON.stringify({ fetchedAt: Date.now(), agents: [] }),
 );
 writeFileSync(
-  path.join(home, ".ade", "workspace.json"),
+  path.join(home, ".fsf", "workspace.json"),
   JSON.stringify({ projects, sessions, processes: [] }),
 );
 
@@ -560,6 +560,6 @@ test("restarting right after a stop is not undone by the old process exiting lat
 test("the agent's tools learn which session asks", () => {
   setListenAddress({ address: "127.0.0.1", family: "IPv4", port: 3000 });
   const project = projects[0];
-  assert.equal(computerContext(project, "s-approve").env.ADE_SESSION_ID, "s-approve");
-  assert.equal("ADE_SESSION_ID" in computerContext(project).env, false);
+  assert.equal(computerContext(project, "s-approve").env.FSF_SESSION_ID, "s-approve");
+  assert.equal("FSF_SESSION_ID" in computerContext(project).env, false);
 });

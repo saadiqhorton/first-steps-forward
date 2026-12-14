@@ -37,7 +37,7 @@ type RecognitionConstructor = new () => Recognition;
 export type DictationPhase = "idle" | "starting" | "listening" | "stopping";
 export type DictationStatus = { kind: "info" | "error"; message: string };
 
-const MIC_STORAGE_KEY = "ade:dictation-mic";
+const MIC_STORAGE_KEY = "fsf:dictation-mic";
 const STOP_GRACE_MS = 2000;
 const QUICK_END_MS = 1000;
 const MAX_QUICK_ENDS = 3;

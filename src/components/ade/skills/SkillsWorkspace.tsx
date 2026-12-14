@@ -91,7 +91,7 @@ export function SkillsWorkspace({ projectId }: { projectId: string }) {
               <h1 className="heading-display text-2xl @lg/workflows:text-3xl">Skills</h1>
               <p className="mt-3 max-w-[62ch] text-ui text-muted-foreground">
                 Instructions an agent loads on demand. FSF keeps its own skills in{" "}
-                <code className="font-mono text-(length:--text-xs)">.ade/skills</code>, so nothing
+                <code className="font-mono text-(length:--text-xs)">.fsf/skills</code>, so nothing
                 depends on another client&apos;s folders. Import a <code>.skill</code> package or a
                 zip of skills, or write one here.
               </p>

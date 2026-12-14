@@ -1,7 +1,7 @@
 // Updates: a newer stock ADE is imported, kept changes are re-applied one by one
 // (the agent resolves conflicts and failing checks), and the old build keeps
 // running until the user restarts. Real git and checks, scripted agent, stubbed
-// `npm ci`, no network. A folder named by ADE_SELF_STOCK_SOURCE stands in for the new release.
+// `npm ci`, no network. A folder named by FSF_SELF_STOCK_SOURCE stands in for the new release.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -161,10 +161,10 @@ test("versions compare numerically", () => {
 
 test("the same version is not an update, and stock source overrides are honoured", async () => {
   const h = await keptHarness();
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.2.3");
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.2.3");
   assert.deepEqual(await h.service.checkForUpdate(), { started: false, reason: "up to date" });
   assert.equal((await h.service.status()).update, null);
-  h.env.ADE_SELF_STOCK_SOURCE = path.join(home, "nowhere");
+  h.env.FSF_SELF_STOCK_SOURCE = path.join(home, "nowhere");
   assert.equal((await h.service.checkForUpdate()).started, false);
 });
 
@@ -173,7 +173,7 @@ test("a clean update applies kept changes onto the new stock, checks, and waits 
   const oldBuild = JSON.parse(
     readFileSync(path.join(h.service.paths.root, "current.json"), "utf8"),
   );
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0", write("src/other.txt", "new in 1.3.0\n"));
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0", write("src/other.txt", "new in 1.3.0\n"));
   const first = await h.service.checkForUpdate();
   assert.equal(first.started, true);
   assert.deepEqual(await h.service.checkForUpdate().then((r) => r.started), false, "no second run");
@@ -228,7 +228,7 @@ test("the copy's own commit reads FSF <version> with the FSF identity; an ADE co
   const stateFile = path.join(h.dataDir, "self", "state.json");
   const saved = JSON.parse(readFileSync(stateFile, "utf8"));
   writeFileSync(stateFile, JSON.stringify({ ...saved, stockVersion: null }));
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0");
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0");
   const next = h.make();
   await next.init();
   assert.equal((await next.checkForUpdate()).started, true);
@@ -240,7 +240,7 @@ test("the copy's own commit reads FSF <version> with the FSF identity; an ADE co
   git(source, "checkout", "-q", "stock");
   git(source, "commit", "-q", "--amend", "-m", "ADE 1.2.3");
   git(source, "checkout", "-q", "mine");
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.4.0");
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.4.0");
   const stale = h.make();
   await stale.init();
   assert.deepEqual(await stale.checkForUpdate(), { started: false, reason: "up to date" });
@@ -248,7 +248,7 @@ test("the copy's own commit reads FSF <version> with the FSF identity; an ADE co
 
 test("a conflict goes to the agent with the change's request; its resolution is kept", async () => {
   const h = await keptHarness();
-  h.env.ADE_SELF_STOCK_SOURCE = release(
+  h.env.FSF_SELF_STOCK_SOURCE = release(
     h.root,
     "1.3.0",
     write("src/feature.txt", "one\ntwo\nthree\nfour but different\n"),
@@ -279,7 +279,7 @@ test("a conflict goes to the agent with the change's request; its resolution is 
 
 /** A conflicting update whose first agent turns leave markers behind, until the change needs you. */
 async function stuckOnConflict(h) {
-  h.env.ADE_SELF_STOCK_SOURCE = release(
+  h.env.FSF_SELF_STOCK_SOURCE = release(
     h.root,
     "1.3.0",
     write("src/feature.txt", "one\ntwo\nthree\nfour but different\n"),
@@ -374,7 +374,7 @@ test("Retry shows the real error when the chosen agent cannot start", async () =
 
 test("two failed attempts need you; Retry starts the agent again, Update without it drops the change", async () => {
   const h = await keptHarness();
-  h.env.ADE_SELF_STOCK_SOURCE = release(
+  h.env.FSF_SELF_STOCK_SOURCE = release(
     h.root,
     "1.3.0",
     write("src/feature.txt", "one\ntwo\nthree\nfour but different\n"),
@@ -437,7 +437,7 @@ test("a check that fails after a clean apply goes to the agent for the change it
   const h = await keptHarness();
   // 1.3.0 refuses a feature file with a fourth line; the kept change applies cleanly but breaks it.
   const script = `node -e "const t=require('fs').readFileSync('src/feature.txt','utf8');if(t.includes('four')){console.error('src/feature.txt has four lines');process.exit(1)}"`;
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
     const manifest = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
     manifest.scripts.test = script;
     writeFileSync(path.join(dir, "package.json"), JSON.stringify(manifest));
@@ -457,14 +457,14 @@ test("a check that fails after a clean apply goes to the agent for the change it
 
 test("changes survive successive updates and can then be removed", async () => {
   const h = await keptHarness({ launcher: () => ({ running: null, restart: () => {} }) });
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0");
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0");
   await h.service.checkForUpdate();
   await h.reach("done");
   await h.service.idle();
   const target = (await h.service.status()).switch.target;
   const next = h.make({ launcher: () => ({ running: target, restart: () => {} }) });
   await next.init();
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.4.0");
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.4.0");
   await next.checkForUpdate();
   await waitFor(async () => (await next.status()).update?.status === "done", "second update");
   await next.idle();
@@ -476,7 +476,7 @@ test("changes survive successive updates and can then be removed", async () => {
 
 test("a conflict during a multi-commit removal restores every reverted commit", async () => {
   const h = await keptHarness();
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
     const manifest = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
     manifest.scripts.test = `node -e "const f=require('fs');if(f.readFileSync('src/feature.txt','utf8').includes('four')&&!f.existsSync('fixed.txt'))process.exit(1)"`;
     writeFileSync(path.join(dir, "package.json"), JSON.stringify(manifest));
@@ -520,7 +520,7 @@ test("skipping one change then staying preserves its kept status", async () => {
   );
   await h.service.keep(second.id);
   await h.service.idle();
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
     write("src/feature.txt", "conflict\n")(dir);
     write("src/other.txt", "stock\n")(dir);
   });
@@ -540,7 +540,7 @@ test("skipping one change then staying preserves its kept status", async () => {
 
 test("checks that still fail after two attempts need you", async () => {
   const h = await keptHarness();
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
     const manifest = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
     manifest.scripts.lint = `node -e "console.error('src/feature.txt: always wrong');process.exit(1)"`;
     writeFileSync(path.join(dir, "package.json"), JSON.stringify(manifest));
@@ -558,7 +558,7 @@ test("checks that still fail after two attempts need you", async () => {
 test("Stay on the current version abandons the attempt and does not nag again", async () => {
   const h = await keptHarness();
   const before = git(h.service.paths.source, "rev-parse", "mine");
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0", write("src/feature.txt", "other\n"));
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0", write("src/feature.txt", "other\n"));
   await h.service.checkForUpdate();
   await waitFor(() => h.upStarted().length === 1, "the agent");
   await h.service.stayOnCurrent();
@@ -569,14 +569,14 @@ test("Stay on the current version abandons the attempt and does not nag again", 
   assert.ok(!existsSync(h.service.paths.updateWork));
   assert.equal((await h.service.checkForUpdate()).reason, "staying");
   // The next version is offered again.
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.4.0", write("src/other.txt", "x\n"));
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.4.0", write("src/other.txt", "x\n"));
   assert.equal((await h.service.checkForUpdate()).started, true);
   await h.service.idle();
 });
 
 test("an update waits while a change is in progress, and blocks new changes while it runs", async () => {
   const h = await keptHarness();
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0", write("src/feature.txt", "other\n"));
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0", write("src/feature.txt", "other\n"));
   await h.service.checkForUpdate();
   await assert.rejects(
     h.service.createChange({ request: "Something else", agentId: "codex" }),
@@ -584,7 +584,7 @@ test("an update waits while a change is in progress, and blocks new changes whil
   );
   await h.service.stayOnCurrent();
   const open = await h.service.createChange({ request: "Something else", agentId: "codex" });
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.5.0");
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.5.0");
   assert.match((await h.service.checkForUpdate()).reason, /change in progress/);
   await h.service.undo(open.id);
 });
@@ -612,7 +612,7 @@ test("with no kept changes an update moves quietly to the new stock", async () =
   await service.init();
   await service.startSetup();
   await service.idle();
-  env.ADE_SELF_STOCK_SOURCE = release(root, "1.3.0", write("src/other.txt", "x\n"));
+  env.FSF_SELF_STOCK_SOURCE = release(root, "1.3.0", write("src/other.txt", "x\n"));
   assert.equal((await service.checkForUpdate()).started, true);
   await service.idle();
   assert.equal((await service.status()).update, null);
@@ -627,7 +627,7 @@ test("with no kept changes an update moves quietly to the new stock", async () =
 test("a new version with different dependencies gets its own install, then the copy follows", async () => {
   const h = await keptHarness({ launcher: () => ({ running: null, restart: () => {} }) });
   const installsBefore = h.installs.length;
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
     const manifest = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
     writeFileSync(
       path.join(dir, "package.json"),

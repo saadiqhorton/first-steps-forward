@@ -19,7 +19,7 @@ const USAGE = `Usage: fsf [--port N] [--host H | --remote] [--open] [--stock]
        fsf update [--check]
 
   --port N   listen on port N (default ${DEFAULT_PORT}, like npm run dev; PORT also works)
-  --host H   listen on H (default 127.0.0.1; non-loopback needs ADE_TOKEN)
+  --host H   listen on H (default 127.0.0.1; non-loopback needs FSF_TOKEN)
   --remote   use FSF from your phone or other computers on the same Wi-Fi:
              prints a link to open on them (plus one for Tailscale, if connected)
   --open     open FSF in the default browser once it is listening
@@ -164,7 +164,7 @@ async function main() {
     return runUpdateCommand({
       port: values.port,
       check: !!values.check,
-      dataDir: path.join(os.homedir(), ".ade"),
+      dataDir: path.join(os.homedir(), ".fsf"),
     });
   }
 
@@ -176,7 +176,7 @@ async function main() {
     const port = Number(values.port ?? process.env.PORT ?? DEFAULT_PORT);
     return runPasswordCommand({
       connectTo: host ? `${host}:${port}` : undefined,
-      dataDir: path.join(os.homedir(), ".ade"),
+      dataDir: path.join(os.homedir(), ".fsf"),
       off: values.off,
       interactive: !!process.stdin.isTTY,
     });
@@ -210,10 +210,10 @@ async function main() {
   }
   const staticDir = fileURLToPath(new URL("../.output/public", import.meta.url));
   const stockBin = fileURLToPath(import.meta.url);
-  const dataDir = path.join(os.homedir(), ".ade");
+  const dataDir = path.join(os.homedir(), ".fsf");
   // A kept version this supervisor started: the normal one-process server, plus IPC.
-  const supervised = process.env.ADE_SUPERVISED === "1" && typeof process.send === "function";
-  const quiet = process.env.ADE_LAUNCH_QUIET === "1";
+  const supervised = process.env.FSF_SUPERVISED === "1" && typeof process.send === "function";
+  const quiet = process.env.FSF_LAUNCH_QUIET === "1";
   const flags = { port, host: values.host, remote: values.remote };
   // A tip, never a prompt: only the outermost ADE, only in a terminal, until a password is set.
   if (values.remote && !supervised && !quiet && process.stdin.isTTY) {

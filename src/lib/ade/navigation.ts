@@ -1,4 +1,4 @@
-export const LAST_PROJECT_KEY = "ade-last-project";
+export const LAST_PROJECT_KEY = "fsf-last-project";
 
 export function readLastProject(): string | null {
   try {

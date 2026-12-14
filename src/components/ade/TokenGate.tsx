@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-// Shown when ADE is shared beyond this machine (`ade --remote`, or ADE_HOST +
-// ADE_TOKEN) and this browser has not proven the token yet: POST /api/auth
+// Shown when ADE is shared beyond this machine (`ade --remote`, or FSF_HOST +
+// FSF_TOKEN) and this browser has not proven the token yet: POST /api/auth
 // exchanges it for an HttpOnly cookie, then the provider's normal polling resumes.
 // The sign-in link ADE prints does the same exchange without this form.
 export function TokenGate({ onUnlocked }: { onUnlocked: () => Promise<void> }) {

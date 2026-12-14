@@ -44,7 +44,7 @@ async function generate() {
   const keys = await crypto.subtle.generateKey(algorithm, true, ["sign", "verify"]);
   const now = Date.now();
   const cert = await x509.X509CertificateGenerator.createSelfSigned({
-    name: "CN=ADE",
+    name: "CN=FSF",
     keys,
     signingAlgorithm: algorithm,
     notBefore: new Date(now - 60 * 60 * 1000),

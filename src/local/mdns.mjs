@@ -1,11 +1,11 @@
-// Local-network discovery: under `ade --remote`, ADE announces `_ade._tcp` so ADE Desktop can list
-// it. The announcement is only a hint; the desktop confirms every hit with `GET /api/hello`. A
-// loopback-only ADE never calls this, and a failure here (no multicast, a firewall) is logged once
-// and never stops ADE.
+// Local-network discovery: under `fsf --remote`, FSF announces `_fsf._tcp` so First Steps
+// Forward Desktop can list it. The announcement is only a hint; the desktop confirms every hit
+// with `GET /api/hello`. A loopback-only FSF never calls this, and a failure here (no multicast,
+// a firewall) is logged once and never stops FSF.
 import os from "node:os";
 
-/** The mDNS service type, written `_ade._tcp` on the wire. */
-export const SERVICE_TYPE = "ade";
+/** The mDNS service type, written `_fsf._tcp` on the wire. */
+export const SERVICE_TYPE = "fsf";
 
 /**
  * Announces ADE on the local network. Resolves to a handle whose `stop()` withdraws the

@@ -21,7 +21,7 @@ Runs, then prints JSON:
 2. `node scripts/export-tokens.mjs --check` (`design/tokens.json` matches CSS).
 3. Guard tests: `npm test -- src/lib/ade/design-system-guard.test.mjs scripts/token-audit.test.mjs scripts/export-tokens.test.mjs`.
 
-Do not edit live `~/.ade`. Evidence lives under gitignored `test-tmp/` if you capture screenshots. Never commit `test-tmp/`, agent transcripts, or personal screenshots.
+Do not edit live `~/.fsf`. Evidence lives under gitignored `test-tmp/` if you capture screenshots. Never commit `test-tmp/`, agent transcripts, or personal screenshots.
 
 ## After a token or component change
 

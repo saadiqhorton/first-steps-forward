@@ -3,7 +3,7 @@
 // has read it, and it used to rebuild that URL from useAppPathname, which still
 // held `/processes` for one effect after the navigation: the link replaced
 // itself with the page it came from and the button did nothing.
-// This drives the built app with HOME in a temp folder, never ~/.ade.
+// This drives the built app with HOME in a temp folder, never ~/.fsf.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -14,7 +14,7 @@ import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright-core";
 
-const executablePath = process.env.ADE_TEST_CHROMIUM || "/usr/bin/chromium";
+const executablePath = process.env.FSF_TEST_CHROMIUM || "/usr/bin/chromium";
 const built = path.resolve(".output/public/_shell.html");
 const PROJECT = "p-processes";
 
@@ -22,10 +22,10 @@ async function startAde(t) {
   const sandbox = await mkdtemp(path.join(os.tmpdir(), "ade-processes-link-"));
   const home = path.join(sandbox, "home");
   const project = path.join(sandbox, "demo");
-  await mkdir(path.join(home, ".ade"), { recursive: true });
+  await mkdir(path.join(home, ".fsf"), { recursive: true });
   await mkdir(project);
   await writeFile(
-    path.join(home, ".ade", "workspace.json"),
+    path.join(home, ".fsf", "workspace.json"),
     JSON.stringify({
       projects: [
         {
@@ -44,7 +44,7 @@ async function startAde(t) {
   );
   // A fresh probe result, so ADE never runs the real agent CLIs on this machine.
   await writeFile(
-    path.join(home, ".ade", "agents-status.json"),
+    path.join(home, ".fsf", "agents-status.json"),
     JSON.stringify({ fetchedAt: Date.now(), agents: [] }),
   );
   const child = spawn(process.execPath, [path.resolve("scripts/start-local.mjs")], {

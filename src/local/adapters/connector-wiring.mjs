@@ -9,8 +9,8 @@
 
 const envKey = (name) => name.toUpperCase().replace(/[^A-Z0-9]/g, "_");
 
-/** The env var that carries one secret of a connector, e.g. ADE_MCP_EXA_0. */
-export const secretVar = (connector, index) => `ADE_MCP_${envKey(connector.name)}_${index}`;
+/** The env var that carries one secret of a connector, e.g. FSF_MCP_EXA_0. */
+export const secretVar = (connector, index) => `FSF_MCP_${envKey(connector.name)}_${index}`;
 
 /** ACP `mcpServers` entries. */
 export function acpConnectorServers(connectors = []) {
@@ -126,7 +126,7 @@ export function piConnectorWiring(connectors = []) {
           env: refs(connector.env),
         };
   });
-  if (servers.length) env.ADE_CONNECTORS = JSON.stringify(servers);
+  if (servers.length) env.FSF_CONNECTORS = JSON.stringify(servers);
   return { env, servers };
 }
 

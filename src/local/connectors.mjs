@@ -76,7 +76,7 @@ const HEADER_NAME = /^[A-Za-z0-9-]{1,64}$/;
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 // A Codex stdio server gets its env through Codex's own environment, so these
 // must never be overridden by a connector.
-const RESERVED_ENV = /^(ADE_|CODEX_|LD_|DYLD_)|^(PATH|HOME|USERPROFILE|SHELL|NODE_OPTIONS)$/;
+const RESERVED_ENV = /^(FSF_|CODEX_|LD_|DYLD_)|^(PATH|HOME|USERPROFILE|SHELL|NODE_OPTIONS)$/;
 const MAX_ENTRIES = 30;
 
 export class ConnectorError extends Error {
@@ -578,7 +578,7 @@ export async function testConnector(connector, { fetchImpl = fetch, timeoutMs = 
       params: {
         protocolVersion: PROTOCOL_VERSION,
         capabilities: {},
-        clientInfo: { name: "ade", version: "1" },
+        clientInfo: { name: "fsf", version: "1" },
       },
     });
     const initResult = await readRpc(init, 1);

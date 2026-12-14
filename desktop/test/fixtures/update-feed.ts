@@ -5,7 +5,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 
 export type Feed = {
-  /** http://127.0.0.1:port/ (what ADE_DESKTOP_UPDATE_URL points at). */
+  /** http://127.0.0.1:port/ (what FSF_DESKTOP_UPDATE_URL points at). */
   url: string;
   version: string;
   hits: string[];

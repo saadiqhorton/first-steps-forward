@@ -10,7 +10,7 @@ import { promises as fs } from "node:fs";
 
 export const SETUP_COMMAND = "npm run browser:setup";
 
-export const sandboxDisabled = (env) => env.ADE_BROWSER_SANDBOX === "0";
+export const sandboxDisabled = (env) => env.FSF_BROWSER_SANDBOX === "0";
 
 /** Set on Ubuntu 23.10+: unprivileged user namespaces need an AppArmor profile. */
 const USERNS_RESTRICTION = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns";
@@ -69,7 +69,7 @@ export const librariesError = (libraries) =>
 export const rootError = () =>
   coded(
     "browser_root",
-    "Chrome will not start its sandbox as root, so FSF's browser cannot run while FSF runs as root. Run FSF as a non-root user, or set ADE_BROWSER_SANDBOX=0 to run the browser unsandboxed as root.",
+    "Chrome will not start its sandbox as root, so FSF's browser cannot run while FSF runs as root. Run FSF as a non-root user, or set FSF_BROWSER_SANDBOX=0 to run the browser unsandboxed as root.",
   );
 
 /** Runs a short probe; any failure, including a timeout, reads as empty output. */

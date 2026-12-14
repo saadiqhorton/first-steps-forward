@@ -7,7 +7,7 @@ description: Use when changing ADE self-update status, afterInstall, restartWhen
 
 Project-local skill. Canonical copy: `.agents/skills/verify-ade-self-update-handoff/`. Model traces can be read with the pstack `/statechart` skill.
 
-Repo root is the working directory. Do not import `ade-local`, do not bind port `3100`, do not touch live `~/.ade`. Runner scratch is `test-tmp/self-update-handoff/` (gitignored).
+Repo root is the working directory. Do not import `ade-local`, do not bind port `3100`, do not touch live `~/.fsf`. Runner scratch is `test-tmp/self-update-handoff/` (gitignored).
 
 ## When
 

@@ -57,7 +57,7 @@ export const claude = defineAcpAgent({
     bypass:
       "Claude Code accepts every permission request without asking. Only choose this in a project you trust.",
   },
-  // ADE installs this pinned version under ~/.ade the first time Claude runs.
+  // ADE installs this pinned version under ~/.fsf the first time Claude runs.
   bridge: {
     pkg: "@agentclientprotocol/claude-agent-acp",
     version: "0.99.0",

@@ -11,7 +11,7 @@ import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 
-const executablePath = process.env.ADE_TEST_CHROMIUM || "/usr/bin/chromium";
+const executablePath = process.env.FSF_TEST_CHROMIUM || "/usr/bin/chromium";
 
 test(
   "Let the agent try again defaults to the change's agent and sends the chosen agent and model",
@@ -134,7 +134,7 @@ test(
     await page.getByRole("dialog", { name: "Agent picker" }).getByText("opus").click();
     await group.getByText("Claude Code", { exact: true }).waitFor();
     // A retry choice is one-off: it never becomes the last-used model for that agent.
-    assert.equal(await page.evaluate(() => localStorage.getItem("ade-last-model-by-agent")), null);
+    assert.equal(await page.evaluate(() => localStorage.getItem("fsf-last-model-by-agent")), null);
     await group.getByRole("button", { name: "Try again" }).click();
     await page.waitForFunction(() => window.bodies.length === 1);
     assert.deepEqual(await page.evaluate(() => window.bodies), [

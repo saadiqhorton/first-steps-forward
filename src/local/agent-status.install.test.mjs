@@ -1,6 +1,6 @@
 // Isolated install/update detection: a CLI on the npm global bin is installed
 // even when `--version` fails, and that bin is prepended from `npm bin -g`.
-// HOME/USERPROFILE are remapped so nothing touches the real ~/.ade.
+// HOME/USERPROFILE are remapped so nothing touches the real ~/.fsf.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -23,7 +23,7 @@ test("a CLI on the npm global bin is installed even when --version fails", { ski
     process.env.PATH = prev.PATH;
     rmSync(home, { recursive: true, force: true });
   });
-  const dataDir = path.join(home, ".ade");
+  const dataDir = path.join(home, ".fsf");
   mkdirSync(dataDir, { mode: 0o700 });
   const pathDir = path.join(home, "path");
   const npmPrefix = path.join(home, "npm-prefix");

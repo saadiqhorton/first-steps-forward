@@ -3,7 +3,7 @@
 // sign-in link (`…/?token=…`, ADR 0004) is accepted: the token rides on the first
 // load only and never reaches `origin`, which is the only part that is saved.
 
-export const ADE_PORT = 3100;
+export const FSF_PORT = 3100;
 
 export type ParsedAddress = {
   ok: true;
@@ -22,7 +22,7 @@ export type AddressError = { ok: false; error: string };
 
 const EMPTY = "Type an address, like `192.168.1.40` or `studio-mac:3100`.";
 
-export function parseAddress(raw: string, defaultPort: number = ADE_PORT): ParsedAddress | AddressError {
+export function parseAddress(raw: string, defaultPort: number = FSF_PORT): ParsedAddress | AddressError {
   let text = String(raw ?? "").trim();
   if (!text) return { ok: false, error: EMPTY };
   if (/\s/.test(text)) return { ok: false, error: "An address can't contain spaces." };

@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { chromium } from "playwright-core";
 import { createBrowserHub } from "./browser-page.mjs";
 
-const executablePath = process.env.ADE_TEST_CHROMIUM || "/usr/bin/chromium";
+const executablePath = process.env.FSF_TEST_CHROMIUM || "/usr/bin/chromium";
 const listen = (server, port = 0) =>
   new Promise((resolve, reject) => {
     server.once("error", reject);

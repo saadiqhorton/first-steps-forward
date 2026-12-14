@@ -149,7 +149,7 @@ export function ConnectorsWorkspace() {
               ))}
             </section>
             <p className="mt-2 text-caption leading-normal text-muted-foreground">
-              Keys stay on this machine in ~/.ade and are never shown again.
+              Keys stay on this machine in ~/.fsf and are never shown again.
             </p>
           </>
         )}

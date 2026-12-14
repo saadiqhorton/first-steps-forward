@@ -9,8 +9,8 @@ import path from "node:path";
 const home = mkdtempSync(path.join(os.tmpdir(), "ade-home-"));
 // On exit, not in test.after(): ADE's last workspace save can land after the tests end.
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
-mkdirSync(path.join(home, ".ade"), { mode: 0o700 });
-const workspaceFile = path.join(home, ".ade", "workspace.json");
+mkdirSync(path.join(home, ".fsf"), { mode: 0o700 });
+const workspaceFile = path.join(home, ".fsf", "workspace.json");
 const seedSession = (id, status) => ({
   id,
   projectId: "p1",
@@ -40,7 +40,7 @@ writeFileSync(
 );
 process.env.HOME = home;
 // os.homedir() reads USERPROFILE on Windows, not HOME; without this the
-// tests would write into the real ~/.ade workspace.
+// tests would write into the real ~/.fsf workspace.
 process.env.USERPROFILE = home;
 const { handle, start, setListenAddress, refreshDevProcess, computerContext, streamOriginAllowed } =
   await import("./ade-local.mjs");
@@ -207,7 +207,7 @@ test("loopback guard still rejects non-local hosts", async () => {
 test("agents get the listen address as their base URL, never a request's Host", async () => {
   const project = { id: "peer-check", name: "peer", path: home };
   setListenAddress({ address: "127.0.0.1", family: "IPv4", port: 3000 });
-  assert.equal(computerContext(project).env.ADE_API, "http://127.0.0.1:3000");
+  assert.equal(computerContext(project).env.FSF_API, "http://127.0.0.1:3000");
   const denied = await api({
     url: "http://127.0.0.1:3000/api/projects",
     headers: { host: "attacker.example:9443" },
@@ -222,24 +222,24 @@ test("agents get the listen address as their base URL, never a request's Host", 
   assert.equal(spoofedHost.status, 403);
   // A loopback request under another loopback name changes nothing either.
   await api({ url: "http://localhost:9999/api/agents/unknown/models" });
-  assert.equal(computerContext(project).env.ADE_API, "http://127.0.0.1:3000");
+  assert.equal(computerContext(project).env.FSF_API, "http://127.0.0.1:3000");
 
   // Wildcard binds are reached through 127.0.0.1; ::1 keeps its own address.
   setListenAddress({ address: "::", family: "IPv6", port: 4100 });
-  assert.equal(computerContext(project).env.ADE_API, "http://127.0.0.1:4100");
+  assert.equal(computerContext(project).env.FSF_API, "http://127.0.0.1:4100");
   setListenAddress({ address: "::1", family: "IPv6", port: 4100 });
-  assert.equal(computerContext(project).env.ADE_API, "http://[::1]:4100");
+  assert.equal(computerContext(project).env.FSF_API, "http://[::1]:4100");
   // A specific LAN bind has no loopback address: no URL rather than one that needs the token.
   setListenAddress({ address: "192.168.1.50", family: "IPv4", port: 4100 });
   assert.equal(computerContext(project), null);
   setListenAddress({ address: "127.0.0.1", family: "IPv4", port: 3000 });
 });
 
-test("private-LAN peers get no implicit trust without ADE_HOST and ADE_TOKEN", async () => {
+test("private-LAN peers get no implicit trust without FSF_HOST and FSF_TOKEN", async () => {
   const lan = (remoteAddress, host = "192.168.1.50:3000") =>
     api({ url: `http://${host}/api/agents/unknown/models`, remoteAddress });
-  delete process.env.ADE_HOST;
-  delete process.env.ADE_TOKEN;
+  delete process.env.FSF_HOST;
+  delete process.env.FSF_TOKEN;
   for (const remote of ["192.168.1.77", "10.0.0.8", "100.64.1.2", "fd12::5"])
     assert.equal((await lan(remote)).status, 403, `${remote} must be refused`);
   // Even the machine itself, addressed by a LAN name, is not a loopback Host.
@@ -286,11 +286,11 @@ test("opt-in exposure is token-gated, loopback stays exempt, and login sets the 
       remoteAddress: "203.0.113.8",
       ...overrides,
     });
-  process.env.ADE_HOST = "192.168.1.50";
+  process.env.FSF_HOST = "192.168.1.50";
   try {
-    // No ADE_TOKEN → the address is never treated as exposed.
+    // No FSF_TOKEN → the address is never treated as exposed.
     assert.equal((await lanRequest()).status, 403);
-    process.env.ADE_TOKEN = "lan-secret";
+    process.env.FSF_TOKEN = "lan-secret";
     const denied = await lanRequest();
     assert.equal(denied.status, 401);
     const deniedBody = await denied.json();
@@ -307,7 +307,7 @@ test("opt-in exposure is token-gated, loopback stays exempt, and login sets the 
       (await lanRequest({ headers: { authorization: "Bearer lan-secret" } })).status,
       404,
     );
-    assert.equal((await lanRequest({ headers: { cookie: "ade_auth=lan-secret" } })).status, 404);
+    assert.equal((await lanRequest({ headers: { cookie: "fsf_auth=lan-secret" } })).status, 404);
     // Loopback peers stay exempt without any token — but only under their
     // own loopback Host name (the strict original rules).
     assert.equal(
@@ -348,7 +348,7 @@ test("opt-in exposure is token-gated, loopback stays exempt, and login sets the 
       body: { token: "lan-secret" },
     });
     assert.equal(login.status, 200);
-    assert.match(String(login.headers.get("set-cookie")), /ade_auth=lan-secret/);
+    assert.match(String(login.headers.get("set-cookie")), /fsf_auth=lan-secret/);
     assert.match(String(login.headers.get("set-cookie")), /HttpOnly/);
     // The exempt token exchange with a forged loopback Host header is still a
     // remote peer: 401, and the agents' base URL is untouched.
@@ -358,12 +358,12 @@ test("opt-in exposure is token-gated, loopback stays exempt, and login sets the 
     });
     assert.equal(forged.status, 401);
     assert.equal(
-      computerContext({ id: "peer-check", name: "peer", path: home }).env.ADE_API,
+      computerContext({ id: "peer-check", name: "peer", path: home }).env.FSF_API,
       "http://127.0.0.1:3000",
     );
     // A 0.0.0.0 bind spans interfaces: any Host name is accepted (token still
     // gates), so LAN IPs, Tailscale IPs, and MagicDNS names all work.
-    process.env.ADE_HOST = "0.0.0.0";
+    process.env.FSF_HOST = "0.0.0.0";
     assert.equal(
       (
         await lanRequest({
@@ -374,11 +374,11 @@ test("opt-in exposure is token-gated, loopback stays exempt, and login sets the 
       404,
     );
     // Loopback hostnames must never be treated as an exposed bind.
-    process.env.ADE_HOST = "localhost";
+    process.env.FSF_HOST = "localhost";
     assert.equal((await lanRequest()).status, 403);
   } finally {
-    delete process.env.ADE_HOST;
-    delete process.env.ADE_TOKEN;
+    delete process.env.FSF_HOST;
+    delete process.env.FSF_TOKEN;
   }
 });
 
@@ -395,30 +395,30 @@ test("behind `tailscale serve` a set token gates proxied clients", async () => {
         ...overrides.headers,
       },
     });
-  delete process.env.ADE_HOST;
-  delete process.env.ADE_TOKEN;
+  delete process.env.FSF_HOST;
+  delete process.env.FSF_TOKEN;
   try {
     // No token set: the proxy is the gate, as before.
     assert.equal((await proxied()).status, 404);
-    process.env.ADE_TOKEN = "tail-secret";
+    process.env.FSF_TOKEN = "tail-secret";
     const denied = await proxied();
     assert.equal(denied.status, 401);
     assert.equal((await denied.json()).authRequired, true);
-    assert.equal((await proxied({ headers: { cookie: "ade_auth=tail-secret" } })).status, 404);
+    assert.equal((await proxied({ headers: { cookie: "fsf_auth=tail-secret" } })).status, 404);
     // Another site's page in a tailnet browser is refused even with the cookie.
     const crossSite = await proxied({
-      headers: { cookie: "ade_auth=tail-secret", origin: "https://evil.example" },
+      headers: { cookie: "fsf_auth=tail-secret", origin: "https://evil.example" },
     });
     assert.equal(crossSite.status, 401);
     // Host tools stay on this machine even for a signed-in remote device.
     const terminal = await proxied({
       url: "http://box.tailnet.ts.net/api/terminal",
-      headers: { cookie: "ade_auth=tail-secret" },
+      headers: { cookie: "fsf_auth=tail-secret" },
     });
     assert.equal(terminal.status, 403);
     const customAcp = await proxied({
       url: "http://box.tailnet.ts.net/api/custom-acp",
-      headers: { cookie: "ade_auth=tail-secret" },
+      headers: { cookie: "fsf_auth=tail-secret" },
     });
     assert.equal(customAcp.status, 403);
     // This machine's own clients stay exempt.
@@ -427,7 +427,7 @@ test("behind `tailscale serve` a set token gates proxied clients", async () => {
       404,
     );
   } finally {
-    delete process.env.ADE_TOKEN;
+    delete process.env.FSF_TOKEN;
   }
 });
 

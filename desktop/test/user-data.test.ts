@@ -12,14 +12,14 @@ const appData = path.resolve("/app-data");
 test("userData stays appData/FSF Desktop, whatever productName is", () => {
   assert.equal(userDataDir(appData, {}), path.join(appData, "FSF Desktop"));
   assert.equal(
-    userDataDir(appData, { ADE_DESKTOP_USER_DATA: "" }),
+    userDataDir(appData, { FSF_DESKTOP_USER_DATA: "" }),
     path.join(appData, "FSF Desktop"),
   );
 });
 
-test("ADE_DESKTOP_USER_DATA still picks another userData folder", () => {
+test("FSF_DESKTOP_USER_DATA still picks another userData folder", () => {
   assert.equal(
-    userDataDir(appData, { ADE_DESKTOP_USER_DATA: "/tmp/x/../side" }),
+    userDataDir(appData, { FSF_DESKTOP_USER_DATA: "/tmp/x/../side" }),
     path.resolve("/tmp/side"),
   );
 });

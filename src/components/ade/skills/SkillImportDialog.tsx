@@ -34,13 +34,13 @@ const ROOTS = [
   {
     id: DEFAULT_ROOT,
     label: "This project",
-    path: ".ade/skills",
-    hint: "Kept with the repository, in its .ade folder.",
+    path: ".fsf/skills",
+    hint: "Kept with the repository, in its .fsf folder.",
   },
   {
     id: "ade-user",
     label: "My FSF",
-    path: "~/.ade/skills",
+    path: "~/.fsf/skills",
     hint: "Available in every project on this machine.",
   },
 ];

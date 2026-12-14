@@ -11,7 +11,7 @@ import { createDevServers } from "./dev-server.mjs";
 
 const home = realpathSync(mkdtempSync(path.join(os.tmpdir(), "ade-processes-")));
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
-mkdirSync(path.join(home, ".ade"), { mode: 0o700 });
+mkdirSync(path.join(home, ".fsf"), { mode: 0o700 });
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 
@@ -79,7 +79,7 @@ const processes = [
 ];
 
 writeFileSync(
-  path.join(home, ".ade", "workspace.json"),
+  path.join(home, ".fsf", "workspace.json"),
   JSON.stringify({
     projects: [
       {
@@ -149,7 +149,7 @@ writeFileSync(
   }),
 );
 writeFileSync(
-  path.join(home, ".ade", "agents-status.json"),
+  path.join(home, ".fsf", "agents-status.json"),
   JSON.stringify({ fetchedAt: Date.now(), agents: [] }),
 );
 

@@ -12,8 +12,8 @@ import {
 } from "@/lib/ade/customizeApi";
 import { agentsWord } from "./customizeText";
 
-/** How a person starts ADE again when no launcher can do it for them. */
-const START_COMMAND = "npx @dezignerdrugz/ade";
+/** How a person starts FSF again when no launcher can do it for them. */
+const START_COMMAND = "npx @dezignerdrugz/first-steps-forward";
 
 function Command({ children }: { children: string }) {
   return (

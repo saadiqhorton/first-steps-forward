@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // stdio MCP server entry for ADE's workspace tools (the `ade_workspace` server).
-// Spawned by Claude (ACP), Codex and OpenCode with ADE_WORKSPACE_TOOL_URL,
-// ADE_WORKSPACE_TOOL_TOKEN and ADE_WORKSPACE_THREAD_ID in the environment; every
+// Spawned by Claude (ACP), Codex and OpenCode with FSF_WORKSPACE_TOOL_URL,
+// FSF_WORKSPACE_TOOL_TOKEN and FSF_WORKSPACE_THREAD_ID in the environment; every
 // call is authorized by that one-turn host capability. Tool definitions live in
 // workspace-tools.mjs, which ADE also imports.
 import { createInterface } from "node:readline";
@@ -17,13 +17,13 @@ const reply = (id, result, error) =>
   );
 
 async function callTool(name, args) {
-  const response = await fetch(process.env.ADE_WORKSPACE_TOOL_URL ?? "", {
+  const response = await fetch(process.env.FSF_WORKSPACE_TOOL_URL ?? "", {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${process.env.ADE_WORKSPACE_TOOL_TOKEN}`,
+      authorization: `Bearer ${process.env.FSF_WORKSPACE_TOOL_TOKEN}`,
     },
-    body: JSON.stringify({ threadId: process.env.ADE_WORKSPACE_THREAD_ID, name, arguments: args }),
+    body: JSON.stringify({ threadId: process.env.FSF_WORKSPACE_THREAD_ID, name, arguments: args }),
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error ?? "Workspace action failed.");

@@ -11,7 +11,7 @@ export async function skills(ctx) {
   if (parts[0] !== "skills") return ctx.handled || res.writableEnded;
   const store = await import("../skills.mjs");
   const github = await import("../github-skills.mjs");
-  const githubToken = process.env.ADE_GITHUB_TOKEN ?? process.env.GITHUB_TOKEN ?? "";
+  const githubToken = process.env.FSF_GITHUB_TOKEN ?? process.env.GITHUB_TOKEN ?? "";
   const project = state.projects.find((item) => item.id === parts[1]);
   if (!project) return json(res, 404, { error: "Select an existing project first." });
   const rootId = url.searchParams.get("root") ?? "";

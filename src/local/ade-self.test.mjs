@@ -24,11 +24,11 @@ test("the app project is the folder the server runs from, symlinks included", ()
   assert.equal(isAdeProjectPath("", project), false);
 });
 
-test("an unmanaged ADE is an ADE page whose workspace has this project", async () => {
+test("an unmanaged FSF is an FSF page whose workspace has this project", async () => {
   const scan = async (exclude) => {
     assert.deepEqual(exclude, [3100]);
     return [
-      { url: "http://127.0.0.1:3101/", port: 3101, title: "ADE — Project home" },
+      { url: "http://127.0.0.1:3101/", port: 3101, title: "Project home · First Steps Forward" },
       { url: "http://127.0.0.1:3102/", port: 3102, title: "Some other site" },
     ];
   };
@@ -51,9 +51,9 @@ test("an unmanaged ADE is an ADE page whose workspace has this project", async (
   assert.deepEqual(rows, [{ address: "http://127.0.0.1:3101/", port: 3101 }]);
 });
 
-test("an ADE with another workspace is not claimed for this project", async () => {
+test("an FSF with another workspace is not claimed for this project", async () => {
   const scan = async () => [
-    { url: "http://127.0.0.1:3101/", port: 3101, title: "ADE — Project home" },
+    { url: "http://127.0.0.1:3101/", port: 3101, title: "Project home · First Steps Forward" },
   ];
   const rows = await findUnmanagedAdeInstances({
     scan,
@@ -66,7 +66,7 @@ test("an ADE with another workspace is not claimed for this project", async () =
   assert.deepEqual(rows, []);
 });
 
-test("a failed scan or a non-ADE API response yields no rows", async () => {
+test("a failed scan or a non-FSF API response yields no rows", async () => {
   const failed = await findUnmanagedAdeInstances({
     scan: async () => {
       throw new Error("ss missing");
@@ -76,7 +76,9 @@ test("a failed scan or a non-ADE API response yields no rows", async () => {
   assert.deepEqual(failed, []);
 
   const notAde = await findUnmanagedAdeInstances({
-    scan: async () => [{ url: "http://127.0.0.1:3200/", port: 3200, title: "ADE-like" }],
+    scan: async () => [
+      { url: "http://127.0.0.1:3200/", port: 3200, title: "Project home · First Steps Forward" },
+    ],
     projectPath: project,
     fetchImpl: async () => ({ ok: true, json: async () => ({ hello: "world" }) }),
   });

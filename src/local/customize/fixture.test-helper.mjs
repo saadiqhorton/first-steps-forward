@@ -37,7 +37,7 @@ const port = Number(process.argv[process.argv.indexOf("--port") + 1]);
 const sleeper = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
 writeFileSync(
   path.join(process.env.HOME, "preview.json"),
-  JSON.stringify({ pid: process.pid, grandchild: sleeper.pid, home: process.env.HOME, cwd: process.cwd(), adeHost: process.env.ADE_HOST ?? null }),
+  JSON.stringify({ pid: process.pid, grandchild: sleeper.pid, home: process.env.HOME, cwd: process.cwd(), adeHost: process.env.FSF_HOST ?? null }),
 );
 http
   .createServer((req, res) => {

@@ -191,7 +191,7 @@ async function updateThisInstall({ check, dataDir, env, fetchImpl, log, error })
 export async function runUpdateCommand({
   port,
   check = false,
-  dataDir = path.join(os.homedir(), ".ade"),
+  dataDir = path.join(os.homedir(), ".fsf"),
   env = process.env,
   fetchImpl = fetch,
   log = console.log,

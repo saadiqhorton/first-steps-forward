@@ -17,9 +17,9 @@ export const STREAM_QUERY_PARAMS: Readonly<{
   recordingKeys: "recordingKeys";
 }>;
 export const RECORDING_STORAGE_KEYS: Readonly<{
-  frameRate: "ade.browser.recordingFrameRate";
-  showMousePresses: "ade.browser.recordingShowMousePresses";
-  showKeyPresses: "ade.browser.recordingShowKeyPresses";
+  frameRate: "fsf.browser.recordingFrameRate";
+  showMousePresses: "fsf.browser.recordingShowMousePresses";
+  showKeyPresses: "fsf.browser.recordingShowKeyPresses";
 }>;
 export const MAX_INPUT_TEXT_CHARS: number;
 export const BROWSER_RENDER_SCALE: number;

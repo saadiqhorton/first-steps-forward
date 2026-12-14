@@ -506,7 +506,7 @@ test("self-update argv is preferred for Claude even on an npm tree", async () =>
 });
 
 test(
-  "fake binaries on a remapped HOME are classified without touching ~/.ade",
+  "fake binaries on a remapped HOME are classified without touching ~/.fsf",
   { skip: skipWin },
   async (t) => {
     const { home, done } = tempHome();

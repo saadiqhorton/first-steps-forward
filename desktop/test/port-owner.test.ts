@@ -78,7 +78,7 @@ test("FSF is node running FSF's start script, bin or package; nothing else", () 
     ["/usr/bin/node", "/usr/lib/node_modules/@dezignerdrugz/first-steps-forward/bin/fsf.mjs", "--port", "3100"],
     ["node", "/home/me/.npm-global/bin/fsf", "--port", "3100"],
     ["node", "/home/me/.npm/_npx/abc/node_modules/.bin/fsf", "--port", "3100"],
-    ["node", "--enable-source-maps", "/home/me/.ade/self/builds/abc/bin/fsf.mjs", "--port", "3100"],
+    ["node", "--enable-source-maps", "/home/me/.fsf/self/builds/abc/bin/fsf.mjs", "--port", "3100"],
     splitWindowsCommandLine(WIN_FSF),
     ["C:\\nodejs\\node.exe", "C:\\nodejs\\node_modules\\npm\\bin\\npx-cli.js", "-y", "@dezignerdrugz/first-steps-forward@latest", "--port", "3100"],
     ["/usr/bin/nodejs", "/opt/fsf/scripts/start-local.mjs"],

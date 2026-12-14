@@ -166,14 +166,14 @@ export async function startFixture(opts: FixtureOptions = {}): Promise<Fixture> 
     up.state = "idle";
     up.target = null;
   };
-  const signedIn = (req: http.IncomingMessage) => !auth || (req.headers.cookie ?? "").includes(`ade_token=${token}`);
+  const signedIn = (req: http.IncomingMessage) => !auth || (req.headers.cookie ?? "").includes(`fsf_token=${token}`);
   const server = http.createServer((req, res) => {
     hits.push(`${req.method} ${req.url}`);
     const url = new URL(req.url ?? "/", "http://x");
     if (url.pathname === "/" || url.pathname === "/page2") {
       if (auth && url.searchParams.has("token")) {
         const ok = url.searchParams.get("token") === token;
-        res.writeHead(302, { location: url.pathname, ...(ok ? { "set-cookie": `ade_token=${token}; HttpOnly; Path=/; SameSite=Lax` } : {}) });
+        res.writeHead(302, { location: url.pathname, ...(ok ? { "set-cookie": `fsf_token=${token}; HttpOnly; Path=/; SameSite=Lax` } : {}) });
         return res.end();
       }
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
@@ -181,7 +181,7 @@ export async function startFixture(opts: FixtureOptions = {}): Promise<Fixture> 
         page({
           name: url.pathname === "/page2" ? `${name} page 2` : name,
           auth,
-          title: opts.title ?? `ADE — ${name}`,
+          title: opts.title ?? `${name} · First Steps Forward`,
           otherOrigin: opts.otherOrigin ?? "http://127.0.0.1:9",
         }),
       );
@@ -251,7 +251,7 @@ export async function startFixture(opts: FixtureOptions = {}): Promise<Fixture> 
         }
         res.writeHead(ok ? 200 : 401, {
           "content-type": "application/json",
-          ...(ok ? { "set-cookie": `ade_token=${token}; HttpOnly; Path=/; SameSite=Lax` } : {}),
+          ...(ok ? { "set-cookie": `fsf_token=${token}; HttpOnly; Path=/; SameSite=Lax` } : {}),
         });
         res.end(JSON.stringify({ ok }));
       });

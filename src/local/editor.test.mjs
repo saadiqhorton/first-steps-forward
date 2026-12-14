@@ -18,7 +18,7 @@ import { Readable } from "node:stream";
 const home = mkdtempSync(path.join(os.tmpdir(), "ade-editor-test-"));
 const project = path.join(home, "project");
 const outside = path.join(home, "outside.txt");
-mkdirSync(path.join(home, ".ade"));
+mkdirSync(path.join(home, ".fsf"));
 mkdirSync(path.join(project, "src"), { recursive: true });
 mkdirSync(path.join(project, ".git"));
 writeFileSync(path.join(project, "src", "app.ts"), "const title = 'before';\n");
@@ -27,7 +27,7 @@ writeFileSync(path.join(project, "src", "binary.bin"), Buffer.from([0, 1, 2]));
 writeFileSync(outside, "outside\n");
 symlinkSync(outside, path.join(project, "outside-link"));
 writeFileSync(
-  path.join(home, ".ade", "workspace.json"),
+  path.join(home, ".fsf", "workspace.json"),
   JSON.stringify({
     projects: [
       {
@@ -47,7 +47,7 @@ writeFileSync(
 );
 process.env.HOME = home;
 // os.homedir() reads USERPROFILE on Windows, not HOME; without this the
-// tests would write into the real ~/.ade workspace.
+// tests would write into the real ~/.fsf workspace.
 process.env.USERPROFILE = home;
 const { handle, start } = await import("./ade-local.mjs");
 const { callApi } = await import("./api-request.test-helper.mjs");

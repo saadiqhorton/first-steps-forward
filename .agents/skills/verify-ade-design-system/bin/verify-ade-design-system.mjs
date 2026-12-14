@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Portable design-system check. Spawn argv arrays only. Never touches ~/.ade.
+ * Portable design-system check. Spawn argv arrays only. Never touches ~/.fsf.
  */
 import { spawn } from "node:child_process";
 import { existsSync, lstatSync, readdirSync } from "node:fs";

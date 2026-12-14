@@ -31,5 +31,5 @@ export function unsealDeviceKey({ sessionKey, fingerprint, sealed }: { sessionKe
   return plain;
 }
 
-/** The value of the `ade_device` cookie and `x-ade-device` header. */
+/** The value of the `fsf_device` cookie and `x-fsf-device` header. */
 export const credentialString = (deviceId: string, key: Buffer | Uint8Array): string => `${deviceId}.${Buffer.from(key).toString("base64url")}`;

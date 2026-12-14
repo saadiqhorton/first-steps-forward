@@ -96,7 +96,7 @@ export function AgentComputerPane({
   const activeTabProfile = activeTab ? (activeTab.profileId ?? computer?.profile) : undefined;
   const historyKey =
     session?.id && activeTabProfile && activeTabProfile !== "incognito"
-      ? `ade.browser.history.${project.id}.${session.id}${activeTabProfile === "default" ? "" : `.${activeTabProfile}`}`
+      ? `fsf.browser.history.${project.id}.${session.id}${activeTabProfile === "default" ? "" : `.${activeTabProfile}`}`
       : null;
   const previousHistoryKey = useRef<string | null>(null);
   useEffect(() => {
@@ -767,8 +767,8 @@ export function AgentComputerPane({
               <details className="rounded border border-border px-2 py-1.5 text-xs text-muted-foreground">
                 <summary className="cursor-pointer text-foreground">Use system passkeys</summary>
                 <p className="mt-2 leading-relaxed">
-                  For native passkey prompts, restart FSF with <code>ADE_BROWSER_HEADED=1</code> and
-                  <code> ADE_BROWSER_EXECUTABLE</code> set to the absolute path of an installed full
+                  For native passkey prompts, restart FSF with <code>FSF_BROWSER_HEADED=1</code> and
+                  <code> FSF_BROWSER_EXECUTABLE</code> set to the absolute path of an installed full
                   Chrome or Chromium browser. A desktop must be available on the computer running
                   FSF.
                 </p>

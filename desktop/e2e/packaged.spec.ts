@@ -32,8 +32,8 @@ test("the packaged app boots to the connect screen with no console errors", asyn
       TMPDIR: tmp,
       TMP: tmp,
       TEMP: tmp,
-      ADE_DESKTOP_USER_DATA: path.join(root, "u"),
-      ADE_DESKTOP_LOCAL_PORT: String(await deadPort()),
+      FSF_DESKTOP_USER_DATA: path.join(root, "u"),
+      FSF_DESKTOP_LOCAL_PORT: String(await deadPort()),
     },
     stdio: ["ignore", "ignore", "pipe"],
   });

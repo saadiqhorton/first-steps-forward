@@ -58,7 +58,7 @@ test("self-source keeps tracked source and drops build output, notes and secret-
     "keys/server.pem",
     "keys/a.key",
     "src/server.pfx",
-    "src/.ade/workspace.json",
+    "src/.fsf/workspace.json",
     ".claude/settings.local.json",
     "remote-token",
   ];
@@ -85,7 +85,7 @@ test("packaging fails when a secret-like file is in self-source", async () => {
     "a.pem",
     "deep/a.key",
     ".output/public/server.p12",
-    "src/local/.ade/workspace.json",
+    "src/local/.fsf/workspace.json",
     ".claude/settings.local.json",
     "remote-token",
   ]) {

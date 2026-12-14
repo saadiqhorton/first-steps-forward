@@ -23,12 +23,12 @@ function fakeCiao({ failAdvertise = false } = {}) {
   return { calls, getResponder: () => responder };
 }
 
-test("advertises _ade._tcp with version and name, then stops cleanly once", async () => {
+test("advertises _fsf._tcp with version and name, then stops cleanly once", async () => {
   const { calls, getResponder } = fakeCiao();
   const handle = await advertiseAde({ port: 3100, version: "1.2.3", name: "box", getResponder });
   assert.equal(handle.advertised, true);
   assert.deepEqual(calls, [
-    ["create", { name: "box", type: "ade", port: 3100, txt: { v: "1.2.3", name: "box" } }],
+    ["create", { name: "box", type: "fsf", port: 3100, txt: { v: "1.2.3", name: "box" } }],
     ["advertise"],
   ]);
   await handle.stop();
@@ -78,7 +78,7 @@ test("ade --remote advertises and its stop withdraws; a loopback launch never do
     staticDir: "/static",
     port: 3000,
     dataDir: "/nonexistent-ade-test",
-    env: { ADE_TOKEN: "t" },
+    env: { FSF_TOKEN: "t" },
     log: () => {},
     run: async () => ({ code: 1, stdout: "", stderr: "" }),
     interfaces: {},

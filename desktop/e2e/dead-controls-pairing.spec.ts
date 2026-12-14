@@ -17,7 +17,7 @@ test("every visible control in the password step and the pairing states does som
   test.setTimeout(900_000);
   const a = await startRealFsf();
   fsf = a;
-  l = await launch({ env: { ADE_DESKTOP_TEST_KEYRING: "ok" } });
+  l = await launch({ env: { FSF_DESKTOP_TEST_KEYRING: "ok" } });
   const { shell, app } = l;
   const card = shell.locator('[data-role="pw-card"]');
   const settled = () => expect.poll(() => main(app, (api) => api.views().filter((v) => v.painted).length)).toBeGreaterThan(0);

@@ -67,7 +67,7 @@ test("ci.yml and AGENTS.md both list the full local contract", () => {
     /pr-failed-tests:[\s\S]*?PR_BODY:\s*\$\{\{\s*github\.event\.pull_request\.body\s*\}\}/,
   );
   assert.match(workflow, /earlier-failure-fixed/);
-  assert.match(workflow, /ADE_JUNIT_OUT:/);
+  assert.match(workflow, /FSF_JUNIT_OUT:/);
   assert.match(workflow, /upload-artifact@/);
   assert.match(
     workflow,
@@ -76,18 +76,18 @@ test("ci.yml and AGENTS.md both list the full local contract", () => {
   // Default Actions workspace is too long for Chromium's 107-byte socket.
   assert.match(workflow, /REPO: \/home\/runner\/s/);
   assert.match(workflow, /Move checkout to a short path/);
-  assert.match(workflow, /ADE_REQUIRE_BROWSER: "1"/);
-  assert.match(workflow, /ADE_TEST_CHROMIUM=\$chrome/);
+  assert.match(workflow, /FSF_REQUIRE_BROWSER: "1"/);
+  assert.match(workflow, /FSF_TEST_CHROMIUM=\$chrome/);
   assert.match(workflow, /actions\/setup-java@/);
   assert.match(workflow, /java-version:\s*["']?21/);
   assert.doesNotMatch(workflow, /\b3100\b/);
-  assert.doesNotMatch(workflow, /~\/\.ade/);
+  assert.doesNotMatch(workflow, /~\/\.fsf/);
   assert.doesNotMatch(workflow, /push --force/);
 });
 
-test("CI Chromium is present when ADE_REQUIRE_BROWSER=1", () => {
-  if (process.env.ADE_REQUIRE_BROWSER !== "1") return;
-  const chrome = process.env.ADE_TEST_CHROMIUM;
-  assert.ok(chrome, "ADE_TEST_CHROMIUM must be set when ADE_REQUIRE_BROWSER=1");
+test("CI Chromium is present when FSF_REQUIRE_BROWSER=1", () => {
+  if (process.env.FSF_REQUIRE_BROWSER !== "1") return;
+  const chrome = process.env.FSF_TEST_CHROMIUM;
+  assert.ok(chrome, "FSF_TEST_CHROMIUM must be set when FSF_REQUIRE_BROWSER=1");
   assert.equal(existsSync(chrome), true, `Chromium missing at ${chrome}`);
 });

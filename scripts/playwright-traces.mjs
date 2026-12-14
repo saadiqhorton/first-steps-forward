@@ -14,12 +14,12 @@ import { artifactsDir, ensureTestTmp } from "./run-tests.mjs";
 
 const repo = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const executablePath =
-  process.env.ADE_TEST_CHROMIUM ||
+  process.env.FSF_TEST_CHROMIUM ||
   ["/usr/bin/chromium", "/usr/local/bin/google-chrome", "/usr/bin/google-chrome-stable"].find(
     (file) => existsSync(file),
   );
 if (!executablePath) {
-  console.error("playwright-traces: no Chromium/Chrome (set ADE_TEST_CHROMIUM)");
+  console.error("playwright-traces: no Chromium/Chrome (set FSF_TEST_CHROMIUM)");
   process.exit(1);
 }
 

@@ -169,14 +169,14 @@ export function BrowserChromeRow({
   const [deviceHeight, setDeviceHeight] = useState("800");
   const [searchEngine, setSearchEngine] = useState(() => {
     try {
-      return window.localStorage.getItem("ade.browser.searchEngine") ?? "duckduckgo";
+      return window.localStorage.getItem("fsf.browser.searchEngine") ?? "duckduckgo";
     } catch {
       return "duckduckgo";
     }
   });
   const [customSearch, setCustomSearch] = useState(() => {
     try {
-      return window.localStorage.getItem("ade.browser.customSearch") ?? "";
+      return window.localStorage.getItem("fsf.browser.customSearch") ?? "";
     } catch {
       return "";
     }
@@ -254,8 +254,8 @@ export function BrowserChromeRow({
 
   useEffect(() => {
     try {
-      window.localStorage.setItem("ade.browser.searchEngine", searchEngine);
-      window.localStorage.setItem("ade.browser.customSearch", customSearch);
+      window.localStorage.setItem("fsf.browser.searchEngine", searchEngine);
+      window.localStorage.setItem("fsf.browser.customSearch", customSearch);
     } catch {
       // Storage is optional.
     }

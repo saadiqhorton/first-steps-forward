@@ -136,8 +136,8 @@ async function harness({ newRelease }) {
       installs.push(v);
       setInstalled(v);
       // What a newer npm package means to Customize: a newer stock source.
-      if (v === "1.3.0") env.ADE_SELF_STOCK_SOURCE = releaseDir;
-      else delete env.ADE_SELF_STOCK_SOURCE;
+      if (v === "1.3.0") env.FSF_SELF_STOCK_SOURCE = releaseDir;
+      else delete env.FSF_SELF_STOCK_SOURCE;
       return { code: 0, stdout: "", stderr: "" };
     }
     return run(bin, args, opts);
@@ -152,7 +152,7 @@ async function harness({ newRelease }) {
     customize,
     root: adeRoot,
     version: "1.2.3",
-    env: { ADE_UPDATE_REGISTRY: `http://127.0.0.1:${registry.address().port}` },
+    env: { FSF_UPDATE_REGISTRY: `http://127.0.0.1:${registry.address().port}` },
     run: npmRun,
     smoke: async () => ({ ok: true }),
     poll: 20,

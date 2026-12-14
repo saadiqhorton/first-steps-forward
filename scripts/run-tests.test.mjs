@@ -31,15 +31,15 @@ test("npm test keeps its temp dir inside the project, not the system /tmp", () =
   assert.equal(testTmpRoot(), path.join(process.cwd(), "test-tmp"));
   assert.equal(ensureTestTmp(), testTmpRoot());
   assert.ok(existsSync(ensureTestTmp()));
-  const prev = process.env.ADE_TRACE_ARTIFACTS;
-  delete process.env.ADE_TRACE_ARTIFACTS;
+  const prev = process.env.FSF_TRACE_ARTIFACTS;
+  delete process.env.FSF_TRACE_ARTIFACTS;
   try {
     assert.equal(artifactsDir("/repo"), path.join("/repo", "test-tmp", "trace-shots"));
-    process.env.ADE_TRACE_ARTIFACTS = "/custom/shots";
+    process.env.FSF_TRACE_ARTIFACTS = "/custom/shots";
     assert.equal(artifactsDir("/repo"), "/custom/shots");
   } finally {
-    if (prev === undefined) delete process.env.ADE_TRACE_ARTIFACTS;
-    else process.env.ADE_TRACE_ARTIFACTS = prev;
+    if (prev === undefined) delete process.env.FSF_TRACE_ARTIFACTS;
+    else process.env.FSF_TRACE_ARTIFACTS = prev;
   }
   const env = tmpEnv({ KEEP: "1" }, "/x");
   assert.deepEqual(env, {
@@ -116,7 +116,7 @@ test("this checkout's run folders leave room for Chromium's singleton socket", (
   assert.equal(socketPathFits("/" + "x".repeat(70)), false);
 });
 
-test("ADE_JUNIT_OUT adds a junit reporter destination beside spec", () => {
+test("FSF_JUNIT_OUT adds a junit reporter destination beside spec", () => {
   const out = path.join(testTmpRoot(), "ci-artifacts", "junit.xml");
   const argv = testArgv(["scripts/name-after-what.test.mjs"], out);
   assert.deepEqual(argv.slice(0, 5), [

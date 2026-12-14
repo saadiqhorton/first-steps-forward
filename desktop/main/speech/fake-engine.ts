@@ -1,4 +1,4 @@
-// A stand-in recognizer for tests (ADE_DESKTOP_E2E=1 with ADE_DESKTOP_SPEECH_ENGINE=fake).
+// A stand-in recognizer for tests (FSF_DESKTOP_E2E=1 with FSF_DESKTOP_SPEECH_ENGINE=fake).
 // It really listens: it counts audible samples and reports "hello" once it has heard half a
 // second of sound, and "hello world from FSF Desktop" when the person stops. Silence, or audio
 // that never arrived, produces no words, so a test passes only if the page's audio got here.

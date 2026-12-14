@@ -9,7 +9,7 @@ import { chromium } from "playwright-core";
 import { createBrowserHub } from "./browser-page.mjs";
 import { AUDIO_EXTENSION_ID } from "./browser-audio.mjs";
 
-const executablePath = process.env.ADE_TEST_CHROMIUM || "/usr/bin/chromium";
+const executablePath = process.env.FSF_TEST_CHROMIUM || "/usr/bin/chromium";
 const extensionPath = fileURLToPath(new URL("./browser-audio-extension", import.meta.url));
 
 test(

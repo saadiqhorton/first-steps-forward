@@ -114,11 +114,11 @@ export function superviseAde({
       cwd: path.dirname(path.dirname(bin)),
       env: {
         ...env,
-        ADE_SUPERVISED: "1",
-        ADE_RUNNING_SHA: target ?? "",
+        FSF_SUPERVISED: "1",
+        FSF_RUNNING_SHA: target ?? "",
         // The version `ade` was installed with: what a kept build is updated to.
-        ADE_STOCK_ROOT: path.dirname(path.dirname(stockBin)),
-        ...(quiet ? { ADE_LAUNCH_QUIET: "1" } : {}),
+        FSF_STOCK_ROOT: path.dirname(path.dirname(stockBin)),
+        ...(quiet ? { FSF_LAUNCH_QUIET: "1" } : {}),
       },
       stdio: ["inherit", "pipe", "pipe", "ipc"],
       // Its own process group, so stopping it stops everything it started.
@@ -176,7 +176,7 @@ export function superviseAde({
     void entry.closed.then((result) => (exited = result));
     const deadline = Date.now() + timeout;
     while (Date.now() < deadline && !exited) {
-      if (await answers(`${url}/api/bootstrap`, env.ADE_TOKEN)) {
+      if (await answers(`${url}/api/bootstrap`, env.FSF_TOKEN)) {
         if (exited) break;
         return { ok: true, entry };
       }

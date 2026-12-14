@@ -49,7 +49,7 @@ const ROOT_IDS = {
 } as const;
 
 /** The folders ADE writes to. Everything else is read-only. */
-export const ADE_SKILL_ROOTS = [ROOT_IDS.adeProject, ROOT_IDS.adeUser];
+export const FSF_SKILL_ROOTS = [ROOT_IDS.adeProject, ROOT_IDS.adeUser];
 
 export const SKILL_ROOT_LABELS: Record<string, string> = {
   [ROOT_IDS.adeProject]: "This project",

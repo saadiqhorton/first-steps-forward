@@ -51,9 +51,9 @@ export class SpeechService {
   constructor(opts: SpeechServiceOptions) {
     let manifest: ModelManifest = DEFAULT_MANIFEST;
     // E2E only: a tiny model served by a test server, so the download runs without the network.
-    const manifestFile = opts.e2e ? process.env["ADE_DESKTOP_SPEECH_MANIFEST"] : undefined;
+    const manifestFile = opts.e2e ? process.env["FSF_DESKTOP_SPEECH_MANIFEST"] : undefined;
     if (manifestFile) manifest = parseManifest(JSON.parse(readFileSync(manifestFile, "utf8")));
-    const useFake = opts.e2e && process.env["ADE_DESKTOP_SPEECH_ENGINE"] === "fake";
+    const useFake = opts.e2e && process.env["FSF_DESKTOP_SPEECH_ENGINE"] === "fake";
     this.fake = useFake ? new FakeEngine() : null;
 
     this.store = new ModelStore({

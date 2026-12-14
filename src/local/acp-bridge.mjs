@@ -1,7 +1,7 @@
 // An ACP bridge is the small program that speaks ACP for a CLI that does not
 // (claude-agent-acp for Claude Code). The user installs the CLI; the bridge
 // is ADE's own plumbing: one already on PATH is used as is, otherwise ADE
-// installs the version it was tested with once under ~/.ade/acp.
+// installs the version it was tested with once under ~/.fsf/acp.
 import fs from "node:fs/promises";
 import path from "node:path";
 

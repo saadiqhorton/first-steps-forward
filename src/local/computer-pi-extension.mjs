@@ -18,8 +18,8 @@ async function typebox() {
   return null;
 }
 
-/** Connector entries from ADE_CONNECTORS (references only, no secrets). */
-export function connectorServers(raw = process.env.ADE_CONNECTORS) {
+/** Connector entries from FSF_CONNECTORS (references only, no secrets). */
+export function connectorServers(raw = process.env.FSF_CONNECTORS) {
   if (!raw) return [];
   try {
     const list = JSON.parse(raw);
@@ -59,12 +59,12 @@ function reportConnectorError(message) {
 export default async function adeComputer(pi) {
   registerConnectors(pi);
   // Connectors-only turns carry no computer; its tools are registered only with one.
-  if (!process.env.ADE_API) return;
+  if (!process.env.FSF_API) return;
   const Type = await typebox();
   const callTool = createToolCaller({
-    api: (process.env.ADE_API ?? "").replace(/\/+$/, ""),
-    projectId: process.env.ADE_PROJECT_ID ?? "",
-    sessionId: process.env.ADE_SESSION_ID ?? "",
+    api: (process.env.FSF_API ?? "").replace(/\/+$/, ""),
+    projectId: process.env.FSF_PROJECT_ID ?? "",
+    sessionId: process.env.FSF_SESSION_ID ?? "",
   });
   for (const tool of TOOLS) {
     pi.registerTool({

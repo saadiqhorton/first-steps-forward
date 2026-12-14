@@ -47,7 +47,7 @@ test("On your network and On Tailscale list confirmed servers; saved wins and a 
   const ts = fakeTailscale(
     statusJson({ peers: [peer("tail-box", "127.0.0.1"), peer("blocked", "127.0.0.2"), peer("old", "127.0.0.1", false)] }),
   );
-  l = await launch({ pathFirst: [ts.bin], isolatedPath: true, tailscale: true, env: { ADE_DESKTOP_TAILSCALE_PORT: String(tail.port) } });
+  l = await launch({ pathFirst: [ts.bin], isolatedPath: true, tailscale: true, env: { FSF_DESKTOP_TAILSCALE_PORT: String(tail.port) } });
   const { shell, app } = l;
 
   await expect.poll(() => main(app, (api) => api.discovery().tailscale.map((s) => s.name))).toEqual(["Tail Box"]);
@@ -146,7 +146,7 @@ test("the rail monogram for an address-only server is # and the last number, nev
 test("an agent that needs you shows as a count on the rail, only for servers you aren't viewing", async () => {
   const a = await fixture({ name: "alpha", pending: 2, hello: { name: "Alpha" } });
   const b = await fixture({ name: "bravo", hello: { name: "Bravo" } });
-  l = await launch({ env: { ADE_DESKTOP_ATTENTION_MS: "250" } });
+  l = await launch({ env: { FSF_DESKTOP_ATTENTION_MS: "250" } });
   const { shell, app } = l;
   const opened = async (f: Fixture) => {
     const res = await shell.evaluate((o) => window.adeDesktop.connectAddress(o), f.origin);

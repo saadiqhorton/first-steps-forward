@@ -172,7 +172,7 @@ function BrowserPreviewStateProvider({
       if (projectId) {
         try {
           window.localStorage.setItem(
-            `ade.browser.deviceToolbar.${encodeURIComponent(projectId)}.${encodeURIComponent(sessionId ?? "")}`,
+            `fsf.browser.deviceToolbar.${encodeURIComponent(projectId)}.${encodeURIComponent(sessionId ?? "")}`,
             visible ? "1" : "0",
           );
         } catch {
@@ -187,7 +187,7 @@ function BrowserPreviewStateProvider({
       setDeviceToolbarState(
         !!projectId &&
           window.localStorage.getItem(
-            `ade.browser.deviceToolbar.${encodeURIComponent(projectId)}.${encodeURIComponent(sessionId ?? "")}`,
+            `fsf.browser.deviceToolbar.${encodeURIComponent(projectId)}.${encodeURIComponent(sessionId ?? "")}`,
           ) === "1",
       );
     } catch {
@@ -203,7 +203,7 @@ function BrowserPreviewStateProvider({
       if (!projectId) return;
       try {
         window.localStorage.setItem(
-          `ade.browser.fill.${encodeURIComponent(projectId)}.${encodeURIComponent(sessionId ?? "")}`,
+          `fsf.browser.fill.${encodeURIComponent(projectId)}.${encodeURIComponent(sessionId ?? "")}`,
           fill ? "1" : "0",
         );
       } catch {
@@ -217,7 +217,7 @@ function BrowserPreviewStateProvider({
       setFillViewportState(
         !!projectId &&
           window.localStorage.getItem(
-            `ade.browser.fill.${encodeURIComponent(projectId)}.${encodeURIComponent(sessionId ?? "")}`,
+            `fsf.browser.fill.${encodeURIComponent(projectId)}.${encodeURIComponent(sessionId ?? "")}`,
           ) === "1",
       );
     } catch {
@@ -229,7 +229,7 @@ function BrowserPreviewStateProvider({
       setDeviceAspectRatioState(ratio);
       if (projectId && tabs?.activeId) {
         try {
-          const key = `ade.browser.aspect.${encodeURIComponent(projectId)}.${encodeURIComponent(sessionId ?? "")}.${encodeURIComponent(tabs.activeId)}`;
+          const key = `fsf.browser.aspect.${encodeURIComponent(projectId)}.${encodeURIComponent(sessionId ?? "")}.${encodeURIComponent(tabs.activeId)}`;
           if (ratio === null) window.localStorage.removeItem(key);
           else window.localStorage.setItem(key, String(ratio));
         } catch {
@@ -244,7 +244,7 @@ function BrowserPreviewStateProvider({
     if (projectId && tabs?.activeId) {
       try {
         const value = window.localStorage.getItem(
-          `ade.browser.aspect.${encodeURIComponent(projectId)}.${encodeURIComponent(sessionId ?? "")}.${encodeURIComponent(tabs.activeId)}`,
+          `fsf.browser.aspect.${encodeURIComponent(projectId)}.${encodeURIComponent(sessionId ?? "")}.${encodeURIComponent(tabs.activeId)}`,
         );
         const parsed = value === null ? NaN : Number(value);
         if (Number.isFinite(parsed) && parsed > 0) ratio = parsed;

@@ -143,16 +143,16 @@ jobs:
         working-directory: /home/runner/s/desktop
         run: npm ci
 
-      # Integration tests skip when ADE_TEST_CHROMIUM / /usr/bin/chromium is missing.
+      # Integration tests skip when FSF_TEST_CHROMIUM / /usr/bin/chromium is missing.
       # Install Playwright's Chromium, export it, and fail the Test step if it is absent
-      # (ADE_REQUIRE_BROWSER=1) so a skip is not a green suite.
+      # (FSF_REQUIRE_BROWSER=1) so a skip is not a green suite.
       - name: Install Chromium for integration tests
         working-directory: /home/runner/s
         run: |
           npx playwright-core install --with-deps chromium
           chrome=$(node --input-type=module -e "import { chromium } from 'playwright-core'; process.stdout.write(chromium.executablePath())")
           test -x "$chrome"
-          echo "ADE_TEST_CHROMIUM=$chrome" >> "$GITHUB_ENV"
+          echo "FSF_TEST_CHROMIUM=$chrome" >> "$GITHUB_ENV"
 
       - run: npm run typecheck
         working-directory: /home/runner/s
@@ -169,12 +169,12 @@ jobs:
           HOME: /home/runner/s/test-tmp/ci-home
           USERPROFILE: /home/runner/s/test-tmp/ci-home
           PORT: "0"
-          ADE_REQUIRE_BROWSER: "1"
-          ADE_JUNIT_OUT: /home/runner/s/test-tmp/ci-artifacts/junit.xml
+          FSF_REQUIRE_BROWSER: "1"
+          FSF_JUNIT_OUT: /home/runner/s/test-tmp/ci-artifacts/junit.xml
         run: |
-          mkdir -p "$HOME" "$(dirname "$ADE_JUNIT_OUT")"
-          test -n "$ADE_TEST_CHROMIUM"
-          test -x "$ADE_TEST_CHROMIUM"
+          mkdir -p "$HOME" "$(dirname "$FSF_JUNIT_OUT")"
+          test -n "$FSF_TEST_CHROMIUM"
+          test -x "$FSF_TEST_CHROMIUM"
           npm test
 
       - name: Upload test results

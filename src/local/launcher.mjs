@@ -1,6 +1,6 @@
 // How this ADE process was started, for Customize ADE's "Restart ADE":
 // - under the `ade` supervisor (bin/fsf.mjs runs a kept version as a child):
-//   ADE_SUPERVISED=1 plus an IPC channel; restarting asks the parent;
+//   FSF_SUPERVISED=1 plus an IPC channel; restarting asks the parent;
 // - stock `ade` in one process: bin/fsf.mjs registers a hand-off with setLauncher();
 // - anything else (`npm run dev`, `npm start`): nothing can restart ADE for the user.
 // Stopping for good (POST /api/shutdown) goes through setStopper() the same way.
@@ -23,14 +23,14 @@ export function setLauncher(info) {
  */
 export function currentLauncher(env = process.env, proc = process) {
   if (registered) return registered;
-  if (env.ADE_SUPERVISED === "1" && typeof proc.send === "function")
+  if (env.FSF_SUPERVISED === "1" && typeof proc.send === "function")
     return {
-      running: env.ADE_RUNNING_SHA || null,
+      running: env.FSF_RUNNING_SHA || null,
       restart: () => {
         proc.send?.(RESTART_MESSAGE);
       },
     };
-  return { running: null, restart: null, command: env.ADE_COMMAND || "fsf" };
+  return { running: null, restart: null, command: env.FSF_COMMAND || "fsf" };
 }
 
 /** The IPC message a supervised ADE sends to stop for good (POST /api/shutdown). */

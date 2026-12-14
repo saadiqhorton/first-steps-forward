@@ -10,7 +10,7 @@ import path from "node:path";
 const skip = process.platform === "win32" ? "the fake CLIs are POSIX shell shims" : false;
 const home = mkdtempSync(path.join(os.tmpdir(), "ade-probe-"));
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
-mkdirSync(path.join(home, ".ade"), { mode: 0o700 });
+mkdirSync(path.join(home, ".fsf"), { mode: 0o700 });
 const binDir = path.join(home, "bin");
 mkdirSync(binDir);
 const calls = path.join(home, "calls.log");
@@ -41,11 +41,11 @@ const cachedAgents = ["claude", "codex", "opencode", "pi"].map((id) => ({
   harness: { install: "x", update: "x" },
 }));
 writeFileSync(
-  path.join(home, ".ade", "agents-status.json"),
+  path.join(home, ".fsf", "agents-status.json"),
   JSON.stringify({ fetchedAt: Date.now() - seconds(120), agents: cachedAgents }),
 );
 writeFileSync(
-  path.join(home, ".ade", "workspace.json"),
+  path.join(home, ".fsf", "workspace.json"),
   JSON.stringify({ projects: [], sessions: [], processes: [] }),
 );
 process.env.HOME = home;
@@ -116,7 +116,7 @@ test("a restart inside the interval trusts the cached fetchedAt", { skip }, asyn
   // The cache the first test started from was 120 s old, so it probed; a fresh one must not.
   // A new module instance reads the file at its first bootstrap, so re-import it with a query.
   writeFileSync(
-    path.join(home, ".ade", "agents-status.json"),
+    path.join(home, ".fsf", "agents-status.json"),
     JSON.stringify({ fetchedAt: Date.now(), agents: cachedAgents }),
   );
   const fresh = await import("./ade-local.mjs?restart");
@@ -133,7 +133,7 @@ test("a restart inside the interval trusts the cached fetchedAt", { skip }, asyn
 
 test("a latest-version check does not move the cache's fetchedAt", { skip }, async (t) => {
   const cache = () =>
-    JSON.parse(readFileSync(path.join(home, ".ade", "agents-status.json"), "utf8"));
+    JSON.parse(readFileSync(path.join(home, ".fsf", "agents-status.json"), "utf8"));
   const withLatest = () => cache().agents.filter((agent) => agent.latestVersion).length;
   // Two hours on, so the cached registry answers have expired and each check really runs `npm view`.
   // The previous test rewrote the cache without latest versions, so those seen below are this probe's.

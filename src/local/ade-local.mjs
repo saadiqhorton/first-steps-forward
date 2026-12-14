@@ -71,7 +71,7 @@ import { shutdown as shutdownRoute } from "./routes/shutdown.mjs";
 import { isHiddenProject, isHiddenSession } from "./customize/paths.mjs";
 import { currentLauncher, currentStopper } from "./launcher.mjs";
 
-const DATA_DIR = path.join(os.homedir(), ".ade");
+const DATA_DIR = path.join(os.homedir(), ".fsf");
 const DATA_FILE = path.join(DATA_DIR, "workspace.json");
 const sessionLogs = createSessionLogs(path.join(DATA_DIR, "session-logs"));
 const eventHub = createEventHub();
@@ -465,14 +465,14 @@ let computerWatchTimer = null;
 const computerFingerprints = new Map();
 const CLIENT_REFRESH_MS = 10_000;
 // Optional exposure beyond loopback (LAN / Tailscale). Deliberately opt-in and
-// always token-gated: with no ADE_HOST the API stays loopback-only, and
+// always token-gated: with no FSF_HOST the API stays loopback-only, and
 // scripts/start-local.mjs refuses to bind a non-loopback address without a
-// non-empty ADE_TOKEN. Requests from this machine keep the original strict
+// non-empty FSF_TOKEN. Requests from this machine keep the original strict
 // rules; every other peer must present the token as `Authorization: Bearer …`
-// or the ade_auth cookie that POST /api/auth exchanges. Read per request so
+// or the fsf_auth cookie that POST /api/auth exchanges. Read per request so
 // the guard never depends on import order.
-const EXPOSE_HOST = () => (process.env.ADE_HOST ?? "").trim();
-const EXPOSE_TOKEN = () => (process.env.ADE_TOKEN ?? "").trim();
+const EXPOSE_HOST = () => (process.env.FSF_HOST ?? "").trim();
+const EXPOSE_TOKEN = () => (process.env.FSF_TOKEN ?? "").trim();
 const loopbackBind = () => {
   const host = EXPOSE_HOST();
   return !host || ["localhost", "::1"].includes(host.toLowerCase()) || isLoopbackAddress(host);
@@ -516,15 +516,15 @@ function closeDeviceConnections(deviceId, keep) {
     if (socket !== keep) socket.destroy();
 }
 /**
- * The paired device that sent this request: its key (cookie `ade_device` or header
- * `x-ade-device`, as `<deviceId>.<key>`) must be valid, and the request must be encrypted.
+ * The paired device that sent this request: its key (cookie `fsf_device` or header
+ * `x-fsf-device`, as `<deviceId>.<key>`) must be valid, and the request must be encrypted.
  * Over plain HTTP a device credential is ignored.
  */
 function deviceOf(req) {
   if (!isTlsRequest(req)) return null;
   if (deviceByRequest.has(req)) return deviceByRequest.get(req);
-  const header = req.headers["x-ade-device"];
-  const cookie = /(?:^|;\s*)ade_device=([^;]*)/.exec(String(req.headers.cookie ?? ""))?.[1] ?? "";
+  const header = req.headers["x-fsf-device"];
+  const cookie = /(?:^|;\s*)fsf_device=([^;]*)/.exec(String(req.headers.cookie ?? ""))?.[1] ?? "";
   let device = null;
   for (const candidate of [Array.isArray(header) ? header[0] : header, cookie]) {
     if (!candidate) continue;
@@ -837,9 +837,9 @@ export function computerContext(project, sessionId) {
   return {
     node: process.execPath,
     env: {
-      ADE_API: api,
-      ADE_PROJECT_ID: project.id,
-      ...(sessionId ? { ADE_SESSION_ID: sessionId } : {}),
+      FSF_API: api,
+      FSF_PROJECT_ID: project.id,
+      ...(sessionId ? { FSF_SESSION_ID: sessionId } : {}),
     },
   };
 }
@@ -887,7 +887,7 @@ function tokenAccepted(req) {
   const expected = EXPOSE_TOKEN();
   if (!expected) return false;
   const bearer = /^Bearer\s+(.+)$/i.exec(String(req.headers.authorization ?? ""))?.[1] ?? "";
-  const cookie = /(?:^|;\s*)ade_auth=([^;]*)/.exec(String(req.headers.cookie ?? ""))?.[1] ?? "";
+  const cookie = /(?:^|;\s*)fsf_auth=([^;]*)/.exec(String(req.headers.cookie ?? ""))?.[1] ?? "";
   for (const candidate of [bearer, cookie]) {
     if (!candidate) continue;
     if (safeTokenEqual(candidate, expected)) return true;
@@ -987,11 +987,11 @@ const routes = [
 function setAuthCookie(res) {
   res.setHeader(
     "set-cookie",
-    `ade_auth=${encodeURIComponent(EXPOSE_TOKEN())}; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000`,
+    `fsf_auth=${encodeURIComponent(EXPOSE_TOKEN())}; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000`,
   );
 }
 /**
- * The sign-in link `ade --remote` prints: any ADE page with `?token=<ADE_TOKEN>`. The right token
+ * The sign-in link `ade --remote` prints: any ADE page with `?token=<FSF_TOKEN>`. The right token
  * gets the same cookie POST /api/auth sets. Either way the browser goes on to that page without
  * the token, so it does not stay in the address bar; a wrong one lands on the unlock screen.
  * Returns false, untouched, for any other request.
@@ -1041,7 +1041,7 @@ export async function handle(req, res) {
   if (!isLocalOwner && !isAuthExchange) {
     // In exposed mode, or behind a proxy while a token is set, an unauthorized
     // peer gets 401 + authRequired (the UI shows its token gate). Otherwise —
-    // including ADE_HOST without ADE_TOKEN, which start-local refuses to boot —
+    // including FSF_HOST without FSF_TOKEN, which start-local refuses to boot —
     // the strict loopback-only 403: without a token the address is never exposed.
     if (!EXPOSE_TOKEN() || (loopbackBind() && !proxiedRequest(req)))
       return json(res, 403, { error: "FSF local API only accepts requests from this machine." });
@@ -1051,7 +1051,7 @@ export async function handle(req, res) {
     });
   }
   // Host terminal, file editing, and harness install/update stay on loopback
-  // even when ADE_TOKEN exposes other API routes. All can operate directly on
+  // even when FSF_TOKEN exposes other API routes. All can operate directly on
   // the user's machine. Skills write files too, so they stay local as well.
   const harnessRoute =
     parts[0] === "agents" &&
@@ -1303,7 +1303,7 @@ export function adeLocalApi() {
     },
     async configurePreviewServer(server) {
       // TanStack Start's SPA build renders the shell through a throwaway
-      // `vite preview`; that must never touch the user's ~/.ade.
+      // `vite preview`; that must never touch the user's ~/.fsf.
       if (process.env.TSS_PRERENDERING === "true") return;
       await start();
       mount(server);

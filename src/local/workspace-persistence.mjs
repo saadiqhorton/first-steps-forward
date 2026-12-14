@@ -7,7 +7,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Preserve append-only session history another ADE process saved since this one loaded. */
 export function mergeWorkspaceMessages(current, saved) {
-  // Deletions win over a stale snapshot: two ADE processes may share ~/.ade, and
+  // Deletions win over a stale snapshot: two ADE processes may share ~/.fsf, and
   // the one that removed a project must not have it (or its sessions) restored.
   const union = (a = {}, b = {}) => {
     const merged = { ...a };
@@ -273,7 +273,7 @@ async function breakAbandonedLock(lock) {
 
 /**
  * Serialize read/merge/write across ADE processes sharing this file: a dev and a
- * production ADE (or a dev server mid-restart) may run against the same ~/.ade.
+ * production ADE (or a dev server mid-restart) may run against the same ~/.fsf.
  */
 export async function saveWorkspace(file, current, options = {}) {
   await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
