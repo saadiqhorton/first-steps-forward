@@ -3,7 +3,7 @@
  * Portable design-system check. Spawn argv arrays only. Never touches ~/.ade.
  */
 import { spawn } from "node:child_process";
-import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -71,23 +71,10 @@ async function check() {
 
 function doctor() {
   const canonical = path.join(REPO, ".agents", "skills", "verify-ade-design-system");
-  const mirror = path.join(REPO, ".cursor", "skills", "verify-ade-design-system");
   const files = listFiles(canonical);
-  const mirrorFiles = listFiles(mirror);
-  const match =
-    files.length === mirrorFiles.length &&
-    files.every(
-      (rel, i) =>
-        rel === mirrorFiles[i] &&
-        Buffer.compare(
-          readFileSync(path.join(canonical, rel)),
-          readFileSync(path.join(mirror, rel)),
-        ) === 0,
-    );
   const result = {
-    ok: match && existsSync(path.join(REPO, "design", "tokens.json")),
+    ok: files.includes("SKILL.md") && existsSync(path.join(REPO, "design", "tokens.json")),
     files,
-    mirrorMatch: match,
   };
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   process.exit(result.ok ? 0 : 1);

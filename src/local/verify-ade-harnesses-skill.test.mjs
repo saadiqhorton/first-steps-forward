@@ -6,10 +6,9 @@ import { fileURLToPath } from "node:url";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const CANONICAL = path.join(REPO, ".agents", "skills", "verify-ade-harnesses");
-const MIRROR = path.join(REPO, ".cursor", "skills", "verify-ade-harnesses");
 
 function listFiles(root) {
-  assert.equal(existsSync(root), true, `missing skill copy at ${root}`);
+  assert.equal(existsSync(root), true, `missing skill folder at ${root}`);
   /** @type {string[]} */
   const files = [];
   const walk = (dir, rel = "") => {
@@ -30,10 +29,8 @@ function listFiles(root) {
   return files;
 }
 
-test("verify-ade-harnesses skill is an identical real-file copy under .agents and .cursor", () => {
+test("verify-ade-harnesses skill ships as real files under .agents", () => {
   const canonical = listFiles(CANONICAL);
-  const mirror = listFiles(MIRROR);
-  assert.deepEqual(canonical, mirror, "both copies must contain the same relative paths");
   assert.ok(canonical.includes("SKILL.md"), "SKILL.md is required");
   assert.ok(
     canonical.some((file) => file.startsWith("features/")),
@@ -43,11 +40,6 @@ test("verify-ade-harnesses skill is an identical real-file copy under .agents an
     canonical.some((file) => file.startsWith("bin/") && file.endsWith(".mjs")),
     "helper scripts are required",
   );
-  for (const rel of canonical) {
-    const left = readFileSync(path.join(CANONICAL, rel));
-    const right = readFileSync(path.join(MIRROR, rel));
-    assert.equal(Buffer.compare(left, right), 0, `${rel} differs between .agents and .cursor`);
-  }
 });
 
 test("AGENTS.md points every coding agent at the canonical harness skill", () => {
