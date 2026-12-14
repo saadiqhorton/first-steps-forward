@@ -236,7 +236,7 @@ test("a conflict goes to the agent with the change's request; its resolution is 
   assert.equal(input.permission, "build");
   assert.match(
     input.request,
-    /Re-apply this change to ADE 1\.3\.0: Add a fourth line\. Original request: Add a fourth line/,
+    /Re-apply this change to FSF 1\.3\.0: Add a fourth line\. Original request: Add a fourth line/,
   );
   assert.match(input.request, /src\/feature\.txt/);
   assert.equal(h.appState.projects.find((p) => p.id === "ade-self-update").hidden, true);
@@ -360,7 +360,7 @@ test("two failed attempts need you; Retry starts the agent again, Update without
   h.service.onTurnEnd(live);
   const stuck = await h.reach("needs-you");
   assert.equal(stuck.changes[0].status, "needs-you");
-  assert.match(stuck.changes[0].reason, /conflicts with ADE 1\.3\.0 in src\/feature\.txt/);
+  assert.match(stuck.changes[0].reason, /conflicts with FSF 1\.3\.0 in src\/feature\.txt/);
   assert.equal(h.upStarted().length, 1);
   assert.equal(
     git(h.service.paths.source, "log", "-1", "--format=%s", "stock"),
@@ -395,7 +395,7 @@ test("two failed attempts need you; Retry starts the agent again, Update without
   await h.service.idle();
   const changes = (await h.service.status()).changes;
   assert.equal(changes[0].status, "removed");
-  assert.match(changes[0].reason, /Left out of the update to ADE 1\.3\.0/);
+  assert.match(changes[0].reason, /Left out of the update to FSF 1\.3\.0/);
   assert.equal(git(h.service.paths.source, "log", "-1", "--format=%s", "stock"), "ADE 1.3.0");
   assert.equal(
     readFileSync(path.join(h.service.paths.source, "src", "feature.txt"), "utf8"),
@@ -521,7 +521,7 @@ test("checks that still fail after two attempts need you", async () => {
   live.status = "ready";
   h.service.onTurnEnd(live);
   const stuck = await h.reach("needs-you");
-  assert.match(stuck.changes[0].reason, /Lint did not pass on ADE 1\.3\.0/);
+  assert.match(stuck.changes[0].reason, /Lint did not pass on FSF 1\.3\.0/);
   assert.equal(h.upStarted().length, 1, "attempt two reused the session");
 });
 

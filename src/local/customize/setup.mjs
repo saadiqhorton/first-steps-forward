@@ -72,7 +72,7 @@ export async function runSetup(ctx) {
     const stock = await ctx.resolveStock();
     if (!stock.available) throw new Error(stock.reason);
 
-    step("copy", "Copying ADE's source");
+    step("copy", "Copying FSF's source");
     await exportStock(stock, paths.partial, { run });
 
     step("install", "Installing build tools");

@@ -129,7 +129,7 @@ export function createSwitch(ctx, { launcher, poll = 1000, buildTimeout = 600_00
     try {
       await info.restart();
     } catch (error) {
-      set({ status: "failed", error: `ADE could not restart: ${error?.message ?? error}` });
+      set({ status: "failed", error: `FSF could not restart: ${error?.message ?? error}` });
     }
   }
 
@@ -162,7 +162,7 @@ export function createSwitch(ctx, { launcher, poll = 1000, buildTimeout = 600_00
       if (!info.restart)
         throw new CustomizeError(
           409,
-          `Restart ADE to use your changes: stop it and run \`${info.command ?? "ade"}\`.`,
+          `Restart FSF to use your changes: stop it and run \`${info.command ?? "ade"}\`.`,
         );
       const status = sw().status ?? "idle";
       if (["waiting", "restarting"].includes(status)) return sw();
