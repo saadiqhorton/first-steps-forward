@@ -51,15 +51,15 @@ export const PINNED = Object.freeze({
   "src/local/self-update.mjs#runGitJob":
     "b34c15b098743cc01467605f1e5f2d49d9b8f3c918d3cac77c95dbf0ff97bc7b",
   "src/local/customize/update.mjs#createUpdater":
-    "a35636616dd29f1cc15ceab145fa4b2bf56cb8ea87c383d38e38343a367dc345",
+    "4b6ed8989c5d20c0ea010293472713a5d02b750144c1064cbebbc9cf98901a02",
   "src/local/customize/update.mjs#check":
-    "12ea3a4d0a792bb4c2e0150d906171c0c159e95755ea27fd683a39dc407343e5",
+    "63d4dcb1ae69e0a2b97756d11499119e9f1e6dd708e1efceef6efbab9d0d78c6",
   "src/local/customize/update.mjs#finish":
     "d3ae0f732013cd71ec4c3131b36e975b4d1daf8afba7b39b76af9302ce4453a0",
   "src/local/customize/update.mjs#settleDone":
     "8e69165c983a57a5caa9d9e9ba65592d1278cef204755d6d6e9913c6aa67d186",
   "src/local/customize/update.mjs#stay":
-    "3eb611d98405250717113848fe73d9988295095fedc73ef82c3b16abdfffccf2",
+    "82e31a6e718c13432d416f3758fa7ee6d4ecc7dd6ba473d4ce3be0cfd47bb238",
   "src/local/customize/update.mjs#skip":
     "9d197c132cf4be65bf8ba90ce0461ed50a015ebd5dc9d7f067a11d0e9a8591eb",
   "src/local/customize/update.mjs#retry":
