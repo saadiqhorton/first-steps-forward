@@ -1,6 +1,6 @@
 # Agent harness parity
 
-ADE drives Codex, OpenCode, Claude Code, and Pi through adapters under `src/local/adapters/`. T3 Code (https://github.com/pingdotgg/t3code, MIT) is the reference for how a mature app should spawn those CLIs, decode streams, show thinking, surface errors, and cancel. This note is the audit: what T3 handles, what ADE does, and which gaps still matter.
+ADE drives Codex, OpenCode, Claude Code, and Pi through adapters under `src/local/adapters/`. This note compares them with [T3 Code](https://github.com/pingdotgg/t3code) (MIT), a mature app that spawns the same CLIs: how each adapter spawns the CLI, decodes streams, shows thinking, surfaces errors and cancels, and which gaps still matter.
 
 T3's license was checked before this work. No T3 adapter source was copied. See `THIRD_PARTY_NOTICES.md`.
 

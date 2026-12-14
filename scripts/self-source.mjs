@@ -15,7 +15,7 @@ const SOURCE_FILES = new Set([
   "README.md",
   "THIRD_PARTY_NOTICES.md",
   "docs/glossary.md",
-  "docs/product-design-spec.md",
+  "docs/internals/product-design-spec.md",
   "components.json",
   "eslint.config.js",
   "package-lock.json",

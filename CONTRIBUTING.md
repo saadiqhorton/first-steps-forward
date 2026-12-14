@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open `http://127.0.0.1:3100`. If you also run the installed `ade`, give the dev server another port with `npm run dev -- --port 3200`. [docs/development.md](docs/development.md) covers the rest, and [docs/glossary.md](docs/glossary.md) defines the terms the code and UI use.
+Open `http://127.0.0.1:3100`. If you also run the installed `ade`, give the dev server another port with `npm run dev -- --port 3200`. [docs/development.md](docs/development.md) covers the rest, [docs/desktop.md](docs/desktop.md) covers the desktop app, and [docs/glossary.md](docs/glossary.md) defines the terms the code and UI use. The [docs index](docs/README.md) lists everything.
 
 ## Before you open a pull request
 
@@ -38,12 +38,12 @@ If you add or update a runtime dependency, run `node scripts/third-party-notices
 - Keep each pull request to one change and add a test for new behavior.
 - Do not weaken or delete a test to get a change through.
 - Use a title like `fix(terminal): keep focus after reconnect`.
-- Keep the description short: what was wrong or missing, how you checked it, and how to see it. CI runs `.agents/skills/concise-pr-description/scripts/check-pr-body.sh` on the body. Documentation, dependency and chore changes add `<!-- concise-pr-description: kind=docs -->` (or `deps`, `chore`) on the first line.
+- The pull request template has the shape. Keep the description short: what was wrong or missing, how you checked it, and how to see it. CI runs `.agents/skills/concise-pr-description/scripts/check-pr-body.sh` on the body. Documentation, dependency and chore changes add `<!-- concise-pr-description: kind=docs -->` (or `deps`, `chore`) on the first line.
 - Do not commit secrets, local paths or personal data.
 
 ## Reporting bugs and vulnerabilities
 
-Open an issue with the ADE version, your operating system, and the steps to reproduce. Report security problems privately as described in [SECURITY.md](SECURITY.md).
+Open an issue with the ADE version, your operating system, and the steps to reproduce; the issue forms ask for these. Report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 ## AI coding agents
 
