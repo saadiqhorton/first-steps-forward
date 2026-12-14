@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 import { Link, createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { useAdeState } from "@/lib/ade/store";
+import { pageTitle } from "@/shared/product-name.mjs";
 
 export const Route = createFileRoute("/sessions/$sessionId")({
-  head: () => ({ meta: [{ title: "Work session: ADE" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Work session") }] }),
   component: SessionRedirect,
   notFoundComponent: () => (
     <main className="grid flex-1 place-items-center">

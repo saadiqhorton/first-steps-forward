@@ -13,13 +13,14 @@ import { askConfirm } from "@/lib/ade/userNotices";
 import { ResizeHandle } from "@/components/ade/resize/ResizeHandle";
 import { paneBounds } from "@/components/ade/resize/resizeMath.mjs";
 import { useElementSize, useResizablePane } from "@/components/ade/resize/useResizablePane";
+import { pageTitle } from "@/shared/product-name.mjs";
 
 const FileTab = lazy(() =>
   import("@/components/ade/files/FileTab").then((module) => ({ default: module.FileTab })),
 );
 
 export const Route = createFileRoute("/p/$projectId/files")({
-  head: () => ({ meta: [{ title: "Files: ADE" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Files") }] }),
   component: FilesPage,
 });
 

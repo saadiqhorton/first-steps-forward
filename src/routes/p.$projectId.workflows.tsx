@@ -17,6 +17,7 @@ import { workflowsQuery } from "@/lib/ade/queries";
 import { askConfirm } from "@/lib/ade/userNotices";
 import { deleteWorkflow } from "@/lib/ade/store";
 import type { Workflow } from "@/lib/ade/types";
+import { pageTitle } from "@/shared/product-name.mjs";
 
 const NO_WORKFLOWS: Workflow[] = [];
 
@@ -37,7 +38,7 @@ const FILTERS: { id: WorkflowFilter; label: string }[] = [
 ];
 
 export const Route = createFileRoute("/p/$projectId/workflows")({
-  head: () => ({ meta: [{ title: "Workflows: ADE" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Workflows") }] }),
   validateSearch: (search: Record<string, unknown>): WorkflowsSearch => {
     const raw = search["new"];
     const isNew = raw === true || raw === "true" || raw === "1" || raw === 1 ? true : undefined;

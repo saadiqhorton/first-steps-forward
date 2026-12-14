@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { AdeHosts } from "@/components/ade/AdeHosts";
 import { Shell } from "@/components/ade/Shell";
 import { AdeProvider } from "@/lib/ade/store";
+import { PRODUCT_NAME } from "@/shared/product-name.mjs";
 import { shellInitScript, themeInitScript } from "@/lib/theme";
 
 function NotFoundComponent() {
@@ -76,7 +77,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "robots", content: "noindex" },
-      { name: "author", content: "ADE" },
+      { name: "author", content: PRODUCT_NAME },
+      { name: "application-name", content: PRODUCT_NAME },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

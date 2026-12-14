@@ -1,10 +1,11 @@
 import { Outlet, createFileRoute } from "@tanstack/react-router";
+import { pageTitle } from "@/shared/product-name.mjs";
 
 export const Route = createFileRoute("/workspace")({
   component: WorkspaceLayout,
   head: () => ({
     meta: [
-      { title: "ADE: Workspace" },
+      { title: pageTitle("Workspace") },
       {
         name: "description",
         content:

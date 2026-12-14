@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Terminal } from "lucide-react";
 import { AdeRow } from "@/components/ade/processes/AdeRow";
 import { processesQuery } from "@/lib/ade/queries";
+import { pageTitle } from "@/shared/product-name.mjs";
 
 /**
  * ADE's own processes, in every project. Agent servers stay in the right-pane
@@ -10,7 +11,7 @@ import { processesQuery } from "@/lib/ade/queries";
  * ADE checkout, read-only.
  */
 export const Route = createFileRoute("/p/$projectId/processes")({
-  head: () => ({ meta: [{ title: "ADE processes: ADE" }] }),
+  head: () => ({ meta: [{ title: pageTitle("FSF processes") }] }),
   component: AdeProcessesPage,
 });
 
