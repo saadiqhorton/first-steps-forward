@@ -2,7 +2,7 @@
 
 ADE is published to npm as `@dezignerdrugz/ade`. The package is staged from this repository by
 `scripts/package.mjs` and contains only what the Node server needs at runtime.
-The root `package.json` is the private Lovable development manifest.
+The root `package.json` is a private development manifest.
 
 **Version bumps go through a pull request.** Do not push a release commit straight to `main`.
 `npm run package` and `npm run release` each check that GitHub CI completed with
