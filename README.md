@@ -15,11 +15,11 @@
   <a href="#fsf-desktop">Desktop</a> ·
   <a href="docs/README.md">Docs</a> ·
   <a href="https://github.com/saadiqhorton/first-steps-forward/releases">Releases</a> ·
-  <a href="https://www.npmjs.com/package/@dezignerdrugz/ade">npm</a>
+  <a href="https://www.npmjs.com/package/@dezignerdrugz/first-steps-forward">npm</a>
 </p>
 
 <p>
-  <a href="https://www.npmjs.com/package/@dezignerdrugz/ade"><img alt="npm" src="https://img.shields.io/npm/v/@dezignerdrugz/ade"></a>
+  <a href="https://www.npmjs.com/package/@dezignerdrugz/first-steps-forward"><img alt="npm" src="https://img.shields.io/npm/v/@dezignerdrugz/first-steps-forward"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
 </p>
 
@@ -34,12 +34,10 @@ First Steps Forward (FSF) runs a small Node server on your machine and opens in 
 You need Node.js 22.12 or newer and Git, plus at least one agent CLI you want to use.
 
 ```sh
-npx @dezignerdrugz/ade
+npx @dezignerdrugz/first-steps-forward
 ```
 
-First Steps Forward was called ADE until recently, so the npm package, the `ade` command and the `~/.ade` folder keep that name for now.
-
-Open the address it prints (`http://127.0.0.1:3100` by default). To install the `ade` command, run `npm install -g @dezignerdrugz/ade`. Options such as `--port`, `--remote` and `ade doctor` are in the [command line reference](docs/cli.md).
+Open the address it prints (`http://127.0.0.1:3100` by default). To install the `fsf` command, run `npm install -g @dezignerdrugz/first-steps-forward`. Options such as `--port`, `--remote` and `fsf doctor` are in the [command line reference](docs/cli.md).
 
 ## Features
 
@@ -47,7 +45,7 @@ Open the address it prints (`http://127.0.0.1:3100` by default). To install the 
 - **Sessions you can review.** Each task keeps its messages, checks and Git diff. Work that was already uncommitted is recorded as a baseline, so it is not mistaken for the agent's.
 - **Agent browser.** A headless Chrome per project that the agent drives to run and test your app, shown live next to the conversation. You can take control at any time.
 - **Dev servers and processes.** Start, stop and watch the project's dev server from the same place the agent does. Each project also has a terminal, a file editor, skills and workflows.
-- **Use it from other devices.** `ade --remote` prints a link for your phone or another computer, and works over Tailscale. [FSF Desktop](#fsf-desktop) pairs with FSF running on other machines.
+- **Use it from other devices.** `fsf --remote` prints a link for your phone or another computer, and works over Tailscale. [FSF Desktop](#fsf-desktop) pairs with FSF running on other machines.
 - **Customize FSF.** Keep a private copy of FSF's own source and change the app with an agent.
 
 ## Supported agents
@@ -84,14 +82,14 @@ Codex, Claude Code, OpenCode and Pi, plus any command that speaks the Agent Clie
 <details>
 <summary><strong>Do I need an account, and what does FSF send over the network?</strong></summary>
 
-You do not need an FSF account, and the code contains no telemetry. FSF asks the npm registry for newer versions of itself, and downloads a pinned headless Chrome the first time you open a project's browser. Your agent CLIs talk to their own providers, which FSF does not control. FSF keeps its data in `~/.ade/` and never copies your project files into it.
+You do not need an FSF account, and the code contains no telemetry. FSF asks the npm registry for newer versions of itself, and downloads a pinned headless Chrome the first time you open a project's browser. Your agent CLIs talk to their own providers, which FSF does not control. FSF keeps its data in `~/.fsf/` and never copies your project files into it.
 
 </details>
 
 <details>
 <summary><strong>Which port does it use, and who can connect?</strong></summary>
 
-FSF listens on `127.0.0.1:3100` by default, so only your computer can reach it. `ade --remote` and `--host` open it to other devices, and FSF refuses to listen beyond loopback unless `ADE_TOKEN` is set. FSF Desktop pairs with a remote FSF using a password and a device key, over TLS. See [remote access](docs/remote-access.md) and [pairing](docs/adr/0006-paired-devices.md).
+FSF listens on `127.0.0.1:3100` by default, so only your computer can reach it. `fsf --remote` and `--host` open it to other devices, and FSF refuses to listen beyond loopback unless `FSF_TOKEN` is set. FSF Desktop pairs with a remote FSF using a password and a device key, over TLS. See [remote access](docs/remote-access.md) and [pairing](docs/adr/0006-paired-devices.md).
 
 </details>
 

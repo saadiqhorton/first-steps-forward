@@ -1,5 +1,5 @@
-// A small ADE-like HTTP server on an ephemeral port, for unit and e2e tests. It serves an
-// HTML page titled ADE. With `auth: true` it behaves like ADE behind `--remote`: its API
+// A small FSF-like HTTP server on an ephemeral port, for unit and e2e tests. It serves an
+// HTML page titled FSF. With `auth: true` it behaves like FSF behind `--remote`: its API
 // answers 401 { authRequired } until the browser has the cookie, the page then shows an
 // unlock screen, and `/?token=<token>` signs in and redirects to `/` (ADR 0004).
 import http from "node:http";
@@ -24,25 +24,25 @@ export type FixtureOptions = {
   name?: string;
   auth?: boolean;
   token?: string;
-  /** Not ADE: a page with some other title. */
+  /** Not FSF: a page with some other title. */
   title?: string;
   /** Origin that the page's "off-origin" link and navigation button point at. */
   otherOrigin?: string;
   port?: number;
-  /** Answer `GET /api/hello` like a current ADE. Without it the route is a 404 (an older ADE). */
+  /** Answer `GET /api/hello` like a current FSF. Without it the route is a 404 (an older FSF). */
   hello?: boolean | { name?: string; version?: string; pairing?: boolean; tls?: boolean };
   /**
-   * Answer POST /api/shutdown like ADE (src/local/routes/shutdown.mjs) and say so in the hello:
+   * Answer POST /api/shutdown like FSF (src/local/routes/shutdown.mjs) and say so in the hello:
    * 409 with `working` unless forced, else 202 and the server closes. `onShutdown` runs after.
    */
   shutdown?: { working?: number; onShutdown?: () => void };
-  /** Agents ADE lists in /api/bootstrap, and their models by agent id (`/api/agents/:id/models`). */
+  /** Agents FSF lists in /api/bootstrap, and their models by agent id (`/api/agents/:id/models`). */
   agents?: { id: string; name: string; installed: boolean; signedIn: boolean }[];
   models?: Record<string, { id: string; label?: string }[]>;
   /** Sessions waiting on you at start. */
   pending?: number;
   /**
-   * Answer `/api/update` like ADE (src/local/self-update.mjs). `latest` newer than `version` is an
+   * Answer `/api/update` like FSF (src/local/self-update.mjs). `latest` newer than `version` is an
    * offer; `canUpdate: false` with `message` is a source checkout. Starting walks installing,
    * waiting, restarting, a short outage, then idle on the new version, `stepMs` apart.
    */
@@ -52,7 +52,7 @@ export type FixtureOptions = {
     canUpdate?: boolean;
     message?: string;
     stepMs?: number;
-    /** An npx ADE: nothing installs in place; the update is starting it again with @latest. */
+    /** An npx FSF: nothing installs in place; the update is starting it again with @latest. */
     npx?: boolean;
     /** Customize could not re-apply these kept changes: the update needs you (retry, skip, stay). */
     needsYou?: { from: string; to: string; changes: { id: string; title: string; reason: string; agentId: string }[] };
@@ -303,7 +303,7 @@ export async function startFixture(opts: FixtureOptions = {}): Promise<Fixture> 
         return res.end(JSON.stringify(body));
       };
       if (up.down) return json(503, { error: "restarting" });
-      // ADE's Origin fence: absent, or exactly this server's own address.
+      // FSF's Origin fence: absent, or exactly this server's own address.
       const origin = req.headers.origin;
       if (origin !== undefined && origin !== `http://${req.headers.host}`) return json(403, { error: "Origin not allowed." });
       if (!signedIn(req)) return json(403, { error: "FSF can be updated only from this machine or from a paired device." });

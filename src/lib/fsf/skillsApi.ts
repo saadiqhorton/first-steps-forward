@@ -48,7 +48,7 @@ const ROOT_IDS = {
   detectedUser: "detected-user",
 } as const;
 
-/** The folders ADE writes to. Everything else is read-only. */
+/** The folders FSF writes to. Everything else is read-only. */
 export const FSF_SKILL_ROOTS = [ROOT_IDS.fsfProject, ROOT_IDS.fsfUser];
 
 export const SKILL_ROOT_LABELS: Record<string, string> = {
@@ -172,7 +172,7 @@ export async function copySkill(
   });
 }
 
-/** Copy a skill into another of ADE's own folders. */
+/** Copy a skill into another of FSF's own folders. */
 export async function moveSkill(
   projectId: string,
   rootId: string,
@@ -260,7 +260,7 @@ export async function findSkillsOnGithub(
   );
 }
 
-/** Download the chosen skills into one of ADE's own folders. */
+/** Download the chosen skills into one of FSF's own folders. */
 export async function importSkillsFromGithub(
   projectId: string,
   input: { url: string; folders: string[]; rootId: string },

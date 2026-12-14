@@ -1,1 +1,1 @@
-Updates the README install line for the local ADE binary.
+Updates the README install line for the local FSF binary.

@@ -172,7 +172,7 @@ export async function sessionReads(ctx) {
       return json(res, 409, {
         error: `The folder ${project.path} no longer exists on disk. Remove the project from FSF (Remove button) and re-add it.`,
       });
-    // Uncommitted work does not block a task: ADE records it as the
+    // Uncommitted work does not block a task: FSF records it as the
     // baseline, tells the agent to preserve it, and flags those files as
     // pre-existing in the diff view so the user can tell their edits from
     // the agent's.

@@ -1,6 +1,6 @@
 // Boots the packaged Linux app (npm run dist:linux first). Skipped when it isn't built.
 // HOME, XDG folders, TMPDIR and userData are all under the repo's test-tmp/; the keyring is
-// never touched and the local ADE port is an ephemeral one (never 3100).
+// never touched and the local FSF port is an ephemeral one (never 3100).
 import { chromium, expect, test } from "@playwright/test";
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, rmSync } from "node:fs";

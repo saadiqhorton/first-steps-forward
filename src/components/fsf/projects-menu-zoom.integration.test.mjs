@@ -1,4 +1,4 @@
-// Zoomed in past ~140% on a laptop, the window is under 1024 CSS px and ADE docks its pane at the
+// Zoomed in past ~140% on a laptop, the window is under 1024 CSS px and FSF docks its pane at the
 // bottom. On full-width pages that pane and its resize seam are display:none, yet the resize
 // library still hit-tested the seam as a 0×0 box at the top-left, and its zone swallowed
 // pointerdown on the top bar: the project menu never opened, so no project could be entered.
@@ -17,7 +17,7 @@ const executablePath = process.env.FSF_TEST_CHROMIUM || "/usr/bin/chromium";
 const built = path.resolve(".output/public/_shell.html");
 const PROJECT = "p-zoom";
 
-/** Starts the built ADE on a free port with HOME in a temp folder, never ~/.fsf. */
+/** Starts the built FSF on a free port with HOME in a temp folder, never ~/.fsf. */
 async function startFsf(t) {
   const sandbox = await mkdtemp(path.join(os.tmpdir(), "fsf-projects-menu-"));
   const home = path.join(sandbox, "home");
@@ -34,7 +34,7 @@ async function startFsf(t) {
       processes: [],
     }),
   );
-  // A fresh probe result, so ADE never runs the real agent CLIs on this machine.
+  // A fresh probe result, so FSF never runs the real agent CLIs on this machine.
   await writeFile(
     path.join(home, ".fsf", "agents-status.json"),
     JSON.stringify({ fetchedAt: Date.now(), agents: [] }),
@@ -65,7 +65,7 @@ async function startFsf(t) {
   });
   return new Promise((resolve, reject) => {
     let output = "";
-    const timer = setTimeout(() => reject(new Error(`ADE did not start:\n${output}`)), 30_000);
+    const timer = setTimeout(() => reject(new Error(`FSF did not start:\n${output}`)), 30_000);
     const read = (chunk) => {
       output += chunk;
       const match = output.match(/listening on (http:\/\/\S+)/);
@@ -76,7 +76,7 @@ async function startFsf(t) {
     };
     child.stdout.on("data", read);
     child.stderr.on("data", read);
-    child.on("exit", (code) => reject(new Error(`ADE exited with ${code}:\n${output}`)));
+    child.on("exit", (code) => reject(new Error(`FSF exited with ${code}:\n${output}`)));
   });
 }
 

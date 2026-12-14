@@ -1,8 +1,8 @@
 /**
- * Clipboard writes that survive the ADE's LAN mode.
+ * Clipboard writes that survive the FSF's LAN mode.
  *
  * `navigator.clipboard` is only exposed in a secure context, so a browser that
- * opened the ADE at `http://192.168.x.x:3100` (or a plain-http Tailscale IP)
+ * opened the FSF at `http://192.168.x.x:3100` (or a plain-http Tailscale IP)
  * has no Clipboard API at all and `navigator.clipboard.writeText` throws. The
  * legacy selection + `execCommand("copy")` path still works on insecure
  * origins, so use it as the fallback instead of telling the user to copy the

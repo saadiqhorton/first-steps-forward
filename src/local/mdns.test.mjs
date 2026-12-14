@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { advertiseFsf } from "./mdns.mjs";
 import { launchRemote, packageVersion } from "./remote.mjs";
 
-/** A stand-in for ciao's responder that records what ADE asks of it. */
+/** A stand-in for ciao's responder that records what FSF asks of it. */
 function fakeCiao({ failAdvertise = false } = {}) {
   const calls = [];
   const responder = {

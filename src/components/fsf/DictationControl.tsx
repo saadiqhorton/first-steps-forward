@@ -136,7 +136,7 @@ export function DictationControl({
 }
 
 /**
- * ADE Desktop only: asks before downloading the on-device speech model the first time dictation
+ * FSF Desktop only: asks before downloading the on-device speech model the first time dictation
  * is used, shows its size and progress, and says plainly when it can't run. Renders nothing in a
  * browser, where the browser's own speech service does the work.
  */

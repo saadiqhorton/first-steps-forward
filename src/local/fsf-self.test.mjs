@@ -1,4 +1,4 @@
-// ADE's own row: only the checkout the server runs from, plus other ADE instances
+// FSF's own row: only the checkout the server runs from, plus other FSF instances
 // that share that project. Kept separate from the process tests so the rules are
 // readable without an HTTP server.
 import test from "node:test";
@@ -75,12 +75,12 @@ test("a failed scan or a non-FSF API response yields no rows", async () => {
   });
   assert.deepEqual(failed, []);
 
-  const notAde = await findUnmanagedFsfInstances({
+  const notFsf = await findUnmanagedFsfInstances({
     scan: async () => [
       { url: "http://127.0.0.1:3200/", port: 3200, title: "Project home · First Steps Forward" },
     ],
     projectPath: project,
     fetchImpl: async () => ({ ok: true, json: async () => ({ hello: "world" }) }),
   });
-  assert.deepEqual(notAde, []);
+  assert.deepEqual(notFsf, []);
 });

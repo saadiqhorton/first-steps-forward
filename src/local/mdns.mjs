@@ -8,7 +8,7 @@ import os from "node:os";
 export const SERVICE_TYPE = "fsf";
 
 /**
- * Announces ADE on the local network. Resolves to a handle whose `stop()` withdraws the
+ * Announces FSF on the local network. Resolves to a handle whose `stop()` withdraws the
  * announcement (sending goodbye packets) and never rejects; on failure it logs once and resolves
  * to a handle whose `stop()` does nothing.
  * @param {{

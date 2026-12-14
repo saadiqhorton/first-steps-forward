@@ -262,7 +262,7 @@ function overallMark(update: CustomizeUpdate): UpdateChangeStatus {
 }
 
 /**
- * ADE has a new version and carries kept changes over to it, one by one. Nothing changes for the
+ * FSF has a new version and carries kept changes over to it, one by one. Nothing changes for the
  * user until it finishes; a change that does not fit waits for their choice. One line says where
  * the update stands; each change's progress sits behind Details, and only a choice stays open.
  */

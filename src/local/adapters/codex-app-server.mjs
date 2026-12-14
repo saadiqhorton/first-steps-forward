@@ -20,7 +20,7 @@ export class AppServerUnavailable extends Error {
   }
 }
 
-/** ADE permission to what Codex is asked for, and the sandbox it must then report. */
+/** FSF permission to what Codex is asked for, and the sandbox it must then report. */
 const ACCESS = {
   plan: { sandbox: "read-only", approvalPolicy: "never", reports: "readOnly" },
   build: { sandbox: "workspace-write", approvalPolicy: "never", reports: "workspaceWrite" },
@@ -82,7 +82,7 @@ export function execItem(item) {
   }
 }
 
-/** Answers Codex's requests. ADE's Codex turns run unattended, so nothing is approved here. */
+/** Answers Codex's requests. FSF's Codex turns run unattended, so nothing is approved here. */
 async function decline(method) {
   if (method === "item/commandExecution/requestApproval") return { decision: "decline" };
   if (method === "item/fileChange/requestApproval") return { decision: "decline" };
@@ -174,7 +174,7 @@ export async function runCodexAppServerTurn(input, io, { args, env }) {
       try {
         onNotification(method, params);
       } catch {
-        /* an update ADE cannot read is worth less than the turn */
+        /* an update FSF cannot read is worth less than the turn */
       }
     },
     onRequest: decline,

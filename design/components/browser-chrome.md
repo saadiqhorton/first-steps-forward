@@ -2,7 +2,7 @@
 
 ## 1. Metadata
 - **Name:** BrowserChromeRow
-- **Category:** ADE / browser
+- **Category:** FSF / browser
 - **Status:** active
 - **Source:** `src/components/fsf/browser/BrowserChromeRow.tsx`
 
@@ -29,7 +29,7 @@
 - `sessionId?: string`
 - `running?: boolean` (feedback delivery “later” while turn runs)
 - `profiles?: readonly { id: string; name: string }[]` (default `[]`)
-- Behavior also reads browser preview / ADE store contexts (not props)
+- Behavior also reads browser preview / FSF store contexts (not props)
 
 ## 6. States
 - controller “you” vs agent (`canOperate` gates nav and tab select/new/mute; tab close works while the agent drives by borrowing control for the close, and is disabled only while another window drives)

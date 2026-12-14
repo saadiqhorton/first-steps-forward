@@ -1,5 +1,5 @@
 // The Lovable preset supplies TanStack Start, React, Tailwind, and aliases.
-// ADE builds a single-page app: `npm start` (src/local/server.mjs) serves its
+// FSF builds a single-page app: `npm start` (src/local/server.mjs) serves its
 // shell and assets next to the local API, and `npm run dev` mounts that API on
 // Vite's server through fsfLocalApi(). This file and src/local/server.mjs are
 // the only importers of fsf-local.mjs, which keeps it out of Lovable's bundle.
@@ -30,7 +30,7 @@ export default defineConfig({
           (bind === true || (typeof bind === "string" && !isLoopbackHost(bind)))
         ) {
           throw new Error(
-            "ADE's Vite servers listen on loopback only. Run the built app to share ADE.",
+            "FSF's Vite servers listen on loopback only. Run the built app to share FSF.",
           );
         }
         if (env.isPreview) return;
@@ -47,7 +47,7 @@ export default defineConfig({
     },
   ],
   vite: {
-    // ADE's normal local port. 8080 (the preset default) is commonly taken by
+    // FSF's normal local port. 8080 (the preset default) is commonly taken by
     // other local services (e.g. a llama.cpp server) and failing to start is
     // worse than a fixed well-known port; override with --port for a one-off.
     server: {
@@ -61,7 +61,7 @@ export default defineConfig({
     preview: { host, port: DEFAULT_PORT, strictPort: true },
   },
   tanstackStart: {
-    // Lovable builds its hosted server from src/server.ts; ADE itself never runs it.
+    // Lovable builds its hosted server from src/server.ts; FSF itself never runs it.
     server: { entry: "server" },
     // No route renders on the server: the build prerenders one shell HTML
     // (<client outDir>/_shell.html) for every path, and the UI loads its data from /api.

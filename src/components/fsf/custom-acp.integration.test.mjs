@@ -88,7 +88,7 @@ function mockService({
       if (post === "protocol")
         return json(
           {
-            error: "DeepSeek Harness speaks ACP protocol version 99; ADE supports version 1.",
+            error: "DeepSeek Harness speaks ACP protocol version 99; FSF supports version 1.",
             code: "protocol",
           },
           400,

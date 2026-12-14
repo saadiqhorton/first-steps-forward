@@ -1,4 +1,4 @@
-// Updates: a newer stock ADE is imported, kept changes are re-applied one by one
+// Updates: a newer stock FSF is imported, kept changes are re-applied one by one
 // (the agent resolves conflicts and failing checks), and the old build keeps
 // running until the user restarts. Real git and checks, scripted agent, stubbed
 // `npm ci`, no network. A folder named by FSF_SELF_STOCK_SOURCE stands in for the new release.
@@ -333,7 +333,7 @@ test("Retry with an agent and model starts a fresh session on them and records t
   assert.equal(live.agentId, "claude");
 });
 
-test("Retry refuses an agent or model ADE cannot run, and changes nothing", async () => {
+test("Retry refuses an agent or model FSF cannot run, and changes nothing", async () => {
   const h = await keptHarness({ depsExtra: choices });
   const changeId = await stuckOnConflict(h);
   for (const [choice, message] of [
@@ -670,14 +670,14 @@ test("a build links the copy's dependencies unless its change touched them", asy
 
 test("a version-only release keeps the dependency hash, a dependency change does not", async () => {
   const { hashDeps } = await import("./builds.mjs");
-  const pkg = (version, deps) => JSON.stringify({ name: "ade", version, dependencies: deps });
+  const pkg = (version, deps) => JSON.stringify({ name: "fsf", version, dependencies: deps });
   const lock = (version, deps) =>
     JSON.stringify({
-      name: "ade",
+      name: "fsf",
       version,
       lockfileVersion: 3,
       packages: {
-        "": { name: "ade", version, dependencies: deps },
+        "": { name: "fsf", version, dependencies: deps },
         "node_modules/ws": { version: "8.21.1" },
       },
     });

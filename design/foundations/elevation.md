@@ -1,6 +1,6 @@
 # Elevation
 
-Shadows and stacking. Use Arc’s three elevation shadows for general UI; ADE process-key shadows only for process-key chrome. Z-index tokens live in Layer 2 for stacking order.
+Shadows and stacking. Use Arc’s three elevation shadows for general UI; FSF process-key shadows only for process-key chrome. Z-index tokens live in Layer 2 for stacking order.
 
 Sources: `--shadow-resting|raised|floating` in `src/components/arc/foundation.css` (dark overrides included); `--shadow-process-key*` and `--z-*` in `src/tokens.css`.
 

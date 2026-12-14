@@ -1,14 +1,14 @@
 // @ts-check
 // Arch Linux / Omarchy: pacman-owned binaries and AUR helpers (yay, paru).
-// ADE never runs sudo. A pacman/AUR package is detected so the UI can name it;
-// the in-app update is ADE's user-level installer, which shadows the system
+// FSF never runs sudo. A pacman/AUR package is detected so the UI can name it;
+// the in-app update is FSF's user-level installer, which shadows the system
 // binary once ~/.local/bin or ~/.npm-global/bin is first on PATH.
 import path from "node:path";
 
 const PKG = /^[a-zA-Z0-9][a-zA-Z0-9@._+-]*$/;
 
 /**
- * @param {string} resolved absolute path of the binary ADE will launch
+ * @param {string} resolved absolute path of the binary FSF will launch
  * @param {object} deps { which, run }
  * @returns {Promise<{ method: "pacman" | "aur", pacmanPkg: string, aurHelper?: string } | null>}
  */
@@ -38,7 +38,7 @@ export async function detectPacmanInstall(resolved, deps = {}) {
 }
 
 /**
- * ADE does not run sudo. Name the user-level binary that will shadow the
+ * FSF does not run sudo. Name the user-level binary that will shadow the
  * system one after PATH refresh.
  * @param {{ name?: string, bin?: string }} agent
  * @param {{ path?: string, pacmanPkg?: string }} install

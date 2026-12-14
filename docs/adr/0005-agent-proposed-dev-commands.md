@@ -4,7 +4,7 @@
 
 ## Context
 
-ADE's dev-server manager only ran a package.json `scripts.dev`. A project without one (Python,
+FSF's dev-server manager only ran a package.json `scripts.dev`. A project without one (Python,
 Go, Rust, or a Node project that starts some other way) could not be started, so the agent could
 not open the app in its browser. The agent is told never to start a server itself, and Codex's
 sandbox would stop a server it started from listening anyway. A real case: a Python project whose
@@ -19,8 +19,8 @@ so.
 
 Without a dev script, a proposed command is shown to the user as **Run this dev command?** with
 the command and folder verbatim. The card appears in the session whose agent asked (the tools
-send `ADE_SESSION_ID`, which ADE puts in their environment each turn), so the session shows
-**Needs you** like an agent's permission request. When ADE does not know the session, the card
+send `FSF_SESSION_ID`, which FSF puts in their environment each turn), so the session shows
+**Needs you** like an agent's permission request. When FSF does not know the session, the card
 appears in the project's Agent browser pane. The start call waits up to five minutes for the
 answer:
 
@@ -34,12 +34,12 @@ answer:
 There is one open question per project. A different command replaces it, and replaces the
 stored command only once approved. Questions are kept in memory and outlive the turn that asked
 (the answer is about the project); completing the session, removing the project, or restarting
-ADE drops them. The Details rows of the Agent browser pane show the approved command with
+FSF drops them. The Details rows of the Agent browser pane show the approved command with
 **Forget**, which clears it (a running server keeps running; the next start asks again).
 
 ## Safety
 
-The command runs outside the agent's sandbox, as the user, so ADE checks it strictly:
+The command runs outside the agent's sandbox, as the user, so FSF checks it strictly:
 
 - One line, at most 500 characters, split into argv by a small quote-aware splitter and started
   with `shell: false`. Unquoted `&&`, `||`, `|`, `&`, `;`, `<`, `>`, backticks, `$( )` and `$VAR`
@@ -61,7 +61,7 @@ The command runs outside the agent's sandbox, as the user, so ADE checks it stri
 - The approval covers the exact program, arguments, folder and port, not what the program does:
   a project script the agent edits later runs with the user's rights at the next start. That is
   the same trust the user already gives a package.json dev script.
-- The answer goes through ADE's loopback API, like an agent's permission answers, so an agent
+- The answer goes through FSF's loopback API, like an agent's permission answers, so an agent
   whose shell can reach that API could answer for the user. Such an agent can already run the
   server itself; the approval adds no power, it keeps the agents that cannot (Codex in its
   sandbox, Claude Code asking before shell commands) from running a server unseen.

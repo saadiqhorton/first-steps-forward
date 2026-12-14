@@ -1,5 +1,5 @@
-// Agent-proposed dev commands through ADE's API (docs/adr/0005): the agent proposes, the user
-// approves once in the session, and ADE runs the command itself. Real spawns, real ports.
+// Agent-proposed dev commands through FSF's API (docs/adr/0005): the agent proposes, the user
+// approves once in the session, and FSF runs the command itself. Real spawns, real ports.
 import test, { after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -30,7 +30,7 @@ const node = JSON.stringify(process.execPath);
 // Records how it was launched into launched.json in its working folder, then serves on the
 // port from --listen <n>, or PORT.
 // It also logs its pid (so the tests can prove it is gone) and ends itself after two minutes:
-// ADE starts it detached, in its own process group, so nothing that kills the test run reaches it.
+// FSF starts it detached, in its own process group, so nothing that kills the test run reaches it.
 const recorder = path.join(home, "recorder.cjs");
 const pidLog = path.join(home, "recorder-pids.txt");
 writeFileSync(
@@ -214,7 +214,7 @@ after(async () => {
 });
 
 test(
-  "approve once: ADE runs the parsed argv with {port}, PORT/HOST and the venv on PATH, then reuses it",
+  "approve once: FSF runs the parsed argv with {port}, PORT/HOST and the venv on PATH, then reuses it",
   { skip: posixOnly },
   async () => {
     const ui = path.join(approveDir, "ui");
@@ -402,7 +402,7 @@ test("a fixed port is probed instead of an allocated one, and refused while take
       });
     }, "the fixed port to be free");
 
-    // Something else holds the port: ADE says so and starts nothing.
+    // Something else holds the port: FSF says so and starts nothing.
     rmSync(path.join(fixedDir, "launched.json"));
     const squatter = createServer().listen(fixedPort, "127.0.0.1");
     try {

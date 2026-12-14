@@ -34,7 +34,7 @@ Spacing tokens are theme-invariant (rem/px lengths). Visual density comes from c
 
 - Stick to the scale — prefer neighbouring steps over inventing `13px`.
 - Pair control height with matching horizontal padding (`--space-3` / `--space-4` / `--space-5`).
-- Use `--size-hit-*` only for ADE panel chrome hit areas.
+- Use `--size-hit-*` only for FSF panel chrome hit areas.
 
 ## Don't
 

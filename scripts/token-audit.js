@@ -15,7 +15,7 @@ const SKIP_PREFIXES = [
   ".worktrees/",
   ".claude/worktrees/",
   "artifacts/shell-regression/static/assets/",
-  // ADE Desktop build and test output (its source under desktop/renderer/ is audited).
+  // FSF Desktop build and test output (its source under desktop/renderer/ is audited).
   "desktop/out/",
   "desktop/dist/",
   "desktop/.cache/",
@@ -257,7 +257,7 @@ export const TSX_RULES = [
       else if (value.includes("line")) suggestion = "border-border / bg-border";
       else if (value.includes("dim")) suggestion = "text-muted-foreground";
       else if (value.includes("amber"))
-        suggestion = "bg-primary / text-primary / ring-primary (ADE --accent)";
+        suggestion = "bg-primary / text-primary / ring-primary (FSF --accent)";
       return { value, suggestion };
     },
   },
@@ -278,7 +278,7 @@ export const TSX_RULES = [
     patterns: [/(?<![\w-])backdrop-blur(?:-(?:none|sm|md|lg|xl|2xl|3xl))?(?![\w-])/g],
     describe: (m) => ({
       value: m[0],
-      suggestion: "opaque bg-surface / bg-scrim; ADE has no glass material",
+      suggestion: "opaque bg-surface / bg-scrim; FSF has no glass material",
     }),
   },
   {
@@ -305,7 +305,7 @@ export const TSX_RULES = [
     patterns: [/--arc-gradient/g, /data-accent=["']violet["']/g],
     describe: (m) => ({
       value: m[0],
-      suggestion: "ADE accent is amber-only; do not use Arc violet or --arc-gradient*",
+      suggestion: "FSF accent is amber-only; do not use Arc violet or --arc-gradient*",
     }),
   },
 ];
@@ -565,7 +565,7 @@ export function classifyLineAll(line, ctx) {
     findings.push({
       severity: "error",
       violation: "Arc brand gradient in product CSS",
-      suggestion: "ADE accent is amber-only; do not use --arc-gradient*",
+      suggestion: "FSF accent is amber-only; do not use --arc-gradient*",
     });
   }
 

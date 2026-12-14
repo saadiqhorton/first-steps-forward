@@ -1,10 +1,10 @@
-// The source of ADE itself, shipped inside the npm package as `self-source/` so
-// Customize ADE can make a private copy of exactly this version (its stock source).
+// The source of FSF itself, shipped inside the npm package as `self-source/` so
+// Customize FSF can make a private copy of exactly this version (its stock source).
 import { execFileSync } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-// Files needed to build, test, or work on the ADE web app in Customize ADE.
+// Files needed to build, test, or work on the FSF web app in Customize FSF.
 const SOURCE_DIRS = ["bin/", "design/", "docs/adr/", "public/", "scripts/", "src/"];
 const SOURCE_FILES = new Set([
   ".gitignore",

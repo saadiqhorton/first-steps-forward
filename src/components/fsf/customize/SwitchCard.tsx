@@ -24,7 +24,7 @@ function Command({ children }: { children: string }) {
 }
 
 /**
- * Restart ADE on the kept version. The answer can be the last thing the old ADE says, or
+ * Restart FSF on the kept version. The answer can be the last thing the old FSF says, or
  * nothing at all when it stops mid-reply; both mean the restart is under way.
  */
 function useRestartFsf() {
@@ -44,7 +44,7 @@ function useRestartFsf() {
   });
 }
 
-/** Kept changes are off: ADE was started with `ade --stock`, or not restarted since. */
+/** Kept changes are off: FSF was started with `fsf --stock`, or not restarted since. */
 export function StockNotice({
   flag = false,
   compact = false,
@@ -55,7 +55,7 @@ export function StockNotice({
 }) {
   const detail = flag ? (
     <>
-      FSF was started with <Command>ade --stock</Command>. Start it normally to use your kept
+      FSF was started with <Command>fsf --stock</Command>. Start it normally to use your kept
       changes again.
     </>
   ) : (
@@ -220,7 +220,7 @@ export function SwitchCard({
 }
 
 /**
- * While ADE restarts, its local service is gone for a moment. Cover the workbench calmly,
+ * While FSF restarts, its local service is gone for a moment. Cover the workbench calmly,
  * keep asking, and load the new version's page once it answers.
  */
 export function RestartOverlay() {

@@ -1,4 +1,4 @@
-// The desktop build bundles shared ADE modules (src/local/spawn.mjs) next to desktop's own
+// The desktop build bundles shared FSF modules (src/local/spawn.mjs) next to desktop's own
 // cross-spawn, which has no default export. A default import there fails when Electron loads
 // the main bundle. This builds that bundle into a scratch folder and links it against
 // desktop/node_modules, so the check needs no display and no Electron.

@@ -1,4 +1,4 @@
-// Generates the shell's semantic colour tokens from ADE's own src/styles.css at build
+// Generates the shell's semantic colour tokens from FSF's own src/styles.css at build
 // time, so the desktop never hand-copies a colour. It takes the custom properties of:
 //   - the `@theme inline` block: only --text-*, --font-* and --radius-* (sizes that live
 //     only there, like --text-ui and --text-caption);

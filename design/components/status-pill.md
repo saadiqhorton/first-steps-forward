@@ -2,7 +2,7 @@
 
 ## 1. Metadata
 - **Name:** StatusPill
-- **Category:** ADE / feedback
+- **Category:** FSF / feedback
 - **Status:** active
 - **Source:** `src/components/fsf/StatusPill.tsx`
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Drive the Activity pane (and, when a build exists, a throwaway ADE on PORT=0)
+// Drive the Activity pane (and, when a build exists, a throwaway FSF on PORT=0)
 // for the top agent-trace findings. Isolated HOME. Never binds 3100.
 import { existsSync, mkdirSync } from "node:fs";
 import { mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
@@ -105,7 +105,7 @@ const scenarios = [
       }),
       JSON.stringify({
         type: "item.completed",
-        item: { id: "w", type: "web_search", query: "ade traces", status: "completed" },
+        item: { id: "w", type: "web_search", query: "fsf traces", status: "completed" },
       }),
     ],
   },
@@ -174,12 +174,12 @@ for (const scenario of scenarios) {
 const built = path.join(repo, ".output", "public");
 if (existsSync(built)) {
   const { startFsfServer } = await import("../src/local/server.mjs");
-  const ade = await startFsfServer({ host: "127.0.0.1", port: 0, staticDir: built });
-  const { port } = ade.address();
-  const adePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  await adePage.goto(`http://127.0.0.1:${port}/`);
-  await adePage.screenshot({ path: path.join(ARTIFACTS, "agent-traces-fsf-home.png") });
-  ade.close();
+  const fsf = await startFsfServer({ host: "127.0.0.1", port: 0, staticDir: built });
+  const { port } = fsf.address();
+  const fsfPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await fsfPage.goto(`http://127.0.0.1:${port}/`);
+  await fsfPage.screenshot({ path: path.join(ARTIFACTS, "agent-traces-fsf-home.png") });
+  fsf.close();
 } else {
   // Throwaway listener so the script still proves PORT=0 isolation when there is no UI build.
   const spare = createHttpServer((_req, res) => res.end("ok"));

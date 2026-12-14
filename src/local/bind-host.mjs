@@ -1,8 +1,8 @@
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
 
 /**
- * The address the built ADE server binds: loopback unless FSF_HOST opts into another
- * interface, and then only with a non-empty FSF_TOKEN, so an exposed ADE is
+ * The address the built FSF server binds: loopback unless FSF_HOST opts into another
+ * interface, and then only with a non-empty FSF_TOKEN, so an exposed FSF is
  * never unauthenticated.
  * @param {NodeJS.ProcessEnv} env
  * @returns {string}

@@ -37,7 +37,7 @@ function make(script: (path: string, method: string) => Response | Error) {
   return { u, calls };
 }
 
-test("a server with a newer ADE shows it; one that can't update says why; no answer shows nothing", async () => {
+test("a server with a newer FSF shows it; one that can't update says why; no answer shows nothing", async () => {
   const a = make(() => json(200, base));
   await a.u.check("a");
   assert.equal(a.u.info("a")?.available, "0.1.18");
@@ -113,7 +113,7 @@ test("npm failing on the server is shown, not swallowed", async () => {
   assert.match(u.info("a")?.message ?? "", /EACCES/);
 });
 
-test("installed with nothing to restart it: says to restart ADE there", async () => {
+test("installed with nothing to restart it: says to restart FSF there", async () => {
   const { u } = make((_p, method) => (method === "POST" ? json(202, { ...base, state: "installing", target: "0.1.18" }) : json(200, { ...base, installedVersion: "0.1.18", state: "installed", target: "0.1.18", canRestart: false })));
   await u.start("a");
   assert.equal(u.info("a")?.phase, "installed");
@@ -129,12 +129,12 @@ test("a server that never comes back is reported after the wait", async () => {
 
 test("requests carry the server's own origin on POST and never follow redirects", async () => {
   const seen: { url: string; init: RequestInit }[] = [];
-  const get = requestOf(async (url, init) => (seen.push({ url: String(url), init: init ?? {} }), json(200, base)), "https://ade.lan:3100/x?token=secret");
+  const get = requestOf(async (url, init) => (seen.push({ url: String(url), init: init ?? {} }), json(200, base)), "https://fsf.lan:3100/x?token=secret");
   await get("/api/update");
   await get("/api/update/start", { method: "POST" });
-  assert.equal(seen[0]?.url, "https://ade.lan:3100/api/update");
+  assert.equal(seen[0]?.url, "https://fsf.lan:3100/api/update");
   assert.equal((seen[0]?.init.headers as Record<string, string>)["origin"], undefined);
-  assert.equal((seen[1]?.init.headers as Record<string, string>)["origin"], "https://ade.lan:3100");
+  assert.equal((seen[1]?.init.headers as Record<string, string>)["origin"], "https://fsf.lan:3100");
   assert.equal(seen[1]?.init.redirect, "manual");
   assert.equal(infoFromStatus(base).available, "0.1.18");
 });
@@ -227,7 +227,7 @@ test("stay and skip use Customize's routes; stay with the previous version put b
   assert.match(u.info("a")?.message ?? "", /Staying on 0\.17|Staying on 0\.1\.17/);
 });
 
-test("agents come from ADE's bootstrap list with the reason one isn't ready; models from /api/agents/:id/models", async () => {
+test("agents come from FSF's bootstrap list with the reason one isn't ready; models from /api/agents/:id/models", async () => {
   const paths: string[] = [];
   const u = new ServerUpdates({
     onChange: () => {},
@@ -267,7 +267,7 @@ const npxStatus: ServerUpdateStatus = {
   updateAvailable: true,
 };
 
-test("an npx ADE: on this computer it offers the update; elsewhere it says where to do it", () => {
+test("an npx FSF: on this computer it offers the update; elsewhere it says where to do it", () => {
   assert.deepEqual(infoFromStatus(npxStatus, true), { available: "0.1.21", note: null, phase: "idle", target: null, message: null, needsYou: null, npx: true });
   const remote = infoFromStatus(npxStatus, false);
   assert.equal(remote.available, null, "no button for a server on another computer");
@@ -275,7 +275,7 @@ test("an npx ADE: on this computer it offers the update; elsewhere it says where
   assert.equal(infoFromStatus({ ...npxStatus, updateAvailable: false }, true).available, null);
 });
 
-test("an npx ADE here is updated by restarting it: Updated to X, the real error, or asked first while agents work", async () => {
+test("an npx FSF here is updated by restarting it: Updated to X, the real error, or asked first while agents work", async () => {
   const u = new ServerUpdates({ followMs: 1, doneMs: 5, onChange: () => {}, isLocal: (id) => id === "local", get: async () => json(200, npxStatus) });
   await u.check("local");
   assert.equal(u.info("local")?.npx, true);

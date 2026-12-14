@@ -37,7 +37,7 @@ body:
     attributes:
       label: How you run FSF
       options:
-        - npx @dezignerdrugz/ade
+        - npx @dezignerdrugz/first-steps-forward
         - Global npm install
         - From a source checkout
         - FSF Desktop
@@ -68,5 +68,5 @@ body:
     id: logs
     attributes:
       label: Output or screenshots
-      description: Output of `ade doctor` helps. Remove anything private first.
+      description: Output of `fsf doctor` helps. Remove anything private first.
       render: shell

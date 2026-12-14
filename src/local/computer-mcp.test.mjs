@@ -69,7 +69,7 @@ test("every advertised tool reaches its route through the caller", async () => {
   assert.equal(requests.length, TOOLS.length);
 });
 
-test("computer tools post the action to ADE and return the screenshot as an image", async () => {
+test("computer tools post the action to FSF and return the screenshot as an image", async () => {
   const callTool = createToolCaller({
     api: "http://127.0.0.1:3000",
     projectId: "p1",

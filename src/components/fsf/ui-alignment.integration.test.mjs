@@ -170,7 +170,7 @@ const agentRow = (id, name) => ({
   harness: { install: "", update: "" },
 });
 
-/** Starts the built ADE on a free port with HOME in a temp folder, never ~/.fsf. */
+/** Starts the built FSF on a free port with HOME in a temp folder, never ~/.fsf. */
 async function startFsf(t) {
   const sandbox = await mkdtemp(path.join(os.tmpdir(), "fsf-ui-alignment-"));
   const home = path.join(sandbox, "home");
@@ -183,7 +183,7 @@ async function startFsf(t) {
   await git("add", ".");
   await git(
     "-c",
-    "user.name=ADE test",
+    "user.name=FSF test",
     "-c",
     "user.email=test@example.com",
     "commit",
@@ -193,7 +193,7 @@ async function startFsf(t) {
   // An uncommitted edit, so the diff and change views have something to show.
   await writeFile(path.join(project, "README.md"), "# Demo\n\nRun `npm run dev`.\n");
   await writeFile(path.join(home, ".fsf", "workspace.json"), JSON.stringify(seed(project)));
-  // A fresh probe result, so ADE never runs the real agent CLIs on this machine.
+  // A fresh probe result, so FSF never runs the real agent CLIs on this machine.
   await writeFile(
     path.join(home, ".fsf", "agents-status.json"),
     JSON.stringify({
@@ -211,13 +211,13 @@ async function startFsf(t) {
       PORT: "0",
     },
     stdio: ["ignore", "pipe", "pipe"],
-    // Its own process group, so cleanup also stops the browser ADE starts under the temp HOME.
+    // Its own process group, so cleanup also stops the browser FSF starts under the temp HOME.
     detached: process.platform !== "win32",
   });
   const exited = new Promise((resolve) => child.once("exit", resolve));
   t.after(async () => {
     if (child.exitCode === null) {
-      // The agent browser can hold up a polite stop; this ADE and its temp HOME are throwaway.
+      // The agent browser can hold up a polite stop; this FSF and its temp HOME are throwaway.
       const signal = (name) =>
         process.platform === "win32" ? child.kill(name) : process.kill(-child.pid, name);
       signal("SIGTERM");
@@ -231,7 +231,7 @@ async function startFsf(t) {
   });
   const url = await new Promise((resolve, reject) => {
     let output = "";
-    const timer = setTimeout(() => reject(new Error(`ADE did not start:\n${output}`)), 30_000);
+    const timer = setTimeout(() => reject(new Error(`FSF did not start:\n${output}`)), 30_000);
     const read = (chunk) => {
       output += chunk;
       const match = output.match(/listening on (http:\/\/\S+)/);
@@ -242,7 +242,7 @@ async function startFsf(t) {
     };
     child.stdout.on("data", read);
     child.stderr.on("data", read);
-    child.on("exit", (code) => reject(new Error(`ADE exited with ${code}:\n${output}`)));
+    child.on("exit", (code) => reject(new Error(`FSF exited with ${code}:\n${output}`)));
   });
   const connector = await fetch(`${url}/api/connectors`, {
     method: "POST",

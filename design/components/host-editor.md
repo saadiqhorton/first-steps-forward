@@ -2,7 +2,7 @@
 
 ## 1. Metadata
 - **Name:** Host Editor
-- **Category:** ADE / editor
+- **Category:** FSF / editor
 - **Status:** active
 - **Source:** `src/components/fsf/host-editor.css`; code surface `src/components/fsf/HighlightedCodeEditor.tsx`
 

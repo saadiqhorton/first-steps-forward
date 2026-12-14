@@ -270,7 +270,7 @@ export function ActivityLogs({
   live: boolean;
   activity?: string;
 }) {
-  // ADE keeps the last 500 lines, so once the log is full every new line shifts every index.
+  // FSF keeps the last 500 lines, so once the log is full every new line shifts every index.
   // Count what was dropped from the front so rows and turns keep their ids (and open state).
   // A new array with the same lines (the parent rebuilds it on any update) changes nothing, so
   // it keeps the old one and the log is not read again.

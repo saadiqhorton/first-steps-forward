@@ -6,7 +6,7 @@
 // run holds it from the moment it is accepted until it has settled; every
 // entry point checks and claims the slot before its first await, so two runs
 // can never overlap. While the slot is held, a follow-up either waits in the
-// ADE-owned queue or is steered: native injection into the current run when
+// FSF-owned queue or is steered: native injection into the current run when
 // the harness supports it, otherwise interrupt-and-resend, or queue-only.
 // When a run ends, one place decides what happens next: the "send now"
 // message, then the queue, then the run's own outcome.
@@ -52,7 +52,7 @@ import {
 /** @typedef {{ id?: string, text: string, files?: ResolvedFile[], presentation?: { text: string, references: { kind: string, label: string, detail: string }[] } }} Message */
 /** @typedef {Record<string, any> & { id: string, projectId: string, agentId: string, status: string, messages: any[], logs: string[], goal?: import('./session-goals.mjs').Goal }} Session */
 /**
- * What ADE knows about a project at the start of a turn, beyond Git.
+ * What FSF knows about a project at the start of a turn, beyond Git.
  * @typedef {{ computer: ComputerContext | null, devServer: string, agentBrowser: object }} TurnContext
  */
 
@@ -179,7 +179,7 @@ const SAFETY_PREAMBLE =
  * @param {() => void} [deps.saveSoon] persists it shortly, for changes nothing waits on
  * @param {(event: string, key: string, build: () => object | null) => void} [deps.push] sends data to open pages
  * @param {Record<string, AgentAdapter>} deps.adapters agent adapters by id
- * @param {string} deps.dataDir ADE's data folder
+ * @param {string} deps.dataDir FSF's data folder
  * @param {(project: Project, session: Session) => TurnContext | Promise<TurnContext>} deps.turnContext dev server, agent browser and tool wiring for a project's turn
  * @param {{ append: (id: string, text: string) => Promise<unknown>, flush: (id: string) => Promise<void> }} [deps.logs]
  * @param {(scope: string) => void} [deps.emit]
@@ -1143,7 +1143,7 @@ export function createSessionTurns({
       const request = (session.pendingPermissions ?? []).find((p) => p.id === requestId);
       const resolve = request && waiters.get(request.id);
       if (!resolve) throw new TurnRefused(409, "The agent is no longer waiting for this answer.");
-      // Only an option the agent itself offered; ADE never invents one.
+      // Only an option the agent itself offered; FSF never invents one.
       const option = request.options.find((o) => o.optionId === optionId);
       if (!option) throw new TurnRefused(400, "Choose one of the options the agent offered.");
       session.pendingPermissions = session.pendingPermissions.filter((p) => p !== request);
@@ -1305,7 +1305,7 @@ export function createSessionTurns({
     },
 
     /**
-     * After ADE restarts: stop processes left from interrupted turns (only
+     * After FSF restarts: stop processes left from interrupted turns (only
      * ones that are really ours), mark those sessions stopped, and forget what
      * died with them. Returns whether anything changed.
      */

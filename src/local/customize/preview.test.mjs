@@ -1,4 +1,4 @@
-// "Try it": the change's ADE runs from the private copy on a free port with a
+// "Try it": the change's FSF runs from the private copy on a free port with a
 // throwaway HOME. The fixture launcher (fixture.test-helper.mjs) is a tiny
 // HTTP server; real git, real `npm run build`, real processes.
 import test from "node:test";
@@ -12,7 +12,7 @@ import { CRASHING_SERVER, tempDir, makeStockRepo } from "./fixture.test-helper.m
 const home = tempDir("fsf-preview-home-");
 process.env.HOME = home;
 process.env.USERPROFILE = home;
-// The preview must not inherit this ADE's bind settings.
+// The preview must not inherit this FSF's bind settings.
 process.env.FSF_HOST = "0.0.0.0";
 
 const skip = process.platform === "win32" ? "process groups are POSIX" : false;
@@ -150,7 +150,7 @@ test(
     writeFileSync(path.join(sample.path, "notes.md"), "changed in preview");
     const info = launcherInfo(h);
     assert.equal(info.cwd, realpathSync(h.service.paths.source));
-    assert.equal(info.adeHost, null);
+    assert.equal(info.fsfHost, null);
     assert.ok(!JSON.stringify(await h.change(h.id)).includes("previewProcess"));
 
     // Starting again while it runs keeps the same preview.
@@ -217,7 +217,7 @@ test("a missing or stale build is built first, with the step reported", { skip }
   await h.service.stopPreview(h.id);
 });
 
-test("a change that breaks ADE's start fails with its last output lines", { skip }, async () => {
+test("a change that breaks FSF's start fails with its last output lines", { skip }, async () => {
   const h = await harness({
     edit: (dir) => writeFileSync(path.join(dir, "bin", "fsf.mjs"), CRASHING_SERVER),
   });
@@ -306,7 +306,7 @@ test("a change the agent is still working on cannot be tried", { skip }, async (
 });
 
 test(
-  "on start, stale previews are marked stopped; only ADE's own leftover is killed",
+  "on start, stale previews are marked stopped; only FSF's own leftover is killed",
   { skip },
   async () => {
     const h = await harness();
@@ -356,12 +356,12 @@ test(
       ["stopped", "stopped"],
     );
     await gone(leftover.pid);
-    assert.ok(alive(stranger.pid), "a process that is not ADE's preview is never signalled");
+    assert.ok(alive(stranger.pid), "a process that is not FSF's preview is never signalled");
     process.kill(stranger.pid, "SIGKILL");
   },
 );
 
-test("ports: never ADE's default port; the preview env drops FSF_* and PORT", async () => {
+test("ports: never FSF's default port; the preview env drops FSF_* and PORT", async () => {
   const asks = [3100, 3100];
   const port = await allocatePort({
     ask: async () => asks.shift() ?? (await import("../ports.mjs")).ephemeralPort(),

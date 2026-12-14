@@ -1,4 +1,4 @@
-/** Pictures, videos and sounds that ADE previews and plays from a project, keyed by extension. */
+/** Pictures, videos and sounds that FSF previews and plays from a project, keyed by extension. */
 export const MEDIA_TYPES = Object.freeze({
   png: { kind: "image", mime: "image/png" },
   jpg: { kind: "image", mime: "image/jpeg" },

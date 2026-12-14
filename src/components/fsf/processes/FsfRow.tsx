@@ -5,7 +5,7 @@ function shortAddress(address: string | null) {
   return address ? address.replace(/^https?:\/\//, "").replace(/\/$/, "") : "Address unavailable";
 }
 
-/** A read-only row for ADE itself: this window, or another ADE on loopback. */
+/** A read-only row for FSF itself: this window, or another FSF on loopback. */
 export function FsfRow({
   name,
   note,

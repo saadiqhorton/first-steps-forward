@@ -1,4 +1,4 @@
-// Proves ade/no-empty-error-listener fails on the exact PR #13 mistake, on the
+// Proves fsf/no-empty-error-listener fails on the exact PR #13 mistake, on the
 // empty named onPeerGoneError shape from 2b2893c, and accepts handleStreamErrors
 // / non-empty handlers.
 import test from "node:test";

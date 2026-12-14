@@ -3,7 +3,8 @@ import { createReadStream } from "node:fs";
 import path from "node:path";
 
 export function releaseTarball(root, version) {
-  return path.join(root, ".pack", `dezignerdrugz-fsf-${version}.tgz`);
+  // npm pack names a scoped package `<scope>-<name>-<version>.tgz`.
+  return path.join(root, ".pack", `dezignerdrugz-first-steps-forward-${version}.tgz`);
 }
 
 export async function tarballDigest(tarball) {

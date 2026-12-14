@@ -1,4 +1,4 @@
-// `fsf password`: sets or changes the ADE password that pairs ADE Desktop with this ADE, and
+// `fsf password`: sets or changes the FSF password that pairs FSF Desktop with this FSF, and
 // `fsf password --off` turns pairing off. The prompts are injected so tests never need a TTY.
 import { ensureCertificate } from "./tls-cert.mjs";
 import {
@@ -69,8 +69,8 @@ export function readSecret(question, { input = process.stdin, output = process.s
  *   error?: (line: string) => void,
  *   fingerprint?: () => Promise<string>,
  *   connectTo?: string,
- * }} options `connectTo` is the address ADE Desktop should connect to (shown after setting a
- *   password); `interactive` is whether stdin is a terminal; `fingerprint` defaults to this ADE's
+ * }} options `connectTo` is the address FSF Desktop should connect to (shown after setting a
+ *   password); `interactive` is whether stdin is a terminal; `fingerprint` defaults to this FSF's
  *   own certificate (made if it does not exist yet)
  * @returns {Promise<number>} the exit code
  */

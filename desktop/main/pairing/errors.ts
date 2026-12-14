@@ -29,7 +29,7 @@ export function rateLimitMessage(retryAfterSeconds: number): string {
   return `Too many tries. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
 }
 
-/** The failure an ADE pairing answer means (`status` and its JSON body), or null for success. */
+/** The failure an FSF pairing answer means (`status` and its JSON body), or null for success. */
 export function failureFor(status: number, body: unknown): PairError | null {
   if (status >= 200 && status < 300) return null;
   const record = body && typeof body === "object" ? (body as Record<string, unknown>) : {};

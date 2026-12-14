@@ -86,7 +86,7 @@ test("every visible control on the rail and connect screen does something", asyn
       await rail("127.0.0.1").click({ button: "right" });
       await shell.getByRole("menuitem", { name: "Remove from rail" }).click();
     }],
-    ["ADE running on this computer", async () => {
+    ["FSF running on this computer", async () => {
       await shell.evaluate(() => window.fsfDesktop.startLocal(false));
       await shell.evaluate(() => window.fsfDesktop.home());
       await expect(shell.locator('[data-srv="local"]')).toContainText("Running");

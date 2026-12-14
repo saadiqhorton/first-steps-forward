@@ -1,4 +1,4 @@
-// Fixtures for the customize tests: a small stand-in "ADE" git checkout, and a
+// Fixtures for the customize tests: a small stand-in "FSF" git checkout, and a
 // scripted agent that edits the private copy then reports its turn finished.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -25,7 +25,7 @@ export const git = (cwd, ...args) =>
 const OK = `node -e ""`;
 
 /**
- * A stand-in for ADE's launcher: serves /api/bootstrap on --port, starts a
+ * A stand-in for FSF's launcher: serves /api/bootstrap on --port, starts a
  * grandchild (to prove the whole process group stops) and records both pids
  * and its HOME in $HOME/preview.json.
  */
@@ -37,7 +37,7 @@ const port = Number(process.argv[process.argv.indexOf("--port") + 1]);
 const sleeper = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
 writeFileSync(
   path.join(process.env.HOME, "preview.json"),
-  JSON.stringify({ pid: process.pid, grandchild: sleeper.pid, home: process.env.HOME, cwd: process.cwd(), adeHost: process.env.FSF_HOST ?? null }),
+  JSON.stringify({ pid: process.pid, grandchild: sleeper.pid, home: process.env.HOME, cwd: process.cwd(), fsfHost: process.env.FSF_HOST ?? null }),
 );
 http
   .createServer((req, res) => {
@@ -49,7 +49,7 @@ http
 /** A launcher that fails the way a broken change would. */
 export const CRASHING_SERVER = `console.error("TypeError: broken by this change");\nprocess.exit(1);\n`;
 const BUILD = `node -e "const fs=require('fs');fs.mkdirSync('.output/public',{recursive:true});fs.writeFileSync('.output/public/_shell.html','built '+Date.now())"`;
-/** A git checkout shaped like ADE: version, scripts the checks call, a locked file. */
+/** A git checkout shaped like FSF: version, scripts the checks call, a locked file. */
 export function makeStockRepo({ scripts = {}, version = "1.2.3" } = {}) {
   const dir = tempDir("fsf-stock-");
   git(dir, "init", "-q");

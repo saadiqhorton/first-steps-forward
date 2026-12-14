@@ -132,8 +132,8 @@ test("agents get the address the server actually listens on", () => {
   assert.equal(context.env.FSF_API, origin);
 });
 
-// The published `ade` runs from wherever the user typed `npx`, not from the package.
-test("agent tool scripts resolve from ADE's own files, whatever the working directory", async () => {
+// The published `fsf` runs from wherever the user typed `npx`, not from the package.
+test("agent tool scripts resolve from FSF's own files, whatever the working directory", async () => {
   const before = process.cwd();
   process.chdir(home);
   try {
@@ -206,7 +206,7 @@ test("a host given on the command line reaches the request guard", async () => {
     log() {},
   });
   given.close();
-  assert.equal(env.FSF_HOST, "127.0.0.1", "ade --host must set what the guard reads");
+  assert.equal(env.FSF_HOST, "127.0.0.1", "fsf --host must set what the guard reads");
   const untouched = {};
   const { server: plain } = await launchFsf({ staticDir, port: 0, env: untouched, log() {} });
   plain.close();

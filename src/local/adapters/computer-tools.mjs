@@ -1,4 +1,4 @@
-// How each CLI receives ADE's agent-computer tools for one turn. `computer`
+// How each CLI receives FSF's agent-computer tools for one turn. `computer`
 // is { node, env: { FSF_API, FSF_PROJECT_ID, FSF_SESSION_ID } } or null when
 // the computer can't be offered (then nothing is added). Script paths are
 // resolved here — adapters call `wireComputer` and never see mcp vs pi paths.

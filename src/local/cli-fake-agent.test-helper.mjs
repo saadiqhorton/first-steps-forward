@@ -4,7 +4,7 @@
 // `node cli-fake-agent.test-helper.mjs <agent> ...args`.
 //
 // Environment:
-// - FAKE_CLI_LOG: append every invocation ({ agent, args, cwd, adeApi }) as one JSON line.
+// - FAKE_CLI_LOG: append every invocation ({ agent, args, cwd, fsfApi }) as one JSON line.
 // - FAKE_CLI_SCENARIO: what a turn does (default "text"):
 //   text            reply "Done." and exit 0
 //   gate            reply "Working.", wait until the file FAKE_CLI_GATE exists, then
@@ -25,12 +25,12 @@ import { createInterface } from "node:readline";
 
 const [agent, ...args] = process.argv.slice(2);
 const env = process.env;
-// This stand-in is a CLI from before the streaming servers: ADE falls back to a plain run.
+// This stand-in is a CLI from before the streaming servers: FSF falls back to a plain run.
 if (args[0] === "app-server" || args[0] === "acp") process.exit(2);
 if (env.FAKE_CLI_LOG)
   appendFileSync(
     env.FAKE_CLI_LOG,
-    `${JSON.stringify({ agent, args, cwd: process.cwd(), adeApi: env.FSF_API ?? null })}\n`,
+    `${JSON.stringify({ agent, args, cwd: process.cwd(), fsfApi: env.FSF_API ?? null })}\n`,
   );
 const out = (event) => process.stdout.write(`${JSON.stringify(event)}\n`);
 const has = (...words) => words.every((word) => args.includes(word));

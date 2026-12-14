@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
- * ADE's own folder picker, used when no native dialog tool is installed on
+ * FSF's own folder picker, used when no native dialog tool is installed on
  * the machine. Reads one directory level at a time from the local service
  * (GET /api/browse — directory names only, never file contents) and calls
  * onPick with the folder the user chooses.

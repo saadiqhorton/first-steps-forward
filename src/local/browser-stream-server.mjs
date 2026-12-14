@@ -6,7 +6,7 @@
 // gets its own screencast from the browser session; frames are binary JPEG and
 // are acked to Chromium only after the viewer acks them. Project-level state
 // (nav, viewport, pointer, dialog, control) is shared by all viewers of a project.
-// It has no listener of its own: the server that serves ADE hands it the
+// It has no listener of its own: the server that serves FSF hands it the
 // /preview-stream upgrades (see handleUpgrade in fsf-local.mjs).
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { WebSocket, WebSocketServer } from "ws";

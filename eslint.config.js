@@ -26,7 +26,7 @@ export default tseslint.config(
       "src/components/arc",
       // Vendored bundle; not product source.
       "src/local/browser-react-grab.bundle.js",
-      // ADE Desktop is its own npm project with its own lint (npm run desktop:check).
+      // FSF Desktop is its own npm project with its own lint (npm run desktop:check).
       "desktop/**",
     ],
   },

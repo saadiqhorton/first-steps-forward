@@ -216,7 +216,7 @@ test("a late report corrects a result only when its diff says something differen
   assert.equal(late({ shown: {} }, [diff("same", "same")]), undefined);
 });
 
-/** A scripted ACP agent's tool calls, run through ADE's turn and then the Activity pane. */
+/** A scripted ACP agent's tool calls, run through FSF's turn and then the Activity pane. */
 async function activityOf(scenario) {
   const child = spawn(process.execPath, [FAKE], {
     stdio: ["pipe", "pipe", "pipe"],

@@ -1,4 +1,4 @@
-// Updates: when ADE itself is newer than the copy's stock source, import the new
+// Updates: when FSF itself is newer than the copy's stock source, import the new
 // version as a commit on `stock`, then re-apply every kept change onto it one by
 // one (cherry-pick, with the agent resolving conflicts and failing checks), in a
 // separate working folder so the running kept build is never touched. When all of
@@ -88,7 +88,7 @@ export function createUpdater(ctx) {
   const changeOf = (id) => ctx.data.changes.find((item) => item.id === id);
   const agentOf = (id) => changeOf(id)?.agentId;
 
-  /** Agent and model the user picked for a retry, checked against what ADE can run; null for none. */
+  /** Agent and model the user picked for a retry, checked against what FSF can run; null for none. */
   async function validateChoice(entry, { agentId, model } = {}) {
     if (agentId !== undefined && (typeof agentId !== "string" || !agentId.trim()))
       throw new CustomizeError(400, "Choose an agent by its id.");
@@ -530,7 +530,7 @@ export function createUpdater(ctx) {
   };
 
   return {
-    /** Is the version ADE runs newer than the copy's? Starts the update when it is. */
+    /** Is the version FSF runs newer than the copy's? Starts the update when it is. */
     async check() {
       if (ctx.data.setup.status !== "ready") return { started: false, reason: "not set up" };
       if (update()) {
@@ -635,7 +635,7 @@ export function createUpdater(ctx) {
       return true;
     },
 
-    /** ADE started: pick up an interrupted update, or finish one that was waiting for a restart. */
+    /** FSF started: pick up an interrupted update, or finish one that was waiting for a restart. */
     async resume() {
       const now = update();
       if (!now) return;

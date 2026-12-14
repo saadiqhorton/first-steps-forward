@@ -11,6 +11,7 @@ const CONTRACT = [
   "npm run lint",
   "npm run build",
   "npm run token-audit",
+  "npm run leftover-names:check",
   "npm test",
   "npm run desktop:check",
   "npm run self-update-handoff:check",
@@ -53,6 +54,9 @@ test("ci.yml and AGENTS.md both list the full local contract", () => {
   // Earlier PR failures: actions:read + pull-requests:read + pr-failed-tests:check;
   // PR_BODY env for earlier-failure-fixed markers (never body interpolation in run:).
   assert.match(workflow, /name:\s*Earlier PR failures/);
+  // Leftover old names: the rename's own gate, separate job, PRs and main.
+  assert.match(workflow, /name:\s*Leftover names/);
+  assert.match(workflow, /npm run leftover-names:check/);
   assert.match(workflow, /actions:\s*read/);
   assert.match(workflow, /pull-requests:\s*read/);
   assert.match(workflow, /npm run pr-failed-tests:check/);

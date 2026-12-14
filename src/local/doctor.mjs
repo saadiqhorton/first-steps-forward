@@ -1,4 +1,4 @@
-// `fsf doctor`: one line per thing ADE needs, so "why doesn't X work here" is answered without
+// `fsf doctor`: one line per thing FSF needs, so "why doesn't X work here" is answered without
 // starting the server. Reuses the same detection the UI's agent list and browser host run.
 import { constants, promises as fs } from "node:fs";
 import os from "node:os";
@@ -126,7 +126,7 @@ async function browserCheck({ dataDir, platform, arch, env, uid, run }) {
 }
 
 async function dataDirCheck(dataDir) {
-  // Checks without creating anything: the nearest existing ancestor decides whether ADE can create it.
+  // Checks without creating anything: the nearest existing ancestor decides whether FSF can create it.
   let dir = dataDir;
   for (;;) {
     try {

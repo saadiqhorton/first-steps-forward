@@ -2,7 +2,7 @@
 
 ## 1. Metadata
 - **Name:** DictationControl
-- **Category:** ADE / composer
+- **Category:** FSF / composer
 - **Status:** active
 - **Source:** `src/components/fsf/DictationControl.tsx`
 

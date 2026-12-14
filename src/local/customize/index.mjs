@@ -23,13 +23,13 @@ import {
 
 export { CustomizeError };
 
-// Under the `ade` supervisor this ADE runs from a kept build, but the stock version
+// Under the `fsf` supervisor this FSF runs from a kept build, but the stock version
 // is the one the supervisor itself was installed with (FSF_STOCK_ROOT).
 const DEFAULT_ROOT =
   process.env.FSF_STOCK_ROOT || fileURLToPath(new URL("../../../", import.meta.url));
 
 /**
- * The Customize ADE service: setup of a private copy of ADE's source and the
+ * The Customize FSF service: setup of a private copy of FSF's source and the
  * lifecycle of changes the agent makes in it. Everything outside is injected.
  * @param {{
  *   dataDir: string,
@@ -55,8 +55,8 @@ const DEFAULT_ROOT =
  *   preview?: Parameters<typeof createPreviews>[1],
  *   switching?: { poll?: number, buildTimeout?: number },
  * }} options
- *   `launcher` says whether something can restart ADE (the `ade` supervisor) and
- *   which kept version runs now; without one, the user restarts ADE themselves.
+ *   `launcher` says whether something can restart FSF (the `fsf` supervisor) and
+ *   which kept version runs now; without one, the user restarts FSF themselves.
  */
 export function createCustomize({
   dataDir,
@@ -109,7 +109,7 @@ export function createCustomize({
       writes = writes.then(() => store.save(data)).catch(() => {});
       emit("customize");
     },
-    /** Every state change so far is on disk (before ADE is restarted). */
+    /** Every state change so far is on disk (before FSF is restarted). */
     flush: () => writes,
     resolveStock: async (fresh = false) =>
       fresh || !stock ? (stock = await resolveStock({ sourceRoot, run, env })) : stock,
@@ -170,7 +170,7 @@ export function createCustomize({
       ctx.changed();
       if (data.setup.status === "ready") {
         await updater.resume();
-        // Is ADE newer than the copy? Looks in the background; failures are not the user's to handle.
+        // Is FSF newer than the copy? Looks in the background; failures are not the user's to handle.
         void updater.check().catch(() => {});
       }
     },
@@ -210,12 +210,12 @@ export function createCustomize({
     keep: (changeId) => keepChange(ctx, changeId),
     undo: (changeId) => undoChange(ctx, changeId),
     remove: (changeId) => removeChange(ctx, changeId),
-    /** Is a newer ADE than the copy's installed? Starts re-applying kept changes when it is. */
+    /** Is a newer FSF than the copy's installed? Starts re-applying kept changes when it is. */
     checkForUpdate: () => updater.check(),
     retryUpdate: (changeId, choice) => updater.retry(changeId, choice),
     skipUpdate: (changeId) => updater.skip(changeId),
     stayOnCurrent: () => updater.stay(),
-    /** "Restart ADE": wait for agents, back up the workspace, restart on the kept version. */
+    /** "Restart FSF": wait for agents, back up the workspace, restart on the kept version. */
     restart: () => switcher.restart(),
     onTurnEnd: (session) => onTurnEnd(ctx, session),
     /** A new agent turn on a change's session: its preview no longer shows the latest work. */
@@ -231,7 +231,7 @@ export function createCustomize({
       await previews.stop(changeId);
       return viewOf(ctx, change);
     },
-    /** ADE is shutting down: stop previews now (synchronous). */
+    /** FSF is shutting down: stop previews now (synchronous). */
     shutdown: () => previews.shutdown(),
     isSelfProject: (projectId) => projectId === SELF_PROJECT_ID,
 

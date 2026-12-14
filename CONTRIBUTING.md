@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open `http://127.0.0.1:3100`. If you also run the installed `ade`, give the dev server another port with `npm run dev -- --port 3200`. [docs/development.md](docs/development.md) covers the rest, [docs/desktop.md](docs/desktop.md) covers the desktop app, and [docs/glossary.md](docs/glossary.md) defines the terms the code and UI use. The [docs index](docs/README.md) lists everything.
+Open `http://127.0.0.1:3100`. If you also run the installed `fsf`, give the dev server another port with `npm run dev -- --port 3200`. [docs/development.md](docs/development.md) covers the rest, [docs/desktop.md](docs/desktop.md) covers the desktop app, and [docs/glossary.md](docs/glossary.md) defines the terms the code and UI use. The [docs index](docs/README.md) lists everything.
 
 ## Before you open a pull request
 
@@ -29,7 +29,7 @@ npm run desktop:check
 npm run self-update-handoff:check
 ```
 
-The last one needs Java. `npm test` writes its scratch files to `test-tmp/` in the repo. Tests that import the local service set `HOME` to a temporary directory, so they never touch your real `~/.ade`.
+The last one needs Java. `npm test` writes its scratch files to `test-tmp/` in the repo. Tests that import the local service set `HOME` to a temporary directory, so they never touch your real `~/.fsf`.
 
 If you add or update a runtime dependency, run `node scripts/third-party-notices.mjs` and commit the regenerated `THIRD_PARTY_NOTICES.md`. `npm run lint` fails when it is out of date.
 

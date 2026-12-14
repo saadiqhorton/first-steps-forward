@@ -2,7 +2,7 @@
 
 **Processes** is a tab in each project's right pane, beside Activity, Diff, Browser
 and Terminal, with a live count on the tab. It shows what an agent left running —
-today, the project's ADE-managed dev server — from the same records the agent's
+today, the project's FSF-managed dev server — from the same records the agent's
 `dev_server_*` tools drive. A **Processes** project tab beside Skills opens FSF
 itself in every project; the right-pane tab keeps the agent processes.
 
@@ -25,7 +25,7 @@ itself in every project; the right-pane tab keeps the agent processes.
 - **Process chips in a conversation** sit under the agent's reply: a command keycap
   and its address. A stopped or failed command starts the process and opens the site
   once the port answers; a running one opens this pane; the address opens the site in
-  the Browser tab. `ade:processes-open` brings the pane forward from anywhere.
+  the Browser tab. `fsf:processes-open` brings the pane forward from anywhere.
 - **FSF itself** lives on the **Processes project tab**, beside Skills, in every
   project. **FSF · This app** is the current window; **FSF dev server · Unmanaged** is
   another FSF server on loopback that shares the FSF checkout, when that checkout is
@@ -45,7 +45,7 @@ itself in every project; the right-pane tab keeps the agent processes.
 API: `GET /api/projects/:id/processes`, `GET /api/processes/:id`,
 `GET /api/processes/:id/output?after=`, `POST /api/processes/:id/ack`,
 `POST /api/processes/:id/start|stop`, and
-`POST /api/projects/:id/processes/stop-all`. Records live in `~/.ade/workspace.json`
+`POST /api/projects/:id/processes/stop-all`. Records live in `~/.fsf/workspace.json`
 with the rest of the workspace; output is the same bounded tail the agent's tools see.
 The old `/processes` link, and any `/p/<project>/processes` bookmark, open the
 project's Conversations with this pane showing.

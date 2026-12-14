@@ -1,4 +1,4 @@
-Context manifest: 12 candidate files, tools: Claude Code tools: Build accepts file edits and asks you in ADE before shell commands and other actions; Plan is read-only. Plus ADE's agent computer tools
+Context manifest: 12 candidate files, tools: Claude Code tools: Build accepts file edits and asks you in FSF before shell commands and other actions; Plan is read-only. Plus FSF's agent computer tools
 {"type":"tool_call","toolName":"read","input":{"description":"Read File"}}
 {"type":"tool_result","toolName":"read"}
 {"type":"tool_result","toolName":"read"}

@@ -1,9 +1,9 @@
-// Pi extension exposing ADE's agent computer and the user's connectors. ADE
+// Pi extension exposing FSF's agent computer and the user's connectors. FSF
 // loads it with `pi -e` and adds the computer tool names to Pi's --tools
 // allowlist. Connectors are MCP servers registered with Pi's built-in MCP
 // client (pi.registerMcpServer); secrets arrive only as env vars that the
 // registered config references as ${NAME}. The computer tools reuse the MCP server's tool definitions and caller, so Codex, OpenCode,
-// and Pi drive the computer through exactly the same ADE endpoints. Pi tool
+// and Pi drive the computer through exactly the same FSF endpoints. Pi tool
 // results use the same {type: "text"|"image"} content blocks as MCP.
 import { createToolCaller, TOOLS } from "./computer-tools-defs.mjs";
 
@@ -51,12 +51,12 @@ export function registerConnectors(
   return registered;
 }
 
-/** stderr reaches ADE's Activity log; the config holds only ${ENV} references, never a secret. */
+/** stderr reaches FSF's Activity log; the config holds only ${ENV} references, never a secret. */
 function reportConnectorError(message) {
   console.error(message);
 }
 
-export default async function adeComputer(pi) {
+export default async function fsfComputer(pi) {
   registerConnectors(pi);
   // Connectors-only turns carry no computer; its tools are registered only with one.
   if (!process.env.FSF_API) return;

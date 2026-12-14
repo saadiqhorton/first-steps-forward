@@ -64,7 +64,7 @@ test("picker only shows a manual message for a custom harness with no updater", 
     installPath: "/opt/dsh/bin/dsh",
     harness: { install: "", update: "" },
     updateHint:
-      "DeepSeek is installed at /opt/dsh/bin/dsh. ADE cannot tell how this custom harness was installed, and no update command is set. Add an update command (argv) when you edit it.",
+      "DeepSeek is installed at /opt/dsh/bin/dsh. FSF cannot tell how this custom harness was installed, and no update command is set. Add an update command (argv) when you edit it.",
   });
   assert.equal(status.kind, "other-update");
   assert.match(status.label, /\/opt\/dsh\/bin\/dsh/);

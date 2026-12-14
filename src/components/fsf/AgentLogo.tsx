@@ -6,7 +6,7 @@ import type { Agent } from "@/lib/fsf/types";
  * no network or bundled image files. The marks keep their official geometry:
  * OpenAI and OpenCode are monochrome and take the row's ink so they read in
  * both themes, Claude keeps its terracotta, and Pi keeps its three colors.
- * An agent ADE does not know falls back to the letter tile used before.
+ * An agent FSF does not know falls back to the letter tile used before.
  */
 const LOGOS: Record<string, { viewBox: string; body: ReactNode }> = {
   // OpenAI's blossom (Codex is shipped by OpenAI).

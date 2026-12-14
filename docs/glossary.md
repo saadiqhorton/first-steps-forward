@@ -61,11 +61,11 @@ _Avoid_: catalog, model list (in code)
 ## Access
 
 **Remote access**:
-Using FSF from a browser on another device, such as a phone, which `ade --remote` turns on. The agents still run on the machine running FSF.
+Using FSF from a browser on another device, such as a phone, which `fsf --remote` turns on. The agents still run on the machine running FSF.
 _Avoid_: exposure, remote mode
 
 **Access token**:
-The secret a browser or script on another device must prove before FSF answers it. `ade --remote` makes one and keeps it; `ADE_TOKEN` sets one by hand.
+The secret a browser or script on another device must prove before FSF answers it. `fsf --remote` makes one and keeps it; `FSF_TOKEN` sets one by hand.
 _Avoid_: password, API key
 
 **Sign-in link**:

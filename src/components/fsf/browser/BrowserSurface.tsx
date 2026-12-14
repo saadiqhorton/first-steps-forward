@@ -203,7 +203,7 @@ export function BrowserSurface({
   controlBanner?: boolean;
 }) {
   const preview = useBrowserPreviewState();
-  const { steer, state: adeState } = useFsf();
+  const { steer, state: fsfState } = useFsf();
   const frameState = useBrowserPreviewFrame();
   const {
     send,
@@ -1256,7 +1256,7 @@ export function BrowserSurface({
     } else {
       try {
         const attachments = await Promise.all(files.map(uploadAttachment));
-        const session = adeState.sessions.find((item) => item.id === annotation.origin.sessionId);
+        const session = fsfState.sessions.find((item) => item.id === annotation.origin.sessionId);
         await steer(
           annotation.origin.sessionId,
           `Browser annotation${annotation.origin.pageUrl ? `\nPage: ${annotation.origin.pageUrl}` : ""}\n\n${text}`,

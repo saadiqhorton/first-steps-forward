@@ -1,4 +1,4 @@
-// "An agent needs you": ADE's own signal. GET /api/bootstrap (the call ADE's UI makes
+// "An agent needs you": FSF's own signal. GET /api/bootstrap (the call FSF's UI makes
 // first) lists sessions, and a session waiting on you carries `pendingPermissions` (an
 // approval) or `pendingDevCommand` (a dev-command approval); the web UI's badge counts
 // the same fields (src/components/fsf/SessionView.tsx). The badge is the number of

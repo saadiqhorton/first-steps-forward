@@ -1,4 +1,4 @@
-// Opening a link in ADE's browser tab. Chat links and terminal links announce a URL here;
+// Opening a link in FSF's browser tab. Chat links and terminal links announce a URL here;
 // the shell brings the browser tab forward and the pane navigates the shared page.
 
 export const BROWSER_OPEN_EVENT = "fsf:browser-open";
@@ -10,7 +10,7 @@ export function isPreviewableUrl(url) {
   return typeof url === "string" && /^https?:\/\//i.test(url);
 }
 
-/** Ask ADE to show `url` in the browser tab. False for a URL the preview cannot load. */
+/** Ask FSF to show `url` in the browser tab. False for a URL the preview cannot load. */
 export function requestPreviewOpen(url) {
   if (!isPreviewableUrl(url)) return false;
   window.dispatchEvent(new CustomEvent(BROWSER_OPEN_EVENT, { detail: { url } }));
@@ -37,7 +37,7 @@ export function workspaceFileFromLink(href) {
   return isPreviewableFile(href) ? (href.split(/[?#]/, 1)[0] ?? href) : null;
 }
 
-/** ADE's own origin serves a workspace file to the browser, at a path its own assets can join. */
+/** FSF's own origin serves a workspace file to the browser, at a path its own assets can join. */
 export function previewFileUrl(projectId, filePath) {
   const normalized = filePath.replace(/\\/g, "/");
   // An absolute path travels as one encoded segment so its slashes survive the URL split.

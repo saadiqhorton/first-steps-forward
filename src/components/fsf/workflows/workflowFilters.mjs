@@ -42,7 +42,7 @@ export function groupWorkflows(workflows) {
 const ACCENTS = ["bg-amber/20", "bg-ink/10", "bg-danger/10", "bg-ink/5"];
 
 /**
- * Deterministic ADE-safe accent class from workflow id.
+ * Deterministic FSF-safe accent class from workflow id.
  * @param {string} id
  * @returns {string}
  */

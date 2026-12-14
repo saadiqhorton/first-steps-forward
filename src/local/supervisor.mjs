@@ -1,11 +1,11 @@
-// The `ade` supervisor: when the user kept changes (self/current.json names a
-// kept build), `ade` stays a thin parent and runs that build's server as a
+// The `fsf` supervisor: when the user kept changes (self/current.json names a
+// kept build), `fsf` stays a thin parent and runs that build's server as a
 // child in its own process group. The child asks to be restarted over IPC
-// ("Restart ADE"); the parent stops the whole group, starts the version
+// ("Restart FSF"); the parent stops the whole group, starts the version
 // current.json names on the same port, and goes back to the previous version
 // when it does not answer /api/bootstrap in time. A child asking to stop for
 // good (POST /api/shutdown) has the group stopped and the supervisor exit. Stock
-// ADE without kept changes never gets here: it runs in one process (docs/adr/0002).
+// FSF without kept changes never gets here: it runs in one process (docs/adr/0002).
 import http from "node:http";
 import path from "node:path";
 import { buildDir, readCurrent, usableBuild, writeCurrent } from "./customize/builds.mjs";
@@ -20,7 +20,7 @@ const OUTPUT_LINES = 40;
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * The kept version `ade` should run, or null for stock ADE in one process.
+ * The kept version `fsf` should run, or null for stock FSF in one process.
  * @param {string} dataDir
  * @returns {Promise<string|null>}
  */
@@ -56,7 +56,7 @@ const alive = (pid) => {
 };
 
 /**
- * Run ADE under the supervisor until it stops.
+ * Run FSF under the supervisor until it stops.
  * @param {{
  *   dataDir: string,
  *   stockBin: string,
@@ -74,9 +74,9 @@ const alive = (pid) => {
  *   onReady?: (url: string) => void,
  *   announced?: boolean,
  * }} options
- *   `stockBin` is this ADE's own bin/fsf.mjs (run for stock). `signals: false`
+ *   `stockBin` is this FSF's own bin/fsf.mjs (run for stock). `signals: false`
  *   leaves process signals alone (tests). `onReady` runs once, on the first start.
- *   `announced`: ADE's links were printed already (a hand-off), so children start quiet.
+ *   `announced`: FSF's links were printed already (a hand-off), so children start quiet.
  * @returns {{ done: Promise<number>, stop: (signal?: NodeJS.Signals) => Promise<void>, pid: () => number | undefined }}
  */
 export function superviseFsf({
@@ -116,7 +116,7 @@ export function superviseFsf({
         ...env,
         FSF_SUPERVISED: "1",
         FSF_RUNNING_SHA: target ?? "",
-        // The version `ade` was installed with: what a kept build is updated to.
+        // The version `fsf` was installed with: what a kept build is updated to.
         FSF_STOCK_ROOT: path.dirname(path.dirname(stockBin)),
         ...(quiet ? { FSF_LAUNCH_QUIET: "1" } : {}),
       },
@@ -241,7 +241,7 @@ export function superviseFsf({
       await stopChild(old);
       const entry = await bringUp();
       if (!entry) {
-        log("FSF could not start. Run `ade --stock` to start it without your changes.");
+        log("FSF could not start. Run `fsf --stock` to start it without your changes.");
         return finish(1);
       }
       watch(entry);
@@ -274,7 +274,7 @@ export function superviseFsf({
   restarting = (async () => {
     const entry = await bringUp();
     if (!entry) {
-      log("FSF could not start. Run `ade --stock` to start it without your changes.");
+      log("FSF could not start. Run `fsf --stock` to start it without your changes.");
       return finish(1);
     }
     announced = true;

@@ -1,4 +1,4 @@
-// Discovery: servers on the local network (mDNS hints, each confirmed with ADE's hello)
+// Discovery: servers on the local network (mDNS hints, each confirmed with FSF's hello)
 // and on Tailscale. Everything here runs only while the connect screen is visible:
 // `start()` when it appears, `stop()` when you go into a server. While started it rescans
 // every 60 s and on `scan()` (window focus). Errors are silent in the UI and logged once.
@@ -64,7 +64,7 @@ export function lanOrigins(service: LanService): string[] {
 
 export type DiscoveryOptions = {
   lan: LanBrowser | null;
-  /** Tailscale peers running ADE. Never rejects. */
+  /** Tailscale peers running FSF. Never rejects. */
   tailscale: () => Promise<DiscoveredServer[]>;
   probe?: ProbeFn;
   onChange: () => void;
@@ -113,7 +113,7 @@ export class Discovery {
     return (this.#o.probe ?? probeFsf)(origin, { timeoutMs: LAN_PROBE_MS }).catch((): ProbeResult => ({ kind: "unreachable", reason: "error" }));
   }
 
-  /** Confirm an mDNS hit with the hello; only a confirmed ADE is shown. */
+  /** Confirm an mDNS hit with the hello; only a confirmed FSF is shown. */
   async #confirm(service: LanService): Promise<void> {
     for (const origin of lanOrigins(service)) {
       const r = await this.#probe(origin);

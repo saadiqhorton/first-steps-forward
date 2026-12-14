@@ -3,8 +3,8 @@ import { warnUser } from "@/lib/fsf/userNotices";
 import type { DevCommandRequest } from "@/lib/fsf/types";
 
 /**
- * ADE's own question when an agent proposes a dev command for a project without a package.json
- * dev script. Allow stores it for the project, so ADE runs it (outside the agent's sandbox, as
+ * FSF's own question when an agent proposes a dev command for a project without a package.json
+ * dev script. Allow stores it for the project, so FSF runs it (outside the agent's sandbox, as
  * the user) on every later start without asking again. The command and folder are
  * agent-supplied and rendered verbatim as plain text.
  */

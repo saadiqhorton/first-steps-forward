@@ -188,7 +188,7 @@ test("begin refused (model missing): error with the code and no capture", async 
   assert.equal(events[0][1].error, "speech-model-missing");
 });
 
-test("capture failure maps to the Web Speech codes ADE already explains", async () => {
+test("capture failure maps to the Web Speech codes FSF already explains", async () => {
   for (const [name, code] of [
     ["NotAllowedError", "not-allowed"],
     ["NotFoundError", "audio-capture"],
@@ -222,7 +222,7 @@ test("a recognizer can be started again after it ended", async () => {
   recognition.continuous = true;
   recognition.start();
   await tick();
-  bridge.emit({ type: "end" }); // a long session ends by itself; ADE starts the next one
+  bridge.emit({ type: "end" }); // a long session ends by itself; FSF starts the next one
   recognition.start();
   await tick();
   assert.equal(names().filter((name) => name === "start").length, 2);

@@ -3,7 +3,7 @@
 
 Adapted from T3 Code's native/browser-secret/main.c, copyright (c) 2026
 T3 Tools Inc., MIT License; see THIRD_PARTY_NOTICES.md. Using ctypes lets a
-single ADE npm package run on different Linux architectures without a build
+single FSF npm package run on different Linux architectures without a build
 toolchain. No secret is written to the command line, logs, or disk.
 """
 import ctypes as c

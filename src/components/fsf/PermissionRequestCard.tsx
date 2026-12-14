@@ -5,7 +5,7 @@ import type { PendingPermission } from "@/lib/fsf/types";
 
 /**
  * An ACP agent's permission request. The turn is paused until one of the
- * agent's own options is chosen; ADE adds none of its own. Title, detail and
+ * agent's own options is chosen; FSF adds none of its own. Title, detail and
  * option names are agent-supplied and rendered as plain text.
  */
 export function PermissionRequestCard({

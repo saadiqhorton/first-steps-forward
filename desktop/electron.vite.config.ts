@@ -6,7 +6,7 @@ import { writeFsfColors, STYLES, REPO } from "./scripts/fsf-colors.mjs";
 
 const here = import.meta.dirname;
 
-/** Regenerates renderer/generated/fsf-colors.css from ADE's src/styles.css. */
+/** Regenerates renderer/generated/fsf-colors.css from FSF's src/styles.css. */
 function fsfColors(): Plugin {
   return {
     name: "fsf-colors",

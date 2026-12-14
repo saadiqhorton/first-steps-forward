@@ -48,7 +48,7 @@ export function isPromptId(value: unknown): value is string {
   return typeof value === "string" && /^[0-9a-f]{32}$/.test(value);
 }
 
-/** ADE's own limits: 8 to 1024 characters (the server checks again). */
+/** FSF's own limits: 8 to 1024 characters (the server checks again). */
 export function isPassword(value: unknown): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= 1024;
 }

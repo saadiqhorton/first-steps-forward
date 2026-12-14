@@ -1,4 +1,4 @@
-// Updating the ADE servers this app is connected to, against fixture servers that answer
+// Updating the FSF servers this app is connected to, against fixture servers that answer
 // /api/update like src/local/self-update.mjs does. The real server's guard and installer are
 // covered by src/local/pairing.tls.test.mjs and src/local/self-update.test.mjs.
 import { expect, test } from "@playwright/test";
@@ -19,7 +19,7 @@ async function connect(origin: string) {
   await expect.poll(() => main(l!.app, (api) => api.views().filter((v) => v.painted).length)).toBeGreaterThan(0);
 }
 
-test("a server with a newer ADE shows a quiet marker and an Update entry; updating shows progress, then Updated to 0.1.18", async () => {
+test("a server with a newer FSF shows a quiet marker and an Update entry; updating shows progress, then Updated to 0.1.18", async () => {
   const s = await startFixture({ name: "alpha", hello: true, update: { version: "0.1.17", latest: "0.1.18", stepMs: 1500 } });
   fixtures.push(s);
   l = await launch();
@@ -69,7 +69,7 @@ test("a source checkout says to git pull and has no update button, marker or men
 });
 
 test("a server that doesn't trust this device (403) shows nothing", async () => {
-  // The fixture answers /api/update with 403 until it has its sign-in cookie, as ADE does for a token-only peer.
+  // The fixture answers /api/update with 403 until it has its sign-in cookie, as FSF does for a token-only peer.
   const s = await startFixture({ name: "locked", auth: true, token: "t", hello: true, update: { latest: "0.1.18" } });
   fixtures.push(s);
   l = await launch();

@@ -1,17 +1,17 @@
 ---
 name: verify-fsf-harnesses
-description: Drive a throwaway ADE instance to prove each coding harness (Codex, Claude Code, OpenCode, Pi, other built-ins, custom ACP) can be installed, updated, chatted with, steered, and queued, plus thinking streaming and the Pi RPC session. Use before claiming harness install/update/chat work in the web UI or ADE Desktop.
+description: Drive a throwaway FSF instance to prove each coding harness (Codex, Claude Code, OpenCode, Pi, other built-ins, custom ACP) can be installed, updated, chatted with, steered, and queued, plus thinking streaming and the Pi RPC session. Use before claiming harness install/update/chat work in the web UI or FSF Desktop.
 ---
 
-# Verify ADE harnesses
+# Verify FSF harnesses
 
-Project-local control skill for every coding agent (Codex, Claude Code, OpenCode, Pi, Cursor, and others). Canonical copy: `.agents/skills/verify-fsf-harnesses/`. Read this file, then the matching file under `features/`. Drive the real app. Do not call ADE store setters, test-only endpoints, or `fsf-local.mjs` internals as a substitute for the UI.
+Project-local control skill for every coding agent (Codex, Claude Code, OpenCode, Pi, Cursor, and others). Canonical copy: `.agents/skills/verify-fsf-harnesses/`. Read this file, then the matching file under `features/`. Drive the real app. Do not call FSF store setters, test-only endpoints, or `fsf-local.mjs` internals as a substitute for the UI.
 
 Repo root is the working directory for every command below. Invoke helpers from the canonical path.
 
 ## Launch
 
-Production UI + local API, isolated from the operator's `~/.fsf`. Default port `3100` is the live ADE bind — verification **must** use another port (`PORT=0` lets the kernel pick).
+Production UI + local API, isolated from the operator's `~/.fsf`. Default port `3100` is the live FSF bind — verification **must** use another port (`PORT=0` lets the kernel pick).
 
 Needs `npm run build` first so `scripts/start-local.mjs` can serve `.output/public`.
 
@@ -21,7 +21,7 @@ node .agents/skills/verify-fsf-harnesses/bin/verify-fsf-harnesses.mjs launch
 
 What that does:
 
-1. Creates `test-tmp/verify-fsf-harnesses/home` and sets `HOME` and `USERPROFILE` to it (never the real home). ADE data lands in `test-tmp/verify-fsf-harnesses/home/.fsf`.
+1. Creates `test-tmp/verify-fsf-harnesses/home` and sets `HOME` and `USERPROFILE` to it (never the real home). FSF data lands in `test-tmp/verify-fsf-harnesses/home/.fsf`.
 2. Seeds a git project at `$HOME/demo` (`p-demo`) and writes `workspace.json`.
 3. Restricts `PATH` to sandbox bins (`$HOME/.npm-global/bin`, `$HOME/.local/bin`, `$HOME/.bun/bin`, Node's bin) plus the host system bin dirs that exist.
 4. Spawns `node scripts/start-local.mjs` with `PORT=0`.
@@ -30,7 +30,7 @@ What that does:
 
 Teardown: `node .agents/skills/verify-fsf-harnesses/bin/verify-fsf-harnesses.mjs cleanup`.
 
-Desktop: `desktop/main/index.ts` calls `applyHarnessPath({ login: true })` in `app.whenReady` before LocalAde starts, so Hyprland/uwsm sessions pick up `~/.local/bin` and `~/.bun/bin`. Desktop is not this helper's launch target; prove PATH there with `FSF_DESKTOP_LOCAL_PORT` not `3100` and `FSF_DESKTOP_USER_DATA` under `test-tmp/`.
+Desktop: `desktop/main/index.ts` calls `applyHarnessPath({ login: true })` in `app.whenReady` before LocalFsf starts, so Hyprland/uwsm sessions pick up `~/.local/bin` and `~/.bun/bin`. Desktop is not this helper's launch target; prove PATH there with `FSF_DESKTOP_LOCAL_PORT` not `3100` and `FSF_DESKTOP_USER_DATA` under `test-tmp/`.
 
 ## Doctor
 
@@ -46,7 +46,7 @@ Checks, then prints JSON:
 - `GET {url}/api/hello` → `fsf: true` and `version` equals `package.json` `version`.
 - On Linux, if `/proc/<pid>/environ` is readable, it contains `HOME=<sandbox>`.
 
-If doctor fails, launch a new instance. Never drive a foreign ADE.
+If doctor fails, launch a new instance. Never drive a foreign FSF.
 
 ## Drive
 
@@ -104,7 +104,7 @@ Executable: `.agents/skills/verify-fsf-harnesses/bin/verify-fsf-harnesses.mjs`
 
 | Invocation                                                                                  | Role                                                                                             |
 | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `node .agents/skills/verify-fsf-harnesses/bin/verify-fsf-harnesses.mjs launch`              | Start isolated ADE                                                                               |
+| `node .agents/skills/verify-fsf-harnesses/bin/verify-fsf-harnesses.mjs launch`              | Start isolated FSF                                                                               |
 | `node .agents/skills/verify-fsf-harnesses/bin/verify-fsf-harnesses.mjs doctor`              | Read-only instance check                                                                         |
 | `node .agents/skills/verify-fsf-harnesses/bin/verify-fsf-harnesses.mjs drive <feature-id>`  | Playwright one mapped feature                                                                    |
 | `node .agents/skills/verify-fsf-harnesses/bin/verify-fsf-harnesses.mjs prove-harness`       | Live Update + Install for every built-in and custom ACP; chat/steer/queue when credentials exist |

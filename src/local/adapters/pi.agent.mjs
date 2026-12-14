@@ -197,7 +197,7 @@ const piCli = defineCliAgent({
       note: "Pi's cached model catalog (no quota used) can list models from providers that are not READY for Pi. The READY provider count shown by FSF comes from Pi's auth check, not this model list. A listed model is not a guarantee of entitlement.",
     };
   },
-  // Pi keeps each conversation in a session file under ADE's data folder.
+  // Pi keeps each conversation in a session file under FSF's data folder.
   async prepare({ dataDir }) {
     await fsp.mkdir(path.join(dataDir, "sessions"), { recursive: true, mode: 0o700 });
   },
@@ -217,7 +217,7 @@ const piCli = defineCliAgent({
   }) {
     const sessionFile = `${dataDir}/sessions/${session.agentSessionKey ?? session.id}.jsonl`;
     const fileTools = permission === "plan" ? "read,grep,find,ls" : "read,edit,write,grep,find,ls";
-    // ADE's agent computer arrives as a Pi extension (-e) with its tool names
+    // FSF's agent computer arrives as a Pi extension (-e) with its tool names
     // added to the allowlist. The same extension registers the user's
     // connectors with Pi's built-in MCP client (pi.registerMcpServer). Once an
     // entry starts with mcp__, --tools filters MCP declarations too, so each
@@ -297,7 +297,7 @@ const piCli = defineCliAgent({
     }
     // JSON mode exits 0 even when every retry failed and the run produced no
     // answer. `agent_end` with willRetry === false is the settled point, so the
-    // last assistant message's error is the only failure signal ADE gets. A
+    // last assistant message's error is the only failure signal FSF gets. A
     // fatal error makes the turn end blocked instead of "ready to review" with
     // no work done.
     if (event.type === "agent_end" && event.willRetry === false) {
@@ -312,7 +312,7 @@ const piCli = defineCliAgent({
         ];
     }
     // `agent_settled.aborted` is the interrupt/abort signal. Do not treat it
-    // as fatal: ADE stopping the turn also produces it.
+    // as fatal: FSF stopping the turn also produces it.
     if (event.type === "agent_settled" && event.aborted)
       return [{ type: "notice", text: "Pi aborted the turn before finishing." }];
     return [];

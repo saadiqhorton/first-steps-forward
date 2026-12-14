@@ -13,11 +13,11 @@ unavailable from a remote device.
 
 Each project has a **Skills** tab beside Conversations, Files and Workflows. It lists every
 [Agent Skills](https://agentskills.io/home) folder an agent here can load: the ones FSF keeps
-itself, and the ones it only found elsewhere. FSF's own live in `.ade/skills/` inside the project
-and `~/.ade/skills/` for the whole machine, so nothing depends on `.agents/`, `.claude/` or any
+itself, and the ones it only found elsewhere. FSF's own live in `.fsf/skills/` inside the project
+and `~/.fsf/skills/` for the whole machine, so nothing depends on `.agents/`, `.claude/` or any
 other client's folder. Skills found there are shown read-only alongside their origin; editing always happens
-in FSF's own copy. **Move or copy** sends a skill between the two folders — into `~/.ade/skills/` to
-use it in every project, or into `.ade/skills/` to keep it with the repository and share it with the
+in FSF's own copy. **Move or copy** sends a skill between the two folders — into `~/.fsf/skills/` to
+use it in every project, or into `.fsf/skills/` to keep it with the repository and share it with the
 team. Moving removes the original; a skill FSF only found can be copied but never moved, because FSF
 will not delete another client's files.
 
@@ -35,7 +35,7 @@ repository tree and finds every folder with a `SKILL.md` — at the root, in `sk
 a `tree`/`blob` link to one folder, or plain `owner/repo`. Each candidate is checked before you
 choose: a valid name and description, a folder that matches, and a count of what it bundles. Only
 the ones you tick are downloaded, and they land in FSF's own folder with all their files. Public
-repositories work out of the box; set `ADE_GITHUB_TOKEN` to a personal access token for a higher
+repositories work out of the box; set `FSF_GITHUB_TOKEN` to a personal access token for a higher
 rate limit or to read private repositories.
 
 ## Session goals

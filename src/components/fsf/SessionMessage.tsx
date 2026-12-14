@@ -76,7 +76,7 @@ function AttachmentVideos({ attachments }: { attachments: MessageAttachment[] })
     ));
 }
 
-// Links open in ADE's browser tab, as T3 does: web addresses and local HTML/PDF files.
+// Links open in FSF's browser tab, as T3 does: web addresses and local HTML/PDF files.
 function markdownComponents(projectId: string | undefined) {
   return {
     a: function MarkdownLink({
@@ -208,7 +208,7 @@ export const SessionMessage = memo(function SessionMessage({
     );
   }
 
-  // ADE's own notices sit in the margin of the conversation, quieter than replies.
+  // FSF's own notices sit in the margin of the conversation, quieter than replies.
   if (role === "system") {
     return (
       <div className="min-w-0 max-w-[min(85%,100%)] border-l-2 border-border pl-3 text-ui leading-5 text-[color:var(--text-secondary)] [overflow-wrap:anywhere]">

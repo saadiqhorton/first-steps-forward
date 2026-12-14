@@ -1,6 +1,6 @@
 // The right pane opened at the bottom ("the wrong way") whenever the window was under 1024 CSS
 // px, though the conversation (480px) and the pane (300px) fit side by side well below that.
-// ADE Desktop loses width to its server rail, and Windows scaling or a snapped window takes the
+// FSF Desktop loses width to its server rail, and Windows scaling or a snapped window takes the
 // rest, so there it opened at the bottom and flipped sides on resize. Real browser, real widths.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -16,7 +16,7 @@ const executablePath = process.env.FSF_TEST_CHROMIUM || "/usr/bin/chromium";
 const built = path.resolve(".output/public/_shell.html");
 const PROJECT = "p-dock";
 
-/** Starts the built ADE on a free port with HOME in a temp folder, never ~/.fsf. */
+/** Starts the built FSF on a free port with HOME in a temp folder, never ~/.fsf. */
 async function startFsf(t) {
   const sandbox = await mkdtemp(path.join(os.tmpdir(), "fsf-right-pane-dock-"));
   const home = path.join(sandbox, "home");
@@ -40,7 +40,7 @@ async function startFsf(t) {
       processes: [],
     }),
   );
-  // A fresh probe result, so ADE never runs the real agent CLIs on this machine.
+  // A fresh probe result, so FSF never runs the real agent CLIs on this machine.
   await writeFile(
     path.join(home, ".fsf", "agents-status.json"),
     JSON.stringify({ fetchedAt: Date.now(), agents: [] }),
@@ -71,7 +71,7 @@ async function startFsf(t) {
   });
   return new Promise((resolve, reject) => {
     let output = "";
-    const timer = setTimeout(() => reject(new Error(`ADE did not start:\n${output}`)), 30_000);
+    const timer = setTimeout(() => reject(new Error(`FSF did not start:\n${output}`)), 30_000);
     const read = (chunk) => {
       output += chunk;
       const match = output.match(/listening on (http:\/\/\S+)/);
@@ -82,7 +82,7 @@ async function startFsf(t) {
     };
     child.stdout.on("data", read);
     child.stderr.on("data", read);
-    child.on("exit", (code) => reject(new Error(`ADE exited with ${code}:\n${output}`)));
+    child.on("exit", (code) => reject(new Error(`FSF exited with ${code}:\n${output}`)));
   });
 }
 
@@ -94,7 +94,7 @@ test(
     const browser = await chromium.launch({
       executablePath,
       headless: true,
-      // A laptop at 150% scaling or zoom: ADE Desktop's view is well under 1024 CSS px.
+      // A laptop at 150% scaling or zoom: FSF Desktop's view is well under 1024 CSS px.
       args: ["--no-sandbox", "--force-device-scale-factor=1.5"],
     });
     t.after(() => browser.close());
@@ -116,7 +116,7 @@ test(
       await page.close();
       return settled ? want : `not ${want}`;
     };
-    // ADE Desktop beside its server rail, a Windows window snapped to half a screen, 90% zoom: all fit.
+    // FSF Desktop beside its server rail, a Windows window snapped to half a screen, 90% zoom: all fit.
     assert.equal(
       await dockAt(933, "side"),
       "side",

@@ -15,7 +15,7 @@ const screenshotDir = process.env.FSF_DICTATION_SCREENSHOT_DIR;
 
 /**
  * Runs in the page before the app. Records getUserMedia constraints and chimes, and installs a
- * scriptable SpeechRecognition unless `window.__adeRealSpeech` was set first.
+ * scriptable SpeechRecognition unless `window.__fsfRealSpeech` was set first.
  */
 function instrument() {
   window.__gum = [];
@@ -41,7 +41,7 @@ function instrument() {
     delete window.webkitSpeechRecognition;
     return;
   }
-  if (window.__adeRealSpeech) return;
+  if (window.__fsfRealSpeech) return;
   const speech = {
     instances: [],
     starts: [],
@@ -333,7 +333,7 @@ test(
       `--use-file-for-fake-audio-capture=${realSpeechWav}`,
     ]);
     await page.addInitScript(() => {
-      window.__adeRealSpeech = true;
+      window.__fsfRealSpeech = true;
     });
     await page.addInitScript(instrument);
     await page.goto(url);
@@ -351,7 +351,7 @@ test(
   },
 );
 
-/** Runs in the page before the app: a scriptable ADE Desktop speech bridge. */
+/** Runs in the page before the app: a scriptable FSF Desktop speech bridge. */
 function desktopBridge() {
   window.__bridge = { begins: 0, downloads: 0, status: null, statusCalls: 0 };
   const absent = {
@@ -389,7 +389,7 @@ function desktopBridge() {
 }
 
 test(
-  "ADE Desktop: a first click cancelled by unmount never opens the microphone",
+  "FSF Desktop: a first click cancelled by unmount never opens the microphone",
   { skip: !existsSync(executablePath) || !!realSpeechWav },
   async (t) => {
     const { page, url } = await startFixture(t);
@@ -413,7 +413,7 @@ test(
 );
 
 test(
-  "ADE Desktop: a download the shell refuses shows its error and raises no unhandled rejection",
+  "FSF Desktop: a download the shell refuses shows its error and raises no unhandled rejection",
   { skip: !existsSync(executablePath) || !!realSpeechWav },
   async (t) => {
     const { page, url } = await startFixture(t);

@@ -1,4 +1,4 @@
-// Muse's native ACP adapter. Kept out of adapter auto-discovery until ADE can
+// Muse's native ACP adapter. Kept out of adapter auto-discovery until FSF can
 // represent its platform-specific, user-managed installation in the UI.
 import os from "node:os";
 import { createRpc } from "../acp.mjs";
@@ -45,7 +45,7 @@ export async function probeMuseAuth(spawn = spawnCommand) {
 }
 
 /**
- * The host supplies install metadata once ADE supports a manual install link.
+ * The host supplies install metadata once FSF supports a manual install link.
  * Never register this draft with an npm package or a pretend installer.
  */
 export function createMuseAdapter(harness) {

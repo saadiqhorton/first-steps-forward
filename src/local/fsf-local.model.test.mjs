@@ -7,7 +7,7 @@ import path from "node:path";
 // Point the service at a throwaway HOME *before* importing it, so load()/save()
 // touch only the temp workspace and no CLI is ever spawned by these tests.
 const home = mkdtempSync(path.join(os.tmpdir(), "fsf-home-"));
-// On exit, not in test.after(): ADE's last workspace save can land after the tests end.
+// On exit, not in test.after(): FSF's last workspace save can land after the tests end.
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
 mkdirSync(path.join(home, ".fsf"), { mode: 0o700 });
 const workspaceFile = path.join(home, ".fsf", "workspace.json");
@@ -383,7 +383,7 @@ test("opt-in exposure is token-gated, loopback stays exempt, and login sets the 
 });
 
 test("behind `tailscale serve` a set token gates proxied clients", async () => {
-  // `fsf --remote` on Tailscale: ADE stays on loopback; the proxy forwards from loopback.
+  // `fsf --remote` on Tailscale: FSF stays on loopback; the proxy forwards from loopback.
   const proxied = (overrides = {}) =>
     api({
       url: "http://box.tailnet.ts.net/api/agents/unknown/models",

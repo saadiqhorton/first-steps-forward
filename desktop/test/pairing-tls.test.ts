@@ -104,7 +104,7 @@ test("certificate-error is always denied", () => {
   assert.equal(trusted, false);
 });
 
-test("the short fingerprint is the first 8 groups of 4, like ADE's Devices section", () => {
+test("the short fingerprint is the first 8 groups of 4, like FSF's Devices section", () => {
   const hex = "0123456789abcdef".repeat(4);
   assert.equal(shortFingerprint(hex), "0123 4567 89ab cdef 0123 4567 89ab cdef …");
   assert.equal(shortFingerprint("abcd"), "abcd");

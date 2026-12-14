@@ -43,7 +43,7 @@ test("results are matched to their call by id, even when calls overlap and resul
 test("a result with no matching call stays visible as its own row", () => {
   const turn = only([
     end("gone", "read", "file contents"),
-    // Lines from before ADE logged ACP ids: the one waiting Bash call takes the Bash result.
+    // Lines from before FSF logged ACP ids: the one waiting Bash call takes the Bash result.
     JSON.stringify({ type: "tool_call", toolName: "Bash", input: { command: "npm test" } }),
     JSON.stringify({ type: "tool_result", toolName: "Bash" }),
     // No Read call is waiting, so this result has nowhere to go.
@@ -175,7 +175,7 @@ test("a log that opens with a manifest has no empty head group; none at all is o
   );
 });
 
-test("ids stay put while ADE drops lines from the front of the log", () => {
+test("ids stay put while FSF drops lines from the front of the log", () => {
   const log = [MANIFEST, start("1", "read", { path: "a.ts" }), end("1", "read", "x")];
   const before = groups(log);
   const after = groups([...log.slice(1), start("2", "read", { path: "b.ts" })], 1);
@@ -401,7 +401,7 @@ test("a turn of notices says what happened, not how many events", () => {
     }),
     JSON.stringify({ type: "auto_retry_start", attempt: 2, maxAttempts: 3 }),
     "Stopped by user. Existing worktree changes are kept.",
-    // ADE logs a stop twice when a stop is followed by an agent switch.
+    // FSF logs a stop twice when a stop is followed by an agent switch.
     "Stopped by user. Existing worktree changes are kept.",
     "Reading additional input from stdin...",
     "agent switch: Codex → Pi (no agent turn started; conversation not carried)",

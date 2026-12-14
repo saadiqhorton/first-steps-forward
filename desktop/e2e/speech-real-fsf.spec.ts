@@ -1,7 +1,7 @@
-// ADE's real composer inside FSF Desktop (a real ADE server from this repo's build, see
+// FSF's real composer inside FSF Desktop (a real FSF server from this repo's build, see
 // real-fsf.ts): the microphone button offers the speech model with its size, downloads it from a
 // local fixture (fake model, fake recognizer, Chromium's fake microphone), and the dictated words
-// land in the message box. Also checked at 90% zoom, the zoom ADE is viewed at.
+// land in the message box. Also checked at 90% zoom, the zoom FSF is viewed at.
 import { expect, test } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
@@ -21,7 +21,7 @@ test.afterEach(async () => {
   l = fsf = fixture = null;
 });
 
-test("ADE's composer: ask, download with progress, dictate into the message box (at 90% zoom)", async () => {
+test("FSF's composer: ask, download with progress, dictate into the message box (at 90% zoom)", async () => {
   fsf = await startRealFsf({ password: null });
   const root = path.join(fsf.home, "..", "d");
   mkdirSync(root, { recursive: true });
@@ -34,7 +34,7 @@ test("ADE's composer: ask, download with progress, dictate into the message box 
   await connectByAddress(l.shell, `${fsf.origin}/?token=${fsf.token}`);
   const page = await serverPage(l.app, fsf.origin);
   await page.goto(`${fsf.origin}/workspace/assistant`);
-  // ADE is viewed at 90% zoom: the prompt must fit and work there.
+  // FSF is viewed at 90% zoom: the prompt must fit and work there.
   await l.app.evaluate(({ webContents }) => {
     for (const wc of webContents.getAllWebContents()) if (wc.getURL().startsWith("http://127.0.0.2")) wc.setZoomFactor(0.9);
   });

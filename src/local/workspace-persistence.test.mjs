@@ -246,7 +246,7 @@ async function deadPid() {
   return child.pid;
 }
 
-test("a lock left by a killed ADE does not hold up the next save", async () => {
+test("a lock left by a killed FSF does not hold up the next save", async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "fsf-persistence-"));
   const file = path.join(dir, "workspace.json");
   try {

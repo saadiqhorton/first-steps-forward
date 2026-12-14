@@ -72,7 +72,7 @@ export function AddProjectForm({
   const applyPicked = (field: PathField, picked: string) =>
     field === "folder" ? setPath(picked) : setParent(picked);
   // Prefer the OS's own dialog when a picker tool is installed; otherwise
-  // fall back to ADE's built-in browser so the button always works.
+  // fall back to FSF's built-in browser so the button always works.
   const browse = async (field: PathField) => {
     setError("");
     try {

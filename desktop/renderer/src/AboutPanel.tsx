@@ -1,6 +1,6 @@
 // "About / Updates": a small panel from the title bar's info button. It has FSF Desktop's own
 // update (Check, Version X available with its notes, Download with progress, Restart to update)
-// and, below, the ADE servers you're connected to that report a newer ADE or can't update from
+// and, below, the FSF servers you're connected to that report a newer FSF or can't update from
 // here. Automatic checks are one setting for both and can be switched off; downloading and
 // restarting always need a click. When this install can't update itself the panel says why.
 import { useEffect, useState } from "react";
@@ -201,7 +201,7 @@ function ServerRow({ v, local, onUpdate, onRestartLocal }: { v: ServerInfo; loca
   const [stayError, setStayError] = useState<string | null>(null);
   if (!u) return null;
   const busy = u.phase === "updating" || u.phase === "reconnecting";
-  // Any ADE on this computer can be restarted from here now, not only one started here.
+  // Any FSF on this computer can be restarted from here now, not only one started here.
   const restartable = u.phase === "installed" && v.isLocal && local.status === "running";
   return (
     <div className="about-server" data-role="server-update" data-server={v.id} data-phase={u.phase}>

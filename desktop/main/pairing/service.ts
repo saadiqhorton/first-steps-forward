@@ -57,7 +57,7 @@ export class PairingService {
     }
   }
 
-  /** Does the server still accept this device key? `unknown` when it can't be told (older ADE, errors). */
+  /** Does the server still accept this device key? `unknown` when it can't be told (older FSF, errors). */
   async deviceStatus(cred: Credential, cert: ObservedCertificate): Promise<DeviceStatus> {
     try {
       const res = await this.#request(cred.url, cert, { method: "GET", path: "/api/devices", headers: { "x-fsf-device": credentialValue(cred) } });

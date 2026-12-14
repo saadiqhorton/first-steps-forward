@@ -1,16 +1,16 @@
-// Updating ADE itself, for ADE Desktop's "Update ADE on <server>". Customize ADE's updater
-// (customize/update.mjs) only re-applies kept changes onto a newer ADE that is already installed;
+// Updating FSF itself, for FSF Desktop's "Update FSF on <server>". Customize FSF's updater
+// (customize/update.mjs) only re-applies kept changes onto a newer FSF that is already installed;
 // it never fetches one. This is the missing half, per install type:
 //   - global npm install: ask the npm registry, `npm install -g @dezignerdrugz/first-steps-forward@<v>`;
 //   - project-local npm install: the same, `npm install` inside that project;
 //   - git checkout (self-update-git.mjs): `git pull --ff-only` only when clean and not ahead,
 //     `npm ci` when the lockfile changed, `npm run build`, put back on failure;
 //   - npx: nothing to install. The registry is still asked, and the status says the update is
-//     a restart through `npx @dezignerdrugz/first-steps-forward@latest` (`updateBy: "restart-npx"`), which ADE
-//     Desktop does for an npx ADE on its own computer.
+//     a restart through `npx @dezignerdrugz/first-steps-forward@latest` (`updateBy: "restart-npx"`), which FSF
+//     Desktop does for an npx FSF on its own computer.
 // Then, with kept Customize changes, Customize's own updater re-applies them onto the new base
-// (its agent, its checks) and its switch restarts ADE into the result; with none, ADE restarts
-// through the same launcher "Restart ADE" uses. Both wait until no agent is working.
+// (its agent, its checks) and its switch restarts FSF into the result; with none, FSF restarts
+// through the same launcher "Restart FSF" uses. Both wait until no agent is working.
 // Everything outside is injected.
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -61,7 +61,7 @@ const readVersion = async (dir) => {
   }
 };
 
-/** Whether `dir`'s package.json lists ADE as a dependency: only then is it ADE's project. */
+/** Whether `dir`'s package.json lists FSF as a dependency: only then is it FSF's project. */
 const listsFsf = async (dir) => {
   try {
     const pkg = JSON.parse(await fs.readFile(path.join(dir, "package.json"), "utf8"));
@@ -72,7 +72,7 @@ const listsFsf = async (dir) => {
 };
 
 /**
- * How this ADE was installed, and so whether it can update itself.
+ * How this FSF was installed, and so whether it can update itself.
  * @returns {Promise<{ kind: "npm"|"project"|"checkout"|"npx"|"unknown", canUpdate: boolean, message: string|null, projectDir?: string }>}
  */
 export async function detectInstall({ root, npm, run, env }) {
@@ -365,7 +365,7 @@ export function createSelfUpdate({
 
   /**
    * The new base is installed. With kept Customize changes, Customize's own updater re-applies them
-   * (its agent resolves conflicts, its checks run) and its switch restarts ADE into the result,
+   * (its agent resolves conflicts, its checks run) and its switch restarts FSF into the result,
    * only once that worked. A change that can't be re-applied leaves it "needs you": the choices
    * are Customize's own routes (/api/customize/update/retry|skip|stay), and this keeps watching.
    * "Stay" puts the previous version back.
@@ -389,7 +389,7 @@ export function createSelfUpdate({
       const st = await customize.status();
       const u = st.update;
       if (!u) {
-        // Customize cleared its attempt because the switch is restarting ADE: say so, rather than
+        // Customize cleared its attempt because the switch is restarting FSF: say so, rather than
         // leaving the last "reapplying" up while the launcher takes over.
         if (handedOff || (sawDone && st.switch?.status === "restarting"))
           return set({ state: "restarting", waitingFor: 0 });
@@ -402,7 +402,7 @@ export function createSelfUpdate({
             outcome: { stayed: previous },
           });
         }
-        // Finished with nothing to switch to (every change left out): the new base itself is what ADE restarts into.
+        // Finished with nothing to switch to (every change left out): the new base itself is what FSF restarts into.
         return launch.restart ? restartWhenIdle(launch) : set({ state: "installed" });
       }
       if (u.status === "applying") set({ state: "reapplying" });
@@ -414,7 +414,7 @@ export function createSelfUpdate({
           return failed(
             `Your changes were re-applied to the new FSF, but its build failed: ${st.switch.error ?? "unknown error"}. FSF keeps running your previous version.`,
           );
-        // Once Customize's switch has been asked to restart ADE, it is the launcher's job: ask once.
+        // Once Customize's switch has been asked to restart FSF, it is the launcher's job: ask once.
         if (handedOff && !["waiting", "failed"].includes(sw))
           return set({ state: "restarting", waitingFor: 0 });
         if (sw === "pending") {

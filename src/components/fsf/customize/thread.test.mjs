@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { threadItems } from "./thread.mjs";
 
 const m = (id, role, text) => ({ id, role, text });
-const isFix = (message) => message.role === "user" && message.text.startsWith("ADE ran");
+const isFix = (message) => message.role === "user" && message.text.startsWith("FSF ran");
 const kinds = (items) => items.map((item) => `${item.kind}:${item.message?.id ?? item.attempts}`);
 
 const thread = [
   m("1", "user", "Add a Copy log button"),
   m("2", "agent", "Added it."),
-  m("3", "user", "ADE ran its checks. Tests failed"),
+  m("3", "user", "FSF ran its checks. Tests failed"),
   m("4", "agent", "Fixed the test."),
 ];
 
@@ -29,9 +29,9 @@ test("the fold counts every automatic attempt and stops at what the person typed
       m("0a", "agent", "Done."),
       m("1", "user", "Also add a tooltip"),
       m("2", "agent", "Added."),
-      m("3", "user", "ADE ran its checks. Lint failed"),
+      m("3", "user", "FSF ran its checks. Lint failed"),
       m("4", "agent", "Tried."),
-      m("5", "user", "ADE ran the checks. Lint failed"),
+      m("5", "user", "FSF ran the checks. Lint failed"),
       m("6", "agent", "Fixed."),
     ],
     isFix,
@@ -51,7 +51,7 @@ test("a failed change keeps the attempts and marks repeated identical replies", 
     [
       ...thread.slice(0, 3),
       m("4", "agent", "Added it."),
-      m("5", "user", "ADE ran its checks. x"),
+      m("5", "user", "FSF ran its checks. x"),
       m("6", "agent", " Added it. "),
     ],
     isFix,

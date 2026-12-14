@@ -1,7 +1,7 @@
 # Desktop shell
 
 ## 1. Metadata
-- **Name:** ADE Desktop shell
+- **Name:** FSF Desktop shell
 - **Category:** desktop
 - **Status:** active
 - **Source:** `desktop/renderer/src/styles/app.css`, `desktop/renderer/src/` address bar and server rail

@@ -2,7 +2,7 @@
 // One adapter shape for every agent. An agent file (adapters/<id>.agent.mjs)
 // describes its agent with defineCliAgent (a CLI that prints JSON lines) or
 // defineAcpAgent (an agent that speaks the Agent Client Protocol). Either way
-// the rest of ADE sees the same adapter:
+// the rest of FSF sees the same adapter:
 //
 // - its profile (see AgentProfile), which the UI renders as-is;
 // - detectAuth(run): whether the user is signed in;
@@ -68,9 +68,9 @@ export { JSONL_MAX_LINE, jsonObject, lines } from "../jsonl.mjs";
  * @typedef {object} TurnInput
  * @property {string} projectPath the project folder, also the working directory
  * @property {string} prompt the full prompt: safety preamble, context manifest and task
- * @property {{ id: string, agentSessionId?: string, agentSessionKey?: string }} session ADE's session id, the agent's own conversation id, and an optional provider-local session key
+ * @property {{ id: string, agentSessionId?: string, agentSessionKey?: string }} session FSF's session id, the agent's own conversation id, and an optional provider-local session key
  * @property {boolean} continuing a follow-up in the same conversation
- * @property {string} dataDir ADE's data folder (~/.fsf)
+ * @property {string} dataDir FSF's data folder (~/.fsf)
  * @property {string[]} [providers] providers the agent reported ready
  * @property {string} version the agent's version
  * @property {string} [model]
@@ -91,11 +91,11 @@ export { JSONL_MAX_LINE, jsonObject, lines } from "../jsonl.mjs";
  *   a permission request; settles "cancelled" if the turn ends first
  * @property {(bin: string, args: string[], options?: { env?: Record<string, string>, stdin?: "pipe" | "ignore", cwd?: string }) => import("node:child_process").ChildProcess} spawn
  *   start the turn's process in the project (or `cwd` when the adapter sets one); throws once the turn was interrupted
- * @property {AbortSignal} signal aborted when ADE stops the turn on purpose
+ * @property {AbortSignal} signal aborted when FSF stops the turn on purpose
  * @property {(control: { steer: "native" | "interrupt" | "none", sendSteer?: (prompt: string, attachments: object[]) => Promise<{ ok: boolean, reason?: string }>, note?: string }) => void} [bind]
  *   live mid-turn delivery for this process. Omit to keep interrupt-and-resend.
  *
- * What ADE shows about an agent; plain data, served with each agent row.
+ * What FSF shows about an agent; plain data, served with each agent row.
  * @typedef {object} AgentProfile
  * @property {string} id
  * @property {string} name
@@ -108,9 +108,9 @@ export { JSONL_MAX_LINE, jsonObject, lines } from "../jsonl.mjs";
  * @property {string} installHint
  * @property {{ note: string, command?: string, device?: [string, string[]], waiting?: string }} signIn
  *   how the user signs in: a `command` to run in a terminal, or a `device`
- *   flow ADE starts itself (showing `waiting` while it runs)
+ *   flow FSF starts itself (showing `waiting` while it runs)
  * @property {{ pkg: string, pkgs?: string[], npmScripts?: boolean, install: [string, string[]], update: [string, string[]], selfUpdates?: boolean, brews?: { kind: "formula" | "cask", name: string }[] }} harness
- *   how ADE installs and updates the CLI; `selfUpdates` when it updates itself;
+ *   how FSF installs and updates the CLI; `selfUpdates` when it updates itself;
  *   `pkgs` extra npm names that still count as this agent; `npmScripts: false`
  *   for installs that must pass `--ignore-scripts`; `brews` lists the Homebrew
  *   formula/cask identities that install this binary, so a Homebrew-owned
@@ -296,7 +296,7 @@ export function defineCliAgent(spec) {
         io.emit({ type: "error", text: `${bin} failed to start: ${exit.error.message}` });
         return { ok: false, reason: "spawn" };
       }
-      // ADE stopping the turn is not a CLI-reported failure.
+      // FSF stopping the turn is not a CLI-reported failure.
       if (io.signal.aborted) return { ok: false, reason: "unfinished" };
       // Some CLIs (Pi JSON mode) exit 0 even when the provider rejected the
       // turn; their own settled failure is the only signal.
@@ -332,7 +332,7 @@ export async function acpLaunch(spec, { dataDir, onInstall }) {
  * An agent that speaks the Agent Client Protocol over stdin/stdout.
  *
  * - `command({ bridge, executable })` → `[bin, args, env?]`.
- * - `modes`: ADE permission → the agent's mode ids, first one offered wins.
+ * - `modes`: FSF permission → the agent's mode ids, first one offered wins.
  * - `bridge` (optional): an npm package that adapts the user's CLI to ACP.
  * - `wireComputer(computer)` (optional): spawn extras (`mcpServers`, …) for the turn.
  * - `sessionMeta({ computer, permission, ephemeral })` (optional): `_meta` for session/new.
@@ -521,7 +521,7 @@ export function defineAcpAgent(spec) {
             ? { ok: true }
             : { ok: false, reason: "unfinished" };
       } catch (error) {
-        // ADE stopping the turn on purpose is not news, and a process that
+        // FSF stopping the turn on purpose is not news, and a process that
         // never started is reported once, below.
         failure = error;
         if (!fallsBack() && child.pid && !start.error && !io.signal.aborted)
@@ -529,7 +529,7 @@ export function defineAcpAgent(spec) {
         end = { ok: false, reason: "unfinished" };
       }
       beat.stop();
-      // ADE ends the agent once the turn settles: close stdin, SIGTERM if it
+      // FSF ends the agent once the turn settles: close stdin, SIGTERM if it
       // lingers, SIGKILL if it ignores that (a hung child after Stop).
       child.stdin?.end();
       const cancelLinger = lingerThenKill(child, {
@@ -544,7 +544,7 @@ export function defineAcpAgent(spec) {
         return { ok: false, reason: "spawn" };
       }
       if (io.signal.aborted) return { ok: false, reason: "unfinished" };
-      // A child that exited mid-prompt is an exit, not ADE abort.
+      // A child that exited mid-prompt is an exit, not FSF abort.
       if (end?.ok === false && end.reason === "unfinished" && exit.code != null && exit.code !== 0)
         return { ok: false, reason: "exit", exit: { code: exit.code, signal: exit.signal } };
       return end;

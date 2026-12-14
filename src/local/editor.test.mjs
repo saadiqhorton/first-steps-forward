@@ -342,5 +342,5 @@ test("editor raw streams media with ranges and rejects everything else", async (
   );
 });
 
-// On exit, not in test.after(): ADE's last workspace save can land after the tests end.
+// On exit, not in test.after(): FSF's last workspace save can land after the tests end.
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));

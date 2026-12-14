@@ -13,7 +13,7 @@ emitter?.on?.("error", onPeerGoneError);
 **After**
 
 ```
-FAIL ade/no-empty-error-listener: … Use handleStreamErrors(emitter, { onError }) …
+FAIL fsf/no-empty-error-listener: … Use handleStreamErrors(emitter, { onError }) …
 handleStreamErrors: EPIPE ignored; ERR_SOMETHING reaches onError
 ```
 

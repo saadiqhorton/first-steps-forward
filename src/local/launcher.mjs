@@ -1,11 +1,11 @@
-// How this ADE process was started, for Customize ADE's "Restart ADE":
-// - under the `ade` supervisor (bin/fsf.mjs runs a kept version as a child):
+// How this FSF process was started, for Customize FSF's "Restart FSF":
+// - under the `fsf` supervisor (bin/fsf.mjs runs a kept version as a child):
 //   FSF_SUPERVISED=1 plus an IPC channel; restarting asks the parent;
-// - stock `ade` in one process: bin/fsf.mjs registers a hand-off with setLauncher();
-// - anything else (`npm run dev`, `npm start`): nothing can restart ADE for the user.
+// - stock `fsf` in one process: bin/fsf.mjs registers a hand-off with setLauncher();
+// - anything else (`npm run dev`, `npm start`): nothing can restart FSF for the user.
 // Stopping for good (POST /api/shutdown) goes through setStopper() the same way.
 
-/** The IPC message a supervised ADE sends to be restarted on the current version. */
+/** The IPC message a supervised FSF sends to be restarted on the current version. */
 export const RESTART_MESSAGE = { type: "fsf:restart" };
 
 /** @type {import("./customize/switch.mjs").LauncherInfo | null} */
@@ -33,14 +33,14 @@ export function currentLauncher(env = process.env, proc = process) {
   return { running: null, restart: null, command: env.FSF_COMMAND || "fsf" };
 }
 
-/** The IPC message a supervised ADE sends to stop for good (POST /api/shutdown). */
+/** The IPC message a supervised FSF sends to stop for good (POST /api/shutdown). */
 export const STOP_MESSAGE = { type: "fsf:stop" };
 
 /** @type {(() => Promise<void> | void) | null} */
 let stopper = null;
 
 /**
- * bin/fsf.mjs: how this process stops for good (frees the port, stops ADE's services, exits).
+ * bin/fsf.mjs: how this process stops for good (frees the port, stops FSF's services, exits).
  * Without one (`npm run dev`, `npm start`), POST /api/shutdown stops the services and exits.
  * @param {(() => Promise<void> | void) | null} fn
  */

@@ -1,7 +1,7 @@
-// Check ADE's self-update / Customize restart handoff (model in models/self-update-handoff/).
+// Check FSF's self-update / Customize restart handoff (model in models/self-update-handoff/).
 // Pins tla2tools.jar (TLA+ 1.7.4) by URL + SHA-256. Scratch lives under this
 // repo's gitignored test-tmp/, never the system /tmp. Spawns java with an argv
-// array (no shell). Does not import the local ADE service or bind a port, so
+// array (no shell). Does not import the local FSF service or bind a port, so
 // `npm run self-update-handoff:check` can run without installing npm packages (CI).
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";

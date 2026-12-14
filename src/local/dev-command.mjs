@@ -1,6 +1,6 @@
 // Agent-proposed dev commands (docs/adr/0005-agent-proposed-dev-commands.md). A project without
-// a package.json dev script can still get an ADE-managed dev server: the agent proposes one
-// program and its arguments, the user approves it once, and ADE runs it outside the agent's
+// a package.json dev script can still get an FSF-managed dev server: the agent proposes one
+// program and its arguments, the user approves it once, and FSF runs it outside the agent's
 // sandbox, as the user. Because of that, a command is checked strictly here and never reaches a
 // shell: it is split into argv by a small quote-aware splitter that refuses shell syntax, its
 // folder must resolve inside the project, and it runs with shell: false.
@@ -12,7 +12,7 @@ export const MAX_COMMAND_LENGTH = 500;
 const ONE_PROGRAM =
   "Pass one program and its arguments, like `pyxplain-ui` or `uvicorn app:app --port {port}`, and the folder it runs in as `cwd`.";
 
-/** A proposal ADE refuses, or an answer it can no longer take; `status` is the HTTP status. */
+/** A proposal FSF refuses, or an answer it can no longer take; `status` is the HTTP status. */
 export class DevCommandError extends Error {
   /** @param {string} message @param {number} [status] */
   constructor(message, status = 400) {
@@ -179,7 +179,7 @@ const isDirectory = (candidate) =>
   );
 
 /**
- * Environment additions for an approved command, as for a package script whose framework ADE
+ * Environment additions for an approved command, as for a package script whose framework FSF
  * does not know: PORT and HOST=127.0.0.1. A virtualenv's scripts folder (`.venv/bin`, or
  * `.venv\Scripts` on Windows) in the command's folder or the project root goes first on PATH, so
  * a console script like `pyxplain-ui` is found without activating it.
@@ -203,7 +203,7 @@ export async function devCommandEnv({ dir, root, port }) {
 }
 
 /**
- * Strip pre-demux leftovers that mixed ADE's own question into ACP permission asks.
+ * Strip pre-demux leftovers that mixed FSF's own question into ACP permission asks.
  * @param {{ pendingPermissions?: any[] }} session
  */
 function dropLegacyDevCommandPermissions(session) {
@@ -215,7 +215,7 @@ function dropLegacyDevCommandPermissions(session) {
 /**
  * The questions "Run this dev command?" waiting on the user: at most one per project. A request
  * is attached to the session whose agent proposed it (`session.pendingDevCommand`, so the session
- * shows Needs you) or, when ADE does not know the session, to the project for the right pane
+ * shows Needs you) or, when FSF does not know the session, to the project for the right pane
  * (`project.pendingDevCommand`). It outlives the turn that asked, because the answer is about
  * the project; an identical proposal joins it, a different one replaces it. Kept in memory only:
  * after a restart the agent proposes again.
@@ -266,7 +266,7 @@ export function createDevCommandApprovals({ state, save, emit = () => {}, waitMs
      * Ask the user about `proposal`, or join the identical open request.
      * @param {{ id: string }} project
      * @param {{ command: string, cwd: string, port?: number }} proposal
-     * @param {unknown} sessionId the asking agent's ADE session, when it sent one
+     * @param {unknown} sessionId the asking agent's FSF session, when it sent one
      */
     ask(project, proposal, sessionId) {
       const current = pending.get(project.id);

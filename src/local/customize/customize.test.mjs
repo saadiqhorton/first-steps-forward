@@ -1,4 +1,4 @@
-// The Customize ADE service against a fixture git checkout, with a scripted
+// The Customize FSF service against a fixture git checkout, with a scripted
 // agent and a stubbed `npm ci`. Real git, real `npm run <script>` checks.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -390,7 +390,7 @@ test("a failing check sends the agent two automatic follow-ups, then fails", asy
   assert.equal(fixing.fixAttempts, 1);
   assert.match(h.sent[0], /Check "Tests" failed/);
   assert.match(h.sent[0], /boom: expected 1 got 2/);
-  // The conversation shows one line from ADE, not the 80-line prompt.
+  // The conversation shows one line from FSF, not the 80-line prompt.
   assert.deepEqual(h.presented[0], {
     kind: "fsf",
     text: "FSF sent the failing Tests output to the agent (attempt 1 of 2)",
@@ -571,7 +571,7 @@ async function keptHarness(options) {
   return { h, commit: kept.commit };
 }
 
-test("Restart ADE waits for every working agent, backs up the workspace, then restarts", async () => {
+test("Restart FSF waits for every working agent, backs up the workspace, then restarts", async () => {
   const restarts = [];
   const { h, commit } = await keptHarness({
     launcher: () => ({ running: null, restart: () => restarts.push(Date.now()) }),
@@ -617,7 +617,7 @@ test("a restart with nothing new, or without a launcher, is refused plainly", as
   });
 });
 
-test("the next ADE reconciles the switch: restarted on the target, or --stock", async () => {
+test("the next FSF reconciles the switch: restarted on the target, or --stock", async () => {
   const { h, commit } = await keptHarness();
   await h.service.idle();
   const saved = JSON.parse(readFileSync(h.service.paths.state, "utf8"));
@@ -633,7 +633,7 @@ test("the next ADE reconciles the switch: restarted on the target, or --stock", 
   assert.deepEqual(status.current, { stock: false, sha: commit });
   assert.equal(status.switch.status, "idle");
   assert.ok(status.switch.restartedAt);
-  // The reconciled state must be on disk before the next ADE reads it.
+  // The reconciled state must be on disk before the next FSF reads it.
   await next.service.idle();
 
   const stock = await harness({
@@ -647,7 +647,7 @@ test("the next ADE reconciles the switch: restarted on the target, or --stock", 
   assert.equal(without.switch.status, "idle", "--stock is not a pending switch");
 });
 
-test("a kept version that fails to build is reported, and Restart ADE retries the build", async () => {
+test("a kept version that fails to build is reported, and Restart FSF retries the build", async () => {
   const flag = path.join(tempDir("fsf-build-flag-"), "fail");
   writeFileSync(flag, "");
   const builder = path.join(tempDir("fsf-build-script-"), "build.cjs");
@@ -739,7 +739,7 @@ test("failures: node --test, tsc and eslint output put what failed first", async
   assert.equal(summarize("typecheck", tsc, false), "2 errors");
   const eslint = [
     "",
-    "/home/u/ade/src/lib/copyLog.ts",
+    "/home/u/fsf/src/lib/copyLog.ts",
     "  1:36  error  Unexpected 'debugger' statement                 no-debugger",
     "  2:1   error  Unexpected var, use let or const instead        no-var",
     "  4:1   warning  Unused thing                                  no-unused-vars",

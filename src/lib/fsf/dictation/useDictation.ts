@@ -42,7 +42,7 @@ const STOP_GRACE_MS = 2000;
 const QUICK_END_MS = 1000;
 const MAX_QUICK_ENDS = 3;
 
-/** ADE Desktop's on-device recognizer (Electron has no browser speech service); undefined in a browser. */
+/** FSF Desktop's on-device recognizer (Electron has no browser speech service); undefined in a browser. */
 function desktopBridge(): DesktopSpeechBridge | undefined {
   if (typeof window === "undefined") return undefined;
   const bridge = (window as unknown as { fsfDesktop?: { speech?: DesktopSpeechBridge } }).fsfDesktop
@@ -140,7 +140,7 @@ export function useDictation() {
   const [labelsHidden, setLabelsHidden] = useState(true);
   const [savedMic, setSavedMic] = useState("");
   const [activeMicLabel, setActiveMicLabel] = useState("");
-  // ADE Desktop only: the on-device speech model's state, and the prompt that offers to download it.
+  // FSF Desktop only: the on-device speech model's state, and the prompt that offers to download it.
   const [speechStatus, setSpeechStatus] = useState<DesktopSpeechStatus | null>(null);
   const speechStatusRef = useRef<DesktopSpeechStatus | null>(null);
   speechStatusRef.current = speechStatus;
@@ -500,7 +500,7 @@ export function useDictation() {
         status: speechStatus,
         promptOpen,
         note: downloadNote,
-        /** Needs a real click on the page: ADE Desktop refuses a download no one asked for. */
+        /** Needs a real click on the page: FSF Desktop refuses a download no one asked for. */
         download: async () => {
           setDownloadNote("");
           try {
@@ -525,7 +525,7 @@ export function useDictation() {
   const choice = resolveMic(mics, savedMic, !labelsHidden);
   return {
     support,
-    /** ADE Desktop's speech model and download prompt; null in a browser. */
+    /** FSF Desktop's speech model and download prompt; null in a browser. */
     speech,
     /** Whether the chosen mic is honored (Chrome/Edge 135+); other browsers use their default. */
     canPickMic: !!support?.ok && support.canPickMic && routing,

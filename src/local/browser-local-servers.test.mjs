@@ -93,7 +93,7 @@ test("dead, empty or redirecting ports are not offered", async () => {
   assert.deepEqual(await discovery.scan(), []);
 });
 
-test("the scan excludes ADE's own port, system processes and privileged ports", async () => {
+test("the scan excludes FSF's own port, system processes and privileged ports", async () => {
   const { fetchImpl, calls } = fakeFetch({
     3000: { body: "<p>app" },
     5173: { body: "<p>app" },

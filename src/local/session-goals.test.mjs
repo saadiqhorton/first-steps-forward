@@ -202,7 +202,7 @@ for (const action of ["pause", "clear", "manual", "permission", "failed"]) {
   });
 }
 
-test("ADE restart pauses an active goal without launching an agent", async (t) => {
+test("FSF restart pauses an active goal without launching an agent", async (t) => {
   const f = await fixture(t, () => assert.fail("recovery started a goal turn"), {
     goal: startGoal("Check result"),
   });

@@ -26,7 +26,7 @@ function tone(status: LocalProcess["status"]) {
 
 /**
  * The process an agent left running, in the conversation that started it. The command
- * runs it again when it has exited; the address opens the site in ADE's browser.
+ * runs it again when it has exited; the address opens the site in FSF's browser.
  */
 export function ConversationProcesses({ sessionId }: { sessionId: string }) {
   const allProcesses = useFsfState((state) => state.processes);

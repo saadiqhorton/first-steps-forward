@@ -104,7 +104,7 @@ test("bad audio is dropped: wrong type, empty, or more than a second", async () 
   assert.equal(engine.sessions[0]!.samples, MAX_CHUNK_SAMPLES);
 });
 
-test("a very long session ends like a browser's does, so ADE starts the next one", async () => {
+test("a very long session ends like a browser's does, so FSF starts the next one", async () => {
   const { b, types } = broker(new FakeEngine(), { max: 16000 });
   const begun = await b.begin(1, "en-US");
   const id = begun.ok ? begun.id : 0;

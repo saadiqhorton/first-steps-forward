@@ -1,6 +1,6 @@
 // @ts-check
 // Picker and settings share one mapping from a detected agent row onto the
-// install / update chip. Keep the wording here so a method ADE can run is
+// install / update chip. Keep the wording here so a method FSF can run is
 // always a button, and an unknowable source is the only static message.
 
 const UPDATABLE = new Set([

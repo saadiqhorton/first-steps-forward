@@ -24,7 +24,7 @@ export interface Agent {
   providers?: string[];
   authMethod: string;
   authNote: string;
-  /** How the user signs in: a terminal `command`, or a `device` flow ADE starts itself. */
+  /** How the user signs in: a terminal `command`, or a `device` flow FSF starts itself. */
   signIn: { note: string; command?: string; device?: boolean; waiting?: string };
   carriesConversation: boolean;
   installHint: string;
@@ -77,7 +77,7 @@ export interface Project {
   missing?: boolean;
   defaultAgent: AgentId;
   addedAt: number;
-  /** ADE-managed project instructions, applied to every agent turn. */
+  /** FSF-managed project instructions, applied to every agent turn. */
   workspaceInstructions?: string;
   /** The owner's project color (six-digit hex) and icon (emoji or image URL). */
   color?: string | null;
@@ -88,7 +88,7 @@ export interface Project {
   pendingDevCommand?: DevCommandRequest;
 }
 
-/** A dev command the user approved once; ADE runs it whenever the agent starts the dev server. */
+/** A dev command the user approved once; FSF runs it whenever the agent starts the dev server. */
 export interface ApprovedDevCommand {
   command: string;
   /** Folder relative to the project root; "." is the root. */
@@ -98,7 +98,7 @@ export interface ApprovedDevCommand {
   approvedAt: number;
 }
 
-/** ADE's own question when an agent proposes a dev command: "Run this dev command?" */
+/** FSF's own question when an agent proposes a dev command: "Run this dev command?" */
 export interface DevCommandRequest {
   id: string;
   kind: "dev_command";
@@ -117,8 +117,8 @@ export interface LocalProcess {
   args?: string[];
   port: number;
   /**
-   * running: ADE confirmed it is up. starting: launched, not listening yet.
-   * unverified: it was running and ADE can no longer confirm it — needs checking.
+   * running: FSF confirmed it is up. starting: launched, not listening yet.
+   * unverified: it was running and FSF can no longer confirm it — needs checking.
    * stopping: a stop is in flight. failed: the stop failed (see stopError).
    */
   status: "running" | "starting" | "stopping" | "unverified" | "failed" | "stopped";
@@ -126,11 +126,11 @@ export interface LocalProcess {
   startedAt?: number;
   updatedAt?: number;
   stoppedAt?: number;
-  /** When the port last answered, for a process ADE can confirm. */
+  /** When the port last answered, for a process FSF can confirm. */
   verifiedAt?: number;
   /** Why a stop failed, when status is "failed". */
   stopError?: string;
-  /** The conversation whose agent started it, when ADE saw that turn. */
+  /** The conversation whose agent started it, when FSF saw that turn. */
   sessionId?: string;
   /** "approved": the project's approved dev command, not a package.json dev script. */
   source?: "approved";
@@ -226,7 +226,7 @@ export interface AgentComputer {
   projectId: string;
   status: "unavailable" | "stopped" | "installing" | "starting" | "running" | "error";
   detail?: string;
-  /** Download progress while ADE installs its headless browser (once per machine). */
+  /** Download progress while FSF installs its headless browser (once per machine). */
   progress?: { downloadedBytes: number; totalBytes: number; unpacking: boolean };
   /** A host command that fixes the error, e.g. `npm run browser:setup`. */
   setupCommand?: string;
@@ -351,7 +351,7 @@ export interface Session {
   /** ACP agent permission asks waiting on the user; the turn pauses until answered. */
   pendingPermissions?: PendingPermission[];
   /**
-   * ADE's "Run this dev command?" when this session's agent proposed it.
+   * FSF's "Run this dev command?" when this session's agent proposed it.
    * Unattached proposals live on `project.pendingDevCommand` instead.
    */
   pendingDevCommand?: DevCommandRequest;
@@ -386,6 +386,6 @@ export interface FsfState {
   processes: LocalProcess[];
   sessions: SessionSummary[];
   agents: Agent[];
-  /** ADE is exposed beyond loopback and this browser has not proven the token yet. */
+  /** FSF is exposed beyond loopback and this browser has not proven the token yet. */
   authRequired: boolean;
 }

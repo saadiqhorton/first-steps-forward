@@ -1,4 +1,4 @@
-// Talking to an ADE over TLS when its certificate is self-signed and known only by its
+// Talking to an FSF over TLS when its certificate is self-signed and known only by its
 // fingerprint (ADR 0006).
 //
 //  - `observeCertificate` opens a bare TLS connection that accepts any certificate, only to

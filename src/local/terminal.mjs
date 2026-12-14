@@ -24,7 +24,7 @@ export function openTerminal(cwd, size) {
       ? process.env.COMSPEC || "powershell.exe"
       : process.env.SHELL || "/bin/sh";
   const env = { ...process.env, TERM: "xterm-256color", COLORTERM: "truecolor", FSF_TERMINAL: "1" };
-  // ADE may have been started by npm; its prefix can interfere with the user's shell setup.
+  // FSF may have been started by npm; its prefix can interfere with the user's shell setup.
   delete env.npm_config_prefix;
   delete env.NPM_CONFIG_PREFIX;
   const child = pty.spawn(shell, [], { name: "xterm-256color", ...size, cwd, env });

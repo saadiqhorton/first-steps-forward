@@ -13,7 +13,7 @@ export function samePath(a, b) {
   }
 }
 
-/** True when this project is the ADE checkout the server itself runs from. */
+/** True when this project is the FSF checkout the server itself runs from. */
 export function isFsfProjectPath(projectPath, appRoot) {
   return samePath(projectPath, appRoot);
 }

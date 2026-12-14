@@ -2,14 +2,14 @@
 
 ## 1. Metadata
 - **Name:** Button
-- **Category:** ADE / action
+- **Category:** FSF / action
 - **Status:** active
 - **Source:** `src/styles.css` utilities `btn-amber`, `btn-quiet`, `btn-xs|sm|md`
 
 ## 2. Overview
 - When to use: Primary actions (`btn-amber`), chrome actions (`btn-quiet`), and sized text buttons.
 - When not to use: Navigation that should be a link; segmented exclusive choices (use SegmentedControl); theme toggle (use ThemeSwitch).
-- Product API is these CSS utilities. Arc `Button` (`src/components/arc/button/`) is quarantined and unused under `src/` except ThemeSwitch. shadcn `src/components/ui/button.tsx` stays only for AlertDialog (`buttonVariants`). Do not import either for new ADE UI.
+- Product API is these CSS utilities. Arc `Button` (`src/components/arc/button/`) is quarantined and unused under `src/` except ThemeSwitch. shadcn `src/components/ui/button.tsx` stays only for AlertDialog (`buttonVariants`). Do not import either for new FSF UI.
 
 ## 3. Anatomy
 - Skin class (`btn-amber` or `btn-quiet`) plus one size (`btn-xs` | `btn-sm` | `btn-md`)

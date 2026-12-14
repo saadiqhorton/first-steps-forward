@@ -3,7 +3,7 @@
 ## 1. Metadata
 
 - **Name:** Composer
-- **Category:** ADE / input
+- **Category:** FSF / input
 - **Status:** active
 - **Source:** `src/components/fsf/Composer.tsx` (+ attachments/suggestions siblings)
 

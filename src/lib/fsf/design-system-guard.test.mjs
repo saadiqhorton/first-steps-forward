@@ -58,7 +58,7 @@ test("composer file input has an accessible name", () => {
   assert.match(src, /aria-label="Choose files"/);
 });
 
-test("ADE :root sets a visible --focus-ring", () => {
+test("FSF :root sets a visible --focus-ring", () => {
   const css = read("src/styles.css");
   assert.match(css, /--focus-ring:\s*var\(--accent\)/);
   assert.doesNotMatch(css, /:root[^{]*\{[^}]*--focus-ring:\s*transparent/);
@@ -124,10 +124,7 @@ test("slop leftovers stay out of product overlays and empty states", () => {
   assert.doesNotMatch(read("src/routes/__root.tsx"), /you're looking for/);
   assert.match(read("src/routes/__root.tsx"), /not a project, session, or workspace page/);
   const processes = read("src/routes/p.$projectId.processes.tsx");
-  assert.doesNotMatch(
-    processes,
-    /font-mono text-\(length:--text-xs\) text-muted-foreground">(ADE|FSF)/,
-  );
+  assert.doesNotMatch(processes, /font-mono text-\(length:--text-xs\) text-muted-foreground">FSF/);
   assert.doesNotMatch(read("src/components/fsf/CustomAcpSection.tsx"), /SquareTerminal/);
   assert.doesNotMatch(read("src/components/fsf/AgentsPanel.tsx"), />\s*Add ACP harness\s*</);
   assert.doesNotMatch(

@@ -1,9 +1,9 @@
 /**
- * A SpeechRecognition look-alike for ADE Desktop. Electron has no browser speech service, so the
+ * A SpeechRecognition look-alike for FSF Desktop. Electron has no browser speech service, so the
  * desktop app offers on-device recognition as `window.fsfDesktop.speech` (a "bridge"). This class
- * gives ADE's dictation the same surface it already uses with Web Speech: start(track), stop(),
+ * gives FSF's dictation the same surface it already uses with Web Speech: start(track), stop(),
  * abort(), continuous, interimResults, lang, and the onstart/onaudiostart/onresult/onerror/onend
- * handlers. Audio comes only from this page's own capture (the track ADE already opened).
+ * handlers. Audio comes only from this page's own capture (the track FSF already opened).
  *
  * Plain JS with injected dependencies so it can be tested without a browser.
  */
@@ -105,7 +105,7 @@ function resultOf(transcript, isFinal) {
 
 /**
  * The SpeechRecognition class backed by `bridge`. `createCapture(track)` is injectable.
- * Events: start, audiostart, result, error, audioend, end (the ones ADE listens to).
+ * Events: start, audiostart, result, error, audioend, end (the ones FSF listens to).
  */
 export function createDesktopRecognition(
   bridge,
@@ -272,7 +272,7 @@ export function createDesktopRecognition(
   };
 }
 
-/** The recognition class for this page when ADE Desktop provides a speech bridge, else undefined. */
+/** The recognition class for this page when FSF Desktop provides a speech bridge, else undefined. */
 export function desktopRecognitionConstructor(bridge) {
   return bridge ? createDesktopRecognition(bridge) : undefined;
 }

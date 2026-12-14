@@ -3,7 +3,7 @@ export type LogTone = "info" | "tool" | "error" | "output" | "system";
 /**
  * What a row is, for grouping. Tool calls are read, edit, run, search, fetch (the web), preview
  * (the dev server), browse (the agent's browser and computer) or tool (anything else).
- * "lifecycle" rows are routine and "turn" is the line ADE writes when it starts a turn.
+ * "lifecycle" rows are routine and "turn" is the line FSF writes when it starts a turn.
  */
 export type LogKind =
   | "lifecycle"
@@ -32,7 +32,7 @@ export type FormattedLog = {
   raw: string;
   /** The tool's own name, on tool calls and their results. */
   tool?: string;
-  /** Ties a tool call to its result. ACP lines ADE wrote before it logged ids carry none. */
+  /** Ties a tool call to its result. ACP lines FSF wrote before it logged ids carry none. */
   callId?: string;
   /** How a tool-call row stands when it is written. */
   state?: "running" | "done" | "failed";

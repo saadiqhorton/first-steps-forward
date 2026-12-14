@@ -5,9 +5,9 @@ import { randomUUID } from "node:crypto";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Preserve append-only session history another ADE process saved since this one loaded. */
+/** Preserve append-only session history another FSF process saved since this one loaded. */
 export function mergeWorkspaceMessages(current, saved) {
-  // Deletions win over a stale snapshot: two ADE processes may share ~/.fsf, and
+  // Deletions win over a stale snapshot: two FSF processes may share ~/.fsf, and
   // the one that removed a project must not have it (or its sessions) restored.
   const union = (a = {}, b = {}) => {
     const merged = { ...a };
@@ -46,7 +46,7 @@ export function mergeWorkspaceMessages(current, saved) {
   }
 }
 
-/** Merge appendable workspace feature records by stable ID across ADE processes. */
+/** Merge appendable workspace feature records by stable ID across FSF processes. */
 export function mergeWorkspaceRecords(
   current,
   saved,
@@ -272,8 +272,8 @@ async function breakAbandonedLock(lock) {
 }
 
 /**
- * Serialize read/merge/write across ADE processes sharing this file: a dev and a
- * production ADE (or a dev server mid-restart) may run against the same ~/.fsf.
+ * Serialize read/merge/write across FSF processes sharing this file: a dev and a
+ * production FSF (or a dev server mid-restart) may run against the same ~/.fsf.
  */
 export async function saveWorkspace(file, current, options = {}) {
   await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });

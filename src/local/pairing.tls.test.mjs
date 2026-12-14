@@ -1,4 +1,4 @@
-// ADR 0006 end to end: a real ADE server with TLS and plain HTTP on one port, the real OPAQUE
+// ADR 0006 end to end: a real FSF server with TLS and plain HTTP on one port, the real OPAQUE
 // library on both sides, and real TLS connections. Peers here connect from 127.0.0.1, so a
 // "remote" peer is one whose Host header names another machine (isLoopbackPeer needs both).
 import test from "node:test";
@@ -46,10 +46,10 @@ const { setPassword } = await import("./pairing.mjs");
 const { finishLogin, fingerprintOfDer, startLogin, unseal } =
   await import("./pairing-client.test-helper.mjs");
 
-const PASSWORD = "an ADE password for tests";
+const PASSWORD = "an FSF password for tests";
 let server = await startFsfServer({ host: "127.0.0.1", port: 0, staticDir, tls: true });
 const port = () => /** @type {import("node:net").AddressInfo} */ (server.address()).port;
-const REMOTE = () => `ade.lan:${port()}`;
+const REMOTE = () => `fsf.lan:${port()}`;
 const realFingerprint = certFingerprintSha256((await ensureCertificate(dataDir)).cert);
 await setPassword({ dataDir, password: PASSWORD, fingerprint: realFingerprint });
 test.after(() => {
@@ -113,7 +113,7 @@ function call({
   });
 }
 
-/** ADE Desktop's pairing, against `toPort` (the real server, or a proxy in front of it). */
+/** FSF Desktop's pairing, against `toPort` (the real server, or a proxy in front of it). */
 async function pair({ password = PASSWORD, name = "Test laptop", toPort = port(), host } = {}) {
   const client = startLogin(password);
   const start = await call({
@@ -552,7 +552,7 @@ test("the same port answers a connection that is neither HTTP nor TLS, and survi
 });
 
 test("man-in-the-middle: a proxy with its own certificate cannot complete pairing", async () => {
-  // The attacker terminates TLS with a certificate of its own and relays to the real ADE.
+  // The attacker terminates TLS with a certificate of its own and relays to the real FSF.
   const attackerDir = path.join(home, "attacker");
   const attacker = await ensureCertificate(attackerDir);
   const attackerFingerprint = certFingerprintSha256(attacker.cert);
@@ -594,7 +594,7 @@ test("man-in-the-middle: a proxy with its own certificate cannot complete pairin
     assert.deepEqual([forged.status, forged.json], [401, { error: "Wrong password." }]);
     assert.equal(devicesOnDisk().length, before, "no device was created");
     // And through the proxy, a client that trusts whatever fingerprint it is told is the one that loses:
-    // pairing succeeds only when the identities match, which is why ADE Desktop uses the observed certificate.
+    // pairing succeeds only when the identities match, which is why FSF Desktop uses the observed certificate.
   } finally {
     for (const socket of relayed) socket.destroy();
     proxy.close();
@@ -686,7 +686,7 @@ test("/api/hello without TLS: tls false, no fingerprint, pairing still reported"
   assert.equal(res.json.tls, false);
   assert.equal("fingerprint" in res.json, false);
   assert.equal(res.json.pairing, true, "the pairing file is valid, whether or not TLS is on");
-  // A loopback-only ADE is plain HTTP: a TLS handshake gets no answer.
+  // A loopback-only FSF is plain HTTP: a TLS handshake gets no answer.
   await assert.rejects(call({ secure: true, path: "/api/hello" }));
   assert.equal(existsSync(path.join(dataDir, "devices.json")), true);
 });

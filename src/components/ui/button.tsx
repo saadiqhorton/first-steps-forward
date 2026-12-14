@@ -1,4 +1,4 @@
-/** Quarantined product API: ADE uses `btn-amber` / `btn-quiet`. Kept for AlertDialog. */
+/** Quarantined product API: FSF uses `btn-amber` / `btn-quiet`. Kept for AlertDialog. */
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";

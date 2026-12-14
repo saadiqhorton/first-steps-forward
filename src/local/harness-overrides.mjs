@@ -1,5 +1,5 @@
 // @ts-check
-// Optional install / update / version argv for built-in harnesses. ADE already
+// Optional install / update / version argv for built-in harnesses. FSF already
 // knows how to install and update every built-in; these fields only override
 // that. Stored in <dataDir>/harness-overrides.json (0600). Spawn is always an
 // argv array (no shell).

@@ -52,7 +52,7 @@ function noteKind(type) {
 }
 
 /**
- * The line that shows one ADE-written entry as the row the Activity pane already renders.
+ * The line that shows one FSF-written entry as the row the Activity pane already renders.
  * @param {TraceNoteKind} kind
  * @param {string} text
  */
@@ -60,7 +60,7 @@ function noteLine(kind, text) {
   if (kind === "error") return JSON.stringify({ type: "error", message: text });
   if (kind === "permission")
     return JSON.stringify({ type: "permission", decision: "asked", title: text });
-  // A notice is what ADE writes into a session log too: plain text, read as it is.
+  // A notice is what FSF writes into a session log too: plain text, read as it is.
   return text;
 }
 

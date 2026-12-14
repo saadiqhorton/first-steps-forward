@@ -1,6 +1,6 @@
 # Routes
 
-ADE uses TanStack Router's file-based routes. Route files live in this directory;
+FSF uses TanStack Router's file-based routes. Route files live in this directory;
 the router plugin generates `src/routeTree.gen.ts` from their `createFileRoute`
 paths. Do not edit the generated file by hand.
 

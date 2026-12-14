@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { browser as browserRoute } from "./routes/browser.mjs";
 
-/** Serves the browser route the way ADE does, over a real HTTP server. */
+/** Serves the browser route the way FSF does, over a real HTTP server. */
 function serve(t, projectPath) {
   const server = createServer((req, res) => {
     const parts = new URL(req.url, "http://localhost").pathname.split("/").filter(Boolean);

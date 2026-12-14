@@ -353,7 +353,7 @@ test("a private or missing repository is reported clearly", async () => {
   );
 });
 
-test("a chosen skill is downloaded with every file and written into ADE's folder", async () => {
+test("a chosen skill is downloaded with every file and written into FSF's folder", async () => {
   const { project, home } = await workspace();
   const { fetchImpl } = fakeGithub({
     entries: [

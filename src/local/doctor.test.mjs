@@ -11,7 +11,7 @@ test("Node support check follows the package engine floor", () => {
   assert.match(formatCheck({ level: "fail", label: "node", detail: "too old" }), /^FAIL  node:/);
 });
 
-test("doctor reports core checks without writing the ADE data directory", async () => {
+test("doctor reports core checks without writing the FSF data directory", async () => {
   const temp = await mkdtemp(path.join(os.tmpdir(), "fsf-doctor-test-"));
   const dataDir = path.join(temp, ".fsf");
   try {

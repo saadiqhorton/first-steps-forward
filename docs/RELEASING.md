@@ -1,6 +1,6 @@
 # Releasing
 
-FSF is published to npm as `@dezignerdrugz/ade`. The package is staged from this repository by
+FSF is published to npm as `@dezignerdrugz/first-steps-forward`. The package is staged from this repository by
 `scripts/package.mjs` and contains only what the Node server needs at runtime.
 The root `package.json` is a private development manifest.
 
@@ -34,7 +34,7 @@ the PR description job) and re-runs on `pull_request` `edited`.
    ```
 
    Packaging builds the app, stages
-   it in `.pack/stage`, and writes `.pack/dezignerdrugz-ade-<version>.tgz` alongside a
+   it in `.pack/stage`, and writes `.pack/dezignerdrugz-first-steps-forward-<version>.tgz` alongside a
    `.tgz.json` receipt containing the source commit and the tarball's SHA-256 digest.
    The package also ships FSF's own tracked source as `self-source/` (about +1.4 MB packed), which
    Customize FSF copies and later re-applies kept changes onto; packaging fails if it holds a
@@ -45,7 +45,7 @@ the PR description job) and re-runs on `pull_request` `edited`.
 3. Optionally try the tarball the way users will run it:
 
    ```sh
-   npx --yes --package ./.pack/dezignerdrugz-ade-<version>.tgz ade
+   npx --yes --package ./.pack/dezignerdrugz-first-steps-forward-<version>.tgz fsf
    ```
 
 4. Publish from the same HEAD using your existing npm user config or environment-based
@@ -62,7 +62,7 @@ the PR description job) and re-runs on `pull_request` `edited`.
    For interactive npm authentication, run release in your own terminal so you can approve
    the publish in the browser. After the upload, npm
    processes the package for a few minutes before the new version is installable; until then
-   `npm view @dezignerdrugz/ade` may show a `0.0.0-stage` placeholder.
+   `npm view @dezignerdrugz/first-steps-forward` may show a `0.0.0-stage` placeholder.
 
 The `README.md` in the package is the package's page on npmjs.com, so keep it about using FSF.
 That page only changes when a new version is published.
@@ -83,15 +83,15 @@ its own OS (GitHub builds Linux and Windows for you, below) and is unsigned for 
    the files (the tag must still match `desktop/package.json`).
 3. To build by hand instead: `npm run desktop:dist` on each system (the DMG needs macOS, NSIS needs
    Windows or Wine), then `gh release upload v<version> --repo saadiqhorton/first-steps-forward
-desktop/release/ADE-Desktop-* desktop/release/latest*.yml`. The updater needs each OS's
+desktop/release/FSF-Desktop-* desktop/release/latest*.yml`. The updater needs each OS's
    `latest*.yml` next to its installers, in a published (non-draft, non-prerelease) release.
-4. AUR (Arch, Omarchy): `packaging/aur/ade-desktop-bin` installs the Linux tarball
-   `ADE-Desktop-<version>-linux-x64.tar.gz` from the GitHub Release. Once it is attached (step 2),
+4. AUR (Arch, Omarchy): `packaging/aur/fsf-desktop-bin` installs the Linux tarball
+   `FSF-Desktop-<version>-linux-x64.tar.gz` from the GitHub Release. Once it is attached (step 2),
    from that folder: set `pkgver` (and `pkgrel=1`) in `PKGBUILD`, run `updpkgsums` (it downloads
    the release asset and writes the real sha256; the other sources are local files), then
    `makepkg --printsrcinfo > .SRCINFO`, test with `makepkg -f` and `pacman -U` on a spare
-   machine, commit the folder here, and push `PKGBUILD`, `.SRCINFO`, `ade-desktop.desktop`,
-   `ade-desktop.sh`, `ade-desktop.png` and `LICENSE` to `ssh://aur@aur.archlinux.org/ade-desktop-bin.git`
+   machine, commit the folder here, and push `PKGBUILD`, `.SRCINFO`, `fsf-desktop.desktop`,
+   `fsf-desktop.sh`, `fsf-desktop.png` and `LICENSE` to `ssh://aur@aur.archlinux.org/fsf-desktop-bin.git`
    (your AUR account). The tarball is not byte-reproducible, so upload the one you checksummed.
 5. Run `npm run package` and `npm run release` before pushing the tag so the
-   `@dezignerdrugz/ade` version that desktop users are told about is already installable.
+   `@dezignerdrugz/first-steps-forward` version that desktop users are told about is already installable.

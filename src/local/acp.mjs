@@ -1,11 +1,11 @@
-// Agent Client Protocol (ACP) client for one ADE agent turn: newline-delimited
+// Agent Client Protocol (ACP) client for one FSF agent turn: newline-delimited
 // JSON-RPC 2.0 over the agent process's stdin/stdout (protocol version 1, see
-// https://agentclientprotocol.com). ADE spawns the agent per turn like every
+// https://agentclientprotocol.com). FSF spawns the agent per turn like every
 // other CLI; this module runs initialize → resume/load/new → mode → model →
 // prompt on that process and reports through callbacks. listAcpModels reads
-// an agent's model list the same way, without a prompt. It holds no ADE state.
-// ADE advertises no fs or terminal capability, so the agent keeps using its
-// own file and shell tools — ADE only answers permission requests.
+// an agent's model list the same way, without a prompt. It holds no FSF state.
+// FSF advertises no fs or terminal capability, so the agent keeps using its
+// own file and shell tools — FSF only answers permission requests.
 import { promises as fsp } from "node:fs";
 import {
   awaitsChangeReport,
@@ -230,7 +230,7 @@ export function selectValues(option) {
     .filter((entry) => typeof entry?.value === "string" && entry.value);
 }
 
-/** Wraps rpc.request so an auth failure reads as ADE's auth_expired wording. */
+/** Wraps rpc.request so an auth failure reads as FSF's auth_expired wording. */
 const authAware = (rpc) => async (method, params) => {
   try {
     return await rpc.request(method, params);
@@ -454,7 +454,7 @@ export async function runAcpTurn(options) {
   let thoughtTimer;
   let declinedModeSwitch = false;
   let skippedUpdate = false;
-  // Text runs between tool calls are separate paragraphs; ADE's message list
+  // Text runs between tool calls are separate paragraphs; FSF's message list
   // joins an agent's consecutive output, so the break has to be in the text.
   const stream = () => {
     clearTimeout(streamTimer);
@@ -682,7 +682,7 @@ export async function runAcpTurn(options) {
       );
       return reject ? { outcome: "selected", optionId: reject.optionId } : { outcome: "cancelled" };
     }
-    // "Don't ask" means ADE answers every request itself instead of showing
+    // "Don't ask" means FSF answers every request itself instead of showing
     // it: anything that would prompt is declined, matching Claude's dontAsk.
     if (options.permission === "dont-ask") {
       const reject =
@@ -708,7 +708,7 @@ export async function runAcpTurn(options) {
     onNotification(method, params) {
       if (method !== "session/update" || replaying || !sessionId) return;
       if (params?.sessionId !== sessionId) return;
-      // A notification that throws would take the process down with it; an update ADE cannot
+      // A notification that throws would take the process down with it; an update FSF cannot
       // read is skipped, because a turn is worth more than one line of its activity.
       try {
         handleUpdate(params.update);
@@ -753,7 +753,7 @@ export async function runAcpTurn(options) {
         : null;
     if (method) {
       sessionId = options.resumeId;
-      // session/load replays the conversation as updates; ADE already has it.
+      // session/load replays the conversation as updates; FSF already has it.
       replaying = method === "session/load";
       try {
         opened = (await call(method, { ...setup, sessionId })) ?? {};

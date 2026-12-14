@@ -142,7 +142,7 @@ export async function startRealFsf({
         40_000,
       );
       const check = () => {
-        if (/(ADE|FSF) is listening/.test(output)) {
+        if (/FSF is listening/.test(output)) {
           clearTimeout(timer);
           resolve();
         }

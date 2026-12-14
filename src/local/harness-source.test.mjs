@@ -53,7 +53,7 @@ function depsFor({ whichPath, resolved, npmRoot, homedir, platform, readFile }) 
   };
 }
 
-test("Homebrew Node npm global is npm even when ADE's npm root is nvm", async () => {
+test("Homebrew Node npm global is npm even when FSF's npm root is nvm", async () => {
   const brewRoot = "/opt/homebrew/lib/node_modules";
   const nvmRoot = "/home/u/.nvm/versions/node/v24/lib/node_modules";
   const resolved = `${brewRoot}/@openai/codex/bin/codex.js`;
@@ -287,7 +287,7 @@ test("cargo, pipx, uv, winget, and scoop map onto their upgrade argv", async () 
   assert.deepEqual(updateCommandFor(scoop, agent), ["scoop", ["update", "myacp"]]);
 });
 
-test("Windows %APPDATA%\\npm shim is npm even when ADE's npm root is elsewhere", async () => {
+test("Windows %APPDATA%\\npm shim is npm even when FSF's npm root is elsewhere", async () => {
   const win = path.win32;
   const user = "C:\\Users\\me";
   const prefix = win.join(user, "AppData", "Roaming", "npm");
@@ -305,7 +305,7 @@ test("Windows %APPDATA%\\npm shim is npm even when ADE's npm root is elsewhere",
   assert.equal(found.npmPrefix, prefix);
 });
 
-test("an unknowable Codex path uses ADE's official npm installer", async () => {
+test("an unknowable Codex path uses FSF's official npm installer", async () => {
   const found = await detectInstallSource(
     adapters.codex,
     depsFor({

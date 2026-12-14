@@ -1,5 +1,5 @@
-// An ADE-like server for the speech e2e tests. It serves a page titled ADE that behaves like
-// ADE's dictation (getUserMedia, then SpeechRecognition.start(track)), the real
+// An FSF-like server for the speech e2e tests. It serves a page titled FSF that behaves like
+// FSF's dictation (getUserMedia, then SpeechRecognition.start(track)), the real
 // desktopRecognition.mjs from the repo, and a tiny "model" the app can download with no network.
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -52,7 +52,7 @@ document.getElementById("cancel").onclick = () => bridge.cancelDownload();
 let recognition = null;
 document.getElementById("dictate").onclick = async () => {
   state.events = []; state.results = []; state.errors = [];
-  // What ADE's useDictation does: open the microphone, then hand the track to start().
+  // What FSF's useDictation does: open the microphone, then hand the track to start().
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   const track = stream.getAudioTracks()[0];
   state.micLabel = track.label;

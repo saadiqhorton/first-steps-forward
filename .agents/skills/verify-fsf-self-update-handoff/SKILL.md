@@ -1,9 +1,9 @@
 ---
 name: verify-fsf-self-update-handoff
-description: Use when changing ADE self-update status, afterInstall, restartWhenIdle, Customize settleDone/finish/stay/skip/retry, switch restart/waitAndRestart/queueBuild, or when an update looks stuck on reapplying or updating after a restart handoff.
+description: Use when changing FSF self-update status, afterInstall, restartWhenIdle, Customize settleDone/finish/stay/skip/retry, switch restart/waitAndRestart/queueBuild, or when an update looks stuck on reapplying or updating after a restart handoff.
 ---
 
-# Verify ADE self-update handoff
+# Verify FSF self-update handoff
 
 Project-local skill. Canonical copy: `.agents/skills/verify-fsf-self-update-handoff/`. Model traces can be read with the pstack `/statechart` skill.
 
@@ -21,7 +21,7 @@ Covered files and functions (machine-readable twin: `models/self-update-handoff/
 
 `work.state` values the model uses: `idle`, `installing`, `reapplying`, `needs-you`, `waiting`, `restarting`, `installed`, `failed`. There is no `restarted` status: the old process's last report is `restarting`.
 
-Do not use this skill for harness CLI install/update (`verify-fsf-harnesses`) or for Customize change keep/remove without an ADE self-update.
+Do not use this skill for harness CLI install/update (`verify-fsf-harnesses`) or for Customize change keep/remove without an FSF self-update.
 
 ## Command
 
@@ -66,11 +66,11 @@ Sync commit: `8e5962afb44730cfe059d8a8fd7e5d33504f53bd` (`feat(customize): write
 
 | Property                        | Claim                                                                                                                                                  | Harm if false                                                       |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| `JobDoneIsTerminal`             | When the update job has returned, `work.state` is idle / restarting / installed / failed — never left on reapplying, installing, waiting, or needs-you | UI stays on "reapplying" after Customize handed ADE to the launcher |
+| `JobDoneIsTerminal`             | When the update job has returned, `work.state` is idle / restarting / installed / failed — never left on reapplying, installing, waiting, or needs-you | UI stays on "reapplying" after Customize handed FSF to the launcher |
 | `NoRestartingBeforeInstallDone` | `work.state` is restarting only after install+smoke succeeded                                                                                          | Status says restarting while the new bits are not in                |
-| `AtMostOneRestart`              | `launcher().restart()` runs at most once                                                                                                               | ADE is killed twice                                                 |
-| `NeedsYouDoesNotRestart`        | A re-apply that needs you does not restart                                                                                                             | ADE restarts into a half-applied Customize tree                     |
-| `StayDoesNotRestart`            | Stay on the current version never restarts                                                                                                             | ADE restarts after the user asked to stay                           |
+| `AtMostOneRestart`              | `launcher().restart()` runs at most once                                                                                                               | FSF is killed twice                                                 |
+| `NeedsYouDoesNotRestart`        | A re-apply that needs you does not restart                                                                                                             | FSF restarts into a half-applied Customize tree                     |
+| `StayDoesNotRestart`            | Stay on the current version never restarts                                                                                                             | FSF restarts after the user asked to stay                           |
 
 Not covered: npm/git fetch contents, smoke-test ports, Desktop `server-update.ts` mapping, `switch.reconcile` after the process actually dies, a second overlapping `start()`.
 

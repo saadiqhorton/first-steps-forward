@@ -595,6 +595,6 @@ test("OpenCode runs the plain way when it is old, has other files, or ACP will n
   }
 });
 
-test("every agent ADE offers streams", () => {
+test("every agent FSF offers streams", () => {
   assert.deepEqual(Object.keys(adapters), ["codex", "opencode", "pi", "claude"]);
 });

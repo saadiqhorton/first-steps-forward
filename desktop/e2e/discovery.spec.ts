@@ -84,7 +84,7 @@ test("On your network and On Tailscale list confirmed servers; saved wins and a 
   await expect(group(shell, "On your network").getByRole("option", { name: /Lan Box/ })).toHaveCount(0);
 });
 
-test("results are live: a withdrawn server disappears; a non-ADE hit never shows", async () => {
+test("results are live: a withdrawn server disappears; a non-FSF hit never shows", async () => {
   const a = await fixture({ name: "a", hello: { name: "Alpha", version: "1.0.0" } });
   const router = await fixture({ title: "Router" });
   l = await launch();
@@ -135,7 +135,7 @@ test("nothing scans while you work in a server; focus and Home bring it back", a
 });
 
 test("the rail monogram for an address-only server is # and the last number, never a digit", async () => {
-  const a = await fixture({ name: "alpha" }); // an older ADE: no hello, so no name
+  const a = await fixture({ name: "alpha" }); // an older FSF: no hello, so no name
   l = await launch();
   const { shell } = l;
   await connectByAddress(shell, a.origin);

@@ -2,13 +2,13 @@
 
 ## 1. Metadata
 - **Name:** Shell
-- **Category:** ADE / layout
+- **Category:** FSF / layout
 - **Status:** active
 - **Source:** `src/components/fsf/Shell.tsx`
 
 ## 2. Overview
 - When to use: App chrome wrapping routed project content — top bar, main column, resizable right/bottom docks, dialogs, browser preview host.
-- When not to use: Standalone marketing pages or isolated storybook demos that do not need ADE layout persistence.
+- When not to use: Standalone marketing pages or isolated storybook demos that do not need FSF layout persistence.
 
 ## 3. Anatomy
 - `Shell` → `BrowserPreviewProvider` + `ShellInner`
@@ -20,7 +20,7 @@
 - Shell-owned dialogs (add project, agents) via `ShellContext`
 
 ## 4. Tokens used
-- Layout uses ADE utility classes: `bg-panel` / `--surface`, borders via `--line` / `--border`
+- Layout uses FSF utility classes: `bg-panel` / `--surface`, borders via `--line` / `--border`
 - Seam/collapse hit sizes: `--size-hit-seam`, `--size-hit-collapse` (global CSS)
 - Panel min sizes are pixel constants in source (`RIGHT_MIN_PX`, `BOTTOM_MIN_PX`), not tokens
 
@@ -31,7 +31,7 @@
 ## 6. States
 - desktop vs narrow (`useIsDesktop`, `lg` breakpoint)
 - right/bottom dock preference (`DOCK_PREF_KEY`)
-- pane collapsed / expanded and its size in px (localStorage: `ade-right-pane-width`, `ade-right-pane-height`, `ade-right-pane-collapsed`)
+- pane collapsed / expanded and its size in px (localStorage: `fsf-right-pane-width`, `fsf-right-pane-height`, `fsf-right-pane-collapsed`)
 - hover / disabled / error: N/A at shell root
 
 ## 7. Code example

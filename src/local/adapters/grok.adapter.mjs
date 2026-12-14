@@ -1,5 +1,5 @@
 // Grok Build speaks ACP itself; no bridge or shell is needed. This module is
-// kept out of automatic registration until ADE supports Grok's ACP model
+// kept out of automatic registration until FSF supports Grok's ACP model
 // dialect (its model list is in initialize._meta.modelState).
 import { defineAcpAgent } from "./kit.mjs";
 import { npmHarnessCommand } from "../harness.mjs";

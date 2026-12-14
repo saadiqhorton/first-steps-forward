@@ -1,6 +1,6 @@
 // The shell: title bar, Server rail (workshop Option 6) and the main area, which shows
 // either the Address bar connect screen (Home and +) or the active server. The server's
-// own ADE is a WebContentsView the main process lays over the `.stage` element.
+// own FSF is a WebContentsView the main process lays over the `.stage` element.
 //
 // A WebContentsView always draws above this page, so when a shell menu, tooltip or
 // dialog has to draw over the server area, the shell swaps the view for a still image
@@ -291,7 +291,7 @@ export function App() {
       }
     }
   };
-  /** Stop on "This computer" (and Restart ADE): agents working asks again before forcing. */
+  /** Stop on "This computer" (and Restart FSF): agents working asks again before forcing. */
   const stopLocal = async ({ force = false, then }: { force?: boolean; then?: "start" } = {}) => {
     const via = st.local.via;
     const res = await api.stopLocal(force);
@@ -302,12 +302,12 @@ export function App() {
     if (res.kind === "busy") return setConfirm({ kind: "stop-local", id: "local", working: res.working, ...(then ? { then } : {}) });
     setToast(res.message.replace(/`/g, ""));
   };
-  /** Update ADE on a server; an npx ADE on this computer is restarted, so working agents ask first. */
+  /** Update FSF on a server; an npx FSF on this computer is restarted, so working agents ask first. */
   const updateServer = async (id: string, force = false) => {
     const res = await api.updateServer(id, force);
     if (res && !res.ok && res.kind === "busy") setConfirm({ kind: "update-local", id, working: res.working });
   };
-  /** The Stop button and Restart ADE: one started here stops at once; any other asks first. */
+  /** The Stop button and Restart FSF: one started here stops at once; any other asks first. */
   const requestStopLocal = (then?: "start") => {
     if (st.local.owned) return void stopLocal(then ? { then } : {});
     setConfirm({ kind: "stop-local", id: "local", ...(then ? { then } : {}) });

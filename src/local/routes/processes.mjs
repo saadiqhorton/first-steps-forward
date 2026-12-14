@@ -79,8 +79,8 @@ export async function processes(ctx) {
 let fsfScan = { at: 0, key: "", rows: [] };
 
 /**
- * ADE itself in every project: `app` is this window. `unmanaged` adds other ADE
- * servers on loopback that share the ADE checkout, when that checkout is added,
+ * FSF itself in every project: `app` is this window. `unmanaged` adds other FSF
+ * servers on loopback that share the FSF checkout, when that checkout is added,
  * such as a dev server started in a terminal. Read-only rows.
  */
 async function fsfSummary(ctx) {

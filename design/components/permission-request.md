@@ -2,7 +2,7 @@
 
 ## 1. Metadata
 - **Name:** PermissionRequestCard
-- **Category:** ADE / session
+- **Category:** FSF / session
 - **Status:** active
 - **Source:** `src/components/fsf/PermissionRequestCard.tsx`
 

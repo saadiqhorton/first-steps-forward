@@ -2,7 +2,7 @@ export declare const BROWSER_OPEN_EVENT: "fsf:browser-open";
 /** Zoom changes announce themselves so the page can show the new level briefly. */
 export declare const BROWSER_ZOOM_EVENT: "fsf:browser-zoom";
 export declare function isPreviewableUrl(url: string | null | undefined): url is string;
-/** Ask ADE to show `url` in the browser tab. False for a URL the preview cannot load. */
+/** Ask FSF to show `url` in the browser tab. False for a URL the preview cannot load. */
 export declare function requestPreviewOpen(url: string): boolean;
 /** Links T3 shows inside the preview: local HTML pages and PDFs. */
 export declare function isPreviewableFile(path: string): boolean;

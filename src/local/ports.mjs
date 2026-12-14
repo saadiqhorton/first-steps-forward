@@ -1,5 +1,5 @@
-// Loopback ports for servers ADE starts itself: project dev servers and the
-// Customize ADE preview.
+// Loopback ports for servers FSF starts itself: project dev servers and the
+// Customize FSF preview.
 import { connect, createServer } from "node:net";
 import { DEFAULT_PORT } from "../shared/runtime-contract.mjs";
 
@@ -31,7 +31,7 @@ export function ephemeralPort() {
 }
 
 /**
- * A free loopback port, never one in `avoid` (ADE's own default port by
+ * A free loopback port, never one in `avoid` (FSF's own default port by
  * default). Ask the OS for an ephemeral port, but do not return it until
  * nothing answers there: WSL's mirrored networking (verified) keeps a
  * just-closed loopback socket connectable for up to ~500 ms, and a false

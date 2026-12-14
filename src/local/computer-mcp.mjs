@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// stdio MCP server entry for ADE's agent computer: screenshots, mouse,
+// stdio MCP server entry for FSF's agent computer: screenshots, mouse,
 // keyboard, a browser, and the project's dev server. Spawned by Codex and
-// OpenCode with FSF_API (the serving ADE instance's loopback base URL),
+// OpenCode with FSF_API (the serving FSF instance's loopback base URL),
 // FSF_PROJECT_ID and FSF_SESSION_ID in the environment. Tool definitions and call logic live
 // in computer-tools-defs.mjs (shebang-free so Vite SSR can import them).
 import { createInterface } from "node:readline";

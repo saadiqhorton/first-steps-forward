@@ -1,5 +1,5 @@
 // @ts-check
-// Keep ADE's process PATH honest after an install and when a desktop session
+// Keep FSF's process PATH honest after an install and when a desktop session
 // (Hyprland/uwsm, Electron) did not inherit a login shell. Directories are
 // prepended as argv-safe absolute paths; nothing is interpolated into a shell.
 import { existsSync } from "node:fs";
@@ -8,7 +8,7 @@ import path from "node:path";
 import { npmGlobalBinFromRoot, prependPath } from "./harness.mjs";
 
 /**
- * User-writable bin dirs ADE should see without a restart. Order is prepend
+ * User-writable bin dirs FSF should see without a restart. Order is prepend
  * order (first wins on PATH).
  * @param {{
  *   platform?: string,
@@ -105,7 +105,7 @@ function homeIsOperatorHome(home) {
 }
 
 /**
- * Refresh PATH so a just-installed CLI is found without restarting ADE.
+ * Refresh PATH so a just-installed CLI is found without restarting FSF.
  * @param {{
  *   platform?: string,
  *   homedir?: string,

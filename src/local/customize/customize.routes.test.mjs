@@ -189,7 +189,7 @@ test(
     assert.equal(ready.files[0].path, "src/feature.txt");
     assert.ok(ready.checks.every((c) => ["passed", "skipped"].includes(c.status)));
 
-    // Try it: the change's ADE answers on its own port, then stops.
+    // Try it: the change's FSF answers on its own port, then stops.
     const preview = (action) => call(`/api/customize/changes/${change.id}/preview`, { action });
     assert.equal((await preview("open")).status, 400);
     const starting = await preview("start");

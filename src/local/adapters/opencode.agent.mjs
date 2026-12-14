@@ -180,7 +180,7 @@ const run = defineCliAgent({
     command: "opencode auth login",
   },
   harness: {
-    // OpenCode 2's documented npm package. 1.x shipped as `opencode-ai`; ADE
+    // OpenCode 2's documented npm package. 1.x shipped as `opencode-ai`; FSF
     // still recognises that tree so an existing 1.x global can be updated in place.
     pkg: "@opencode/cli",
     pkgs: ["opencode-ai"],
@@ -309,7 +309,7 @@ const run = defineCliAgent({
         // `opencode run` has no --dir/--cwd option (only `attach` does), and
         // unknown flags make it print usage and exit 1 without sending the
         // prompt. The project is selected by the process working directory,
-        // which ADE sets when it spawns the CLI.
+        // which FSF sets when it spawns the CLI.
         // `-m provider/model` also works with `--session` continuation.
         ...(model
           ? ["-m", effort && Number.parseInt(version, 10) >= 2 ? `${model}#${effort}` : model]

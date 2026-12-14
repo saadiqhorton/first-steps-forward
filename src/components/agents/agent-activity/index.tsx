@@ -49,7 +49,7 @@ function useControllableOpen({
   defaultOpen,
   onOpenChange,
 }: {
-  // ADE: `| undefined` because ADE's tsconfig sets exactOptionalPropertyTypes.
+  // FSF: `| undefined` because FSF's tsconfig sets exactOptionalPropertyTypes.
   open?: boolean | undefined;
   defaultOpen: boolean;
   onOpenChange?: ((open: boolean) => void) | undefined;

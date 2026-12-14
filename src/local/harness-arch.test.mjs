@@ -37,7 +37,7 @@ test("pacman -Qo owns a repo package; yay-owned foreign packages are aur", async
   assert.deepEqual(aur, { method: "aur", pacmanPkg: "claude-code", aurHelper: "yay" });
 });
 
-test("pacman/AUR updates never spawn sudo; they use ADE's user-level installer", () => {
+test("pacman/AUR updates never spawn sudo; they use FSF's user-level installer", () => {
   const install = { method: "pacman", path: "/usr/bin/codex", pacmanPkg: "codex" };
   const cmd = updateCommandFor(install, { ...adapters.codex, platform: "linux" });
   assert.ok(cmd);

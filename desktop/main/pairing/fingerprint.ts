@@ -1,5 +1,5 @@
 // Certificate fingerprints: SHA-256 over a certificate's DER bytes, as lowercase hex.
-// ADE's own certificate is self-signed and pinned by this value (ADR 0006), never trusted
+// FSF's own certificate is self-signed and pinned by this value (ADR 0006), never trusted
 // through a certificate authority.
 import { createHash } from "node:crypto";
 
@@ -19,7 +19,7 @@ export function fingerprintOfPem(pem: string): string | null {
 
 /**
  * What the shell shows for comparing with Settings → Devices on the server: the first 8
- * groups of 4 hex characters. Same format as ADE's Devices section.
+ * groups of 4 hex characters. Same format as FSF's Devices section.
  */
 export function shortFingerprint(fingerprint: string): string {
   const groups = fingerprint.replace(/[^0-9a-f]/gi, "").toLowerCase().match(/.{1,4}/g) ?? [];

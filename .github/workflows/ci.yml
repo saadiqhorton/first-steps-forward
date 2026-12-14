@@ -86,6 +86,21 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: npm run pr-failed-tests:check
 
+  # The rename's final gate: no tracked path or file content may still name the
+  # old product, except the reasoned allowlist in scripts/. Runs on every pull
+  # request and on push to main, like the rest of the contract.
+  leftover-names:
+    name: Leftover names
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check leftover old names
+        run: npm run leftover-names:check
+
   check:
     name: Full suite
     runs-on: ubuntu-latest

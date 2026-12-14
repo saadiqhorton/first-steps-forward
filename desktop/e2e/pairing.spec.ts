@@ -1,4 +1,4 @@
-// FSF Desktop pairing against a REAL ADE server (scripts/start-local.mjs, bound to 127.0.0.2 so
+// FSF Desktop pairing against a REAL FSF server (scripts/start-local.mjs, bound to 127.0.0.2 so
 // it answers TLS, with its own HOME under test-tmp/ and an ephemeral port; never 3100).
 import { expect, test, type Page } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
@@ -20,7 +20,7 @@ test.afterEach(async () => {
   for (const a of ades.splice(0)) await a.stop().catch(() => undefined);
 });
 
-async function ade(options?: Parameters<typeof startRealFsf>[0]) {
+async function fsf(options?: Parameters<typeof startRealFsf>[0]) {
   const a = await startRealFsf(options);
   ades.push(a);
   return a;
@@ -53,8 +53,8 @@ async function pair(l: Launched, password: string, { remember = true }: { rememb
 
 const serverId = (l: Launched) => main(l.app, (api) => api.state().servers.find((s) => s.paired)?.id ?? null);
 
-test("pairs with the right password: ADE loads over https and host tools work; the cookie reaches fetch, SSE and wss", async () => {
-  const a = await ade();
+test("pairs with the right password: FSF loads over https and host tools work; the cookie reaches fetch, SSE and wss", async () => {
+  const a = await fsf();
   const l = await app();
   await openStep(l, a.origin, a.fingerprint());
   // Show / hide.
@@ -71,7 +71,7 @@ test("pairs with the right password: ADE loads over https and host tools work; t
   const page = await serverPage(l.app, a.httpsOrigin);
   await page.waitForLoadState("load");
   expect(page.url().startsWith(`${a.httpsOrigin}/`)).toBe(true);
-  await expect(page).toHaveTitle(/ADE/);
+  await expect(page).toHaveTitle(/FSF/);
   await expect(card(l)).toHaveCount(0);
   expect(a.devices().map((d) => d.name)).toEqual([os.hostname()]);
 
@@ -126,7 +126,7 @@ test("pairs with the right password: ADE loads over https and host tools work; t
 });
 
 test("a wrong password shows 'Wrong password.' and keeps the field focused; the right one then works", async () => {
-  const a = await ade();
+  const a = await fsf();
   const l = await app();
   await openStep(l, a.origin, a.fingerprint());
   await pair(l, "not the password");
@@ -145,7 +145,7 @@ test("a wrong password shows 'Wrong password.' and keeps the field focused; the 
 });
 
 test("too many wrong tries: 'Too many tries. Try again in N minutes.'", async () => {
-  const a = await ade();
+  const a = await fsf();
   const l = await app();
   await openStep(l, a.origin, a.fingerprint());
   for (let i = 0; i < 5; i++) {
@@ -159,7 +159,7 @@ test("too many wrong tries: 'Too many tries. Try again in N minutes.'", async ()
 });
 
 test("pairing turned off between hello and login says to run fsf password first", async () => {
-  const a = await ade();
+  const a = await fsf();
   const l = await app();
   await openStep(l, a.origin, a.fingerprint());
   const { rmSync } = await import("node:fs");
@@ -170,7 +170,7 @@ test("pairing turned off between hello and login says to run fsf password first"
 });
 
 test("a server that was paired and now has no password says to run fsf password, instead of asking for a token", async () => {
-  const a = await ade();
+  const a = await fsf();
   const l = await app();
   await openStep(l, a.origin, a.fingerprint());
   await pair(l, PASSWORD);
@@ -187,8 +187,8 @@ test("a server that was paired and now has no password says to run fsf password,
   await expect(card(l)).toHaveCount(0);
 });
 
-test("typing the https address of a self-signed ADE reaches the password step too", async () => {
-  const a = await ade();
+test("typing the https address of a self-signed FSF reaches the password step too", async () => {
+  const a = await fsf();
   const l = await app();
   await openStep(l, a.httpsOrigin, a.fingerprint());
   await pair(l, PASSWORD);
@@ -198,17 +198,17 @@ test("typing the https address of a self-signed ADE reaches the password step to
 });
 
 test("an older server with no pairing keeps the token sign-in, unchanged", async () => {
-  const a = await ade({ password: null });
+  const a = await fsf({ password: null });
   const l = await app();
   await connectByAddress(l.shell, `${a.origin}/?token=${a.token}`);
   await expect(card(l)).toHaveCount(0);
   const page = await serverPage(l.app, a.origin);
-  await expect(page).toHaveTitle(/ADE/);
+  await expect(page).toHaveTitle(/FSF/);
   expect(a.devices()).toEqual([]);
 });
 
 test("remember on survives an app restart; remember off does not", async () => {
-  const a = await ade();
+  const a = await fsf();
   let l = await app();
   await openStep(l, a.origin, a.fingerprint());
   await pair(l, PASSWORD);
@@ -228,7 +228,7 @@ test("remember on survives an app restart; remember off does not", async () => {
   expect(a.devices()).toHaveLength(1); // the same device: no second pairing
 
   // Remember off: a fresh app, the device is paired for this run only.
-  const b = await ade();
+  const b = await fsf();
   const m = await app();
   await openStep(m, b.origin, b.fingerprint());
   await pair(m, PASSWORD, { remember: false });
@@ -246,7 +246,7 @@ test("remember on survives an app restart; remember off does not", async () => {
 });
 
 test("no keyring (basic_text): remember on still keeps the key in memory only, and says so", async () => {
-  const a = await ade();
+  const a = await fsf();
   let l = await app({ env: { FSF_DESKTOP_TEST_KEYRING: "none" } });
   await expect(l.shell.locator('[data-role="keyring-warning"]')).toHaveText(NO_KEYRING);
   await openStep(l, a.origin, a.fingerprint());
@@ -267,7 +267,7 @@ test("no keyring (basic_text): remember on still keeps the key in memory only, a
 });
 
 test("removing the device on the server makes the app ask again, mid-session and after a restart", async () => {
-  const a = await ade();
+  const a = await fsf();
   let l = await app();
   await openStep(l, a.origin, a.fingerprint());
   await pair(l, PASSWORD);
@@ -300,7 +300,7 @@ test("removing the device on the server makes the app ask again, mid-session and
 });
 
 test("Forget this device asks the server to remove it, then deletes the key and the pin", async () => {
-  const a = await ade();
+  const a = await fsf();
   const l = await app();
   await openStep(l, a.origin, a.fingerprint());
   await pair(l, PASSWORD);
@@ -326,7 +326,7 @@ test("Forget this device asks the server to remove it, then deletes the key and 
 });
 
 test("Forget this device with the server unreachable still forgets here, and says it couldn't remove it there", async () => {
-  const a = await ade();
+  const a = await fsf();
   const l = await app();
   await openStep(l, a.origin, a.fingerprint());
   await pair(l, PASSWORD);
@@ -339,7 +339,7 @@ test("Forget this device with the server unreachable still forgets here, and say
 });
 
 test("a man in the middle with its own certificate: pairing fails, nothing is created or saved", async () => {
-  const a = await ade();
+  const a = await fsf();
   mitm = await startMitm(a.port);
   const l = await app();
   await connectByAddress(l.shell, mitm.origin);
@@ -358,7 +358,7 @@ test("a man in the middle with its own certificate: pairing fails, nothing is cr
 });
 
 test("a pinned partition refuses another certificate for the same host and accepts the pinned one", async () => {
-  const a = await ade();
+  const a = await fsf();
   mitm = await startMitm(a.port);
   const l = await app();
   await openStep(l, a.origin, a.fingerprint());
@@ -373,7 +373,7 @@ test("a pinned partition refuses another certificate for the same host and accep
 });
 
 test("a pinned server whose certificate changes: 'This isn't the server you paired with', never auto-accepted; forget and pair again recovers", async () => {
-  const a = await ade();
+  const a = await fsf();
   const l = await app();
   await openStep(l, a.origin, a.fingerprint());
   await pair(l, PASSWORD);

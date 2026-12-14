@@ -148,7 +148,7 @@ async function until(check, label, timeoutMs = 2000) {
 }
 
 const bases = new WeakMap();
-/** Serves the stream the way ADE does: upgrades on the HTTP server that serves the UI. */
+/** Serves the stream the way FSF does: upgrades on the HTTP server that serves the UI. */
 async function listen(t, server) {
   const http = createServer((req, res) => {
     res.writeHead(404);
@@ -223,8 +223,8 @@ test("rejects a bad token and a disallowed origin with 4401", async (t) => {
 
 test("issues an origin-relative /preview-stream URL and leaves other upgrades alone", async (t) => {
   const { server } = setup(t);
-  const url = new URL(server.url("p 1"), "http://ade.test");
-  assert.equal(url.origin, "http://ade.test");
+  const url = new URL(server.url("p 1"), "http://fsf.test");
+  assert.equal(url.origin, "http://fsf.test");
   assert.equal(url.pathname, "/preview-stream");
   assert.equal(url.searchParams.get("project"), "p 1");
   assert.match(url.searchParams.get("token"), /^[0-9a-f]{48}$/);

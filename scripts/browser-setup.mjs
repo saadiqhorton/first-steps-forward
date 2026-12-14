@@ -1,7 +1,7 @@
 // Adapted from T3 Code (https://github.com/pingdotgg/t3code): apps/server/src/cli/browser.ts.
 // Copyright (c) 2026 T3 Tools Inc. MIT License; see THIRD_PARTY_NOTICES.md.
 //
-// `npm run browser:setup`: sets up this Linux host for ADE's headless browser. Allows Chrome's
+// `npm run browser:setup`: sets up this Linux host for FSF's headless browser. Allows Chrome's
 // sandbox where AppArmor blocks it (Ubuntu 23.10+), and installs the shared libraries and fonts
 // the browser needs on apt-based systems. It explains what it would do, and asks to be run with
 // sudo when that needs root.
@@ -39,7 +39,7 @@ function runStep(step, command, args) {
 }
 
 /** Under sudo the process home is root's, so it falls back to the invoking user's ~/.fsf. */
-async function adeHome() {
+async function fsfHome() {
   const sudoUser = process.env.SUDO_USER;
   if (!sudoUser) return path.join(os.homedir(), ".fsf");
   const entry = await runCapture("getent", ["passwd", sudoUser]);
@@ -82,14 +82,14 @@ async function main() {
     return;
   }
   const isRoot = process.getuid?.() === 0;
-  // Root, unless sudo came from another user, is likely ADE's own account.
+  // Root, unless sudo came from another user, is likely FSF's own account.
   const rootWarning =
     isRoot && (process.env.SUDO_USER ?? "root") === "root" && !sandboxDisabled(process.env)
       ? rootError().message
       : undefined;
 
   const needsProfile = await sandboxBlocked();
-  const browser = await installedBrowser(await adeHome());
+  const browser = await installedBrowser(await fsfHome());
   const missing = browser ? await missingLibraries(browser) : [];
   const needsFonts = !(await fontAvailable());
   const hasApt = await fs.stat("/usr/bin/apt-get").then(

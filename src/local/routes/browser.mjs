@@ -331,7 +331,7 @@ export async function browser(ctx) {
     if (!project) return json(res, 404, { error: "Project not found." });
     if (req.method === "GET" && parts[3] === "local-servers" && parts.length === 4) {
       // Web servers already listening on this machine, as T3's preview empty state lists.
-      // ADE's own port is the request's; a project's managed dev server is listed separately.
+      // FSF's own port is the request's; a project's managed dev server is listed separately.
       const servers = await localServerDiscovery.scan([req.socket.localPort]);
       return json(res, 200, { servers });
     }

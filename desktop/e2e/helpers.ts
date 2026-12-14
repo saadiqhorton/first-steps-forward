@@ -1,6 +1,6 @@
 // Launch helpers for the Electron e2e tests. Every launch is isolated: HOME, USERPROFILE,
 // the XDG folders, TMPDIR and userData all live in a short folder under the repo's
-// test-tmp/ (Chromium's socket path limit is 107 bytes), the local ADE port is an
+// test-tmp/ (Chromium's socket path limit is 107 bytes), the local FSF port is an
 // ephemeral port (never 3100), and the keyring is never touched (--password-store=basic).
 import { _electron, expect, type ElectronApplication, type Page } from "@playwright/test";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -107,7 +107,7 @@ export async function launch(opts: LaunchOptions = {}): Promise<Launched> {
       await app.close().catch(() => undefined);
     },
     async close() {
-      // ADE started from the app outlives it by design; tests stop their fake one first.
+      // FSF started from the app outlives it by design; tests stop their fake one first.
       await main(app, (api) => api.reset()).catch(() => undefined);
       await app.close().catch(() => undefined);
       rmSync(root, { recursive: true, force: true });

@@ -1,4 +1,4 @@
-// Updating the ADE servers this app is connected to. The server owns the update (its
+// Updating the FSF servers this app is connected to. The server owns the update (its
 // `/api/update`, src/local/self-update.mjs: npm install, then restart once no agent is working);
 // this module only asks for its status, starts it, and follows it through the restart. Requests
 // go through that server's own partition session (its cookies, and for a paired server its
@@ -46,7 +46,7 @@ export function requestOf(fetchImpl: typeof fetch, origin: string): Request {
   return (path, init) =>
     fetchImpl(new URL(path, origin), {
       method: init?.method ?? "GET",
-      // ADE's Origin fence wants a request's Origin to match its own address (or be absent).
+      // FSF's Origin fence wants a request's Origin to match its own address (or be absent).
       headers: {
         accept: "application/json",
         ...(init?.method === "POST" ? { origin: new URL(origin).origin } : {}),
@@ -85,7 +85,7 @@ function needsYouOf(s: ServerUpdateStatus): ServerUpdateInfo["needsYou"] {
 
 /**
  * Display for one status answer when nothing is running from here. `local`: the server is this
- * computer's ADE, so an npx one can be updated from here by starting it again with @latest.
+ * computer's FSF, so an npx one can be updated from here by starting it again with @latest.
  */
 export function infoFromStatus(s: ServerUpdateStatus, local = false): ServerUpdateInfo {
   const needsYou = needsYouOf(s);
@@ -106,7 +106,7 @@ function retryingLine(s: ServerUpdateStatus, names: Map<string, string>): string
   return `Trying again with ${names.get(c.agentId) ?? c.agentId}${c.model ? ` · ${c.model}` : ""}`;
 }
 
-/** The same rule ADE uses to decide whether an agent can be tried (src/shared/agent-availability.mjs). */
+/** The same rule FSF uses to decide whether an agent can be tried (src/shared/agent-availability.mjs). */
 export function agentReadiness(a: { id?: unknown; installed?: unknown; signedIn?: unknown }): { ready: boolean; reason: string | null } {
   if (!a.installed) return { ready: false, reason: "Not installed" };
   if (!a.signedIn && a.id !== "opencode") return { ready: false, reason: "Not signed in" };
@@ -115,7 +115,7 @@ export function agentReadiness(a: { id?: unknown; installed?: unknown; signedIn?
 
 export type ServerUpdatesOptions = {
   get: Get;
-  /** This server is this computer's ADE (an npx one is updated by restarting it here). */
+  /** This server is this computer's FSF (an npx one is updated by restarting it here). */
   isLocal?: (id: string) => boolean;
   onChange(): void;
   /** How often to look while an update runs. */
@@ -160,7 +160,7 @@ export class ServerUpdates {
     this.#info.delete(id);
   }
 
-  /** Ask a server whether a newer ADE exists (`force`: ask the npm registry now). */
+  /** Ask a server whether a newer FSF exists (`force`: ask the npm registry now). */
   async check(id: string, force = false): Promise<void> {
     if (this.#busy(id)) return;
     try {
@@ -178,7 +178,7 @@ export class ServerUpdates {
   }
 
   /**
-   * An npx ADE on this computer: nothing is installed in place; `restart` stops it and starts
+   * An npx FSF on this computer: nothing is installed in place; `restart` stops it and starts
    * `npx …@latest`, and says which version answers then. Agents working: nothing changes and
    * `busy` goes back to the person to confirm.
    */
@@ -358,7 +358,7 @@ export class ServerUpdates {
     return { ok: true };
   }
 
-  /** The agents the server can run (ADE's own /api/bootstrap list) and whether each is ready. */
+  /** The agents the server can run (FSF's own /api/bootstrap list) and whether each is ready. */
   async agents(id: string): Promise<Answer<{ agents: ServerAgent[] }>> {
     try {
       const res = await this.#o.get(id, "/api/bootstrap");
@@ -381,7 +381,7 @@ export class ServerUpdates {
     }
   }
 
-  /** An agent's models from ADE's own /api/agents/:id/models; none listed means a model id can be typed. */
+  /** An agent's models from FSF's own /api/agents/:id/models; none listed means a model id can be typed. */
   async models(id: string, agentId: string): Promise<Answer<ServerModels>> {
     try {
       const res = await this.#o.get(id, `/api/agents/${encodeURIComponent(agentId)}/models`);

@@ -62,7 +62,7 @@ export function createWorkspaceAssistant({
   const running = new Map();
   const messageStream = createMessageStream(push, "assistant-message");
 
-  // Luna's folders live under the ADE data dir, never in the directory ADE
+  // Luna's folders live under the FSF data dir, never in the directory FSF
   // happened to be launched from. Chat shares the root; Work gets one folder
   // per chat, created only when a Work turn actually runs.
   const lunaRoot = () => path.join(dataDir, "luna");
@@ -86,7 +86,7 @@ export function createWorkspaceAssistant({
     return thread;
   };
 
-  /** Whether this agent's adapter actually receives ADE workspace tools in a workspace chat. */
+  /** Whether this agent's adapter actually receives FSF workspace tools in a workspace chat. */
   const adapterSupportsTools = (agent) => {
     const adapter = adapters[agent.id];
     if (!adapter) return false;

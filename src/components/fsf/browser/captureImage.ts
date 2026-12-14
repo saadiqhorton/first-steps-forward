@@ -1,4 +1,4 @@
-// ADE accepts images up to 10 MiB each and 20 MiB in one message.
+// FSF accepts images up to 10 MiB each and 20 MiB in one message.
 export const CAPTURE_IMAGE_LIMIT = 10 * 1024 * 1024;
 
 function canvasBlob(canvas: HTMLCanvasElement, type: string, quality?: number) {

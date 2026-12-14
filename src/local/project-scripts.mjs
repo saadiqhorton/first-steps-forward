@@ -1,4 +1,4 @@
-// What a project's package.json offers ADE: its package manager, the check
+// What a project's package.json offers FSF: its package manager, the check
 // scripts (typecheck, lint, test, e2e, build), and other service scripts the
 // agent should be told about. package.json is read fresh on every call.
 import { promises as fs } from "node:fs";

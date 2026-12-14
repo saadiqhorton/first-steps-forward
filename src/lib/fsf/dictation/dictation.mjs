@@ -40,9 +40,9 @@ const DESKTOP_BLOCKED =
 /**
  * User-facing message for a SpeechRecognition error code or getUserMedia DOMException name.
  * Returns null for codes that are not failures worth showing (aborted, no-speech).
- * `detail` is the error event's own message, used only for ADE Desktop's `speech-*` codes (a
+ * `detail` is the error event's own message, used only for FSF Desktop's `speech-*` codes (a
  * browser's codes keep their fixed wording); `desktop` swaps the browser-settings advice, which
- * ADE Desktop doesn't have, for its own.
+ * FSF Desktop doesn't have, for its own.
  */
 export function errorMessage(code, detail = "", desktop = false) {
   if (code === "aborted" || code === "no-speech") return null;

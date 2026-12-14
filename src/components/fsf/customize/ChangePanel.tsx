@@ -56,7 +56,7 @@ export function usePanelTab(change: Change) {
   useEffect(() => {
     if (failed) setTab("checks");
   }, [failed]);
-  // Kept: the preview is gone, so show what went into your ADE.
+  // Kept: the preview is gone, so show what went into your FSF.
   const kept = change.status === "kept";
   useEffect(() => {
     if (kept) setTab("changes");

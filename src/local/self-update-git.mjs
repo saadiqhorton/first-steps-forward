@@ -1,4 +1,4 @@
-// Updating an ADE that runs from a git checkout (`node scripts/start-local.mjs`, `npm run dev`).
+// Updating an FSF that runs from a git checkout (`node scripts/start-local.mjs`, `npm run dev`).
 // The repository may be connected to Lovable, so history is never rewritten: no stash, rebase,
 // merge, force or checkout happens here. A checkout is only ever fast-forwarded, and only when
 // it is clean, on a branch with an upstream, and has no commits of its own.
@@ -111,7 +111,7 @@ export const shortSha = short;
  * Fast-forward, install dependencies if the lockfile changed, build. On failure the checkout goes
  * back to where it was: `git reset --hard <old HEAD>` runs only when THIS update moved HEAD and the
  * tree was verified clean just before, so it discards nothing but our own fast-forward (it is the
- * only reset in ADE, and it never runs on a checkout we didn't move). Dependencies are reinstalled
+ * only reset in FSF, and it never runs on a checkout we didn't move). Dependencies are reinstalled
  * for the old lockfile if we had changed them, and the old build is made again.
  * @returns {Promise<{ ok: true, from: string, to: string } | { ok: false, error: string }>}
  */

@@ -1,4 +1,4 @@
-// Session turns end to end through ADE's API, with scripted stand-ins for the
+// Session turns end to end through FSF's API, with scripted stand-ins for the
 // JSON-lines agent CLIs (codex, opencode, pi) on PATH: real spawn, real
 // output parsing, real turn lifecycle.
 import test from "node:test";
@@ -101,7 +101,7 @@ const agentRow = (id, name, extra = {}) => ({
 });
 const agents = [
   agentRow("codex", "OpenAI Codex"),
-  // OpenCode can expose free models without provider login. Its CLI, not ADE's
+  // OpenCode can expose free models without provider login. Its CLI, not FSF's
   // cached authentication probe, decides whether a particular model can run.
   agentRow("opencode", "OpenCode", { signedIn: false }),
   agentRow("pi", "Pi Agent", { providers: ["anthropic"] }),
@@ -275,7 +275,7 @@ test("a Codex turn runs to ready with the agent's reply", { skip }, async () => 
   assert.ok(first.args.includes("workspace-write"));
   assert.match(promptOf(first), /^Safety instructions:/);
   assert.match(promptOf(first), /Task: tidy the readme wording$/);
-  // The agent browser tools reach ADE's real URL through Codex's MCP config, and tell ADE
+  // The agent browser tools reach FSF's real URL through Codex's MCP config, and tell FSF
   // which session asks.
   assert.ok(
     first.args.includes(
