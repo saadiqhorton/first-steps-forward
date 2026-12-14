@@ -6,7 +6,7 @@ import { failureFor, MISMATCH, PairError, WRONG_PASSWORD } from "./errors.ts";
 
 export type PairRequest = (path: "/api/pair/start" | "/api/pair/finish", json: unknown) => Promise<{ status: number; body: string; retryAfter?: string | undefined }>;
 
-export const CLIENT_IDENTITY = "ade";
+export const CLIENT_IDENTITY = "fsf";
 
 type Opaque = typeof import("@serenity-kit/opaque");
 let loading: Promise<Opaque> | null = null;
