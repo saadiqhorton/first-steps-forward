@@ -220,7 +220,7 @@ test(
     assert.equal(pending.launcher, false);
     const restart = await call("/api/customize/restart", {});
     assert.equal(restart.status, 409);
-    assert.match(restart.json.error, /run `ade`/);
+    assert.match(restart.json.error, /run `fsf`/);
   },
 );
 
