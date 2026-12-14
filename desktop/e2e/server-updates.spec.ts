@@ -44,8 +44,8 @@ test("a server with a newer ADE shows a quiet marker and an Update entry; updati
       { timeout: 30_000, intervals: [40] },
     )
     .toBe("Updated to 0.1.18");
-  expect([...seen].some((t) => /^Installing ADE 0\.1\.18/.test(t)), [...seen].join(" | ")).toBe(true);
-  expect([...seen].some((t) => /Updating… ADE will restart when agents are idle/.test(t)), [...seen].join(" | ")).toBe(true);
+  expect([...seen].some((t) => /^Installing FSF 0\.1\.18/.test(t)), [...seen].join(" | ")).toBe(true);
+  expect([...seen].some((t) => /Updating… FSF will restart when agents are idle/.test(t)), [...seen].join(" | ")).toBe(true);
   expect([...seen].some((t) => t === "Reconnecting…"), [...seen].join(" | ")).toBe(true);
   // Nothing newer is offered any more.
   await expect(item.locator("[data-role=update-available]")).toHaveCount(0);
@@ -53,7 +53,7 @@ test("a server with a newer ADE shows a quiet marker and an Update entry; updati
 });
 
 test("a source checkout says to git pull and has no update button, marker or menu entry", async () => {
-  const s = await startFixture({ name: "dev", hello: true, update: { canUpdate: false, message: "This ADE runs from a source checkout. Update it there with `git pull`." } });
+  const s = await startFixture({ name: "dev", hello: true, update: { canUpdate: false, message: "This FSF runs from a source checkout. Update it there with `git pull`." } });
   fixtures.push(s);
   l = await launch();
   const { shell } = l;
@@ -61,7 +61,7 @@ test("a source checkout says to git pull and has no update button, marker or men
   await expect(shell.locator("[data-role=update-available]")).toHaveCount(0);
   await shell.getByRole("button", { name: "About and updates" }).click();
   const panel = shell.locator("[data-role=about]");
-  await expect(panel.locator("[data-role=server-update-note]")).toHaveText("This ADE runs from a source checkout. Update it there with git pull.");
+  await expect(panel.locator("[data-role=server-update-note]")).toHaveText("This FSF runs from a source checkout. Update it there with git pull.");
   await expect(panel.locator("[data-role=server-update-start]")).toHaveCount(0);
   await shell.keyboard.press("Escape");
   await shell.getByRole("button", { name: /dev menu/ }).click();
@@ -91,7 +91,7 @@ const AGENTS = [
 const NEEDS = {
   from: "0.1.17",
   to: "0.1.18",
-  changes: [{ id: "c1", title: "Add a fourth line", reason: "It conflicts with ADE 0.1.18 in src/feature.txt.", agentId: "codex" }],
+  changes: [{ id: "c1", title: "Add a fourth line", reason: "It conflicts with FSF 0.1.18 in src/feature.txt.", agentId: "codex" }],
 };
 
 test("an update that needs you shows Customize's choices; another agent and model are sent to its retry route", async () => {
@@ -112,7 +112,7 @@ test("an update that needs you shows Customize's choices; another agent and mode
   await shell.getByRole("button", { name: "About and updates" }).click();
   const panel = shell.locator("[data-role=about]");
   await expect(panel.locator("[data-role=update-needs-you]")).toContainText("Update needs you on ");
-  await expect(panel.locator("[data-role=update-change-reason]")).toContainText("conflicts with ADE 0.1.18");
+  await expect(panel.locator("[data-role=update-change-reason]")).toContainText("conflicts with FSF 0.1.18");
   const agent = panel.locator("[data-role=update-agent]");
   // Defaults to the change's own agent; agents that can't run are greyed out with the reason.
   await expect(agent).toHaveValue("codex");

@@ -99,7 +99,7 @@ test("an ADE started elsewhere is asked to stop (POST /api/shutdown); agents wor
     assert.equal((await t.local.refresh()).status, "running");
     assert.equal(t.local.state.owned, false);
     const busy = await t.local.stopAny();
-    assert.deepEqual(busy, { ok: false, kind: "busy", working: 2, message: "2 agents are working. Stopping ADE stops them." });
+    assert.deepEqual(busy, { ok: false, kind: "busy", working: 2, message: "2 agents are working. Stopping FSF stops them." });
     assert.equal((await t.local.refresh()).status, "running", "nothing stopped without the person's yes");
     const forced = await t.local.stopAny({ force: true });
     assert.deepEqual(forced, { ok: true });
