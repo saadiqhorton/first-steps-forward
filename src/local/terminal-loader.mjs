@@ -14,7 +14,7 @@ export async function loadTerminal(load = () => import("./terminal.mjs")) {
   } catch (error) {
     const reason = error?.message ?? String(error);
     throw new Error(
-      `The built-in terminal is unavailable: node-pty could not be loaded on this platform (${reason}). Everything else in ADE works.`,
+      `The built-in terminal is unavailable: node-pty could not be loaded on this platform (${reason}). Everything else in FSF works.`,
     );
   }
 }

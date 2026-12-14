@@ -45,7 +45,7 @@ export function registerConnectors(
     } catch (error) {
       // A connector that cannot register must not vanish silently: the turn
       // still runs, and the Activity trace says why its tools are missing.
-      onError(`ADE connector "${name}" could not register: ${error?.message ?? error}`);
+      onError(`FSF connector "${name}" could not register: ${error?.message ?? error}`);
     }
   }
   return registered;

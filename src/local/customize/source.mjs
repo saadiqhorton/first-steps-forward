@@ -48,7 +48,7 @@ export async function resolveStock({ sourceRoot, run, env = process.env }) {
   return {
     available: false,
     version,
-    reason: "This copy of ADE does not include its source, so it cannot be customized.",
+    reason: "This copy of FSF does not include its source, so it cannot be customized.",
   };
 }
 
@@ -72,12 +72,12 @@ export async function exportStock(stock, dest, { run }) {
     });
     if (made.code !== 0)
       throw new Error(
-        `Could not read ADE's source: ${(made.stderr || made.stdout).trim().slice(-300)}`,
+        `Could not read FSF's source: ${(made.stderr || made.stdout).trim().slice(-300)}`,
       );
     const unpacked = await run("tar", ["-x", "-f", archive, "-C", dest]);
     if (unpacked.code !== 0)
       throw new Error(
-        `Could not unpack ADE's source: ${(unpacked.stderr || unpacked.stdout).trim().slice(-300)}`,
+        `Could not unpack FSF's source: ${(unpacked.stderr || unpacked.stdout).trim().slice(-300)}`,
       );
   } finally {
     await fs.rm(tmp, { recursive: true, force: true });

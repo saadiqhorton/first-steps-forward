@@ -320,7 +320,7 @@ export function createWorkspaceHandoffs({
         status: 400,
       });
     if (refuseRisk(request))
-      throw Object.assign(new Error("This request needs ADE's explicit project approval flow."), {
+      throw Object.assign(new Error("This request needs FSF's explicit project approval flow."), {
         status: 403,
       });
     const targetSession = target.sessionId ? sessionOf(target.sessionId) : null;

@@ -162,7 +162,7 @@ export function createCustomize({
       for (const change of data.changes)
         if (["working", "checking", "fixing"].includes(change.status)) {
           change.status = "needs-you";
-          change.reason = "ADE restarted while this was running.";
+          change.reason = "FSF restarted while this was running.";
         }
       await previews.reset();
       if (data.setup.status === "ready") await registerSelfProject(ctx);
@@ -198,7 +198,7 @@ export function createCustomize({
       data.setup = {
         status: "running",
         step: "copy",
-        progress: { done: 0, total: null, label: "Copying ADE's source" },
+        progress: { done: 0, total: null, label: "Copying FSF's source" },
       };
       ctx.changed();
       setupRun = runSetup(ctx).finally(() => (setupRun = null));

@@ -223,7 +223,7 @@ test("dev_server_start sends a proposed command with the session, and waiting is
   });
   assert.deepEqual(bodies[0], { command: "pyxplain-ui", cwd: "ui", port: 8000, sessionId: "s1" });
   assert.equal(waiting.isError, undefined);
-  assert.match(waiting.content[0].text, /^Waiting for the user to approve this dev command in ADE/);
+  assert.match(waiting.content[0].text, /^Waiting for the user to approve this dev command in FSF/);
   assert.match(waiting.content[0].text, /Still waiting/);
   await callTool("dev_server_start");
   assert.deepEqual(bodies[1], { sessionId: "s1" });
@@ -233,7 +233,7 @@ test("dev_server_start sends a proposed command with the session, and waiting is
     "cwd",
     "port",
   ]);
-  assert.match(tools.dev_server_start.description, /ADE asks the user to approve/);
+  assert.match(tools.dev_server_start.description, /FSF asks the user to approve/);
 });
 
 const SCRIPT = fileURLToPath(new URL("./computer-mcp.mjs", import.meta.url));

@@ -105,7 +105,7 @@ const piCli = defineCliAgent({
   steer: STEER_NATIVE,
   steerNote: steerNote(STEER_NATIVE),
   signIn: {
-    note: "Pi currently exposes sign-in through /login in its interactive TUI; it has no supported device-login command for ADE to launch. ADE does not collect or store provider credentials.",
+    note: "Pi currently exposes sign-in through /login in its interactive TUI; it has no supported device-login command for FSF to launch. FSF does not collect or store provider credentials.",
     command: "pi  →  /login",
   },
   harness: {
@@ -124,7 +124,7 @@ const piCli = defineCliAgent({
   authNote:
     "Pi provides /login inside its interactive TUI; it does not expose a supported browser/device login command for this UI. Sign in with `pi`, then choose /login.",
   installHint: "Install from https://pi.dev/",
-  tools: "read, edit, write, grep, find, ls (no shell), plus ADE's agent computer tools",
+  tools: "read, edit, write, grep, find, ls (no shell), plus FSF's agent computer tools",
   wireComputer,
   keepLog: piKeepLog,
   /**
@@ -194,7 +194,7 @@ const piCli = defineCliAgent({
       models,
       source: "live",
       command: "pi --offline --list-models",
-      note: "Pi's cached model catalog (no quota used) can list models from providers that are not READY for Pi. The READY provider count shown by ADE comes from Pi's auth check, not this model list. A listed model is not a guarantee of entitlement.",
+      note: "Pi's cached model catalog (no quota used) can list models from providers that are not READY for Pi. The READY provider count shown by FSF comes from Pi's auth check, not this model list. A listed model is not a guarantee of entitlement.",
     };
   },
   // Pi keeps each conversation in a session file under ADE's data folder.

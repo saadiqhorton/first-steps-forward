@@ -246,7 +246,7 @@ test("boot recovery stops an interrupted turn and forgets what died with it", { 
   assert.equal(s.status, "stopped");
   assert.equal(s.steerNow, undefined);
   assert.equal(s.pendingPermissions, undefined);
-  assert.ok(systemTexts(s).some((t) => t.startsWith("ADE restarted and stopped")));
+  assert.ok(systemTexts(s).some((t) => t.startsWith("FSF restarted and stopped")));
 });
 
 test("boot shrinks stored logs and the next save drops the old megabytes", { skip }, async () => {
@@ -843,7 +843,7 @@ test(
     // Without a dev script the agent proposes a command for the user to approve once.
     assert.match(
       prompt,
-      /no package\.json dev script and no approved dev command, propose one: call dev_server_start with command .* and cwd .*ADE asks the user to approve it once/,
+      /no package\.json dev script and no approved dev command, propose one: call dev_server_start with command .* and cwd .*FSF asks the user to approve it once/,
     );
     assert.match(
       prompt,
@@ -853,7 +853,7 @@ test(
     assert.match(prompt, /instead of asking the user which frontend port/);
     assert.match(
       prompt,
-      /Additional package scripts: dev:backend\. ADE does not verify whether these services are running/,
+      /Additional package scripts: dev:backend\. FSF does not verify whether these services are running/,
     );
     const manifest = session(id).manifest;
     assert.equal(manifest.agentComputer.available, true);

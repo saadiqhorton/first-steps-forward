@@ -102,12 +102,12 @@ export function createDevServers({ state, save }) {
         throw new DevCommandError("this project has no approved dev command any more");
       resolved = await resolveDevCommand(project.devCommand, project.path);
     } catch (error) {
-      return refuse(`ADE did not run the dev command: ${error.message}`);
+      return refuse(`FSF did not run the dev command: ${error.message}`);
     }
     if (resolved.port) {
       if (await probeConnection(resolved.port))
         return refuse(
-          `Port ${resolved.port} is already in use, so ADE did not start \`${resolved.command}\`. Stop whatever listens there first.`,
+          `Port ${resolved.port} is already in use, so FSF did not start \`${resolved.command}\`. Stop whatever listens there first.`,
         );
       proc.port = resolved.port;
     } else proc.port = await allocatePort();
@@ -140,7 +140,7 @@ export function createDevServers({ state, save }) {
       proc.port = 0;
       proc.output.push(
         alive
-          ? `The dev server did not accept a connection on port ${allocatedPort} within ${timeoutMs / 1000} seconds; ADE stopped it. Its output is above.`
+          ? `The dev server did not accept a connection on port ${allocatedPort} within ${timeoutMs / 1000} seconds; FSF stopped it. Its output is above.`
           : "The dev server exited before it could listen; its error output is above.",
       );
       proc.status = "stopped";

@@ -379,5 +379,5 @@ test("a connector Pi refuses is reported instead of disappearing silently", () =
     (message) => errors.push(message),
   );
   assert.deepEqual(names, ["ok"]);
-  assert.deepEqual(errors, ['ADE connector "exa" could not register: invalid server name']);
+  assert.deepEqual(errors, ['FSF connector "exa" could not register: invalid server name']);
 });

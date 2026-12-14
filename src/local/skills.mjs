@@ -50,7 +50,7 @@ export function skillRoots(projectPath, userHome = home()) {
     },
     {
       id: "ade-user",
-      label: "My ADE",
+      label: "My FSF",
       scope: "ade",
       editable: true,
       paths: [path.join(userHome, ".ade", "skills")],
@@ -82,7 +82,7 @@ function writableRoot(projectPath, rootId, userHome = home()) {
   const root = rootById(skillRoots(projectPath, userHome), rootId);
   if (!root) throw new SkillsError(404, "Unknown skills folder.");
   if (!root.editable)
-    throw new SkillsError(400, "That folder is read-only. Copy the skill into ADE first.");
+    throw new SkillsError(400, "That folder is read-only. Copy the skill into FSF first.");
   return root;
 }
 
@@ -449,7 +449,7 @@ export async function saveSkill(projectPath, input, userHome = home()) {
   if (renaming) {
     const from = path.join(rootPath, previous);
     if (!from.startsWith(rootPath + path.sep))
-      throw new SkillsError(400, "Choose a skill inside ADE.");
+      throw new SkillsError(400, "Choose a skill inside FSF.");
     if (!(await statOrNull(from))?.isDirectory()) throw new SkillsError(404, "Skill not found.");
     if (await statOrNull(target))
       throw new SkillsError(409, "A skill with that name already exists.");
@@ -669,7 +669,7 @@ export async function moveSkill(projectPath, rootId, sourceRootId, folder, userH
   if (!source?.editable)
     throw new SkillsError(
       400,
-      "This skill lives outside ADE's own folders. Copy it instead — ADE will not delete another client's files.",
+      "This skill lives outside FSF's own folders. Copy it instead — FSF will not delete another client's files.",
     );
   const moved = await copySkill(projectPath, rootId, sourceRootId, folder, userHome);
   await deleteSkill(projectPath, sourceRootId, folder, userHome);

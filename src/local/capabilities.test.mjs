@@ -60,7 +60,7 @@ test("optionCapabilities lists model options and the agent's own permission mode
   );
   assert.equal(
     openCode.permissionNotes.plan,
-    "OpenCode plan agent: file edits and shell commands need approval, which ADE's non-interactive runs decline.",
+    "OpenCode plan agent: file edits and shell commands need approval, which FSF's non-interactive runs decline.",
   );
 
   const pi = optionCapabilities(adapters.pi, {

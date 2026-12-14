@@ -609,7 +609,7 @@ async function writeWorkspace() {
   }
 }
 const saves = createSaveQueue(writeWorkspace, {
-  onError: (error) => console.warn("ADE could not save the workspace:", error),
+  onError: (error) => console.warn("FSF could not save the workspace:", error),
 });
 async function load() {
   try {
@@ -699,7 +699,7 @@ async function load() {
   try {
     await customAcpStore(DATA_DIR).load();
   } catch (error) {
-    console.warn("ADE could not load custom ACP harnesses:", error);
+    console.warn("FSF could not load custom ACP harnesses:", error);
   }
 }
 async function applyDiffToOpenSessions(project) {
@@ -739,7 +739,7 @@ function refreshBootstrapInBackground(activeProjectIds = []) {
         if (p.missing || !needsFullDiff.has(p.id)) continue;
         await applyDiffToOpenSessions(p);
       } catch (error) {
-        console.warn(`ADE background project refresh failed for ${p.path}:`, error);
+        console.warn(`FSF background project refresh failed for ${p.path}:`, error);
       }
     }
     const bootstrapChanged = beforeBootstrap !== JSON.stringify(bootstrapPayload());
@@ -751,7 +751,7 @@ function refreshBootstrapInBackground(activeProjectIds = []) {
       saveSoon();
     }
   })()
-    .catch((error) => console.warn("ADE background bootstrap refresh failed:", error))
+    .catch((error) => console.warn("FSF background bootstrap refresh failed:", error))
     .finally(() => {
       refreshingBootstrap = false;
     });
@@ -857,13 +857,13 @@ function agentComputerFor(project) {
   if (!computerContext(project))
     return {
       available: false,
-      note: "ADE's agent browser could not be connected this turn (the ADE URL is not known yet). Tell the user you could not test visually; ask them to reopen ADE and send a follow-up.",
+      note: "FSF's agent browser could not be connected this turn (the FSF URL is not known yet). Tell the user you could not test visually; ask them to reopen FSF and send a follow-up.",
     };
   return {
     available: true,
     screen: `${DEFAULT_VIEWPORT.width}x${DEFAULT_VIEWPORT.height}`,
     tools: COMPUTER_TOOLS.map((tool) => tool.name).join(", "),
-    note: "You have your own browser (headless Chrome on this machine) that the user watches live in ADE. To view or test the project: dev_server_start, then computer_open_url with the localhost URL it reports, then use browser_snapshot refs or screenshots, clicks, and typing to verify behavior like a human QA tester.",
+    note: "You have your own browser (headless Chrome on this machine) that the user watches live in FSF. To view or test the project: dev_server_start, then computer_open_url with the localhost URL it reports, then use browser_snapshot refs or screenshots, clicks, and typing to verify behavior like a human QA tester.",
   };
 }
 function isLoopbackAddress(address) {
@@ -1044,9 +1044,9 @@ export async function handle(req, res) {
     // including ADE_HOST without ADE_TOKEN, which start-local refuses to boot —
     // the strict loopback-only 403: without a token the address is never exposed.
     if (!EXPOSE_TOKEN() || (loopbackBind() && !proxiedRequest(req)))
-      return json(res, 403, { error: "ADE local API only accepts requests from this machine." });
+      return json(res, 403, { error: "FSF local API only accepts requests from this machine." });
     return json(res, 401, {
-      error: "ADE requires its access token for requests from other machines.",
+      error: "FSF requires its access token for requests from other machines.",
       authRequired: true,
     });
   }
@@ -1071,11 +1071,11 @@ export async function handle(req, res) {
   // Listing and removing paired devices decides who may run host tools, so it needs the same.
   if (parts[0] === "update" && !(isLoopbackPeer(req) || tlsDeviceAccepted(req)))
     return json(res, 403, {
-      error: "ADE can be updated only from this machine or from a paired device.",
+      error: "FSF can be updated only from this machine or from a paired device.",
     });
   if (parts[0] === "shutdown" && !(isLoopbackPeer(req) || tlsDeviceAccepted(req)))
     return json(res, 403, {
-      error: "ADE can be stopped only from this machine or from a paired device.",
+      error: "FSF can be stopped only from this machine or from a paired device.",
     });
   if (parts[0] === "devices" && !(isLoopbackPeer(req) || tlsDeviceAccepted(req)))
     return json(res, 403, {

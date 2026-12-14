@@ -57,13 +57,13 @@ export function createMuseAdapter(harness) {
     order: 5,
     steer: STEER_NATIVE,
     steerNote:
-      "Muse injects this into the current turn when its ACP path advertises steering. Otherwise ADE stops the turn and sends your message next.",
+      "Muse injects this into the current turn when its ACP path advertises steering. Otherwise FSF stops the turn and sends your message next.",
     harness,
     signIn: { note: "Muse Code signs in in your terminal and browser.", command: "muse login" },
     authMethod: "Muse Code account",
-    authNote: "Muse Code uses its own account login; ADE never collects credentials.",
+    authNote: "Muse Code uses its own account login; FSF never collects credentials.",
     installHint: "Install Muse Code from https://dev.meta.ai/docs/muse-code",
-    tools: "Muse Code tools under its own sandbox, with permission requests shown in ADE.",
+    tools: "Muse Code tools under its own sandbox, with permission requests shown in FSF.",
     permissions: ["manual", "build", "deny"],
     permissionLabels: {
       manual: "Ask before unmatched actions",

@@ -283,7 +283,7 @@ export function formatAttachmentPrompt(attachments) {
     (a) => `- ${a.name} (${a.mime}, ${formatSize(a.size)}): ${a.absPath}`,
   );
   return (
-    "\n\nThe user attached these files for this turn. They are stored by ADE outside the project. Read them as needed. Do not copy them into the repository unless the user asked.\n\n" +
+    "\n\nThe user attached these files for this turn. They are stored by FSF outside the project. Read them as needed. Do not copy them into the repository unless the user asked.\n\n" +
     lines.join("\n")
   );
 }

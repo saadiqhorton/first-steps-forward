@@ -15,7 +15,7 @@ test("a node-pty load failure is reported as the terminal being unavailable", as
     }),
     {
       message:
-        "The built-in terminal is unavailable: node-pty could not be loaded on this platform (Cannot find package 'node-pty'). Everything else in ADE works.",
+        "The built-in terminal is unavailable: node-pty could not be loaded on this platform (Cannot find package 'node-pty'). Everything else in FSF works.",
     },
   );
 });

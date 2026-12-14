@@ -32,7 +32,7 @@ export async function seedPreview(home) {
   await fs.mkdir(data, { recursive: true, mode: 0o700 });
   await fs.writeFile(
     path.join(project, "README.md"),
-    "# Sample project\n\nThis disposable project is for trying ADE changes. Its files are reset when the preview restarts.\n",
+    "# Sample project\n\nThis disposable project is for trying FSF changes. Its files are reset when the preview restarts.\n",
   );
   await fs.writeFile(
     path.join(project, "notes.md"),
@@ -253,8 +253,8 @@ export function createPreviews(
         status: "failed",
         ...(wasRunning ? {} : { step: "start" }),
         error: wasRunning
-          ? "Your version of ADE stopped on its own."
-          : "Your version of ADE stopped before it was ready.",
+          ? "Your version of FSF stopped on its own."
+          : "Your version of FSF stopped before it was ready.",
         output: tail(output),
       });
     });
@@ -277,7 +277,7 @@ export function createPreviews(
     set(change, {
       status: "failed",
       step: "start",
-      error: `Your version of ADE did not answer within ${Math.round(timeout / 1000)} seconds.`,
+      error: `Your version of FSF did not answer within ${Math.round(timeout / 1000)} seconds.`,
       output: tail(output),
     });
   }

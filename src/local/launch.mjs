@@ -25,10 +25,10 @@ export async function launchAde({
   const { port: bound } = /** @type {import("node:net").AddressInfo} */ (server.address());
   const url = `http://${host.includes(":") ? `[${host}]` : host}:${bound}`;
   if (isLoopbackHost(host)) {
-    log(`ADE is listening on ${url}`);
+    log(`FSF is listening on ${url}`);
   } else {
     log(
-      `ADE is listening on ${url} — token required from non-loopback clients (Authorization: Bearer <ADE_TOKEN>). Plain HTTP travels unencrypted; prefer a Tailscale address, or run \`tailscale serve --bg https / http://127.0.0.1:${bound}\` for HTTPS.`,
+      `FSF is listening on ${url} — token required from non-loopback clients (Authorization: Bearer <ADE_TOKEN>). Plain HTTP travels unencrypted; prefer a Tailscale address, or run \`tailscale serve --bg https / http://127.0.0.1:${bound}\` for HTTPS.`,
     );
   }
   return { server, url };

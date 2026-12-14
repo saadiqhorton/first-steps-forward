@@ -39,7 +39,7 @@ const agent = defineAcpAgent({
   order: 3,
   steer: STEER_NATIVE,
   steerNote:
-    "Grok injects this into the current turn when its ACP path advertises steering. Otherwise ADE stops the turn and sends your message next.",
+    "Grok injects this into the current turn when its ACP path advertises steering. Otherwise FSF stops the turn and sends your message next.",
   signIn: {
     note: "Grok Build signs in through its own browser or device flow. Credentials stay with Grok.",
     command: "grok login",
@@ -53,13 +53,13 @@ const agent = defineAcpAgent({
     selfUpdates: true,
   },
   permissionNotes: {
-    build: "Grok runs with its configured permissions and asks about actions in ADE.",
-    plan: "Grok plans without making changes; ADE declines edit and command requests.",
+    build: "Grok runs with its configured permissions and asks about actions in FSF.",
+    plan: "Grok plans without making changes; FSF declines edit and command requests.",
   },
   authMethod: "Grok account or xAI API key",
-  authNote: "Grok uses its own sign-in or XAI_API_KEY. ADE does not collect credentials.",
+  authNote: "Grok uses its own sign-in or XAI_API_KEY. FSF does not collect credentials.",
   installHint: "Install Grok Build from https://docs.x.ai/build/overview",
-  tools: "Grok Build tools and ADE's agent computer tools",
+  tools: "Grok Build tools and FSF's agent computer tools",
   modes: { build: ["default"], plan: ["plan"] },
   // Grok supports session/set_mode but does not consistently advertise modes.
   // A rejected call aborts the turn before the prompt.

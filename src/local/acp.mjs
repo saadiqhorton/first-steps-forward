@@ -260,7 +260,7 @@ async function initialize(call, name, clientVersion, acpAuth) {
   });
   if (init?.protocolVersion !== ACP_PROTOCOL_VERSION)
     throw new AcpError(
-      `${name} speaks ACP protocol version ${init?.protocolVersion ?? "(none)"}; ADE supports version ${ACP_PROTOCOL_VERSION}.`,
+      `${name} speaks ACP protocol version ${init?.protocolVersion ?? "(none)"}; FSF supports version ${ACP_PROTOCOL_VERSION}.`,
     );
   if (acpAuth) {
     const offered = new Set((init.authMethods ?? []).map((method) => method?.id));
@@ -355,7 +355,7 @@ function legacyModelRows(opened) {
 export async function listAcpModels({ child, name, cwd, sessionMeta, clientVersion, acpAuth }) {
   const rpc = createRpc(child.stdout, child.stdin, {
     onRequest(method) {
-      throw new AcpError(`ADE does not implement ${method}.`, METHOD_NOT_FOUND);
+      throw new AcpError(`FSF does not implement ${method}.`, METHOD_NOT_FOUND);
     },
   });
   watchExit(child, rpc, name, "before reporting its models.");
@@ -677,8 +677,8 @@ export async function runAcpTurn(options) {
       }
       on.notice(
         request.kind === "switch_mode"
-          ? `${name} asked to leave plan mode. ADE declined because this session is in Plan, which never edits files. To apply the plan, switch the session to Build and send a follow-up.`
-          : `${name} asked to ${PLAN_VERBS[request.kind] ?? "make a change"} (${request.title}). ADE declined because this session is in Plan, which is read-only.`,
+          ? `${name} asked to leave plan mode. FSF declined because this session is in Plan, which never edits files. To apply the plan, switch the session to Build and send a follow-up.`
+          : `${name} asked to ${PLAN_VERBS[request.kind] ?? "make a change"} (${request.title}). FSF declined because this session is in Plan, which is read-only.`,
       );
       return reject ? { outcome: "selected", optionId: reject.optionId } : { outcome: "cancelled" };
     }
@@ -691,8 +691,8 @@ export async function runAcpTurn(options) {
       on.log(JSON.stringify({ type: "permission", decision: "declined", title: request.title }));
       on.notice(
         request.kind === "switch_mode"
-          ? `${name} asked to leave the current mode. ADE declined because this session is set to Don't ask.`
-          : `${name} asked to ${PLAN_VERBS[request.kind] ?? "make a change"} (${request.title}). ADE declined because this session is set to Don't ask.`,
+          ? `${name} asked to leave the current mode. FSF declined because this session is set to Don't ask.`
+          : `${name} asked to ${PLAN_VERBS[request.kind] ?? "make a change"} (${request.title}). FSF declined because this session is set to Don't ask.`,
       );
       return reject ? { outcome: "selected", optionId: reject.optionId } : { outcome: "cancelled" };
     }
@@ -715,7 +715,7 @@ export async function runAcpTurn(options) {
       } catch {
         if (!skippedUpdate) {
           skippedUpdate = true;
-          on.log(`${name} sent an activity update ADE could not read; it was skipped.`);
+          on.log(`${name} sent an activity update FSF could not read; it was skipped.`);
         }
       }
     },
@@ -723,7 +723,7 @@ export async function runAcpTurn(options) {
       // Not gated on sessionId: an unanswerable request makes the agent deny
       // the tool, while showing it to the user is always the safe side.
       if (method === "session/request_permission") return { outcome: await decide(params) };
-      throw new AcpError(`ADE does not implement ${method}.`, METHOD_NOT_FOUND);
+      throw new AcpError(`FSF does not implement ${method}.`, METHOD_NOT_FOUND);
     },
     onInvalid(line) {
       on.log(clip(line, 500));
@@ -799,7 +799,7 @@ export async function runAcpTurn(options) {
       ? call("session/set_config_option", { sessionId, configId: modeOption.id, value: mode })
       : call("session/set_mode", { sessionId, modeId: mode }));
   else if (!mode && options.permission === "plan")
-    on.log(`${name} offers no plan mode; ADE declines edit and command requests itself.`);
+    on.log(`${name} offers no plan mode; FSF declines edit and command requests itself.`);
   else if (!mode && wanted.length && available.length)
     throw new AcpError(
       `${name} does not currently offer the selected permission mode "${options.permission}".`,

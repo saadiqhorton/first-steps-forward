@@ -40,7 +40,7 @@ export async function startProjectSession(ctx, data = {}) {
     throw Object.assign(new Error("Initial goal context is too long."), { status: 400 });
   if (UNSUPPORTED_RISK.test(`${request} ${goalContext} ${data.criteria ?? ""}`))
     throw Object.assign(
-      new Error("ADE cannot mediate this destructive or external action's approval flow yet."),
+      new Error("FSF cannot mediate this destructive or external action's approval flow yet."),
       { status: 403 },
     );
   const model = String(data.model ?? "").trim();
@@ -165,12 +165,12 @@ export async function sessionReads(ctx) {
     if (UNSUPPORTED_RISK.test(`${request} ${goalContext} ${data.criteria ?? ""}`))
       return json(res, 403, {
         error:
-          "This request appears to require a destructive or external action. ADE cannot mediate this CLI's per-action approval flow yet, so it will not start it. Use the agent CLI directly after reviewing the action's scope.",
+          "This request appears to require a destructive or external action. FSF cannot mediate this CLI's per-action approval flow yet, so it will not start it. Use the agent CLI directly after reviewing the action's scope.",
       });
     await projectInfo(project);
     if (project.missing)
       return json(res, 409, {
-        error: `The folder ${project.path} no longer exists on disk. Remove the project from ADE (Remove button) and re-add it.`,
+        error: `The folder ${project.path} no longer exists on disk. Remove the project from FSF (Remove button) and re-add it.`,
       });
     // Uncommitted work does not block a task: ADE records it as the
     // baseline, tells the agent to preserve it, and flags those files as

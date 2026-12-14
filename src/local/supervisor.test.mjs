@@ -145,7 +145,7 @@ test(
     }, "the restarted build");
     assert.equal(second.quiet, "1", "a restart does not print the links again");
     await waitFor(() => !alive(first.pid) && !alive(first.grandchild), "the old group to stop");
-    await waitFor(() => logs.includes("ADE restarted."), "the restart line");
+    await waitFor(() => logs.includes("FSF restarted."), "the restart line");
 
     await sup.stop();
     await waitFor(() => !alive(second.pid) && !alive(second.grandchild), "the group to stop");
@@ -211,7 +211,7 @@ test(
     assert.equal(saved.target, SHA3);
     assert.match(saved.error, /TypeError: broken by this change/);
     assert.equal(f.readJson("state.json").setup.status, "ready", "the rest of state is kept");
-    assert.ok(logs.some((line) => line.startsWith("Your version didn't start, so ADE went back.")));
+    assert.ok(logs.some((line) => line.startsWith("Your version didn't start, so FSF went back.")));
     await sup.stop();
   },
 );

@@ -125,7 +125,7 @@ async function createDirectory(parent, name) {
     if (error?.code === "EEXIST")
       throw new SourceError(409, `A file or folder named "${name}" already exists there.`);
     if (error?.code === "EACCES" || error?.code === "EPERM")
-      throw new SourceError(403, `ADE is not allowed to create folders in ${parent}.`);
+      throw new SourceError(403, `FSF is not allowed to create folders in ${parent}.`);
     throw new SourceError(400, `Could not create the folder: ${error?.message ?? error}`);
   }
   return target;
@@ -206,7 +206,7 @@ export async function cloneRepository({ run, url, parent, name, home }) {
     // is the partial clone.
     await fs.rm(destination, { recursive: true, force: true });
     if (result.code === 127)
-      throw new SourceError(501, "Git is not installed, so ADE cannot clone repositories.");
+      throw new SourceError(501, "Git is not installed, so FSF cannot clone repositories.");
     if (result.timedOut)
       throw new SourceError(504, "Cloning took longer than 10 minutes and was stopped.");
     const detail = clean(result.stderr);
