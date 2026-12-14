@@ -25,7 +25,7 @@ export function RemoveConfirm({
   const remove = useCustomizeAction((id: string) => removeChange(id));
   return (
     <div className="rounded-md border border-border bg-surface-muted px-3 py-3" role="group">
-      <p className="text-ui text-foreground">Remove “{change.title}” from your ADE?</p>
+      <p className="text-ui text-foreground">Remove “{change.title}” from your FSF?</p>
       <p className="mt-1 text-xs leading-5 text-[color:var(--text-secondary)]">
         It is taken out of your version. You can ask for it again later.
       </p>
@@ -73,7 +73,7 @@ export function KeptList({
   return (
     <section aria-label="Kept changes" className="space-y-3">
       <div className="flex items-baseline gap-2">
-        <h2 className="label-section">Kept in your ADE</h2>
+        <h2 className="label-section">Kept in your FSF</h2>
         {kept.length > 0 && (
           <span className="text-xs text-muted-foreground tabular-nums">{kept.length}</span>
         )}

@@ -171,7 +171,7 @@ export function DictationSpeechPrompt({
         <>
           <p className="font-medium text-foreground">Dictation needs a speech model</p>
           <p>
-            ADE Desktop turns your voice into text on this computer, so audio never leaves it. It
+            FSF Desktop turns your voice into text on this computer, so audio never leaves it. It
             needs a one-time download of the {status.modelName.toLowerCase()} (
             {formatMegabytes(status.sizeBytes)}, {status.license} licence).
           </p>

@@ -949,7 +949,7 @@ function renderEvent(event) {
             ? "You allowed"
             : event.decision === "rejected"
               ? "You rejected"
-              : "Declined by ADE (Plan is read-only)";
+              : "Declined by FSF (Plan is read-only)";
       return {
         tone: "system",
         kind: "permission",

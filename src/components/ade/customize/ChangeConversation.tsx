@@ -34,9 +34,9 @@ function fixPromptInfo(
   if (message.role !== "user") return null;
   const p = message.presentation as (Message["presentation"] & FixPresentation) | undefined;
   const meta = p?.fix ?? (p?.kind && /fix/i.test(p.kind) ? p : null);
-  const opening = /^ADE ran (its|the) checks/.test(message.text);
+  const opening = /^(ADE|FSF) ran (its|the) checks/.test(message.text);
   const line =
-    p?.kind === "ade" || p?.text?.startsWith("ADE sent")
+    p?.kind === "ade" || p?.text?.startsWith("ADE sent") || p?.text?.startsWith("FSF sent")
       ? p.text.replace(/\s*\(attempt (\d+) of (\d+)\)$/, " · attempt $1 of $2")
       : undefined;
   if (!meta && !opening && !line) return null;
@@ -68,7 +68,7 @@ function FixPromptRow({
   const n = info.attempt ?? attempt;
   const line =
     info.line ??
-    `ADE sent the failing ${names(info.checks)} output to the agent · attempt ${n} of ${info.max ?? MAX_FIX_ATTEMPTS}`;
+    `FSF sent the failing ${names(info.checks)} output to the agent · attempt ${n} of ${info.max ?? MAX_FIX_ATTEMPTS}`;
   return (
     <div className="py-1">
       <button

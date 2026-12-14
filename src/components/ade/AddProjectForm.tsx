@@ -10,10 +10,10 @@ type PathField = "folder" | "parent";
 
 const DESCRIPTIONS: Record<Mode, string> = {
   folder:
-    "A local directory on this machine. Project files stay in place; ADE stores only workspace metadata under ~/.ade.",
+    "A local directory on this machine. Project files stay in place; FSF stores only workspace metadata under ~/.ade.",
   clone:
     "Clone a Git repository into a folder on this machine and add it. Use owner/repo, a GitHub URL, or an SSH address.",
-  new: "Create a new folder on this machine and add it. ADE stores only workspace metadata under ~/.ade.",
+  new: "Create a new folder on this machine and add it. FSF stores only workspace metadata under ~/.ade.",
 };
 
 // Mirrors the server's naming of a clone, so the preview matches what is made.
@@ -268,7 +268,7 @@ export function AddProjectForm({
           )}
           <p className="mt-3 text-caption text-muted-foreground">
             Private repository? Sign in once with <code className="font-mono">gh auth login</code>{" "}
-            or use an SSH address — ADE never asks for or stores a password.
+            or use an SSH address — FSF never asks for or stores a password.
           </p>
         </>
       )}

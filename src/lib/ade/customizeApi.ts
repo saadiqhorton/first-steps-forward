@@ -150,7 +150,7 @@ async function call<T>(url: string, method = "GET", body?: unknown): Promise<T> 
     // A dev server or old local service answers unknown API paths with HTML.
     throw new CustomizeRequestError(
       response.ok
-        ? "The local service sent an answer ADE could not read."
+        ? "The local service sent an answer FSF could not read."
         : `The local service has no customization support (HTTP ${response.status}).`,
       response.status,
       !response.ok,

@@ -45,7 +45,7 @@ export function CustomizeGate({
     return (
       <Frame status="Local service disconnected">
         <p className="text-ui text-muted-foreground">
-          ADE's local service is not answering. Customize ADE needs it.
+          FSF's local service is not answering. Customize FSF needs it.
         </p>
       </Frame>
     );
@@ -67,11 +67,11 @@ export function CustomizeGate({
           />
           <div className="min-w-0">
             <p className="text-ui font-medium text-foreground">
-              {missing ? "This ADE can't customize itself yet" : "Customize ADE could not load"}
+              {missing ? "This FSF can't customize itself yet" : "Customize FSF could not load"}
             </p>
             <p className="mt-1 text-ui leading-5 text-[color:var(--text-secondary)]">
               {missing
-                ? "The local service running now has no customization support. Update ADE and start it again."
+                ? "The local service running now has no customization support. Update FSF and start it again."
                 : query.error.message}
             </p>
             {!missing && (
@@ -103,7 +103,7 @@ export function CustomizeGate({
               Customization isn't available here
             </p>
             <p className="mt-1 text-ui leading-5 text-[color:var(--text-secondary)]">
-              {state.unavailableReason ?? "ADE could not find its own source to copy."}
+              {state.unavailableReason ?? "FSF could not find its own source to copy."}
             </p>
           </div>
         </div>

@@ -32,7 +32,7 @@ const IDEAS = [
     title: "Add a keyboard shortcut",
     description: "Jump to Inbox from anywhere with a key combination.",
     descriptionClass: "max-w-64",
-    prompt: "Add a keyboard shortcut that opens Inbox from anywhere in ADE.",
+    prompt: "Add a keyboard shortcut that opens Inbox from anywhere in FSF.",
   },
 ];
 
@@ -132,9 +132,9 @@ export function CustomizeStart({ state }: { state: CustomizeState }) {
           <UpdateNotice state={state} />
         </div>
       )}
-      <h1 className="heading-display text-2xl @lg:text-3xl">What should ADE do differently?</h1>
+      <h1 className="heading-display text-2xl @lg:text-3xl">What should FSF do differently?</h1>
       <p className="mt-2 text-ui text-muted-foreground @lg:mt-3">
-        Describe a change and an agent builds it in your own copy of ADE
+        Describe a change and an agent builds it in your own copy of FSF
       </p>
 
       <div className="mt-9 @lg:mt-8">

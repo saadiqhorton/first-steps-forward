@@ -55,7 +55,7 @@ function useUpdateAction<T>(fn: (arg: T) => Promise<unknown>) {
   return { action, missing, error };
 }
 
-const NOT_HERE = "This ADE can't do that yet. Update ADE's local service and try again.";
+const NOT_HERE = "This FSF can't do that yet. Update FSF's local service and try again.";
 
 /**
  * A kept change that did not fit the new version, and the three ways forward. Without a change
@@ -133,7 +133,7 @@ export function NeedsYouCard({
         {change?.reason ??
           update.reason ??
           (change
-            ? `ADE ${update.to} changed a part this change uses.`
+            ? `FSF ${update.to} changed a part this change uses.`
             : "The update stopped before it finished.")}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -146,7 +146,7 @@ export function NeedsYouCard({
               aria-expanded={choosing}
               aria-controls={chooserId}
               title={
-                missing ? NOT_HERE : "Choose which agent re-applies this change to ADE " + update.to
+                missing ? NOT_HERE : "Choose which agent re-applies this change to FSF " + update.to
               }
               onClick={() => {
                 if (!choosing)
@@ -185,7 +185,7 @@ export function NeedsYouCard({
         <button
           type="button"
           disabled={busy || missing}
-          title={missing ? NOT_HERE : `Keep ADE ${update.from} with all your changes`}
+          title={missing ? NOT_HERE : `Keep FSF ${update.from} with all your changes`}
           onClick={() => {
             setAsked("stay");
             stay.action.mutate(undefined);
@@ -288,14 +288,14 @@ export function UpdateNotice({ state }: { state: CustomizeState }) {
         : "getting it ready";
   return (
     <section
-      aria-label={`ADE ${update.to}`}
+      aria-label={`FSF ${update.to}`}
       role={needsYou ? "alert" : "status"}
       className={`overflow-hidden rounded-md border border-border bg-surface-muted ${needsYou ? "border-l-2 border-l-amber" : ""}`}
     >
       <div className="flex min-h-10 items-center gap-3 px-4 py-2">
         <RowMark status={overallMark(update)} />
         <p className="min-w-0 flex-1 truncate text-ui text-foreground">
-          {done ? `On ADE ${update.to}` : `ADE ${update.to} is out`}
+          {done ? `On FSF ${update.to}` : `FSF ${update.to} is out`}
           <span className="text-[color:var(--text-secondary)]"> · {summary}</span>
         </p>
         <button
@@ -316,7 +316,7 @@ export function UpdateNotice({ state }: { state: CustomizeState }) {
         <div className="border-t border-border px-4 py-2">
           <p className="text-xs leading-5 text-[color:var(--text-secondary)]">
             {done
-              ? `Restart ADE to start using ${update.to}.`
+              ? `Restart FSF to start using ${update.to}.`
               : `You're still on ${update.from} with your changes until this finishes.`}
           </p>
           {total > 0 && (
@@ -353,7 +353,7 @@ export function UpdateNotice({ state }: { state: CustomizeState }) {
         <div className="border-t border-border px-4 py-3">
           <SwitchCard
             state={state}
-            title={`Ready on ADE ${update.to}. Restart ADE to start using it.`}
+            title={`Ready on FSF ${update.to}. Restart FSF to start using it.`}
           />
         </div>
       )}

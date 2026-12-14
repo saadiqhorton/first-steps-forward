@@ -13,17 +13,17 @@ const agentsWord = (n: number) => `${n} agent${n === 1 ? "" : "s"}`;
 /** Where kept changes stand: waiting for a restart, switching, or the switch failed. */
 export function switchNote(state: CustomizeState): string | null {
   const s = state.switch;
-  if (s.status === "pending") return "Kept · restart ADE to start using it";
+  if (s.status === "pending") return "Kept · restart FSF to start using it";
   if (s.status === "preparing") return "Kept · getting your version ready";
   if (s.status === "waiting")
     return s.waitingFor
-      ? `Kept · waiting for ${agentsWord(s.waitingFor)} to finish, then ADE restarts`
-      : "Kept · ADE restarts when the running agents finish";
-  if (s.status === "restarting") return "Restarting ADE on your version";
+      ? `Kept · waiting for ${agentsWord(s.waitingFor)} to finish, then FSF restarts`
+      : "Kept · FSF restarts when the running agents finish";
+  if (s.status === "restarting") return "Restarting FSF on your version";
   if (s.status === "failed")
     return s.step === "build"
-      ? "Your version couldn't be built, so ADE stays as it is"
-      : "Your version didn't start, so ADE went back";
+      ? "Your version couldn't be built, so FSF stays as it is"
+      : "Your version didn't start, so FSF went back";
   return null;
 }
 
@@ -61,7 +61,7 @@ export function changeDetail(change: Change, state: CustomizeState): string {
   const done = change.checks.filter((c) => c.status !== "pending" && c.status !== "running").length;
   switch (change.status) {
     case "working":
-      return "The agent is working in your private copy of ADE";
+      return "The agent is working in your private copy of FSF";
     case "checking":
       return change.checks.length
         ? `Running checks · ${done} of ${change.checks.length} done`
@@ -83,8 +83,8 @@ export function changeDetail(change: Change, state: CustomizeState): string {
       const note = switchNote(state);
       if (note) return note;
       return runningWithoutChanges(state)
-        ? "Kept · ADE is running without your changes"
-        : `You're on your version · ADE ${state.version} · ${kept} change${kept === 1 ? "" : "s"}`;
+        ? "Kept · FSF is running without your changes"
+        : `You're on your version · FSF ${state.version} · ${kept} change${kept === 1 ? "" : "s"}`;
     }
     case "removed":
       return "Removed from your version";

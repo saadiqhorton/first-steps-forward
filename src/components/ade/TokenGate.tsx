@@ -33,7 +33,7 @@ export function TokenGate({ onUnlocked }: { onUnlocked: () => Promise<void> }) {
       <div className="card-panel w-full max-w-sm p-6">
         <h1 className="text-xl font-medium">Unlock with the access token</h1>
         <p className="mt-2 text-ui leading-relaxed text-muted-foreground">
-          This ADE is shared with your other devices. Open the sign-in link ADE printed when it
+          This FSF is shared with your other devices. Open the sign-in link FSF printed when it
           started, or enter its access token here. This browser stays signed in.
         </p>
         <form onSubmit={submit} className="mt-4 space-y-3">
@@ -53,7 +53,7 @@ export function TokenGate({ onUnlocked }: { onUnlocked: () => Promise<void> }) {
             disabled={busy || !token.trim()}
             className="btn-amber btn-md w-full px-4"
           >
-            {busy ? "Checking…" : "Unlock ADE"}
+            {busy ? "Checking…" : "Unlock FSF"}
           </button>
         </form>
       </div>

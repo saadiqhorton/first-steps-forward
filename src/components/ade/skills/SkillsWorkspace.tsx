@@ -12,7 +12,7 @@ import { SkillImportDialog } from "@/components/ade/skills/SkillImportDialog";
 const FILTERS = [
   { value: "all", label: "All" },
   { value: "ade-project", label: "This project" },
-  { value: "ade-user", label: "My ADE" },
+  { value: "ade-user", label: "My FSF" },
   { value: "detected", label: "Found" },
 ];
 
@@ -90,7 +90,7 @@ export function SkillsWorkspace({ projectId }: { projectId: string }) {
             <div className="min-w-0">
               <h1 className="heading-display text-2xl @lg/workflows:text-3xl">Skills</h1>
               <p className="mt-3 max-w-[62ch] text-ui text-muted-foreground">
-                Instructions an agent loads on demand. ADE keeps its own skills in{" "}
+                Instructions an agent loads on demand. FSF keeps its own skills in{" "}
                 <code className="font-mono text-(length:--text-xs)">.ade/skills</code>, so nothing
                 depends on another client&apos;s folders. Import a <code>.skill</code> package or a
                 zip of skills, or write one here.
@@ -197,7 +197,7 @@ export function SkillsWorkspace({ projectId }: { projectId: string }) {
             setImporting(false);
             setNotice(
               `Imported ${imported.length} skill${imported.length === 1 ? "" : "s"} into ${
-                imported[0]?.location.split("/").slice(0, 2).join("/") ?? "ADE"
+                imported[0]?.location.split("/").slice(0, 2).join("/") ?? "FSF"
               }`,
             );
           }}

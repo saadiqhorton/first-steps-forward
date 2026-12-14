@@ -249,8 +249,8 @@ export function SkillDrawer({
           {skill.scope === "detected" && (
             <p className="mb-3 flex items-start gap-2 rounded-lg bg-foreground/[0.04] p-2 text-(length:--text-xs) text-muted-foreground">
               <Folder className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-              ADE only found this skill in {skillRootLabel(skill).toLowerCase()}. It is read-only
-              here: copy it into this project&apos;s own ADE folder to change it.
+              FSF only found this skill in {skillRootLabel(skill).toLowerCase()}. It is read-only
+              here: copy it into this project&apos;s own FSF folder to change it.
             </p>
           )}
 

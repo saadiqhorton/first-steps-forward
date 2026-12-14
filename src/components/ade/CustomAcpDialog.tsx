@@ -64,7 +64,7 @@ const FAILURE_COPY: Record<
 > = {
   "missing-binary": {
     title: "Command not found",
-    hint: "ADE could not find that executable on PATH. Use a name on PATH or an absolute path.",
+    hint: "FSF could not find that executable on PATH. Use a name on PATH or an absolute path.",
     icon: Unplug,
   },
   timeout: {
@@ -74,7 +74,7 @@ const FAILURE_COPY: Record<
   },
   protocol: {
     title: "This agent speaks a different ACP version",
-    hint: "ADE supports protocol version 1. The process reported another version.",
+    hint: "FSF supports protocol version 1. The process reported another version.",
     icon: AlertTriangle,
   },
   handshake: {
@@ -270,7 +270,7 @@ function CustomAcpForm({
               disabled={locked}
               label="Install command"
               itemName="Install command"
-              help="Optional argv ADE runs to install this harness. First item is the executable. Used when the command is missing, and as an override."
+              help="Optional argv FSF runs to install this harness. First item is the executable. Used when the command is missing, and as an override."
               firstPlaceholder="uv"
             />
             <ArgvFields
@@ -279,7 +279,7 @@ function CustomAcpForm({
               disabled={locked}
               label="Update command"
               itemName="Update command"
-              help="Optional argv ADE runs to update this harness. Overrides the detected package manager. First item is the executable."
+              help="Optional argv FSF runs to update this harness. Overrides the detected package manager. First item is the executable."
               firstPlaceholder="uv"
             />
             <ArgvFields
@@ -336,10 +336,10 @@ function DialogHeader({ state, editing }: { state: DialogState; editing: CustomA
           : "Add ACP harness";
   const description =
     state.phase === "validating"
-      ? "ADE is sending ACP initialize to this command. This is the same handshake built-in ACP agents use."
+      ? "FSF is sending ACP initialize to this command. This is the same handshake built-in ACP agents use."
       : state.phase === "saved"
         ? "The command answered initialize. It is in the picker next to the built-in agents."
-        : "A local command that speaks the Agent Client Protocol on stdin/stdout. ADE starts it with an argument array, never a shell. Environment values stay on this machine and are never shown again.";
+        : "A local command that speaks the Agent Client Protocol on stdin/stdout. FSF starts it with an argument array, never a shell. Environment values stay on this machine and are never shown again.";
   return (
     <>
       <DialogTitle className="pr-6 text-xl font-medium leading-snug">{title}</DialogTitle>
@@ -366,7 +366,7 @@ function ValidatingPanel({
       data-state="validating"
     >
       <TextShimmer as="p" className="text-ui text-muted-foreground">
-        {`${name || "This harness"} is starting. ADE waits up to 15 seconds for ACP initialize.`}
+        {`${name || "This harness"} is starting. FSF waits up to 15 seconds for ACP initialize.`}
       </TextShimmer>
       {line ? (
         <p className="truncate font-mono text-(length:--text-xs) text-muted-foreground">{line}</p>

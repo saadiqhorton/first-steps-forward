@@ -237,7 +237,7 @@ function FloatingBrowser({ dock }: { dock: RightDock }) {
             disabled={!canvas || !supportsBrowserPictureInPicture()}
             onClick={() => {
               if (!canvas) return;
-              void openBrowserPictureInPicture(canvas, "ADE browser").catch(() => undefined);
+              void openBrowserPictureInPicture(canvas, "FSF browser").catch(() => undefined);
             }}
             className={`${ICON_BUTTON} disabled:opacity-40`}
           >

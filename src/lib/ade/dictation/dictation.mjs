@@ -3,7 +3,7 @@
 export const NO_RECOGNITION =
   "This browser has no built-in speech recognition. Use Chrome, Edge or Safari.";
 export const NOT_SECURE =
-  "Dictation needs a secure link. Open ADE on this computer, or use its HTTPS (Tailscale) link.";
+  "Dictation needs a secure link. Open FSF on this computer, or use its HTTPS (Tailscale) link.";
 export const MIC_FALLBACK_NOTICE =
   "Your chosen microphone isn't connected, so dictation is using the system default.";
 
@@ -35,7 +35,7 @@ const MESSAGES = {
 };
 
 const DESKTOP_BLOCKED =
-  "Microphone access is blocked. Allow ADE Desktop to use the microphone in your system's privacy settings, then try again.";
+  "Microphone access is blocked. Allow FSF Desktop to use the microphone in your system's privacy settings, then try again.";
 
 /**
  * User-facing message for a SpeechRecognition error code or getUserMedia DOMException name.
@@ -49,7 +49,7 @@ export function errorMessage(code, detail = "", desktop = false) {
   if (typeof code === "string" && code.startsWith("speech-")) {
     if (code === "speech-model-missing")
       return "Speech model not downloaded. Download it to dictate.";
-    return detail || "ADE Desktop's speech recognition stopped.";
+    return detail || "FSF Desktop's speech recognition stopped.";
   }
   if (desktop && (code === "not-allowed" || code === "NotAllowedError" || code === "SecurityError"))
     return DESKTOP_BLOCKED;

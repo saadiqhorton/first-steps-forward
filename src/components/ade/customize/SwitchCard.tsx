@@ -55,11 +55,11 @@ export function StockNotice({
 }) {
   const detail = flag ? (
     <>
-      ADE was started with <Command>ade --stock</Command>. Start it normally to use your kept
+      FSF was started with <Command>ade --stock</Command>. Start it normally to use your kept
       changes again.
     </>
   ) : (
-    "The ADE running now does not include your kept changes."
+    "The FSF running now does not include your kept changes."
   );
   if (compact)
     return (
@@ -96,7 +96,7 @@ export function StockNotice({
 export function SwitchCard({
   state,
   kept = false,
-  title = "Kept in your ADE. Restart ADE to start using it.",
+  title = "Kept in your FSF. Restart FSF to start using it.",
 }: {
   state: CustomizeState;
   kept?: boolean;
@@ -131,12 +131,12 @@ export function SwitchCard({
               className="btn-amber btn-md mt-3 min-h-[var(--control-height-md)] px-4 @lg:min-h-0"
             >
               <RotateCw className="size-4" strokeWidth={1.5} aria-hidden />
-              {restart.isPending ? "Restarting…" : "Restart ADE"}
+              {restart.isPending ? "Restarting…" : "Restart FSF"}
             </button>
           </>
         ) : (
           <p className="mt-1 text-xs leading-6 text-[color:var(--text-secondary)]">
-            Stop ADE in the terminal it runs in (Ctrl+C), then start it again with{" "}
+            Stop FSF in the terminal it runs in (Ctrl+C), then start it again with{" "}
             <Command>{command}</Command>
           </p>
         )}
@@ -162,7 +162,7 @@ export function SwitchCard({
         <div className="min-w-0">
           <p className="text-ui text-foreground">
             {s.status === "restarting"
-              ? "Restarting ADE…"
+              ? "Restarting FSF…"
               : s.waitingFor
                 ? `Waiting for ${agentsWord(s.waitingFor)} to finish`
                 : "Waiting for running agents to finish"}
@@ -170,7 +170,7 @@ export function SwitchCard({
           <p className="mt-0.5 text-xs leading-5 text-[color:var(--text-secondary)]">
             {s.status === "restarting"
               ? "This page reconnects by itself."
-              : "Then ADE restarts on your version. Nothing is interrupted."}
+              : "Then FSF restarts on your version. Nothing is interrupted."}
           </p>
         </div>
       </div>
@@ -181,11 +181,11 @@ export function SwitchCard({
       <div className="rounded-md border border-danger/30 bg-danger/5 px-4 py-3" role="alert">
         <p className="text-ui font-medium text-foreground">
           {s.step === "build"
-            ? "Your version couldn't be built, so ADE stays as it is."
-            : "Your version didn't start, so ADE went back."}
+            ? "Your version couldn't be built, so FSF stays as it is."
+            : "Your version didn't start, so FSF went back."}
         </p>
         <p className="mt-1 text-xs leading-5 break-words text-[color:var(--text-secondary)]">
-          Reason: {s.error ?? "ADE did not answer after the restart."}
+          Reason: {s.error ?? "FSF did not answer after the restart."}
         </p>
         <p className="mt-1 text-xs leading-5 text-[color:var(--text-secondary)]">
           Remove the change that broke it, or start a new change to fix it.
@@ -198,7 +198,7 @@ export function SwitchCard({
             className="btn-quiet btn-sm mt-3 min-h-[var(--control-height-md)] px-4 font-medium @lg:min-h-0"
           >
             <RotateCw className="size-3.5" strokeWidth={1.5} aria-hidden />
-            {s.step === "build" ? "Try again" : "Restart ADE again"}
+            {s.step === "build" ? "Try again" : "Restart FSF again"}
           </button>
         )}
         {restartError && (
@@ -213,7 +213,7 @@ export function SwitchCard({
     return (
       <p className="flex items-center gap-2 text-xs text-teal-deep" role="status">
         <CircleCheck className="size-4 shrink-0 text-teal" strokeWidth={1.5} aria-hidden />
-        Kept and running in your ADE.
+        Kept and running in your FSF.
       </p>
     );
   return null;
@@ -257,11 +257,11 @@ export function RestartOverlay() {
           aria-hidden
         />
         <div className="min-w-0">
-          <p className="text-ui font-medium text-foreground">Restarting ADE…</p>
+          <p className="text-ui font-medium text-foreground">Restarting FSF…</p>
           <p className="mt-1 text-xs leading-5 text-[color:var(--text-secondary)]">
             {slow ? (
               <>
-                This is taking longer than usual. If ADE stays away, start it again with{" "}
+                This is taking longer than usual. If FSF stays away, start it again with{" "}
                 <Command>{START_COMMAND}</Command>
               </>
             ) : (

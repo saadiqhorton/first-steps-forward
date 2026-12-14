@@ -197,7 +197,7 @@ function ConnectorForm({
   const description =
     isPreset && preset
       ? `${preset.description.replace(/\.$/, "")}, from ${preset.url}.`
-      : "Any MCP server: a remote URL, or a command ADE starts on this machine for each turn.";
+      : "Any MCP server: a remote URL, or a command FSF starts on this machine for each turn.";
   const logo = isPreset ? PRESET_LOGOS[(preset?.id ?? editing?.preset)!] : null;
   const keySaved = !!editing?.keySet && !removeKey;
 
@@ -227,7 +227,7 @@ function ConnectorForm({
       <div className="mt-5 grid gap-5">
         {isPreset ? (
           <>
-            <Field label="Remote URL" help="ADE connects to it over Streamable HTTP.">
+            <Field label="Remote URL" help="FSF connects to it over Streamable HTTP.">
               <input
                 className={MONO_INPUT}
                 value={url}
@@ -324,7 +324,7 @@ function ConnectorForm({
             )}
             {transport === "http" ? (
               <>
-                <Field label="URL" help="ADE connects to it over Streamable HTTP.">
+                <Field label="URL" help="FSF connects to it over Streamable HTTP.">
                   <input
                     className={MONO_INPUT}
                     value={url}

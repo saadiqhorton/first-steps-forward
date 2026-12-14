@@ -60,7 +60,7 @@ export function ChangeHeader({
   const doesNotFit = updateRow?.status === "needs-you";
   const line = doesNotFit ? TONE_CLASS.attention : (keptTone ?? tone);
   const detail = doesNotFit
-    ? `Doesn't fit ADE ${state.update?.to ?? "the new version"} yet · choose what to do below`
+    ? `Doesn't fit FSF ${state.update?.to ?? "the new version"} yet · choose what to do below`
     : changeDetail(change, state);
   const started = Date.parse(change.createdAt);
   return (

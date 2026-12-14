@@ -54,14 +54,14 @@ function CustomizeIndex() {
           {(state) => (
             <div className="space-y-6">
               <section className="space-y-2">
-                <h1 className="heading-display text-xl">Your copy of ADE</h1>
+                <h1 className="heading-display text-xl">Your copy of FSF</h1>
                 <p className="text-ui text-muted-foreground">Version {state.version}</p>
                 <p className="text-ui text-muted-foreground">
                   {state.setup.status === "ready"
                     ? state.current.stock
-                      ? "ADE is running without your changes."
+                      ? "FSF is running without your changes."
                       : state.switch.status === "pending"
-                        ? "Restart ADE to start using your kept changes."
+                        ? "Restart FSF to start using your kept changes."
                         : "Your private copy is ready for changes."
                     : `Customization: ${SETUP_STATUS[state.setup.status]}.`}
                 </p>

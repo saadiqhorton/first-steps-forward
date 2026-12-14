@@ -59,7 +59,7 @@ export function PermissionRequestCard({
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
         The agent is paused until you answer.
-        {remembers && ` "Always" choices are saved by ${agentName} itself, not by ADE.`}
+        {remembers && ` "Always" choices are saved by ${agentName} itself, not by FSF.`}
       </p>
     </div>
   );

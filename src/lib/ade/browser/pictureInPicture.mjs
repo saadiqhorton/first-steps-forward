@@ -41,7 +41,7 @@ export function closeBrowserPictureInPicture() {
  * @param {HTMLCanvasElement} source
  * @param {string} [title]
  */
-export async function openBrowserPictureInPicture(source, title = "ADE browser") {
+export async function openBrowserPictureInPicture(source, title = "FSF browser") {
   closeBrowserPictureInPicture();
   const pip = api();
   if (!pip) throw new Error("This browser cannot open a picture-in-picture window.");

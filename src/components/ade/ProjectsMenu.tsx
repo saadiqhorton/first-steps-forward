@@ -27,8 +27,8 @@ export function ProjectsMenu({
   const removeActive = async () => {
     if (!active) return;
     const confirmed = await askConfirm({
-      title: `Remove ${active.name} from ADE?`,
-      description: `This deletes only ADE's metadata (sessions, process entries) for it — the folder ${active.path} and every file in it are untouched.`,
+      title: `Remove ${active.name} from FSF?`,
+      description: `This deletes only FSF's metadata (sessions, process entries) for it — the folder ${active.path} and every file in it are untouched.`,
       confirmLabel: "Remove",
     });
     if (!confirmed) return;
@@ -87,7 +87,7 @@ export function ProjectsMenu({
             <DropdownMenuItem asChild>
               <Link to="/workspace/customize" className="cursor-pointer gap-2 text-ui">
                 <Wrench className="size-4 text-muted-foreground" strokeWidth={1.5} aria-hidden />
-                Customize ADE
+                Customize FSF
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>

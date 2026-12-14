@@ -93,7 +93,7 @@ export function PreviewPanel({
         <>
           <p className="shrink-0 rounded-md border border-border bg-surface-muted px-3 py-2 text-ui leading-5 text-foreground">
             The sample project resets when the preview stops. Other folders you open are real and
-            can be changed; the preview can also use credentials available to ADE.
+            can be changed; the preview can also use credentials available to FSF.
           </p>
           <PreviewBrowser
             url={preview.url}
@@ -174,7 +174,7 @@ function NotTried({
         <p className="text-ui font-medium text-foreground">Try this change before you keep it</p>
         <p className="max-w-xs text-xs leading-5 text-[color:var(--text-secondary)]">
           {allowed
-            ? "Starts your changed ADE in a separate workspace with a disposable sample project."
+            ? "Starts your changed FSF in a separate workspace with a disposable sample project."
             : "You can try it when the agent and the checks finish."}
         </p>
         {allowed && (
@@ -195,7 +195,7 @@ function NotTried({
 
 const STEPS = [
   { id: "build", label: "Build this version" },
-  { id: "start", label: "Start ADE with a sample project" },
+  { id: "start", label: "Start FSF with a sample project" },
   { id: "open", label: "Open it here" },
 ] as const;
 
@@ -269,7 +269,7 @@ function Failed({
     preview.step === "build"
       ? "Stopped while building this version."
       : preview.step === "start"
-        ? "Stopped while starting ADE."
+        ? "Stopped while starting FSF."
         : null;
   return (
     <div className="rounded-md border border-danger/30 bg-danger/5 px-4 py-3" role="alert">
@@ -385,12 +385,12 @@ function PreviewSurface({
   const notice =
     error ??
     (status === "unavailable" || status === "error"
-      ? (computer.data?.detail ?? "ADE's browser cannot run here.")
+      ? (computer.data?.detail ?? "FSF's browser cannot run here.")
       : null);
   if (notice)
     return (
       <div className="rounded-md border border-border bg-surface-muted px-4 py-3 text-xs leading-5 text-muted-foreground">
-        <p className="text-foreground">The preview is running, but ADE's browser is not.</p>
+        <p className="text-foreground">The preview is running, but FSF's browser is not.</p>
         <p className="mt-1">{notice}</p>
         <p className="mt-1 font-mono">{url}</p>
       </div>
@@ -413,8 +413,8 @@ function PreviewSurface({
       <div className="flex items-center gap-2 rounded-md border border-border bg-surface-muted px-4 py-3 text-xs text-muted-foreground">
         <LoaderCircle className="size-4 animate-spin text-teal" strokeWidth={1.5} aria-hidden />
         {status === "installing"
-          ? "Installing ADE's browser. This happens once."
-          : "Opening ADE's browser"}
+          ? "Installing FSF's browser. This happens once."
+          : "Opening FSF's browser"}
       </div>
     );
 

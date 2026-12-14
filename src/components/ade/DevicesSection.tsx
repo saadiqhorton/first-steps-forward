@@ -80,8 +80,8 @@ export function DevicesSection() {
     const confirmed = await askConfirm({
       title: `Remove ${device.name}?`,
       description: device.current
-        ? "This is the device you're using. It will be disconnected and need the ADE password again."
-        : "It will need the ADE password to connect again.",
+        ? "This is the device you're using. It will be disconnected and need the FSF password again."
+        : "It will need the FSF password to connect again.",
       confirmLabel: "Remove",
     });
     if (confirmed) remove.mutate(device.id);
@@ -108,17 +108,17 @@ export function DevicesSection() {
         <div className="px-4 py-3">
           {hello.error ? (
             <p role="alert" className="text-xs leading-5 text-danger">
-              {messageOf(hello.error, "Could not load the ADE password status.")}
+              {messageOf(hello.error, "Could not load the FSF password status.")}
             </p>
           ) : info?.pairing ? (
             <p className="text-sm leading-5">
-              ADE password is on. ADE Desktop asks for it once per device.
+              FSF password is on. FSF Desktop asks for it once per device.
             </p>
           ) : info ? (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <p className="text-sm leading-5">
-                No ADE password yet. Run <code className="font-mono text-xs">ade password</code> on
-                this computer to let ADE Desktop pair.
+                No FSF password yet. Run <code className="font-mono text-xs">ade password</code> on
+                this computer to let FSF Desktop pair.
               </p>
               <button
                 type="button"
@@ -129,7 +129,7 @@ export function DevicesSection() {
               </button>
             </div>
           ) : (
-            <p className="text-xs leading-5 text-muted-foreground">Checking the ADE password...</p>
+            <p className="text-xs leading-5 text-muted-foreground">Checking the FSF password...</p>
           )}
           {info?.tls && info.fingerprint ? (
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
