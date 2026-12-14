@@ -37,7 +37,7 @@ export const selfProjectRecord = (ctx) => ({
   id: SELF_PROJECT_ID,
   kind: "ade-self",
   hidden: true,
-  name: "ADE (your copy)",
+  name: "FSF (your copy)",
   path: ctx.paths.source,
   branch: "mine",
   ahead: 0,
@@ -128,7 +128,7 @@ export async function runSetup(ctx) {
       `${IGNORED.join("\n")}\n`,
     );
     await git.must(["add", "-A"]);
-    await git.must(["commit", "--allow-empty", "-m", `ADE ${stock.version || "stock"}`]);
+    await git.must(["commit", "--allow-empty", "-m", `FSF ${stock.version || "stock"}`]);
     await git.must(["branch", "mine"]);
     await git.must(["checkout", "mine"]);
     data.installedDeps = await depsHash(paths.partial);

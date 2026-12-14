@@ -1,8 +1,8 @@
 const IDENTITY = [
   "-c",
-  "user.name=ADE",
+  "user.name=FSF",
   "-c",
-  "user.email=ade@localhost",
+  "user.email=fsf@localhost",
   "-c",
   "commit.gpgsign=false",
 ];

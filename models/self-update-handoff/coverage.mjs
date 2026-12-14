@@ -51,7 +51,7 @@ export const PINNED = Object.freeze({
   "src/local/self-update.mjs#runGitJob":
     "b34c15b098743cc01467605f1e5f2d49d9b8f3c918d3cac77c95dbf0ff97bc7b",
   "src/local/customize/update.mjs#createUpdater":
-    "5acf5ee04f200b8462e2611eeeb80a4ad6ccf2ba02e0df9c7476d31484ac37cd",
+    "1e01e5014b4364f9d310e35ace7b940020da970aab97bf1932e7a5ce11612b98",
   "src/local/customize/update.mjs#check":
     "12ea3a4d0a792bb4c2e0150d906171c0c159e95755ea27fd683a39dc407343e5",
   "src/local/customize/update.mjs#finish":

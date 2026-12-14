@@ -123,7 +123,7 @@ export function createUpdater(ctx) {
   async function recordedVersion() {
     if (ctx.data.stockVersion) return ctx.data.stockVersion;
     const subject = (await ctx.git(["log", "-1", "--format=%s", "stock"])).stdout.trim();
-    return /^ADE (\S+)/.exec(subject)?.[1] ?? "";
+    return /^FSF (\S+)/.exec(subject)?.[1] ?? "";
   }
 
   /** Kept changes still in effect, in the order they landed on `mine`. */
@@ -162,7 +162,7 @@ export function createUpdater(ctx) {
       await fs.rm(scratch, { recursive: true, force: true }).catch(() => {});
     }
     await wgit.must(["add", "-A"]);
-    await wgit.must(["commit", "--allow-empty", "-m", `ADE ${update().to}`]);
+    await wgit.must(["commit", "--allow-empty", "-m", `FSF ${update().to}`]);
     const sha = await wgit.must(["rev-parse", "HEAD"]);
     await ctx.git.must(["branch", "-f", IMPORT_BRANCH, sha]);
     return sha;
@@ -198,7 +198,7 @@ export function createUpdater(ctx) {
     const record = {
       ...selfProjectRecord(ctx),
       id: SELF_UPDATE_PROJECT_ID,
-      name: "ADE (update)",
+      name: "FSF (update)",
       path: work,
     };
     const existing = projects.find((project) => project.id === SELF_UPDATE_PROJECT_ID);

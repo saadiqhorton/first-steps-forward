@@ -226,7 +226,7 @@ test("kept changes are re-applied onto the new version by Customize, then ADE re
     "one\ntwo\nthree\nfour\n",
   );
   assert.equal(readFileSync(path.join(h.source, "src", "other.txt"), "utf8"), "new in 1.3.0\n");
-  assert.equal(git(h.source, "log", "-1", "--format=%s", "stock"), "ADE 1.3.0");
+  assert.equal(git(h.source, "log", "-1", "--format=%s", "stock"), "FSF 1.3.0");
   assert.equal(git(h.source, "rev-list", "--count", "stock..mine"), "1");
   assert.equal(
     h.started.filter((s) => s.projectId === "ade-self-update").length,
