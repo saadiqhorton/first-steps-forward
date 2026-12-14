@@ -125,7 +125,7 @@ test("--off deletes the pairing file and keeps the devices", async () => {
   assert.match(again.out.join(), /No FSF password was set/);
 });
 
-test("the ade command: password needs a terminal, --off works, and --off is not for other commands", () => {
+test("the fsf command: password needs a terminal, --off works, and --off is not for other commands", () => {
   const home = fresh();
   mkdirSync(path.join(home, ".ade"), { recursive: true });
   writeFileSync(path.join(home, ".ade", "pairing.json"), "{}");
@@ -134,7 +134,7 @@ test("the ade command: password needs a terminal, --off works, and --off is not 
     "..",
     "..",
     "bin",
-    "ade.mjs",
+    "fsf.mjs",
   );
   const env = { ...process.env, HOME: home, USERPROFILE: home };
   const spawn = (...args) =>
@@ -148,7 +148,7 @@ test("the ade command: password needs a terminal, --off works, and --off is not 
   assert.equal(existsSync(path.join(home, ".ade", "pairing.json")), false);
   const misuse = spawn("doctor", "--off");
   assert.equal(misuse.status, 1);
-  assert.match(misuse.stderr, /ade password/);
+  assert.match(misuse.stderr, /fsf password/);
 });
 
 test("readSecret never echoes what is typed, handles backspace, and Ctrl-C cancels", async () => {

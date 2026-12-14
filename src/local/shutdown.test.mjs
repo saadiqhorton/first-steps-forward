@@ -120,7 +120,7 @@ test("with an agent working: 409 and the count, unless forced", async () => {
   }
 });
 
-const bin = fileURLToPath(new URL("../../bin/ade.mjs", import.meta.url));
+const bin = fileURLToPath(new URL("../../bin/fsf.mjs", import.meta.url));
 
 async function freePort() {
   const server = net.createServer();

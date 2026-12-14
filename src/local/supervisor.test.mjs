@@ -1,4 +1,4 @@
-// The `ade` supervisor with fixture builds: each kept version's bin/ade.mjs is
+// The `ade` supervisor with fixture builds: each kept version's bin/fsf.mjs is
 // a tiny HTTP server that starts a grandchild (to prove the whole process
 // group stops) and asks for a restart over IPC on GET /restart (GET /stop: stop for good).
 import test from "node:test";
@@ -52,16 +52,16 @@ function fixture() {
     const dir = path.join(self, "builds", name);
     mkdirSync(path.join(dir, "bin"), { recursive: true });
     mkdirSync(path.join(dir, ".output", "public"), { recursive: true });
-    writeFileSync(path.join(dir, "bin", "ade.mjs"), code);
+    writeFileSync(path.join(dir, "bin", "fsf.mjs"), code);
     return dir;
   };
   const stockRoot = path.join(dataDir, "stock");
   mkdirSync(path.join(stockRoot, "bin"), { recursive: true });
-  writeFileSync(path.join(stockRoot, "bin", "ade.mjs"), SERVER);
+  writeFileSync(path.join(stockRoot, "bin", "fsf.mjs"), SERVER);
   mkdirSync(self, { recursive: true });
   const current = (value) => writeFileSync(path.join(self, "current.json"), JSON.stringify(value));
   const readJson = (name) => JSON.parse(readFileSync(path.join(self, name), "utf8"));
-  return { dataDir, build, current, readJson, stockBin: path.join(stockRoot, "bin", "ade.mjs") };
+  return { dataDir, build, current, readJson, stockBin: path.join(stockRoot, "bin", "fsf.mjs") };
 }
 
 const alive = (pid) => {
@@ -245,13 +245,13 @@ test(
     const build = path.join(f.dataDir, "self", "builds", SHA1);
     mkdirSync(path.join(build, "bin"), { recursive: true });
     mkdirSync(path.join(build, ".output", "public"), { recursive: true });
-    writeFileSync(path.join(build, "bin", "ade.mjs"), SERVER);
+    writeFileSync(path.join(build, "bin", "fsf.mjs"), SERVER);
     writeFileSync(
       path.join(f.dataDir, "self", "current.json"),
       JSON.stringify({ sha: SHA1, version: "1", previous: null }),
     );
     const port = await ephemeralPort();
-    const bin = fileURLToPath(new URL("../../bin/ade.mjs", import.meta.url));
+    const bin = fileURLToPath(new URL("../../bin/fsf.mjs", import.meta.url));
     let output = "";
     const ade = spawn(process.execPath, [bin, "--port", String(port)], {
       env: { ...process.env, HOME: userHome, USERPROFILE: userHome },
@@ -284,7 +284,7 @@ test(
   async () => {
     const userHome = mkdtempSync(path.join(os.tmpdir(), "ade-supervisor-orphan-"));
     const port = await ephemeralPort();
-    const bin = fileURLToPath(new URL("../../bin/ade.mjs", import.meta.url));
+    const bin = fileURLToPath(new URL("../../bin/fsf.mjs", import.meta.url));
     // A stand-in parent: spawn the real bin as a supervised child with IPC, then die.
     const parent = spawn(
       process.execPath,
@@ -331,13 +331,13 @@ test(
     const build = path.join(userHome, ".ade", "self", "builds", SHA1);
     mkdirSync(path.join(build, "bin"), { recursive: true });
     mkdirSync(path.join(build, ".output", "public"), { recursive: true });
-    writeFileSync(path.join(build, "bin", "ade.mjs"), SERVER);
+    writeFileSync(path.join(build, "bin", "fsf.mjs"), SERVER);
     writeFileSync(
       path.join(userHome, ".ade", "self", "current.json"),
       JSON.stringify({ sha: SHA1, version: "1", previous: null }),
     );
     const port = await ephemeralPort();
-    const bin = fileURLToPath(new URL("../../bin/ade.mjs", import.meta.url));
+    const bin = fileURLToPath(new URL("../../bin/fsf.mjs", import.meta.url));
     const ade = spawn(process.execPath, [bin, "--stock", "--port", String(port)], {
       env: { ...process.env, HOME: userHome, USERPROFILE: userHome },
       stdio: ["ignore", "ignore", "ignore"],
@@ -350,7 +350,7 @@ test(
       );
       assert.deepEqual(status.current, { stock: true, sha: null, withoutChanges: true });
       assert.equal(status.switch.launcher, false, "--stock never restarts into the kept version");
-      assert.equal(status.switch.command, `ade --port ${port}`);
+      assert.equal(status.switch.command, `fsf --port ${port}`);
       assert.equal((await ask(port)).who, undefined, "the kept build is not running");
     } finally {
       ade.kill("SIGTERM");

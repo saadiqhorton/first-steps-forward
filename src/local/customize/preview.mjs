@@ -77,7 +77,7 @@ function answers(url) {
 function runsLauncher(pid) {
   if (process.platform !== "linux") return true;
   try {
-    return readFileSync(`/proc/${pid}/cmdline`, "utf8").includes("ade.mjs");
+    return readFileSync(`/proc/${pid}/cmdline`, "utf8").includes("fsf.mjs");
   } catch {
     return false;
   }
@@ -210,7 +210,7 @@ export function createPreviews(
     });
     if (!isLive(change, gen)) return;
     const output = [];
-    const child = spawn(node, [path.join(source, "bin", "ade.mjs"), "--port", String(port)], {
+    const child = spawn(node, [path.join(source, "bin", "fsf.mjs"), "--port", String(port)], {
       cwd: source,
       env: previewEnv(home),
       stdio: ["ignore", "pipe", "pipe"],

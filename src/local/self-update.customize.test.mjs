@@ -112,11 +112,18 @@ async function harness({ newRelease }) {
   await customize.idle();
 
   // ADE's own install and the registry; `npm install -g` makes the new release the installed one.
-  const adeRoot = path.join(dataDir, "global", "lib", "node_modules", "@dezignerdrugz", "ade");
+  const adeRoot = path.join(
+    dataDir,
+    "global",
+    "lib",
+    "node_modules",
+    "@dezignerdrugz",
+    "first-steps-forward",
+  );
   mkdirSync(path.join(adeRoot, "bin"), { recursive: true });
   const setInstalled = (v) => {
     writeFileSync(path.join(adeRoot, "package.json"), JSON.stringify({ version: v }));
-    writeFileSync(path.join(adeRoot, "bin", "ade.mjs"), "process.exit(0)\n");
+    writeFileSync(path.join(adeRoot, "bin", "fsf.mjs"), "process.exit(0)\n");
   };
   setInstalled("1.2.3");
   const releaseDir = newRelease(root);

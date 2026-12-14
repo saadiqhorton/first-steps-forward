@@ -196,7 +196,7 @@ test("setup copies, installs with a throwaway HOME, saves stock and mine, hides 
   if (process.platform !== "win32")
     assert.equal(statSync(h.service.paths.state).mode & 0o777, 0o600);
   assert.deepEqual(status.current, { stock: true, sha: null });
-  assert.deepEqual(status.switch, { status: "idle", launcher: false, command: "ade" });
+  assert.deepEqual(status.switch, { status: "idle", launcher: false, command: "fsf" });
 });
 
 test("a failed install leaves no partial copy and keeps the real error", async () => {
@@ -456,7 +456,7 @@ test("keep squashes into mine and marks the switch pending", async () => {
   assert.equal(status.switch.status, "pending");
   assert.equal(status.switch.target, kept.commit);
   assert.equal(status.switch.launcher, false);
-  assert.equal(status.switch.command, "ade");
+  assert.equal(status.switch.command, "fsf");
   const build = path.join(h.service.paths.builds, kept.commit);
   assert.equal(
     readFileSync(path.join(build, ".output", "public", "_shell.html"), "utf8"),
@@ -466,7 +466,7 @@ test("keep squashes into mine and marks the switch pending", async () => {
     readFileSync(path.join(build, "src", "feature.txt"), "utf8"),
     "one\ntwo\nthree\nfour\n",
   );
-  assert.ok(existsSync(path.join(build, "bin", "ade.mjs")));
+  assert.ok(existsSync(path.join(build, "bin", "fsf.mjs")));
   assert.ok(existsSync(path.join(build, "node_modules")), "dependencies are linked from the copy");
   const current = JSON.parse(readFileSync(path.join(h.service.paths.root, "current.json"), "utf8"));
   assert.deepEqual(current, { sha: kept.commit, version: "1.2.3", previous: { sha: null } });
@@ -610,7 +610,7 @@ test("a restart with nothing new, or without a launcher, is refused plainly", as
   await plain.service.idle();
   await assert.rejects(plain.service.restart(), {
     status: 409,
-    message: "Restart FSF to use your changes: stop it and run `ade`.",
+    message: "Restart FSF to use your changes: stop it and run `fsf`.",
   });
 });
 
@@ -637,7 +637,7 @@ test("the next ADE reconciles the switch: restarted on the target, or --stock", 
     ready: false,
     dataDir: h.dataDir,
     sourceRoot: h.root,
-    launcher: () => ({ running: null, restart: null, stockFlag: true, command: "ade" }),
+    launcher: () => ({ running: null, restart: null, stockFlag: true, command: "fsf" }),
   });
   const without = await stock.service.status();
   assert.deepEqual(without.current, { stock: true, sha: null, withoutChanges: true });

@@ -22,7 +22,7 @@ process.env.USERPROFILE = home;
 const { createSelfUpdate, detectInstall, REGISTRY_CHECK_EVERY_MS } =
   await import("./self-update.mjs");
 
-/** A fake `bin/ade.mjs`: serves /api/hello on --port with its package's version; or throws, or never listens. */
+/** A fake `bin/fsf.mjs`: serves /api/hello on --port with its package's version; or throws, or never listens. */
 const fakeBin = (mode = "ok") => `import http from "node:http";
 import fs from "node:fs";
 ${mode === "throw" ? 'throw new Error("cannot load the server");' : ""}
@@ -42,11 +42,11 @@ async function fixture({
 } = {}) {
   const dir = mkdtempSync(path.join(home, "f-"));
   const globalRoot = path.join(dir, "lib", "node_modules");
-  const root = path.join(globalRoot, "@dezignerdrugz", "ade");
+  const root = path.join(globalRoot, "@dezignerdrugz", "first-steps-forward");
   const writeVersion = (v) => {
     mkdirSync(path.join(root, "bin"), { recursive: true });
     writeFileSync(path.join(root, "package.json"), JSON.stringify({ version: v }));
-    writeFileSync(path.join(root, "bin", "ade.mjs"), fakeBin());
+    writeFileSync(path.join(root, "bin", "fsf.mjs"), fakeBin());
   };
   writeVersion("0.1.17");
   const log = path.join(dir, "npm.log");
@@ -66,7 +66,7 @@ if (a[0] === "install") {
   const mode = v !== ${JSON.stringify(latest)} ? "ok" : ${brokenStart} ? "throw" : ${hangStart} ? "hang" : "ok";
   fs.mkdirSync(${JSON.stringify(path.join(root, "bin"))}, { recursive: true });
   fs.writeFileSync(${JSON.stringify(path.join(root, "package.json"))}, JSON.stringify({ version: v }));
-  fs.writeFileSync(${JSON.stringify(path.join(root, "bin", "ade.mjs"))}, FAKE[mode]);
+  fs.writeFileSync(${JSON.stringify(path.join(root, "bin", "fsf.mjs"))}, FAKE[mode]);
 }
 `,
   );
@@ -75,7 +75,7 @@ if (a[0] === "install") {
   const registry = http.createServer((req, res) => {
     hits.push(req.url);
     res.setHeader("content-type", "application/json");
-    res.end(JSON.stringify({ name: "@dezignerdrugz/ade", version: latest }));
+    res.end(JSON.stringify({ name: "@dezignerdrugz/first-steps-forward", version: latest }));
   });
   await new Promise((r) => registry.listen(0, "127.0.0.1", r));
   const env = {
@@ -116,7 +116,7 @@ test("a global npm install sees the newer version and caches the registry answer
   assert.equal(s.canUpdate, true);
   assert.equal(s.latest, "0.1.18");
   assert.equal(s.updateAvailable, true);
-  assert.deepEqual(f.hits, ["/@dezignerdrugz%2fade/latest"]);
+  assert.deepEqual(f.hits, ["/@dezignerdrugz%2ffirst-steps-forward/latest"]);
   await u.refresh();
   assert.equal(f.hits.length, 1, "a fresh answer is reused");
   await u.refresh({ force: true });
@@ -166,19 +166,26 @@ test("npx is not updated in place; starting it again with @latest is the update"
   const f = await fixture();
   const run = async () => ({ code: 0, stdout: path.join(f.dir, "elsewhere") + "\n", stderr: "" });
   const npx = await detectInstall({
-    root: path.join(f.dir, "_npx", "abc", "node_modules", "@dezignerdrugz", "ade"),
+    root: path.join(f.dir, "_npx", "abc", "node_modules", "@dezignerdrugz", "first-steps-forward"),
     npm: "npm",
     run,
     env: {},
   });
   assert.equal(npx.kind, "npx");
   assert.equal(npx.canUpdate, false);
-  assert.match(npx.message, /starts again with `npx @dezignerdrugz\/ade@latest`/);
+  assert.match(npx.message, /starts again with `npx @dezignerdrugz\/first-steps-forward@latest`/);
 });
 
 test("an npx ADE still asks the registry and reports the newer version, to restart into", async () => {
   const f = await fixture();
-  const root = path.join(f.dir, "_npx", "abc", "node_modules", "@dezignerdrugz", "ade");
+  const root = path.join(
+    f.dir,
+    "_npx",
+    "abc",
+    "node_modules",
+    "@dezignerdrugz",
+    "first-steps-forward",
+  );
   mkdirSync(root, { recursive: true });
   writeFileSync(path.join(root, "package.json"), JSON.stringify({ version: "0.1.17" }));
   const u = make({ ...f, root });
@@ -188,7 +195,7 @@ test("an npx ADE still asks the registry and reports the newer version, to resta
   assert.equal(s.updateBy, "restart-npx");
   assert.equal(s.latest, "0.1.18");
   assert.equal(s.updateAvailable, true);
-  assert.deepEqual(f.hits, ["/@dezignerdrugz%2fade/latest"]);
+  assert.deepEqual(f.hits, ["/@dezignerdrugz%2ffirst-steps-forward/latest"]);
   const r = await u.start();
   assert.equal(r.ok, false);
   assert.equal(r.code, 409);
@@ -198,11 +205,11 @@ test("an npx ADE still asks the registry and reports the newer version, to resta
 test("a project-local install is updated inside its project, without -g", async () => {
   const f = await fixture();
   const project = path.join(f.dir, "project");
-  const root = path.join(project, "node_modules", "@dezignerdrugz", "ade");
+  const root = path.join(project, "node_modules", "@dezignerdrugz", "first-steps-forward");
   mkdirSync(root, { recursive: true });
   writeFileSync(
     path.join(project, "package.json"),
-    JSON.stringify({ dependencies: { "@dezignerdrugz/ade": "^0.1.0" } }),
+    JSON.stringify({ dependencies: { "@dezignerdrugz/first-steps-forward": "^0.1.0" } }),
   );
   writeFileSync(path.join(root, "package.json"), JSON.stringify({ version: "0.1.17" }));
   const u = make({ ...f, root });
@@ -246,7 +253,7 @@ test("update: installs the exact version, then restarts only once no agent is wo
   assert.equal(f.installs().length, 1);
   assert.match(
     f.installs()[0],
-    /^install -g @dezignerdrugz\/ade@0\.1\.18 --registry http:\/\/127\.0\.0\.1:\d+$/,
+    /^install -g @dezignerdrugz\/first-steps-forward@0\.1\.18 --registry http:\/\/127\.0\.0\.1:\d+$/,
   );
   busy = 0;
   await u.settled();
@@ -309,7 +316,7 @@ test("two concurrent starts give one job; the second is told it is busy", async 
 test("a yarn-style or unlisted project folder is not an install ADE can update", async () => {
   const f = await fixture();
   const project = path.join(f.dir, "yarnproj");
-  const root = path.join(project, "node_modules", "@dezignerdrugz", "ade");
+  const root = path.join(project, "node_modules", "@dezignerdrugz", "first-steps-forward");
   mkdirSync(root, { recursive: true });
   const run = async () => ({ code: 0, stdout: path.join(f.dir, "elsewhere") + "\n", stderr: "" });
   for (const pkg of [{}, { dependencies: { other: "1" } }, null]) {
@@ -321,7 +328,7 @@ test("a yarn-style or unlisted project folder is not an install ADE can update",
   }
   writeFileSync(
     path.join(project, "package.json"),
-    JSON.stringify({ devDependencies: { "@dezignerdrugz/ade": "1" } }),
+    JSON.stringify({ devDependencies: { "@dezignerdrugz/first-steps-forward": "1" } }),
   );
   assert.equal((await detectInstall({ root, npm: "npm", run, env: {} })).kind, "project");
 });

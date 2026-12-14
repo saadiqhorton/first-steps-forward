@@ -1,12 +1,12 @@
 // Updating ADE itself, for ADE Desktop's "Update ADE on <server>". Customize ADE's updater
 // (customize/update.mjs) only re-applies kept changes onto a newer ADE that is already installed;
 // it never fetches one. This is the missing half, per install type:
-//   - global npm install: ask the npm registry, `npm install -g @dezignerdrugz/ade@<v>`;
+//   - global npm install: ask the npm registry, `npm install -g @dezignerdrugz/first-steps-forward@<v>`;
 //   - project-local npm install: the same, `npm install` inside that project;
 //   - git checkout (self-update-git.mjs): `git pull --ff-only` only when clean and not ahead,
 //     `npm ci` when the lockfile changed, `npm run build`, put back on failure;
 //   - npx: nothing to install. The registry is still asked, and the status says the update is
-//     a restart through `npx @dezignerdrugz/ade@latest` (`updateBy: "restart-npx"`), which ADE
+//     a restart through `npx @dezignerdrugz/first-steps-forward@latest` (`updateBy: "restart-npx"`), which ADE
 //     Desktop does for an npx ADE on its own computer.
 // Then, with kept Customize changes, Customize's own updater re-applies them onto the new base
 // (its agent, its checks) and its switch restarts ADE into the result; with none, ADE restarts
@@ -22,7 +22,7 @@ import { runCommand, spawnCommand, stopProcess } from "./spawn.mjs";
 import { ephemeralPort } from "./ports.mjs";
 import { gitFetch, gitStatus, gitUpdate, shortSha } from "./self-update-git.mjs";
 
-export const PACKAGE = "@dezignerdrugz/ade";
+export const PACKAGE = "@dezignerdrugz/first-steps-forward";
 export const DEFAULT_REGISTRY = "https://registry.npmjs.org";
 // How long an answer is trusted. The registry is one small GET, so a version published since
 // the last check shows up within half an hour; `git fetch` for a checkout is heavier.
@@ -157,7 +157,7 @@ export function createSelfUpdate({
         child = spawnCommand(
           process.execPath,
           [
-            path.join(dir, "bin", "ade.mjs"),
+            path.join(dir, "bin", "fsf.mjs"),
             "--stock",
             "--port",
             String(port),
@@ -226,7 +226,7 @@ export function createSelfUpdate({
   const restartHint = (info) =>
     info.kind === "checkout"
       ? `cd "${root}" && ${env.ADE_COMMAND || "node scripts/start-local.mjs"}`
-      : env.ADE_COMMAND || "ade";
+      : env.ADE_COMMAND || "fsf";
 
   async function fetchLatest() {
     const response = await fetchImpl(`${registry}/${PACKAGE.replace("/", "%2f")}/latest`, {

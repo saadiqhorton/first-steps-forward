@@ -219,7 +219,7 @@ test("a missing or stale build is built first, with the step reported", { skip }
 
 test("a change that breaks ADE's start fails with its last output lines", { skip }, async () => {
   const h = await harness({
-    edit: (dir) => writeFileSync(path.join(dir, "bin", "ade.mjs"), CRASHING_SERVER),
+    edit: (dir) => writeFileSync(path.join(dir, "bin", "fsf.mjs"), CRASHING_SERVER),
   });
   await h.service.startPreview(h.id);
   const failed = await h.reachPreview("failed");
@@ -253,7 +253,7 @@ test("a launcher that never answers times out and is stopped", { skip }, async (
     preview: { timeout: 800 },
     edit: (dir) =>
       writeFileSync(
-        path.join(dir, "bin", "ade.mjs"),
+        path.join(dir, "bin", "fsf.mjs"),
         "console.log('waiting');setInterval(() => {}, 1000);\n",
       ),
   });
@@ -312,12 +312,12 @@ test(
     const h = await harness();
     const source = realpathSync(h.service.paths.source);
     // Ours: a leftover launcher in the copy. Not ours: this test process (another cwd).
-    const leftover = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)", "bin/ade.mjs"], {
+    const leftover = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)", "bin/fsf.mjs"], {
       cwd: source,
       detached: true,
       stdio: "ignore",
     });
-    const stranger = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)", "bin/ade.mjs"], {
+    const stranger = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)", "bin/fsf.mjs"], {
       cwd: home,
       detached: true,
       stdio: "ignore",
