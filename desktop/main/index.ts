@@ -31,6 +31,7 @@ import {
 } from "./updater.ts";
 import { applyHarnessPath } from "../../src/local/harness-path.mjs";
 import { runCommand } from "../../src/local/spawn.mjs";
+import { userDataDir } from "./user-data.ts";
 
 const here = import.meta.dirname;
 const SHELL_SCHEME = "ade-shell";
@@ -72,9 +73,10 @@ function intEnv(name: string, fallback: number, min: number, max: number): numbe
   return n;
 }
 
-// Tests and side-by-side runs: a separate userData folder and local ADE port.
-if (process.env["ADE_DESKTOP_USER_DATA"])
-  app.setPath("userData", path.resolve(process.env["ADE_DESKTOP_USER_DATA"]));
+// userData stays appData/"ADE Desktop" whatever productName says (user-data.ts);
+// tests and side-by-side runs pick another folder with ADE_DESKTOP_USER_DATA.
+app.setPath("userData", userDataDir(app.getPath("appData"), process.env));
+// Tests and side-by-side runs: a separate local ADE port.
 const LOCAL_PORT = intEnv("ADE_DESKTOP_LOCAL_PORT", ADE_PORT, 1, 65535);
 const MAX_LIVE = intEnv("ADE_DESKTOP_MAX_LIVE", 4, 1, 32);
 
