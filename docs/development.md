@@ -33,4 +33,7 @@ npm run build
 npm run token-audit
 npm test
 npm run desktop:check
+npm run self-update-handoff:check
 ```
+
+The last one needs Java. See [Desktop development](desktop.md) for the desktop app.
