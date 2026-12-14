@@ -5,7 +5,7 @@
 import { _electron, expect, type ElectronApplication, type Page } from "@playwright/test";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { deadPort } from "../test/fixtures/ade-fixture.ts";
+import { deadPort } from "../test/fixtures/fsf-fixture.ts";
 
 export const DESKTOP = path.resolve(import.meta.dirname, "..");
 const REPO = path.dirname(DESKTOP);
@@ -27,9 +27,9 @@ export type Launched = {
 };
 
 export type LaunchOptions = {
-  /** Directories placed first on PATH (fake `ade` / `npx`). */
+  /** Directories placed first on PATH (fake `fsf` / `npx`). */
   pathFirst?: string[];
-  /** PATH is only `pathFirst` plus a dir holding `node`: no real ade or npx. */
+  /** PATH is only `pathFirst` plus a dir holding `node`: no real fsf or npx. */
   isolatedPath?: boolean;
   localPort?: number;
   maxLive?: number;

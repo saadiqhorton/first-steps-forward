@@ -1,9 +1,9 @@
-// ADE on this computer. If something ADE already answers on the local port, connect to
-// it instead of starting a second one. Otherwise find `ade` on PATH and spawn it with an
-// argv array (no shell); `npx -y @dezignerdrugz/ade@latest` only when the user confirmed it.
-// Stop: a process this instance started is killed; any other ADE is asked to stop
+// FSF on this computer. If something FSF already answers on the local port, connect to
+// it instead of starting a second one. Otherwise find `fsf` on PATH and spawn it with an
+// argv array (no shell); `npx -y @dezignerdrugz/first-steps-forward@latest` only when the user confirmed it.
+// Stop: a process this instance started is killed; any other FSF is asked to stop
 // (POST /api/shutdown), and one too old for that is stopped by its pid once its command
-// line says it is ADE (port-owner.ts). On quit ADE is left running, since an agent may be
+// line says it is FSF (port-owner.ts). On quit FSF is left running, since an agent may be
 // mid-turn: it is not tied to this app (detached on POSIX, see spawnOptionsFor) and writes
 // to a log file rather than to a pipe that would break when the app exits. That file's tail
 // is what the connect screen's Output view shows; nothing opens a terminal window.
@@ -14,13 +14,13 @@ import path from "node:path";
 import type { LocalState, StopLocalResult } from "../shared/types.ts";
 import { findOnPath } from "./find-bin.ts";
 import { stopPortOwner, type StopOwnerResult } from "./port-owner.ts";
-import { probeAde, type ProbeResult } from "./probe.ts";
+import { probeFsf, type ProbeResult } from "./probe.ts";
 import { requestOf } from "./server-update.ts";
 
 /** Always `@latest`: without a tag npx may reuse the copy it cached, an old version. */
-export const NPX_PACKAGE = "@dezignerdrugz/ade@latest";
+export const NPX_PACKAGE = "@dezignerdrugz/first-steps-forward@latest";
 
-export type LocalAdeOptions = {
+export type LocalFsfOptions = {
   port: number;
   logDir: string;
   env?: NodeJS.ProcessEnv;
@@ -32,7 +32,7 @@ export type LocalAdeOptions = {
   pollMs?: number;
   /** How often the Output tail is re-read while this instance owns an ADE. */
   tailMs?: number;
-  /** How long a stopped ADE may keep answering on the port. */
+  /** How long a stopped FSF may keep answering on the port. */
   stopTimeoutMs?: number;
   fetchImpl?: typeof fetch;
   stopPortOwner?: (port: number) => Promise<StopOwnerResult>;
@@ -43,8 +43,8 @@ const TAIL_LINES = 200;
 const TAIL_BYTES = 64 * 1024;
 
 /**
- * Spawn options for ADE. On Windows a detached child has no console, so cmd.exe (which runs
- * ade.cmd/npx.cmd) gives every console program it starts its own visible window. Not detached,
+ * Spawn options for FSF. On Windows a detached child has no console, so cmd.exe (which runs
+ * fsf.cmd/npx.cmd) gives every console program it starts its own visible window. Not detached,
  * the child gets one hidden console that all descendants inherit; the node processes outlive
  * the app anyway, since libuv's job object only kills the direct child. POSIX needs `detached`
  * for the process-group kill.
@@ -59,20 +59,20 @@ export function spawnOptionsFor(
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, "g");
 
-export class LocalAde {
+export class LocalFsf {
   readonly origin: string;
   readonly logFile: string;
-  #opts: Required<Omit<LocalAdeOptions, "onChange">> & Pick<LocalAdeOptions, "onChange">;
+  #opts: Required<Omit<LocalFsfOptions, "onChange">> & Pick<LocalFsfOptions, "onChange">;
   #state: LocalState;
   #child: ChildProcess | null = null;
   #startToken = 0;
   #tailTimer: NodeJS.Timeout | null = null;
 
-  constructor(opts: LocalAdeOptions) {
+  constructor(opts: LocalFsfOptions) {
     this.#opts = {
       env: process.env,
       platform: process.platform,
-      probe: (origin) => probeAde(origin, { timeoutMs: 1200 }),
+      probe: (origin) => probeFsf(origin, { timeoutMs: 1200 }),
       readyTimeoutMs: 60_000,
       npxReadyTimeoutMs: 180_000,
       pollMs: 400,
@@ -83,7 +83,7 @@ export class LocalAde {
       ...opts,
     };
     this.origin = `http://127.0.0.1:${opts.port}`;
-    this.logFile = path.join(opts.logDir, "local-ade.log");
+    this.logFile = path.join(opts.logDir, "local-fsf.log");
     this.#state = {
       port: opts.port,
       display: `localhost:${opts.port}`,
@@ -151,7 +151,7 @@ export class LocalAde {
     this.#set({ log, logFrom });
   }
 
-  /** Keep the tail fresh while this instance owns an ADE; the timer never keeps the app alive. */
+  /** Keep the tail fresh while this instance owns an FSF; the timer never keeps the app alive. */
   #watchLog() {
     if (this.#tailTimer) return;
     this.#tailTimer = setInterval(() => {
@@ -166,12 +166,12 @@ export class LocalAde {
     this.#tailTimer = null;
   }
 
-  /** Re-check whether ADE answers on the local port. Leaves a start in progress alone. */
+  /** Re-check whether FSF answers on the local port. Leaves a start in progress alone. */
   async refresh(): Promise<LocalState> {
     if (this.#state.status === "starting") return this.state;
     const result = await this.#opts.probe(this.origin);
     if (this.#status() === "starting") return this.state;
-    if (result.kind === "ade") {
+    if (result.kind === "fsf") {
       if (this.#state.status !== "running") this.#set({ status: "running", error: null });
     } else if (this.#state.status === "running" || this.#state.status === "checking") {
       this.#set({ status: "stopped", owned: this.#child !== null && this.#state.owned });
@@ -183,12 +183,12 @@ export class LocalAde {
   async start({ useNpx = false }: { useNpx?: boolean } = {}): Promise<LocalState> {
     if (this.#state.status === "starting") return this.state;
     const already = await this.#opts.probe(this.origin);
-    if (already.kind === "ade") {
+    if (already.kind === "fsf") {
       this.#set({ status: "running", error: null });
       return this.state;
     }
     const { env, platform, port } = this.#opts;
-    const bin = findOnPath(useNpx ? "npx" : "ade", { env, platform });
+    const bin = findOnPath(useNpx ? "npx" : "fsf", { env, platform });
     if (!bin) {
       if (useNpx)
         this.#set({
@@ -201,7 +201,7 @@ export class LocalAde {
         this.#set({
           status: "missing",
           via: null,
-          error: "`ade` isn't installed on this computer (not found on PATH).",
+          error: "`fsf` isn't installed on this computer (not found on PATH).",
           log: [],
         });
       return this.state;
@@ -216,7 +216,7 @@ export class LocalAde {
       closeSync(fd);
       this.#set({
         status: "failed",
-        via: useNpx ? "npx" : "ade",
+        via: useNpx ? "npx" : "fsf",
         error: `Couldn't start ${bin}: ${(error as Error).message}`,
         log: this.#tail(),
         logFrom: "here",
@@ -230,7 +230,7 @@ export class LocalAde {
     this.#set({
       status: "starting",
       owned: true,
-      via: useNpx ? "npx" : "ade",
+      via: useNpx ? "npx" : "fsf",
       error: null,
       log: [],
       logFrom: "here",
@@ -271,7 +271,7 @@ export class LocalAde {
     while (token === this.#startToken && this.#status() === "starting") {
       const result = await this.#opts.probe(this.origin);
       if (token !== this.#startToken || this.#status() !== "starting") break;
-      if (result.kind === "ade") {
+      if (result.kind === "fsf") {
         this.#set({ status: "running", error: null });
         this.#syncLog();
         break;
@@ -297,7 +297,7 @@ export class LocalAde {
     const pid = child.pid;
     if (!pid) return;
     if (this.#opts.platform === "win32") {
-      // The whole tree: `ade` supervises a server process. taskkill is
+      // The whole tree: `fsf` supervises a server process. taskkill is
       // best-effort; surface spawn failures instead of swallowing them.
       const killer = spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {
         stdio: "ignore",
@@ -319,7 +319,7 @@ export class LocalAde {
     }
   }
 
-  /** Stop ADE, but only the process this instance started. */
+  /** Stop FSF, but only the process this instance started. */
   async stop(): Promise<LocalState> {
     const child = this.#child;
     if (!this.#state.owned || !child) return this.state;
@@ -337,11 +337,11 @@ export class LocalAde {
     return this.state;
   }
 
-  /** Wait until nothing ADE answers on the port; false when it still does after the timeout. */
+  /** Wait until nothing FSF answers on the port; false when it still does after the timeout. */
   async #waitGone(): Promise<boolean> {
     const deadline = Date.now() + this.#opts.stopTimeoutMs;
     for (;;) {
-      if ((await this.#opts.probe(this.origin)).kind !== "ade") return true;
+      if ((await this.#opts.probe(this.origin)).kind !== "fsf") return true;
       if (Date.now() > deadline) return false;
       await new Promise((r) => setTimeout(r, this.#opts.pollMs));
     }
@@ -354,9 +354,9 @@ export class LocalAde {
   }
 
   /**
-   * Stop ADE on this computer, whoever started it. Started here: kill that process. Otherwise
+   * Stop FSF on this computer, whoever started it. Started here: kill that process. Otherwise
    * ask it (POST /api/shutdown over loopback; `busy` while agents work unless `force`), or, for an
-   * ADE too old to have that route, stop the verified ADE process on the port. Never a fake success.
+   * FSF too old to have that route, stop the verified FSF process on the port. Never a fake success.
    */
   async stopAny({ force = false }: { force?: boolean } = {}): Promise<StopLocalResult> {
     if (this.#state.owned && this.#child) {
@@ -366,7 +366,7 @@ export class LocalAde {
       return { ok: true };
     }
     const found = await this.#opts.probe(this.origin);
-    if (found.kind !== "ade") {
+    if (found.kind !== "fsf") {
       await this.refresh();
       return { ok: true };
     }

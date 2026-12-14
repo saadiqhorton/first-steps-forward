@@ -4,7 +4,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { startFixture, type Fixture } from "../test/fixtures/ade-fixture.ts";
+import { startFixture, type Fixture } from "../test/fixtures/fsf-fixture.ts";
 import { statusJson, type Peer } from "../test/fixtures/tailscale-status.ts";
 import { binDir, connectByAddress, launch, main, serverPage, tmpRoot, writeFakeTailscale, type Launched } from "./helpers.ts";
 

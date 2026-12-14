@@ -46,7 +46,7 @@ export const externalLimiter = new RateLimiter(3, 10_000);
 export function openExternal(url: string, viewKey: string | number = "app"): boolean {
   if (!isWebUrl(url)) return false;
   if (!externalLimiter.allow(viewKey)) {
-    console.warn(`ade-desktop: dropped an external open from view ${viewKey} (more than 3 in 10 seconds)`);
+    console.warn(`fsf-desktop: dropped an external open from view ${viewKey} (more than 3 in 10 seconds)`);
     return false;
   }
   // E2E runs record instead of opening the tester's real browser.
@@ -62,7 +62,7 @@ export function externalOpened(): string[] {
   return [...externalLog];
 }
 
-/** macOS asks the person once, the first time ADE Desktop uses the microphone; elsewhere there is no such step. */
+/** macOS asks the person once, the first time FSF Desktop uses the microphone; elsewhere there is no such step. */
 export async function systemMicAccess(): Promise<boolean> {
   if (process.platform !== "darwin") return true;
   const status = systemPreferences.getMediaAccessStatus("microphone");

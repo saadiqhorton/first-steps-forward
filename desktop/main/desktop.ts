@@ -22,13 +22,13 @@ import { fetchAttention } from "./attention.ts";
 import { Discovery } from "./discovery.ts";
 import { FakeLan, type LanBrowser } from "./lan.ts";
 import { LiveViewCap } from "./live-cap.ts";
-import { LocalAde } from "./local-ade.ts";
+import { LocalFsf } from "./local-fsf.ts";
 import { CredentialStore, credentialValue, type Credential, type Encryptor } from "./pairing/credentials.ts";
 import { PAIRING_OFF, PairError } from "./pairing/errors.ts";
 import { pinVerifyProc } from "./pairing/pin.ts";
 import { PairingService } from "./pairing/service.ts";
 import { endpointOf, pinnedRequest, type ObservedCertificate } from "./pairing/tls.ts";
-import { probeAde } from "./probe.ts";
+import { probeFsf } from "./probe.ts";
 import { DESKTOP_NAME } from "../shared/product-name.ts";
 import type { SpeechService } from "./speech/service.ts";
 import { CHECK_EVERY_MS, type Updater } from "./updater.ts";
@@ -74,7 +74,7 @@ type LiveView = {
   failed: boolean;
 };
 
-const UNREACHABLE = (display: string) => `Couldn't reach ${display}. Check FSF is running there with \`ade --remote\`.`;
+const UNREACHABLE = (display: string) => `Couldn't reach ${display}. Check FSF is running there with \`fsf --remote\`.`;
 
 export const partitionFor = (id: string) => `persist:server-${id}`;
 
@@ -94,7 +94,7 @@ const DEVICE_COOKIE = "ade_device";
 export class Desktop {
   readonly opts: DesktopOptions;
   readonly store: ServerStore;
-  readonly local: LocalAde;
+  readonly local: LocalFsf;
   readonly creds: CredentialStore;
   readonly pairing = new PairingService();
   readonly serverUpdates: ServerUpdates;
@@ -136,7 +136,7 @@ export class Desktop {
       },
     });
     this.#cap = new LiveViewCap(opts.maxLive);
-    this.local = new LocalAde({
+    this.local = new LocalFsf({
       port: opts.localPort,
       logDir: path.join(opts.userData, "logs"),
       onChange: () => this.push(),
@@ -265,8 +265,8 @@ export class Desktop {
     const loopback = this.store.list().filter((s) => s.id !== LOCAL_ID && isLoopbackHost(new URL(s.url).hostname));
     await Promise.all(
       loopback.map(async (s) => {
-        const r = await probeAde(s.url, { timeoutMs: 1200 }).catch(() => null);
-        if (r?.kind === "ade" && r.hello?.version && r.hello.version !== s.version) {
+        const r = await probeFsf(s.url, { timeoutMs: 1200 }).catch(() => null);
+        if (r?.kind === "fsf" && r.hello?.version && r.hello.version !== s.version) {
           this.store.upsert({ name: s.name, url: s.url, version: r.hello.version });
           this.push();
         }
@@ -603,8 +603,8 @@ export class Desktop {
     let announced: string | null = null;
     try {
       const { hostname, port } = endpointOf(server.url);
-      const probe = await probeAde(`http://${hostname.includes(":") ? `[${hostname}]` : hostname}:${port}`, { timeoutMs: 1500 });
-      if (probe.kind === "ade") announced = probe.hello?.fingerprint ?? null;
+      const probe = await probeFsf(`http://${hostname.includes(":") ? `[${hostname}]` : hostname}:${port}`, { timeoutMs: 1500 });
+      if (probe.kind === "fsf") announced = probe.hello?.fingerprint ?? null;
     } catch {
       /* the hint is optional */
     }
@@ -749,16 +749,16 @@ export class Desktop {
       this.openServer(LOCAL_ID, parsed.hasToken ? parsed.loadUrl.replace(parsed.origin, this.local.origin) : undefined);
       return { ok: true, id: LOCAL_ID };
     }
-    let result = await probeAde(parsed.origin);
+    let result = await probeFsf(parsed.origin);
     // A self-signed ADE typed as https://…: read its certificate, then ask it hello over that pin.
     if (result.kind === "unreachable" && parsed.origin.startsWith("https:") && /CERT|SELF_SIGNED|UNABLE_TO_VERIFY/i.test(result.reason))
       result = (await this.#probeSelfSigned(parsed.origin)) ?? result;
     if (result.kind === "unreachable")
       return { ok: false, kind: "unreachable", display: parsed.display, message: UNREACHABLE(parsed.display) };
-    if (result.kind === "not-ade")
+    if (result.kind === "not-fsf")
       return {
         ok: false,
-        kind: "not-ade",
+        kind: "not-fsf",
         display: parsed.display,
         message:
           result.status === 200
@@ -804,12 +804,12 @@ export class Desktop {
     return !clash ? baseName : hello?.name ? `${baseName} (${parsed.display})` : parsed.display;
   }
 
-  async #probeSelfSigned(origin: string): Promise<Awaited<ReturnType<typeof probeAde>> | null> {
+  async #probeSelfSigned(origin: string): Promise<Awaited<ReturnType<typeof probeFsf>> | null> {
     try {
       const cert = await this.pairing.observe(origin);
       const res = await pinnedRequest(origin, cert, { method: "GET", path: "/api/hello" });
       const hello = res.status === 200 ? parseHello(JSON.parse(res.body)) : null;
-      return hello ? { kind: "ade", title: "", hello } : null;
+      return hello ? { kind: "fsf", title: "", hello } : null;
     } catch {
       return null;
     }
@@ -825,7 +825,7 @@ export class Desktop {
     }
   }
 
-  /** Stop on "This computer": whoever started ADE (local-ade.ts stopAny). */
+  /** Stop on "This computer": whoever started FSF (local-fsf.ts stopAny). */
   async stopLocal(force = false): Promise<StopLocalResult> {
     return this.local.stopAny({ force });
   }
@@ -837,9 +837,9 @@ export class Desktop {
       if (!stopped.ok) return stopped.kind === "busy" ? { ok: false, working: stopped.working, error: stopped.message } : { ok: false, error: stopped.message };
       const st = await this.local.start({ useNpx: true });
       if (st.status !== "running") return { ok: false, error: st.error ?? "FSF didn't start again." };
-      const found = await probeAde(this.local.origin);
+      const found = await probeFsf(this.local.origin);
       if (this.#views.has(LOCAL_ID)) this.retry(LOCAL_ID);
-      return { ok: true, version: found.kind === "ade" ? (found.hello?.version ?? null) : null };
+      return { ok: true, version: found.kind === "fsf" ? (found.hello?.version ?? null) : null };
     });
   }
 

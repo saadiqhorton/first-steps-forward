@@ -3,7 +3,7 @@
 import { expect, test } from "@playwright/test";
 import { writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { startFixture } from "../test/fixtures/ade-fixture.ts";
+import { startFixture } from "../test/fixtures/fsf-fixture.ts";
 import { DESKTOP, connectByAddress, launch, main, serverPage } from "./helpers.ts";
 
 const OUT = path.join(DESKTOP, "test-results", "screens");

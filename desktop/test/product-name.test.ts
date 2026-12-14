@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { DESKTOP_NAME, PRODUCT_NAME, PRODUCT_SHORT_NAME } from "../shared/product-name.ts";
 
-test("ADE Desktop shows the same product names as the web app", () => {
+test("FSF Desktop shows the same product names as the web app", () => {
   assert.equal(PRODUCT_NAME, web.PRODUCT_NAME);
   assert.equal(PRODUCT_SHORT_NAME, web.PRODUCT_SHORT_NAME);
 });

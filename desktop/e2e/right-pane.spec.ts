@@ -1,18 +1,18 @@
-// ADE's right pane inside ADE Desktop, against a real ADE (see real-ade.ts). On Windows the pane
+// ADE's right pane inside FSF Desktop, against a real ADE (see real-fsf.ts). On Windows the pane
 // took nearly the whole window, squeezing the conversation to a sliver, and dragging its divider
 // went past the limits. Opens Home first (as the app does), moves to Conversations inside the
 // page, then drags the divider hard both ways: the page keeps its 480px floor and the divider
 // stops there, and dragging back shrinks the pane.
 import { expect, test, type Page } from "@playwright/test";
 import { launch, serverPage, type Launched } from "./helpers.ts";
-import { startRealAde, type RealAde } from "./real-ade.ts";
+import { startRealFsf, type RealFsf } from "./real-fsf.ts";
 
-let ade: RealAde | null = null;
+let fsf: RealFsf | null = null;
 let l: Launched | null = null;
 test.afterEach(async () => {
   await l?.close();
-  await ade?.stop();
-  l = ade = null;
+  await fsf?.stop();
+  l = fsf = null;
 });
 
 const widths = (page: Page) =>
@@ -33,12 +33,12 @@ async function dragDivider(page: Page, toX: number) {
 
 for (const zoom of [1, 0.9]) {
   test(`the right pane keeps its limits on open and while dragging (zoom ${zoom})`, async () => {
-    ade = await startRealAde({ password: null, project: "p-pane", host: "127.0.0.1" });
+    fsf = await startRealFsf({ password: null, project: "p-pane", host: "127.0.0.1" });
     // "This computer": the desktop finds the ADE already running on its local port.
-    l = await launch({ localPort: ade.port });
+    l = await launch({ localPort: fsf.port });
     await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1920, 1000));
     await l.shell.getByRole("region", { name: "This computer" }).getByRole("button", { name: "Connect" }).click({ timeout: 20_000 });
-    const page = await serverPage(l.app, ade.origin);
+    const page = await serverPage(l.app, fsf.origin);
     await l.app.evaluate(({ webContents }, z) => {
       for (const wc of webContents.getAllWebContents()) if (/^http:\/\/(127\.0\.0\.1|localhost):/.test(wc.getURL())) wc.setZoomFactor(z);
     }, zoom);

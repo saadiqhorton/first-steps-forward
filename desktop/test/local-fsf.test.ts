@@ -3,19 +3,19 @@ import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "n
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { LocalAde, spawnOptionsFor, type LocalAdeOptions } from "../main/local-ade.ts";
+import { LocalFsf, spawnOptionsFor, type LocalFsfOptions } from "../main/local-fsf.ts";
 import type { StopOwnerResult } from "../main/port-owner.ts";
-import { deadPort, startFixture } from "./fixtures/ade-fixture.ts";
-import { writeFakeBin } from "./fixtures/fake-ade.ts";
+import { deadPort, startFixture } from "./fixtures/fsf-fixture.ts";
+import { writeFakeBin } from "./fixtures/fake-fsf.ts";
 
 const posix = { skip: process.platform === "win32" };
 
-async function setup(names?: string[], extraEnv: Record<string, string> = {}, extra: Partial<LocalAdeOptions> = {}) {
+async function setup(names?: string[], extraEnv: Record<string, string> = {}, extra: Partial<LocalFsfOptions> = {}) {
   const root = mkdtempSync(path.join(os.tmpdir(), "local-"));
   const bin = writeFakeBin(path.join(root, "bin"), names);
   const port = await deadPort();
   const states: string[] = [];
-  const local = new LocalAde({
+  const local = new LocalFsf({
     port,
     logDir: path.join(root, "logs"),
     env: { PATH: bin, ...extraEnv },
@@ -27,16 +27,16 @@ async function setup(names?: string[], extraEnv: Record<string, string> = {}, ex
   return { root, port, local, states, done: () => rmSync(root, { recursive: true, force: true }) };
 }
 
-test("starts ade from PATH with an argv array, reports running, and stops only its own process", posix, async () => {
+test("starts fsf from PATH with an argv array, reports running, and stops only its own process", posix, async () => {
   const t = await setup();
   try {
     assert.equal((await t.local.refresh()).status, "stopped");
     const st = await t.local.start();
     assert.equal(st.status, "running");
     assert.equal(st.owned, true);
-    assert.equal(st.via, "ade");
+    assert.equal(st.via, "fsf");
     assert.ok(t.states.includes("starting"));
-    assert.ok(st.log.some((l) => l.includes(`ade --port ${t.port}`)), st.log.join("\n"));
+    assert.ok(st.log.some((l) => l.includes(`fsf --port ${t.port}`)), st.log.join("\n"));
     const stopped = await t.local.stop();
     assert.equal(stopped.status, "stopped");
     assert.equal((await t.local.refresh()).status, "stopped");
@@ -46,7 +46,7 @@ test("starts ade from PATH with an argv array, reports running, and stops only i
   }
 });
 
-test("ADE already answering: connect instead of starting, and never stop it", posix, async () => {
+test("FSF already answering: connect instead of starting, and never stop it", posix, async () => {
   const t = await setup();
   const fx = await startFixture({ port: t.port, name: "already" });
   try {
@@ -62,7 +62,7 @@ test("ADE already answering: connect instead of starting, and never stop it", po
   }
 });
 
-test("no ade on PATH is reported as missing; npx runs only when asked", posix, async () => {
+test("no fsf on PATH is reported as missing; npx runs only when asked", posix, async () => {
   const t = await setup(["npx"]);
   try {
     const st = await t.local.start();
@@ -72,15 +72,15 @@ test("no ade on PATH is reported as missing; npx runs only when asked", posix, a
     assert.equal(viaNpx.status, "running");
     assert.equal(viaNpx.via, "npx");
     // Always @latest: without a tag npx may start the old copy it cached.
-    assert.ok(viaNpx.log.some((l) => l.includes(`npx -y @dezignerdrugz/ade@latest --port ${t.port}`)), viaNpx.log.join("\n"));
+    assert.ok(viaNpx.log.some((l) => l.includes(`npx -y @dezignerdrugz/first-steps-forward@latest --port ${t.port}`)), viaNpx.log.join("\n"));
   } finally {
     await t.local.stop();
     t.done();
   }
 });
 
-test("a failing ade surfaces its exit code and output", posix, async () => {
-  const t = await setup(["ade"], { FAKE_ADE_FAIL: "1" });
+test("a failing fsf surfaces its exit code and output", posix, async () => {
+  const t = await setup(["fsf"], { FAKE_FSF_FAIL: "1" });
   try {
     const st = await t.local.start();
     assert.equal(st.status, "failed");
@@ -92,7 +92,7 @@ test("a failing ade surfaces its exit code and output", posix, async () => {
   }
 });
 
-test("an ADE started elsewhere is asked to stop (POST /api/shutdown); agents working asks first", async () => {
+test("an FSF started elsewhere is asked to stop (POST /api/shutdown); agents working asks first", async () => {
   const t = await setup([], {}, { stopTimeoutMs: 5000 });
   const fx = await startFixture({ port: t.port, name: "elsewhere", hello: true, shutdown: { working: 2 } });
   try {
@@ -112,9 +112,9 @@ test("an ADE started elsewhere is asked to stop (POST /api/shutdown); agents wor
   }
 });
 
-test("an ADE too old for the route is stopped through its verified process; a refusal is shown, not hidden", async () => {
+test("an FSF too old for the route is stopped through its verified process; a refusal is shown, not hidden", async () => {
   const calls: number[] = [];
-  let answer: (fx: { close(): Promise<void> }) => Promise<StopOwnerResult> = async () => ({ ok: false, message: "Port is used by `vite`, which isn't ADE, so ADE Desktop left it alone." });
+  let answer: (fx: { close(): Promise<void> }) => Promise<StopOwnerResult> = async () => ({ ok: false, message: "Port is used by `vite`, which isn't FSF, so FSF Desktop left it alone." });
   let fx = null as Awaited<ReturnType<typeof startFixture>> | null;
   const t = await setup([], {}, {
     stopTimeoutMs: 3000,
@@ -128,8 +128,8 @@ test("an ADE too old for the route is stopped through its verified process; a re
     await t.local.refresh();
     const refused = await t.local.stopAny();
     assert.equal(refused.ok, false);
-    assert.match((refused as { message: string }).message, /isn't ADE/);
-    assert.match(t.local.state.error ?? "", /isn't ADE/);
+    assert.match((refused as { message: string }).message, /isn't FSF/);
+    assert.match(t.local.state.error ?? "", /isn't FSF/);
     assert.equal((await t.local.refresh()).status, "running");
     answer = async (f) => {
       await f.close();
@@ -176,8 +176,8 @@ test("spawn options: no console window on Windows (not detached), process group 
     assert.deepEqual(spawnOptionsFor(platform, env, 7), { env, detached: true, windowsHide: true, stdio: ["ignore", 7, 7] });
 });
 
-test("the Output tail follows ADE while it runs, and stops being polled after stop()", posix, async () => {
-  const t = await setup(["ade"], { FAKE_ADE_LATER: "later: said after ready" }, { tailMs: 50 });
+test("the Output tail follows FSF while it runs, and stops being polled after stop()", posix, async () => {
+  const t = await setup(["fsf"], { FAKE_FSF_LATER: "later: said after ready" }, { tailMs: 50 });
   try {
     const st = await t.local.start();
     assert.equal(st.status, "running");

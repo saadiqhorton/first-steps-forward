@@ -1,4 +1,4 @@
-// ADE Desktop's own update, against a real generic feed on an ephemeral port (electron-updater
+// FSF Desktop's own update, against a real generic feed on an ephemeral port (electron-updater
 // itself runs; only the final quit-and-install is stubbed and counted).
 import { expect, test } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

@@ -19,7 +19,7 @@ function heading(p: PairingPrompt): string {
 function lede(p: PairingPrompt): string {
   if (p.reason === "revoked") return "Enter the FSF password to pair this device again.";
   if (p.reason === "repair") return "Its old certificate and device key were forgotten. Enter the FSF password to pair with it as it is now.";
-  return "The owner sets it on that computer with `ade password`. You enter it once on this device.";
+  return "The owner sets it on that computer with `fsf password`. You enter it once on this device.";
 }
 
 export function PasswordStep({ prompt, keyringWarning }: { prompt: PairingPrompt; keyringWarning: boolean }) {

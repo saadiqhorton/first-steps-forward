@@ -19,7 +19,7 @@ export class PairError extends Error {
 }
 
 export const WRONG_PASSWORD = "Wrong password.";
-export const PAIRING_OFF = "Pairing is off on that computer. Run `ade password` on it first.";
+export const PAIRING_OFF = "Pairing is off on that computer. Run `fsf password` on it first.";
 export const MISMATCH =
   "This isn't the server it says it is: its certificate doesn't match the one it announced. Nothing was paired.";
 
@@ -47,5 +47,5 @@ export function failureFor(status: number, body: unknown): PairError | null {
 /** A transport failure (nothing answered, timeout, reset), said honestly. */
 export function unreachableError(display: string, cause: unknown): PairError {
   const code = (cause as { code?: string } | null)?.code;
-  return new PairError("unreachable", `Couldn't reach ${display}${code ? ` (${code})` : ""}. Check FSF is running there with \`ade --remote\`.`);
+  return new PairError("unreachable", `Couldn't reach ${display}${code ? ` (${code})` : ""}. Check FSF is running there with \`fsf --remote\`.`);
 }

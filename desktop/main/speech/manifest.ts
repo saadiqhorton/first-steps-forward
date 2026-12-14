@@ -1,4 +1,4 @@
-// The speech model ADE Desktop can download. Everything is pinned: the Hugging Face commit in
+// The speech model FSF Desktop can download. Everything is pinned: the Hugging Face commit in
 // every URL, each file's size and SHA-256. A file that doesn't match is refused.
 //
 // Model: sherpa-onnx streaming Zipformer transducer, English (k2-fsa / next-gen Kaldi,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { countAttention, fetchAttention } from "../main/attention.ts";
-import { deadPort, startFixture } from "./fixtures/ade-fixture.ts";
+import { deadPort, startFixture } from "./fixtures/fsf-fixture.ts";
 
 test("counts sessions waiting on an approval, and only those", () => {
   assert.equal(

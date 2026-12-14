@@ -1,8 +1,8 @@
 # FSF Desktop
 
-An Electron app that connects to any FSF and shows that server's own web UI. Servers sit on a left rail, and Home and **+** open the connect screen. It can start FSF on this computer, finds ADEs on your network and on Tailscale, and updates itself and the servers it is connected to.
+An Electron app that connects to any FSF and shows that server's own web UI. Servers sit on a left rail, and Home and **+** open the connect screen. It can start FSF on this computer, finds FSF servers on your network and on Tailscale, and updates itself and the servers it is connected to.
 
-FSF Desktop does not include an FSF server. Run one on this computer (`npx @dezignerdrugz/ade`) or pair with one on another computer.
+FSF Desktop does not include an FSF server. Run one on this computer (`npx @dezignerdrugz/first-steps-forward`) or pair with one on another computer.
 
 ## Install
 
@@ -11,8 +11,8 @@ Installers for Linux (AppImage and tarball) and Windows are on the [Releases](ht
 **Linux, AppImage (any distro, supports updates)**
 
 ```sh
-chmod +x ADE-Desktop-<version>-linux-x86_64.AppImage
-./ADE-Desktop-<version>-linux-x86_64.AppImage
+chmod +x FSF-Desktop-<version>-linux-x86_64.AppImage
+./FSF-Desktop-<version>-linux-x86_64.AppImage
 ```
 
 AppImages need FUSE 2 (`libfuse.so.2`). **Arch-based systems ship `fuse3` only**, and
@@ -20,16 +20,16 @@ there the AppImage stops with `dlopen(): error loading libfuse.so.2`. Either run
 which needs no FUSE:
 
 ```sh
-./ADE-Desktop-<version>-linux-x86_64.AppImage --appimage-extract-and-run
+./FSF-Desktop-<version>-linux-x86_64.AppImage --appimage-extract-and-run
 ```
 
 or build the `PKGBUILD` below.
 
-**Linux, Arch (AUR package `ade-desktop-bin`)**
+**Linux, Arch (AUR package `fsf-desktop-bin`)**
 
-The repository has a `PKGBUILD` for the Linux tarball in [`packaging/aur/ade-desktop-bin`](../packaging/aur/ade-desktop-bin). It is not published on the AUR yet. Until it is, use the AppImage above, or build the package yourself with `makepkg -si` in that folder.
+The repository has a `PKGBUILD` for the Linux tarball in [`packaging/aur/fsf-desktop-bin`](../packaging/aur/fsf-desktop-bin). It is not published on the AUR yet. Until it is, use the AppImage above, or build the package yourself with `makepkg -si` in that folder.
 
-**Windows (NSIS installer)** Run `ADE-Desktop-Setup-<version>-win-x64.exe`. SmartScreen shows
+**Windows (NSIS installer)** Run `FSF-Desktop-Setup-<version>-win-x64.exe`. SmartScreen shows
 "Windows protected your PC": choose **More info**, then **Run anyway**.
 
 **macOS (DMG, universal)** No macOS installer is on the Releases page; build the DMG on a Mac (see [Desktop development](../docs/desktop.md#build-installers)). Then open the DMG and drag FSF Desktop to Applications. Because it's
@@ -37,16 +37,16 @@ unsigned, the first launch is refused: **right-click the app, choose Open, then 
 remove the quarantine flag once:
 
 ```sh
-xattr -dr com.apple.quarantine "/Applications/ADE Desktop.app"
+xattr -dr com.apple.quarantine "/Applications/FSF Desktop.app"
 ```
 
 To build an installer yourself, see [Desktop development](../docs/desktop.md).
 
 ## Use it
 
-**Connect to FSF on this computer.** On the connect screen, choose **This computer**. If FSF is already running on port 3100 the app connects to it. Otherwise it offers to start `ade` for you, or to run it with `npx` after you confirm. Quitting the app leaves FSF running.
+**Connect to FSF on this computer.** On the connect screen, choose **This computer**. If FSF is already running on port 3100 the app connects to it. Otherwise it offers to start `fsf` for you, or to run it with `npx` after you confirm. Quitting the app leaves FSF running.
 
-**Connect to FSF on another computer.** On that computer run `ade password`, then `ade --remote`. In FSF Desktop, pick it under **On your network** or type its address. Compare the certificate shown with **Settings, Devices** on that computer, then enter the password. Remove a device in that FSF's **Settings, Devices**, and turn pairing off with `ade password --off`. See [Remote access](../docs/remote-access.md).
+**Connect to FSF on another computer.** On that computer run `fsf password`, then `fsf --remote`. In FSF Desktop, pick it under **On your network** or type its address. Compare the certificate shown with **Settings, Devices** on that computer, then enter the password. Remove a device in that FSF's **Settings, Devices**, and turn pairing off with `fsf password --off`. See [Remote access](../docs/remote-access.md).
 
 **Update.** The info button in the title bar opens **About / Updates**. The app checks for its own updates when it starts and every 6 hours (switch this off there; **Check now** always works). Nothing downloads or installs without a click. The Linux AppImage and the Windows installer update themselves, a signed macOS app can, and an unsigned macOS app cannot. A pacman install updates with `yay -Syu`, and a development build says to `git pull`. The same panel lists each connected FSF server that has a newer version and can update it. [How updates work](../docs/internals/desktop.md#updates-in-detail).
 

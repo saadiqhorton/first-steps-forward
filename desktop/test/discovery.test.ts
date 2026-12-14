@@ -13,7 +13,7 @@ const svc = (over: Partial<LanService> = {}): LanService => ({
   addresses: ["192.168.1.40"],
   ...over,
 });
-const ade = (name: string, version = "0.1.17"): ProbeResult => ({ kind: "ade", title: "", hello: { name, version, pairing: false, tls: false } });
+const ade = (name: string, version = "0.1.17"): ProbeResult => ({ kind: "fsf", title: "", hello: { name, version, pairing: false, tls: false } });
 const wait = (ms = 20) => new Promise((r) => setTimeout(r, ms));
 
 function setup(probe: (origin: string) => Promise<ProbeResult>, extra: Partial<ConstructorParameters<typeof Discovery>[0]> = {}) {
@@ -45,7 +45,7 @@ test("origins: IPv4 first, global IPv6 bracketed, link-local skipped, host as th
 });
 
 test("an mDNS hit is shown only once the hello confirms it", async () => {
-  const { lan, d } = setup(async (origin) => (origin.includes("192.168.1.40") ? ade("Studio Mac") : { kind: "not-ade", status: 200, title: "Printer" }));
+  const { lan, d } = setup(async (origin) => (origin.includes("192.168.1.40") ? ade("Studio Mac") : { kind: "not-fsf", status: 200, title: "Printer" }));
   d.start();
   lan.up(svc());
   lan.up(svc({ key: "printer", name: "printer", addresses: ["192.168.1.77"] }));

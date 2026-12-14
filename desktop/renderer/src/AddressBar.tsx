@@ -616,6 +616,6 @@ function localSubline(local: LocalState): string {
   if (local.status === "running" && local.owned) return "Started here. It keeps running when you quit FSF Desktop, so agents can finish.";
   if (local.status === "running") return "Already running";
   if (local.status === "starting")
-    return `Starting with ${local.via === "npx" ? "npx" : "ade"}. It keeps running when you quit FSF Desktop.`;
+    return `Starting with ${local.via === "npx" ? "npx" : "fsf"}. It keeps running when you quit FSF Desktop.`;
   return "";
 }

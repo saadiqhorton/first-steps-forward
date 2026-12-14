@@ -2,7 +2,7 @@
 // /api/update like src/local/self-update.mjs does. The real server's guard and installer are
 // covered by src/local/pairing.tls.test.mjs and src/local/self-update.test.mjs.
 import { expect, test } from "@playwright/test";
-import { startFixture, type Fixture } from "../test/fixtures/ade-fixture.ts";
+import { startFixture, type Fixture } from "../test/fixtures/fsf-fixture.ts";
 import { launch, main, type Launched } from "./helpers.ts";
 
 let l: Launched | null = null;

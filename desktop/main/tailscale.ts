@@ -5,7 +5,7 @@ import { execFile } from "node:child_process";
 import { accessSync, constants, statSync } from "node:fs";
 import { findOnPath, type FindOptions } from "./find-bin.ts";
 import { mapLimit } from "./pool.ts";
-import { probeAde, type ProbeFn } from "./probe.ts";
+import { probeFsf, type ProbeFn } from "./probe.ts";
 import type { DiscoveredServer } from "../shared/types.ts";
 import { displayOf } from "../shared/address.ts";
 
@@ -109,7 +109,7 @@ export async function scanTailscale({
   platform = process.platform,
   cli = resolveTailscaleCli({ env, platform }),
   run = runTailscaleStatus,
-  probe = probeAde,
+  probe = probeFsf,
   port = TAILSCALE_PORT,
 }: TailscaleOptions = {}): Promise<DiscoveredServer[]> {
   if (!cli) return [];
@@ -123,7 +123,7 @@ export async function scanTailscale({
   const jobs = peers.flatMap((peer) => peerOrigins(peer, port).map((origin) => ({ peer, origin })));
   const results = await mapLimit(jobs, TAILSCALE_CONCURRENCY, async ({ peer, origin }) => {
     const r = await probe(origin, { timeoutMs: TAILSCALE_PROBE_MS }).catch(() => null);
-    return r?.kind === "ade" ? { peer, origin, hello: r.hello } : null;
+    return r?.kind === "fsf" ? { peer, origin, hello: r.hello } : null;
   });
   // One entry per peer; its https name wins over the plain tailnet address (jobs list it first).
   const found = new Map<string, DiscoveredServer>();

@@ -14,7 +14,7 @@ export type Feed = {
 
 export async function startUpdateFeed(opts: { version?: string; notes?: string; bytes?: number; chunkMs?: number } = {}): Promise<Feed> {
   const version = opts.version ?? "9.9.9";
-  const name = `ADE-Desktop-${version}-linux-x86_64.AppImage`;
+  const name = `FSF-Desktop-${version}-linux-x86_64.AppImage`;
   const body = Buffer.alloc(opts.bytes ?? 4_000_000, 7);
   const sha512 = createHash("sha512").update(body).digest("base64");
   const notes = opts.notes ?? "<p>Faster start.</p><ul><li>Fixes &amp; polish</li></ul>";

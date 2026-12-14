@@ -1,4 +1,4 @@
-# Builds ADE Desktop on GitHub's machines when a version tag (v1.2.3) is pushed, and attaches the
+# Builds FSF Desktop on GitHub's machines when a version tag (v1.2.3) is pushed, and attaches the
 # installers and the updater's latest*.yml files to that tag's GitHub Release, creating the release
 # if it doesn't exist yet. Installed apps then offer the update through About → Check now.
 # Nothing here publishes to npm. A manual run (Actions tab, workflow_dispatch) builds the branch it
@@ -62,7 +62,7 @@ jobs:
           name: desktop-${{ matrix.os }}
           if-no-files-found: error
           path: |
-            desktop/release/ADE-Desktop-*
+            desktop/release/FSF-Desktop-*
             desktop/release/latest*.yml
 
   release:
@@ -80,6 +80,6 @@ jobs:
         run: |
           ls -la dist
           if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
-            gh release create "$TAG" --repo "$REPO" --title "ADE ${TAG#v}" --generate-notes --verify-tag
+            gh release create "$TAG" --repo "$REPO" --title "First Steps Forward ${TAG#v}" --generate-notes --verify-tag
           fi
           gh release upload "$TAG" --repo "$REPO" --clobber dist/*

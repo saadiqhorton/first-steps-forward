@@ -113,7 +113,7 @@ export type InstallEnv = {
   platform: string;
   isPackaged: boolean;
   appImage: string | undefined;
-  /** Linux: installed from a pacman package (the AUR `ade-desktop-bin`), by its `package-type` marker or `/opt/ade-desktop`. */
+  /** Linux: installed from a pacman package (the AUR `fsf-desktop-bin`), by its `package-type` marker or `/opt/fsf-desktop`. */
   hasPacman?: boolean;
   /** macOS: the app is signed with a real identity. */
   macSigned?: boolean;
@@ -136,9 +136,9 @@ export function detectSupport(env: InstallEnv): Support {
   return { ok: true };
 }
 
-/** Linux: was this app installed by pacman? The AUR package writes `resources/package-type`; `/opt/ade-desktop` is the fallback. */
+/** Linux: was this app installed by pacman? The AUR package writes `resources/package-type`; `/opt/fsf-desktop` is the fallback. */
 export function isPacmanInstall(resourcesPath: string | undefined, execPath: string): boolean {
-  if (execPath.startsWith("/opt/ade-desktop/")) return true;
+  if (execPath.startsWith("/opt/fsf-desktop/")) return true;
   if (!resourcesPath) return false;
   try {
     return readFileSync(path.join(resourcesPath, "package-type"), "utf8").trim() === "pacman";

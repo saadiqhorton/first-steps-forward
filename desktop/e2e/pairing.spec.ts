@@ -1,4 +1,4 @@
-// ADE Desktop pairing against a REAL ADE server (scripts/start-local.mjs, bound to 127.0.0.2 so
+// FSF Desktop pairing against a REAL ADE server (scripts/start-local.mjs, bound to 127.0.0.2 so
 // it answers TLS, with its own HOME under test-tmp/ and an ephemeral port; never 3100).
 import { expect, test, type Page } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
@@ -6,11 +6,11 @@ import os from "node:os";
 import { shortFingerprint } from "../main/pairing/fingerprint.ts";
 import { connectByAddress, launch, main, serverPage, type Launched } from "./helpers.ts";
 import { startMitm, type MitmProxy } from "./mitm-proxy.ts";
-import { PASSWORD, removeAllDevices, startRealAde, type RealAde } from "./real-ade.ts";
+import { PASSWORD, removeAllDevices, startRealFsf, type RealFsf } from "./real-fsf.ts";
 
 const NO_KEYRING = "This computer has no keyring, so you'll be asked again next time.";
 const launched: Launched[] = [];
-const ades: RealAde[] = [];
+const ades: RealFsf[] = [];
 let mitm: MitmProxy | null = null;
 
 test.afterEach(async () => {
@@ -20,8 +20,8 @@ test.afterEach(async () => {
   for (const a of ades.splice(0)) await a.stop().catch(() => undefined);
 });
 
-async function ade(options?: Parameters<typeof startRealAde>[0]) {
-  const a = await startRealAde(options);
+async function ade(options?: Parameters<typeof startRealFsf>[0]) {
+  const a = await startRealFsf(options);
   ades.push(a);
   return a;
 }
@@ -158,18 +158,18 @@ test("too many wrong tries: 'Too many tries. Try again in N minutes.'", async ()
   expect(a.devices()).toEqual([]);
 });
 
-test("pairing turned off between hello and login says to run ade password first", async () => {
+test("pairing turned off between hello and login says to run fsf password first", async () => {
   const a = await ade();
   const l = await app();
   await openStep(l, a.origin, a.fingerprint());
   const { rmSync } = await import("node:fs");
   rmSync(`${a.dataDir}/pairing.json`);
   await pair(l, PASSWORD);
-  await expect(l.shell.locator('[data-role="pw-error"]')).toHaveText("Pairing is off on that computer. Run ade password on it first.");
-  await expect(l.shell.locator('[data-role="pw-error"] code')).toHaveText("ade password");
+  await expect(l.shell.locator('[data-role="pw-error"]')).toHaveText("Pairing is off on that computer. Run fsf password on it first.");
+  await expect(l.shell.locator('[data-role="pw-error"] code')).toHaveText("fsf password");
 });
 
-test("a server that was paired and now has no password says to run ade password, instead of asking for a token", async () => {
+test("a server that was paired and now has no password says to run fsf password, instead of asking for a token", async () => {
   const a = await ade();
   const l = await app();
   await openStep(l, a.origin, a.fingerprint());
@@ -182,8 +182,8 @@ test("a server that was paired and now has no password says to run ade password,
   await l.shell.evaluate(() => window.adeDesktop.home());
   await connectByAddress(l.shell, a.origin);
   const error = l.shell.locator('[data-role="addr-error"]');
-  await expect(error).toHaveText("Pairing is off on that computer. Run ade password on it first.");
-  await expect(error.locator("code")).toHaveText("ade password");
+  await expect(error).toHaveText("Pairing is off on that computer. Run fsf password on it first.");
+  await expect(error.locator("code")).toHaveText("fsf password");
   await expect(card(l)).toHaveCount(0);
 });
 
@@ -415,9 +415,9 @@ test("a pinned server whose certificate changes: 'This isn't the server you pair
   await expect(card(l)).toBeVisible();
   await expect(l.shell.locator('[data-role="pw-fingerprint"]')).toContainText(shortFingerprint(a.fingerprint()));
   expect(await main(l.app, (api, sid) => api.pairingOf(sid), id)).toMatchObject({ paired: false, fingerprint: null });
-  // The server's password was registered for the old certificate: it says to run `ade password`.
+  // The server's password was registered for the old certificate: it says to run `fsf password`.
   await pair(l, PASSWORD);
-  await expect(l.shell.locator('[data-role="pw-error"]')).toContainText("Run ade password on it first.");
+  await expect(l.shell.locator('[data-role="pw-error"]')).toContainText("Run fsf password on it first.");
   await a.setPassword();
   await connectButton(l).click();
   const again = await serverPage(l.app, a.httpsOrigin);

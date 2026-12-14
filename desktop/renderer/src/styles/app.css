@@ -1,7 +1,7 @@
-/* ADE Desktop shell: the Server rail (workshop Option 6) and the Address bar connect
+/* FSF Desktop shell: the Server rail (workshop Option 6) and the Address bar connect
  * screen (Option 2), ported from artifacts/desktop-shell-workshop/shared.css and
  * options/option-2.js / option-6.js. Tokens only: colours come from ADE's src/styles.css
- * (generated into ../../generated/ade-colors.css), sizes from tokens.css/foundation.css. */
+ * (generated into ../../generated/fsf-colors.css), sizes from tokens.css/foundation.css. */
 
 /* Shell-local tokens, built from ADE's. */
 :root {

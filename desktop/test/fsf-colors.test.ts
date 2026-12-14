@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { blockBody, customProps, generateAdeColors, STYLES } from "../scripts/ade-colors.mjs";
+import { blockBody, customProps, generateFsfColors, STYLES } from "../scripts/fsf-colors.mjs";
 
 const styles = readFileSync(STYLES, "utf8");
 
@@ -19,7 +19,7 @@ function sourceDecls(selector: string): Map<string, string> {
 }
 
 test("generated light and dark colours equal src/styles.css exactly", () => {
-  const css = generateAdeColors(styles);
+  const css = generateFsfColors(styles);
   const light = new Map<string, string>(customProps(blockBody(css.replace(/^[^\n]*\n:root \{[^}]*\}\n/, ""), ":root") ?? ""));
   const dark = new Map<string, string>(customProps(blockBody(css, ':root[data-theme="dark"]') ?? ""));
   for (const [selector, generated] of [
@@ -37,7 +37,7 @@ test("generated light and dark colours equal src/styles.css exactly", () => {
 });
 
 test("only sizes and fonts come from @theme, never a Tailwind colour alias", () => {
-  const css = generateAdeColors(styles);
+  const css = generateFsfColors(styles);
   const themeBlock = /^[^\n]*\n:root \{([^}]*)\}/.exec(css)?.[1] ?? "";
   const names = customProps(themeBlock).map(([n]) => n);
   assert.ok(names.includes("--text-ui") && names.includes("--text-caption"));

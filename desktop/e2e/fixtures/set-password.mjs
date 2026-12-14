@@ -1,4 +1,4 @@
-// `ade password` for a scratch ADE: runs the real command with injected prompts against the
+// `fsf password` for a scratch FSF: runs the real command with injected prompts against the
 // data folder given as argv[2]. The password comes from ADE_E2E_PASSWORD. HOME/USERPROFILE are
 // already the scratch home (the caller sets them), and the certificate is made in that folder.
 import { runPasswordCommand } from "../../../src/local/password-cli.mjs";

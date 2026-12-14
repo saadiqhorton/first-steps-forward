@@ -5,10 +5,10 @@ import { chromium, expect, test } from "@playwright/test";
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
-import { deadPort } from "../test/fixtures/ade-fixture.ts";
+import { deadPort } from "../test/fixtures/fsf-fixture.ts";
 import { DESKTOP, tmpRoot } from "./helpers.ts";
 
-const BINARY = path.join(DESKTOP, "release", "linux-unpacked", "ade-desktop");
+const BINARY = path.join(DESKTOP, "release", "linux-unpacked", "fsf-desktop");
 
 // Playwright's _electron launcher injects --inspect, which the packaged app's fuses refuse
 // (EnableNodeCliInspectArguments is off on purpose). So the real binary is started as is and

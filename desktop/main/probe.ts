@@ -1,12 +1,12 @@
-// "Is it ADE?" Newer servers answer the public GET /api/hello ({ ade: true, name, version,
+// "Is it FSF?" Newer servers answer the public GET /api/hello ({ ade: true, name, version,
 // pairing, tls }). Older ones return 404 or 401 there, so the probe falls back to the page
-// rule ADE itself uses to recognise other ADE instances (src/local/ade-self.mjs): GET /
-// serves an HTML page whose title contains ADE. The page is public; ADE's API needs sign-in.
+// rule FSF itself uses to recognise other FSF instances (src/local/ade-self.mjs): GET /
+// serves an HTML page whose title contains ADE. The page is public; FSF's API needs sign-in.
 import { parseHello, type Hello } from "../shared/discovery.ts";
 
 export type ProbeResult =
-  | { kind: "ade"; title: string; hello: Hello | null }
-  | { kind: "not-ade"; status: number; title: string }
+  | { kind: "fsf"; title: string; hello: Hello | null }
+  | { kind: "not-fsf"; status: number; title: string }
   | { kind: "unreachable"; reason: string };
 
 export const PROBE_TIMEOUT_MS = 2500;
@@ -62,7 +62,7 @@ async function fetchHello(origin: string, fetchImpl: typeof fetch, signal: Abort
   }
 }
 
-export async function probeAde(origin: string, { timeoutMs = PROBE_TIMEOUT_MS, fetchImpl = fetch }: Options = {}): Promise<ProbeResult> {
+export async function probeFsf(origin: string, { timeoutMs = PROBE_TIMEOUT_MS, fetchImpl = fetch }: Options = {}): Promise<ProbeResult> {
   // One deadline for both requests, so a slow server costs `timeoutMs`, not twice that.
   const signal = AbortSignal.timeout(timeoutMs);
   let hello: Hello | null;
@@ -71,7 +71,7 @@ export async function probeAde(origin: string, { timeoutMs = PROBE_TIMEOUT_MS, f
   } catch (error) {
     return failure(error); // nothing answers: the page probe would only wait again
   }
-  if (hello) return { kind: "ade", title: "", hello };
+  if (hello) return { kind: "fsf", title: "", hello };
   let response: Response;
   try {
     response = await fetchImpl(new URL("/", origin), { redirect: "follow", headers: { accept: "text/html" }, signal });
@@ -83,8 +83,8 @@ export async function probeAde(origin: string, { timeoutMs = PROBE_TIMEOUT_MS, f
     const html = response.ok && /html/i.test(type) ? await readCapped(response) : "";
     if (!html) await response.body?.cancel().catch(() => undefined);
     const title = titleOf(html);
-    if (response.status === 200 && isAdeTitle(title)) return { kind: "ade", title, hello: null };
-    return { kind: "not-ade", status: response.status, title };
+    if (response.status === 200 && isAdeTitle(title)) return { kind: "fsf", title, hello: null };
+    return { kind: "not-fsf", status: response.status, title };
   } catch (error) {
     return { kind: "unreachable", reason: (error as Error).message };
   }
