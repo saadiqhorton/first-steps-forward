@@ -1,5 +1,3 @@
-// Keep .agents and .cursor copies of concise-pr-description byte-identical
-// (same mechanism as verify-ade-*-skill.test.mjs).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
@@ -8,10 +6,9 @@ import { fileURLToPath } from "node:url";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const CANONICAL = path.join(REPO, ".agents", "skills", "concise-pr-description");
-const MIRROR = path.join(REPO, ".cursor", "skills", "concise-pr-description");
 
 function listFiles(root) {
-  assert.equal(existsSync(root), true, `missing skill copy at ${root}`);
+  assert.equal(existsSync(root), true, `missing skill folder at ${root}`);
   /** @type {string[]} */
   const files = [];
   const walk = (dir, rel = "") => {
@@ -32,18 +29,11 @@ function listFiles(root) {
   return files;
 }
 
-test("concise-pr-description skill is an identical real-file copy under .agents and .cursor", () => {
+test("concise-pr-description skill ships as real files under .agents", () => {
   const canonical = listFiles(CANONICAL);
-  const mirror = listFiles(MIRROR);
-  assert.deepEqual(canonical, mirror, "both copies must contain the same relative paths");
   assert.ok(canonical.includes("SKILL.md"), "SKILL.md is required");
   assert.ok(canonical.includes("LICENSE"), "LICENSE is required");
   assert.ok(canonical.includes("scripts/check-pr-body.sh"), "check-pr-body.sh is required");
-  for (const rel of canonical) {
-    const left = readFileSync(path.join(CANONICAL, rel));
-    const right = readFileSync(path.join(MIRROR, rel));
-    assert.equal(Buffer.compare(left, right), 0, `${rel} differs between .agents and .cursor`);
-  }
 });
 
 test("AGENTS.md points at the canonical concise-pr-description skill", () => {
