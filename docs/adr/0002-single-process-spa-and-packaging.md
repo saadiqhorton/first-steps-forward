@@ -34,7 +34,7 @@ client, stages only the runtime server, CLI, static assets, licenses, and runtim
 requires Node 22+ and Git. It is built and smoke-tested locally; publication remains a separate
 release decision.
 
-*Note, 2026-12-03:* this was written before the first release. `@dezignerdrugz/ade` has since been published to npm (0.1.17 was latest at this date; 0.1.18 is being prepared).
+*Note:* this was written before the first release. `@dezignerdrugz/ade` is now published to npm; see [Releasing](../RELEASING.md).
 
 ### Optional prebuilt terminal module
 

@@ -5,7 +5,7 @@ description: Prove ADE UI values resolve to design tokens and that design/ match
 
 # Verify ADE design system
 
-Canonical copy: `.agents/skills/verify-ade-design-system/`. Identical real-file mirror: `.cursor/skills/verify-ade-design-system/` (not a symlink). Repo root is the working directory.
+Canonical copy: `.agents/skills/verify-ade-design-system/`. Repo root is the working directory.
 
 Promise: every UI style value resolves to a design token defined in the token source, and the documented design system matches the code.
 
