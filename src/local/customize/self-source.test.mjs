@@ -105,7 +105,7 @@ test("this repository's own source is staged complete", () => {
     "package.json",
     "package-lock.json",
     "src/local/ade-local.mjs",
-    "bin/ade.mjs",
+    "bin/fsf.mjs",
     "src/tokens.css",
     "vite.config.ts",
   ])

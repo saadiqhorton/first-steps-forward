@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// The `ade` command: `ade [--port N] [--host H | --remote] [--open] [--stock]` serves the UI and
+// The `fsf` command: `fsf [--port N] [--host H | --remote] [--open] [--stock]` serves the UI and
 // API from one process (with kept Customize ADE changes, a thin supervisor runs the kept version
-// as a child: src/local/supervisor.mjs), `ade doctor` reports what this machine is missing, and `ade browser-setup` prepares a
-// Linux host for the agent browser. The small runtime contract is loaded before checking Node;
-// the application modules stay dynamic so unsupported Node versions get a useful error first.
+// as a child: src/local/supervisor.mjs), `fsf doctor` reports what this machine is missing, `fsf update` updates FSF itself,
+// and `fsf browser-setup` prepares a Linux host for the agent browser. The small runtime contract is
+// loaded before checking Node; the application modules stay dynamic so unsupported Node versions
+// get a useful error first.
 import { spawn } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
@@ -11,10 +12,11 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { DEFAULT_PORT, MIN_NODE_MAJOR } from "../src/shared/runtime-contract.mjs";
 
-const USAGE = `Usage: ade [--port N] [--host H | --remote] [--open] [--stock]
-       ade doctor
-       ade browser-setup
-       ade password [--off]
+const USAGE = `Usage: fsf [--port N] [--host H | --remote] [--open] [--stock]
+       fsf doctor
+       fsf browser-setup
+       fsf password [--off]
+       fsf update [--check]
 
   --port N   listen on port N (default ${DEFAULT_PORT}, like npm run dev; PORT also works)
   --host H   listen on H (default 127.0.0.1; non-loopback needs ADE_TOKEN)
@@ -23,7 +25,9 @@ const USAGE = `Usage: ade [--port N] [--host H | --remote] [--open] [--stock]
   --open     open FSF in the default browser once it is listening
   --stock    run FSF without the changes you kept in Customize FSF
   password   set the FSF password that pairs FSF Desktop with this FSF; run it, then
-             \`ade --remote\` (--off turns pairing off)`;
+             \`fsf --remote\` (--off turns pairing off)
+  update     update FSF itself from npm, then restart it once no agent is working;
+             --check only reports what is installed and what is newer, and writes nothing`;
 
 if (Number(process.versions.node.split(".")[0]) < MIN_NODE_MAJOR) {
   console.error(
@@ -48,7 +52,8 @@ function openBrowser(url) {
 
 /** The command that starts this ADE again, for "Restart ADE to use your changes". */
 function commandLine({ port, host, remote }) {
-  const base = process.env.npm_command === "exec" ? "npx @dezignerdrugz/ade" : "ade";
+  const base =
+    process.env.npm_command === "exec" ? "npx @dezignerdrugz/first-steps-forward" : "fsf";
   const parts = [base];
   if (port !== DEFAULT_PORT) parts.push(`--port ${port}`);
   if (remote) parts.push("--remote");
@@ -122,6 +127,7 @@ async function main() {
         open: { type: "boolean" },
         stock: { type: "boolean" },
         off: { type: "boolean" },
+        check: { type: "boolean" },
         help: { type: "boolean", short: "h" },
       },
     });
@@ -135,14 +141,31 @@ async function main() {
     return 0;
   }
   const [command, ...extra] = positionals;
-  if (extra.length > 0 || (command && !["doctor", "browser-setup", "password"].includes(command))) {
+  if (
+    extra.length > 0 ||
+    (command && !["doctor", "browser-setup", "password", "update"].includes(command))
+  ) {
     console.error(`Unknown command: ${positionals.join(" ")}\n\n${USAGE}`);
     return 1;
   }
 
   if (values.off && command !== "password") {
-    console.error(`--off belongs to \`ade password\`.\n\n${USAGE}`);
+    console.error(`--off belongs to \`fsf password\`.\n\n${USAGE}`);
     return 1;
+  }
+
+  if (values.check && command !== "update") {
+    console.error(`--check belongs to \`fsf update\`.\n\n${USAGE}`);
+    return 1;
+  }
+
+  if (command === "update") {
+    const { runUpdateCommand } = await import("../src/local/cli-update.mjs");
+    return runUpdateCommand({
+      port: values.port,
+      check: !!values.check,
+      dataDir: path.join(os.homedir(), ".ade"),
+    });
   }
 
   if (command === "password") {
@@ -196,7 +219,7 @@ async function main() {
   if (values.remote && !supervised && !quiet && process.stdin.isTTY) {
     const { needsPasswordTip } = await import("../src/local/password-cli.mjs");
     if (needsPasswordTip(dataDir))
-      console.log("To pair FSF Desktop with this FSF, run `ade password` in another terminal.");
+      console.log("To pair FSF Desktop with this FSF, run `fsf password` in another terminal.");
   }
   if (!supervised && !values.stock) {
     const { keptTarget } = await import("../src/local/supervisor.mjs");

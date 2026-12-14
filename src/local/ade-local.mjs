@@ -1251,7 +1251,7 @@ export async function stop() {
   await browserContexts.close();
 }
 /**
- * Stops ADE for good (POST /api/shutdown): the way bin/ade.mjs registered (port freed, services
+ * Stops ADE for good (POST /api/shutdown): the way bin/fsf.mjs registered (port freed, services
  * stopped, process gone; under the supervisor, the whole group), or else stop() and exit.
  */
 async function shutdownAde() {

@@ -74,7 +74,7 @@ const alive = (pid) => {
  *   onReady?: (url: string) => void,
  *   announced?: boolean,
  * }} options
- *   `stockBin` is this ADE's own bin/ade.mjs (run for stock). `signals: false`
+ *   `stockBin` is this ADE's own bin/fsf.mjs (run for stock). `signals: false`
  *   leaves process signals alone (tests). `onReady` runs once, on the first start.
  *   `announced`: ADE's links were printed already (a hand-off), so children start quiet.
  * @returns {{ done: Promise<number>, stop: (signal?: NodeJS.Signals) => Promise<void>, pid: () => number | undefined }}
@@ -108,7 +108,7 @@ export function superviseAde({
   const done = new Promise((resolve) => (finish = resolve));
 
   function launch(target, { quiet }) {
-    const bin = target ? path.join(buildDir(paths, target), "bin", "ade.mjs") : stockBin;
+    const bin = target ? path.join(buildDir(paths, target), "bin", "fsf.mjs") : stockBin;
     const output = [];
     const child = spawn(node, [bin, ...args], {
       cwd: path.dirname(path.dirname(bin)),

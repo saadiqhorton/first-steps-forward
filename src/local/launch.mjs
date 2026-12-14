@@ -3,7 +3,7 @@ import { startAdeServer } from "./server.mjs";
 import { DEFAULT_PORT } from "../shared/runtime-contract.mjs";
 
 /**
- * Starts the production server for `scripts/start-local.mjs` and `bin/ade.mjs`:
+ * Starts the production server for `scripts/start-local.mjs` and `bin/fsf.mjs`:
  * loopback unless ADE_HOST opts into another interface, which then REQUIRES a
  * non-empty ADE_TOKEN (see bind-host.mjs). Prints how to reach it.
  * @param {{ staticDir: string, port?: number, host?: string, env?: NodeJS.ProcessEnv, log?: (line: string) => void }} options

@@ -466,7 +466,7 @@ test("keep squashes into mine and marks the switch pending", async () => {
     readFileSync(path.join(build, "src", "feature.txt"), "utf8"),
     "one\ntwo\nthree\nfour\n",
   );
-  assert.ok(existsSync(path.join(build, "bin", "ade.mjs")));
+  assert.ok(existsSync(path.join(build, "bin", "fsf.mjs")));
   assert.ok(existsSync(path.join(build, "node_modules")), "dependencies are linked from the copy");
   const current = JSON.parse(readFileSync(path.join(h.service.paths.root, "current.json"), "utf8"));
   assert.deepEqual(current, { sha: kept.commit, version: "1.2.3", previous: { sha: null } });

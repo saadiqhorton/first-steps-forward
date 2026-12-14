@@ -71,7 +71,7 @@ export function makeStockRepo({ scripts = {}, version = "1.2.3" } = {}) {
   );
   writeFileSync(path.join(dir, ".gitignore"), "node_modules\n.output\n");
   mkdirSync(path.join(dir, "bin"));
-  writeFileSync(path.join(dir, "bin", "ade.mjs"), PREVIEW_SERVER);
+  writeFileSync(path.join(dir, "bin", "fsf.mjs"), PREVIEW_SERVER);
   writeFileSync(path.join(dir, "src", "tokens.css"), ":root { --a: 1; }\n");
   writeFileSync(path.join(dir, "src", "feature.txt"), "one\ntwo\nthree\n");
   git(dir, "add", "-A");

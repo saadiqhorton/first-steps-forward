@@ -81,7 +81,7 @@ export const buildDir = (paths, sha) => path.join(paths.builds, sha);
 export const usableBuild = (paths, sha) =>
   !!sha &&
   /^[0-9a-f]{7,64}$/.test(sha) &&
-  existsSync(path.join(buildDir(paths, sha), "bin", "ade.mjs")) &&
+  existsSync(path.join(buildDir(paths, sha), "bin", "fsf.mjs")) &&
   existsSync(path.join(buildDir(paths, sha), ".output", "public"));
 
 /**

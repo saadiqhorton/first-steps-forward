@@ -1,4 +1,4 @@
-// `npm run package`: stages the publishable `@dezignerdrugz/ade` package in .pack/stage and runs
+// `npm run package`: stages the publishable `@dezignerdrugz/first-steps-forward` package in .pack/stage and runs
 // `npm pack` there. The repo's package.json is the Lovable/dev manifest (the whole React
 // toolchain), so the package gets its own: only what the Node server imports at runtime, pinned
 // to the versions package-lock.json resolved. It ships the SPA build, not the Nitro server bundle.
@@ -110,7 +110,7 @@ function assertReleaseSource(sha) {
 
 export function stagedManifest(rootManifest, dependencies, optionalDependencies) {
   return {
-    name: "@dezignerdrugz/ade",
+    name: "@dezignerdrugz/first-steps-forward",
     version: rootManifest.version,
     description:
       "First Steps Forward (FSF): a local web UI that drives coding-agent CLIs (Codex, OpenCode, Pi, Claude Code) on your machine.",
@@ -123,7 +123,7 @@ export function stagedManifest(rootManifest, dependencies, optionalDependencies)
     bugs: { url: "https://github.com/saadiqhorton/first-steps-forward/issues" },
     author: "Saadiq Horton",
     type: "module",
-    bin: { ade: "bin/ade.mjs" },
+    bin: { fsf: "bin/fsf.mjs" },
     engines: rootManifest.engines,
     files: [...new Set(PACKAGE_CONTENTS.map(({ from, to = from }) => to)), SELF_SOURCE],
     dependencies,
