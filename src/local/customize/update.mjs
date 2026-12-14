@@ -76,6 +76,8 @@ export function createUpdater(ctx) {
   const work = paths.updateWork;
   const wgit = createGit({ run: ctx.run, cwd: work });
   const waiters = new Map();
+  /** Checks still reading the stock source; they decide whether an update starts at all. */
+  const checks = new Set();
   let running = null;
   let token = 0;
 
@@ -529,39 +531,46 @@ export function createUpdater(ctx) {
     return null;
   };
 
+  async function runCheck() {
+    if (ctx.data.setup.status !== "ready") return { started: false, reason: "not set up" };
+    if (update()) {
+      if (update().status === "applying" && !running) void kick();
+      return { started: false, reason: "already updating" };
+    }
+    const found = await ctx.resolveStock(true);
+    if (!found.available || !found.version) return { started: false, reason: "no source" };
+    const recorded = await recordedVersion();
+    if (!recorded || compareVersions(found.version, recorded) <= 0)
+      return { started: false, reason: "up to date" };
+    if (ctx.data.stayedOn && compareVersions(found.version, ctx.data.stayedOn) <= 0)
+      return { started: false, reason: "staying" };
+    const why = blocked();
+    if (why) return { started: false, reason: why };
+    const kept = await keptInOrder();
+    ctx.data.update = {
+      from: recorded,
+      to: found.version,
+      status: "applying",
+      changes: kept.map((change) => ({
+        id: change.id,
+        title: change.title,
+        status: "applying",
+        attempts: 0,
+        parts: [],
+      })),
+    };
+    ctx.changed();
+    void kick();
+    return { started: true };
+  }
+
   return {
     /** Is the version FSF runs newer than the copy's? Starts the update when it is. */
-    async check() {
-      if (ctx.data.setup.status !== "ready") return { started: false, reason: "not set up" };
-      if (update()) {
-        if (update().status === "applying" && !running) void kick();
-        return { started: false, reason: "already updating" };
-      }
-      const found = await ctx.resolveStock(true);
-      if (!found.available || !found.version) return { started: false, reason: "no source" };
-      const recorded = await recordedVersion();
-      if (!recorded || compareVersions(found.version, recorded) <= 0)
-        return { started: false, reason: "up to date" };
-      if (ctx.data.stayedOn && compareVersions(found.version, ctx.data.stayedOn) <= 0)
-        return { started: false, reason: "staying" };
-      const why = blocked();
-      if (why) return { started: false, reason: why };
-      const kept = await keptInOrder();
-      ctx.data.update = {
-        from: recorded,
-        to: found.version,
-        status: "applying",
-        changes: kept.map((change) => ({
-          id: change.id,
-          title: change.title,
-          status: "applying",
-          attempts: 0,
-          parts: [],
-        })),
-      };
-      ctx.changed();
-      void kick();
-      return { started: true };
+    check() {
+      const started = runCheck();
+      checks.add(started);
+      started.finally(() => checks.delete(started)).catch(() => {});
+      return started;
     },
 
     /**
@@ -600,6 +609,9 @@ export function createUpdater(ctx) {
 
     /** Stay on the current version: forget this attempt and do not offer it again. */
     async stay() {
+      // Let every check that is already reading the stock source finish first, or the one
+      // this cancels would assign a fresh update just after the line that clears it.
+      await Promise.allSettled([...checks]);
       const now = update();
       if (!now) return null;
       if (now.status === "done")
@@ -644,6 +656,7 @@ export function createUpdater(ctx) {
     },
 
     settled: async () => {
+      await Promise.allSettled([...checks]);
       await running;
     },
   };

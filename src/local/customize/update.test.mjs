@@ -246,6 +246,23 @@ test("the copy's own commit reads FSF <version> with the FSF identity; an ADE co
   assert.deepEqual(await stale.checkForUpdate(), { started: false, reason: "up to date" });
 });
 
+test("stay wins over a check that is still reading the stock source", async () => {
+  const h = await keptHarness();
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0");
+  const checking = h.service.checkForUpdate();
+  // "Stay on the current version" arrives while that check is still reading the source.
+  await h.service.stayOnCurrent();
+  assert.equal((await checking).started, true, "the check did find the update");
+  await h.service.idle();
+  assert.equal((await h.service.status()).update, null, "the stay cleared it");
+  // Clearing the update must survive a restart too, not only this instance's memory.
+  const restarted = h.make();
+  await restarted.init();
+  await restarted.idle();
+  assert.equal((await restarted.status()).update, null, "nothing was left in flight in state.json");
+  assert.deepEqual(await restarted.checkForUpdate(), { started: false, reason: "staying" });
+});
+
 test("a conflict goes to the agent with the change's request; its resolution is kept", async () => {
   const h = await keptHarness();
   h.env.FSF_SELF_STOCK_SOURCE = release(
