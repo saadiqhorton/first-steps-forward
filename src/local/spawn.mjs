@@ -10,7 +10,7 @@
 // Elsewhere this is plain spawn(), so Linux/WSL/macOS behavior is unchanged.
 import { spawn, spawnSync } from "node:child_process";
 import { promises as fs } from "node:fs";
-import crossSpawn from "cross-spawn";
+import { spawn as crossSpawn } from "cross-spawn";
 
 export function spawnCommand(bin, args, options = {}) {
   return process.platform === "win32"
