@@ -4,7 +4,7 @@
 - **Name:** BrowserChromeRow
 - **Category:** ADE / browser
 - **Status:** active
-- **Source:** `src/components/ade/browser/BrowserChromeRow.tsx`
+- **Source:** `src/components/fsf/browser/BrowserChromeRow.tsx`
 
 ## 2. Overview
 - When to use: Docked browser toolbar — tabs, navigation, address bar, annotate/capture, more menu, optional device toolbar and feedback dialogs.
@@ -42,7 +42,7 @@
 
 ## 7. Code example
 ```tsx
-import { BrowserChromeRow } from "@/components/ade/browser/BrowserChromeRow";
+import { BrowserChromeRow } from "@/components/fsf/browser/BrowserChromeRow";
 
 <BrowserChromeRow
   frameRef={frameRef}

@@ -9,7 +9,7 @@ import { once } from "node:events";
 const helper = new URL("./cli-fake-agent.test-helper.mjs", import.meta.url).pathname;
 
 test("a gated fake CLI exits once the test runner that spawned it is gone", async () => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "ade-gate-test-"));
+  const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-gate-test-"));
   try {
     // The parent stands in for a test runner: it starts the CLI detached, the
     // way session-turns does, and stays up until told to exit. The gate file is

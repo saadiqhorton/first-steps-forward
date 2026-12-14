@@ -64,7 +64,7 @@ export async function exportStock(stock, dest, { run }) {
     });
     return;
   }
-  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "ade-stock-"));
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "fsf-stock-"));
   try {
     const archive = path.join(tmp, "stock.tar");
     const made = await run("git", ["archive", "--format=tar", "-o", archive, "HEAD"], {

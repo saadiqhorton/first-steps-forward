@@ -12,8 +12,8 @@ import {
   toolResultFields,
 } from "./acp-activity.mjs";
 import { runAcpTurn } from "./acp.mjs";
-import { currentActivity, formatSessionLogs } from "../lib/ade/formatLogs.mjs";
-import { groupActivityTurns } from "../lib/ade/activityTurns.mjs";
+import { currentActivity, formatSessionLogs } from "../lib/fsf/formatLogs.mjs";
+import { groupActivityTurns } from "../lib/fsf/activityTurns.mjs";
 
 const FAKE = fileURLToPath(new URL("./acp-fake-agent.test-helper.mjs", import.meta.url));
 

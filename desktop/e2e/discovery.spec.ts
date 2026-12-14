@@ -149,7 +149,7 @@ test("an agent that needs you shows as a count on the rail, only for servers you
   l = await launch({ env: { FSF_DESKTOP_ATTENTION_MS: "250" } });
   const { shell, app } = l;
   const opened = async (f: Fixture) => {
-    const res = await shell.evaluate((o) => window.adeDesktop.connectAddress(o), f.origin);
+    const res = await shell.evaluate((o) => window.fsfDesktop.connectAddress(o), f.origin);
     expect(res.ok).toBe(true);
     await serverPage(app, f.origin);
   };

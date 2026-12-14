@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CustomizeFrame, CustomizeGate } from "@/components/ade/customize/CustomizeGate";
-import { CustomizeStart } from "@/components/ade/customize/CustomizeStart";
-import { KeptList } from "@/components/ade/customize/KeptList";
-import { SetupPanel } from "@/components/ade/customize/SetupPanel";
-import { paneVisibility, useCustomizePane } from "@/components/ade/customize/paneContext";
+import { CustomizeFrame, CustomizeGate } from "@/components/fsf/customize/CustomizeGate";
+import { CustomizeStart } from "@/components/fsf/customize/CustomizeStart";
+import { KeptList } from "@/components/fsf/customize/KeptList";
+import { SetupPanel } from "@/components/fsf/customize/SetupPanel";
+import { paneVisibility, useCustomizePane } from "@/components/fsf/customize/paneContext";
 
 export const Route = createFileRoute("/workspace/customize/")({
   component: CustomizeIndex,

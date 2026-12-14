@@ -119,7 +119,7 @@ export const claude = defineAcpAgent({
           allowDangerouslySkipPermissions: permission === "bypass",
           // ADE's own browser tools run without a prompt, like Codex's
           // default_tools_approval_mode="approve" for that one server.
-          ...(computer ? { allowedTools: ["mcp__ade_computer"] } : {}),
+          ...(computer ? { allowedTools: ["mcp__fsf_computer"] } : {}),
           ...(ephemeral ? { persistSession: false, settings: { autoMemoryEnabled: false } } : {}),
         },
       },

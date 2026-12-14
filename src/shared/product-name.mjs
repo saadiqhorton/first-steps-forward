@@ -18,7 +18,7 @@ const TITLE_PATTERN = new RegExp(`${PRODUCT_NAME}|\\b${PRODUCT_SHORT_NAME}\\b`, 
 
 /**
  * True when a page title says this product made the page. The one rule the server's own-row
- * scan (src/local/ade-self.mjs) and the desktop probe (desktop/main/probe.ts) share.
+ * scan (src/local/fsf-self.mjs) and the desktop probe (desktop/main/probe.ts) share.
  */
 export function isProductTitle(title) {
   return TITLE_PATTERN.test(title ?? "");

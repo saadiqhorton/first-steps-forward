@@ -1,5 +1,5 @@
-// `ade password`: sets or changes the ADE password that pairs ADE Desktop with this ADE, and
-// `ade password --off` turns pairing off. The prompts are injected so tests never need a TTY.
+// `fsf password`: sets or changes the ADE password that pairs ADE Desktop with this ADE, and
+// `fsf password --off` turns pairing off. The prompts are injected so tests never need a TTY.
 import { ensureCertificate } from "./tls-cert.mjs";
 import {
   MAX_PASSWORD_LENGTH,
@@ -94,7 +94,7 @@ export async function runPasswordCommand({
   }
   if (!interactive) {
     error(
-      "ade password asks for the password without showing it, so it needs a terminal. Run it in one; it cannot read the password from a pipe or a script.",
+      "fsf password asks for the password without showing it, so it needs a terminal. Run it in one; it cannot read the password from a pipe or a script.",
     );
     return 1;
   }
@@ -117,7 +117,7 @@ export async function runPasswordCommand({
     log(
       changing
         ? "FSF password changed. Devices already paired keep working."
-        : `Pairing is on. Start FSF with \`ade --remote\`, then in FSF Desktop connect to ${connectTo} and enter this password.`,
+        : `Pairing is on. Start FSF with \`fsf --remote\`, then in FSF Desktop connect to ${connectTo} and enter this password.`,
     );
     return 0;
   } catch (cause) {

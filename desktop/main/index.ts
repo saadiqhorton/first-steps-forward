@@ -34,11 +34,11 @@ import { runCommand } from "../../src/local/spawn.mjs";
 import { userDataDir } from "./user-data.ts";
 
 const here = import.meta.dirname;
-const SHELL_SCHEME = "ade-shell";
+const SHELL_SCHEME = "fsf-shell";
 const SHELL_ORIGIN = `${SHELL_SCHEME}://app`;
 const RENDERER_DIR = path.join(here, "../renderer");
 
-// Strict CSP for the shell renderer (served by the ade-shell: protocol below).
+// Strict CSP for the shell renderer (served by the fsf-shell: protocol below).
 const SHELL_CSP = [
   "default-src 'none'",
   "script-src 'self'",
@@ -242,7 +242,7 @@ app.whenReady().then(async () => {
       // The test must never quit the app or run an installer: count the call instead.
       real.quitAndInstall = () => {
         const g = globalThis as Record<string, unknown>;
-        g["__adeInstallCalls"] = Number(g["__adeInstallCalls"] ?? 0) + 1;
+        g["__fsfInstallCalls"] = Number(g["__fsfInstallCalls"] ?? 0) + 1;
       };
     }
   }
@@ -282,7 +282,7 @@ app.whenReady().then(async () => {
   });
   desktop.createWindow();
   void updater.start();
-  if (e2e) (globalThis as Record<string, unknown>)["__adeDesktop"] = desktop.testApi();
+  if (e2e) (globalThis as Record<string, unknown>)["__fsfDesktop"] = desktop.testApi();
 });
 
 // ADE started from here keeps running after quit: an agent may be mid-turn.

@@ -14,7 +14,7 @@ test.afterEach(async () => {
 });
 
 async function connect(origin: string) {
-  const res = await l!.shell.evaluate((o) => window.adeDesktop.connectAddress(o), origin);
+  const res = await l!.shell.evaluate((o) => window.fsfDesktop.connectAddress(o), origin);
   expect(res.ok).toBe(true);
   await expect.poll(() => main(l!.app, (api) => api.views().filter((v) => v.painted).length)).toBeGreaterThan(0);
 }
@@ -74,7 +74,7 @@ test("a server that doesn't trust this device (403) shows nothing", async () => 
   fixtures.push(s);
   l = await launch();
   const { shell, app } = l;
-  const res = await shell.evaluate((o) => window.adeDesktop.connectAddress(o), s.origin);
+  const res = await shell.evaluate((o) => window.fsfDesktop.connectAddress(o), s.origin);
   expect(res.ok).toBe(true);
   await main(app, (api) => api.checkServerUpdates(true));
   expect(await main(app, (api) => api.state().servers.map((v) => v.update))).toEqual([null]);

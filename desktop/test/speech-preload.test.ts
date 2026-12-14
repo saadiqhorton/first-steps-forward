@@ -14,7 +14,7 @@ test("preload/speech.ts imports only electron's bridge pieces and the checked sp
   assert.deepEqual(imports.sort(), ["../shared/speech-bridge.ts", "electron"]);
   assert.match(source, /import \{ contextBridge, ipcRenderer \} from "electron";/);
   assert.equal([...source.matchAll(/exposeInMainWorld\(/g)].length, 1);
-  assert.match(source, /exposeInMainWorld\("adeDesktop", \{ speech: Object\.freeze\(\{ \.\.\.speech \}\) \}\)/);
+  assert.match(source, /exposeInMainWorld\("fsfDesktop", \{ speech: Object\.freeze\(\{ \.\.\.speech \}\) \}\)/);
   // ipcRenderer is handed to the bridge, never exposed.
   assert.doesNotMatch(source, /exposeInMainWorld\([^)]*ipcRenderer/);
 });

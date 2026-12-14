@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { readLastProject } from "@/lib/ade/navigation";
-import { useAdeState } from "@/lib/ade/store";
+import { readLastProject } from "@/lib/fsf/navigation";
+import { useFsfState } from "@/lib/fsf/store";
 import { pageTitle } from "@/shared/product-name.mjs";
 
 export const Route = createFileRoute("/processes")({
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/processes")({
 });
 
 function ProcessesRedirect() {
-  const state = useAdeState((state) => ({
+  const state = useFsfState((state) => ({
     hydrated: state.hydrated,
     projects: state.projects,
   }));

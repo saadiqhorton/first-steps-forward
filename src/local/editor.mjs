@@ -221,7 +221,7 @@ export async function writeEditorFile(projectPath, relative, content, expectedVe
     throw new EditorError(409, "This file changed on disk. Reload it before saving.");
   const staged = path.join(
     path.dirname(current.target),
-    `.${path.basename(current.target)}.ade-${randomUUID()}.tmp`,
+    `.${path.basename(current.target)}.fsf-${randomUUID()}.tmp`,
   );
   try {
     await fs.writeFile(staged, content, { mode: current.stat.mode & 0o777 });

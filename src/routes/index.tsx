@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { useAdeState } from "@/lib/ade/store";
-import { WorkspaceOverview } from "@/components/ade/WorkspaceHub";
+import { useFsfState } from "@/lib/fsf/store";
+import { WorkspaceOverview } from "@/components/fsf/WorkspaceHub";
 import { pageTitle } from "@/shared/product-name.mjs";
 
 export const Route = createFileRoute("/")({
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/")({
 });
 
 function ProjectHome() {
-  const state = useAdeState((state) => ({ hydrated: state.hydrated, projects: state.projects }));
+  const state = useFsfState((state) => ({ hydrated: state.hydrated, projects: state.projects }));
   if (!state.hydrated) return <main className="flex-1" />;
 
   if (!state.projects.length)

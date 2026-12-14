@@ -5,7 +5,7 @@
 - **Name:** HarnessDialog
 - **Category:** ADE / overlay
 - **Status:** active
-- **Source:** `src/components/ade/HarnessDialog.tsx`
+- **Source:** `src/components/fsf/HarnessDialog.tsx`
 
 ## 2. Overview
 

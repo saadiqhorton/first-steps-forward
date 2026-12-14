@@ -15,7 +15,7 @@ import path from "node:path";
 import { EventEmitter } from "node:events";
 import { Readable } from "node:stream";
 
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-editor-test-"));
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-editor-test-"));
 const project = path.join(home, "project");
 const outside = path.join(home, "outside.txt");
 mkdirSync(path.join(home, ".fsf"));
@@ -49,7 +49,7 @@ process.env.HOME = home;
 // os.homedir() reads USERPROFILE on Windows, not HOME; without this the
 // tests would write into the real ~/.fsf workspace.
 process.env.USERPROFILE = home;
-const { handle, start } = await import("./ade-local.mjs");
+const { handle, start } = await import("./fsf-local.mjs");
 const { callApi } = await import("./api-request.test-helper.mjs");
 await start();
 const { listDocuments } = await import("./editor.mjs");
@@ -122,8 +122,8 @@ test("editor rejects traversal, external symlinks, binary files, and remote peer
 });
 
 test("listDocuments returns recent Markdown files and skips ignored paths", async () => {
-  const docsRoot = mkdtempSync(path.join(os.tmpdir(), "ade-docs-"));
-  const outsideMd = path.join(os.tmpdir(), `ade-outside-${Date.now()}.md`);
+  const docsRoot = mkdtempSync(path.join(os.tmpdir(), "fsf-docs-"));
+  const outsideMd = path.join(os.tmpdir(), `fsf-outside-${Date.now()}.md`);
   try {
     mkdirSync(path.join(docsRoot, "docs", "nested"), { recursive: true });
     mkdirSync(path.join(docsRoot, "node_modules", "pkg"), { recursive: true });

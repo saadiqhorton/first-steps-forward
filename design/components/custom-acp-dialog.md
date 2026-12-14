@@ -4,7 +4,7 @@
 - **Name:** CustomAcpDialog
 - **Category:** ADE / overlay
 - **Status:** active
-- **Source:** `src/components/ade/CustomAcpDialog.tsx`, `CustomAcpSection.tsx`
+- **Source:** `src/components/fsf/CustomAcpDialog.tsx`, `CustomAcpSection.tsx`
 
 ## 2. Overview
 - When to use: Add or edit a local ACP harness (command + argv + env).

@@ -1,8 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Terminal } from "lucide-react";
-import { AdeRow } from "@/components/ade/processes/AdeRow";
-import { processesQuery } from "@/lib/ade/queries";
+import { FsfRow } from "@/components/fsf/processes/FsfRow";
+import { processesQuery } from "@/lib/fsf/queries";
 import { pageTitle } from "@/shared/product-name.mjs";
 
 /**
@@ -12,14 +12,14 @@ import { pageTitle } from "@/shared/product-name.mjs";
  */
 export const Route = createFileRoute("/p/$projectId/processes")({
   head: () => ({ meta: [{ title: pageTitle("FSF processes") }] }),
-  component: AdeProcessesPage,
+  component: FsfProcessesPage,
 });
 
-function AdeProcessesPage() {
+function FsfProcessesPage() {
   const { projectId } = Route.useParams();
   const navigate = useNavigate();
   const query = useQuery(processesQuery(projectId));
-  const ade = query.data?.ade ?? null;
+  const self = query.data?.fsf ?? null;
 
   return (
     <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-background">
@@ -60,22 +60,22 @@ function AdeProcessesPage() {
               <span className="ml-auto font-mono text-caption">Read only</span>
             </div>
             <div className="p-1">
-              {ade?.app ? <AdeRow name="FSF" note="This app" address={ade.app.address} /> : null}
-              {ade?.unmanaged.map((item) => (
-                <AdeRow
+              {self?.app ? <FsfRow name="FSF" note="This app" address={self.app.address} /> : null}
+              {self?.unmanaged.map((item) => (
+                <FsfRow
                   key={item.port}
                   name="FSF dev server"
                   note="Unmanaged"
                   address={item.address}
                 />
               ))}
-              {!ade ? (
+              {!self ? (
                 <p className="px-3 py-3 text-(length:--text-xs) text-muted-foreground">
                   {query.isPending
                     ? "Reading FSF processes…"
                     : "FSF isn't reporting its processes."}
                 </p>
-              ) : !ade.unmanaged.length ? (
+              ) : !self.unmanaged.length ? (
                 <p className="px-3 py-3 font-mono text-caption leading-relaxed text-muted-foreground">
                   No other FSF servers are running the FSF checkout
                 </p>

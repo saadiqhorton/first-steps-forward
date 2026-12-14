@@ -4,7 +4,7 @@
 - **Name:** SessionView
 - **Category:** ADE / content
 - **Status:** active
-- **Source:** `src/components/ade/SessionView.tsx`, `src/components/ade/Composer.tsx`
+- **Source:** `src/components/fsf/SessionView.tsx`, `src/components/fsf/Composer.tsx`
 
 ## 2. Overview
 - When to use: The running conversation: messages, permissions, failure banners, composer, queued follow-ups.

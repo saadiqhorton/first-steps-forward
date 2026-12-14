@@ -469,7 +469,7 @@
   transition-duration: 0s !important;
 }
 
-/* Resizable panel seams (src/components/ade/resize/ResizeHandle.tsx).
+/* Resizable panel seams (src/components/fsf/resize/ResizeHandle.tsx).
  *
  * A subtle line plus a wider transparent hit area so the seam is easy to grab
  * without looking heavy. The seam sits above its neighbours so both halves of
@@ -558,45 +558,45 @@
 }
 
 /* Agent prose is formatted, but logs and structured output remain literal. */
-.ade-markdown > :first-child {
+.fsf-markdown > :first-child {
   margin-top: 0;
 }
-.ade-markdown > :last-child {
+.fsf-markdown > :last-child {
   margin-bottom: 0;
 }
-.ade-markdown p,
-.ade-markdown ul,
-.ade-markdown ol,
-.ade-markdown pre,
-.ade-markdown blockquote {
+.fsf-markdown p,
+.fsf-markdown ul,
+.fsf-markdown ol,
+.fsf-markdown pre,
+.fsf-markdown blockquote {
   margin-block: var(--space-2);
 }
-.ade-markdown ul {
+.fsf-markdown ul {
   list-style: disc;
   padding-left: var(--space-6);
 }
-.ade-markdown ol {
+.fsf-markdown ol {
   list-style: decimal;
   padding-left: var(--space-6);
 }
-.ade-markdown h1,
-.ade-markdown h2,
-.ade-markdown h3 {
+.fsf-markdown h1,
+.fsf-markdown h2,
+.fsf-markdown h3 {
   margin-block: var(--space-4) var(--space-1);
   font-weight: var(--font-weight-medium);
 }
-.ade-markdown h1 {
+.fsf-markdown h1 {
   font-size: var(--text-markdown-h1);
 }
-.ade-markdown h2 {
+.fsf-markdown h2 {
   font-size: var(--text-markdown-h2);
 }
-.ade-markdown a {
+.fsf-markdown a {
   color: var(--teal-deep);
   text-decoration: underline;
   overflow-wrap: anywhere;
 }
-.ade-markdown pre {
+.fsf-markdown pre {
   max-width: 100%;
   overflow-x: auto;
   border-radius: var(--radius-lg);
@@ -605,36 +605,36 @@
   padding: var(--space-3);
   white-space: pre;
 }
-.ade-markdown :not(pre) > code {
+.fsf-markdown :not(pre) > code {
   border-radius: var(--radius-xs);
   background: color-mix(in oklab, var(--ink) 8%, transparent);
   padding: var(--space-code-pad-y) var(--space-code-pad-x);
 }
-.ade-markdown blockquote {
+.fsf-markdown blockquote {
   border-left: var(--border-width-thick) solid var(--border);
   padding-left: var(--space-4);
   color: var(--text-muted);
 }
-.ade-markdown table {
+.fsf-markdown table {
   display: block;
   max-width: 100%;
   overflow-x: auto;
   border-collapse: collapse;
 }
-.ade-markdown th,
-.ade-markdown td {
+.fsf-markdown th,
+.fsf-markdown td {
   border: var(--border-width-hairline) solid var(--border);
   padding: var(--space-1) var(--space-2);
 }
-.ade-markdown th {
+.fsf-markdown th {
   font-weight: var(--font-weight-medium);
   text-align: left;
 }
-.ade-markdown .contains-task-list {
+.fsf-markdown .contains-task-list {
   list-style: none;
   padding-left: var(--space-2);
 }
-.ade-markdown .task-list-item input {
+.fsf-markdown .task-list-item input {
   margin-right: var(--space-2);
   vertical-align: middle;
 }

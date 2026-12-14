@@ -6,7 +6,7 @@ import path from "node:path";
 import { createSessionLogs } from "./session-logs.mjs";
 
 test("session logs append as private JSONL and compact to the latest 500 records", async () => {
-  const home = await mkdtemp(path.join(os.tmpdir(), "ade-session-logs-test-"));
+  const home = await mkdtemp(path.join(os.tmpdir(), "fsf-session-logs-test-"));
   const directory = path.join(home, "session-logs");
   const logs = createSessionLogs(directory);
   try {
@@ -30,7 +30,7 @@ test("session logs append as private JSONL and compact to the latest 500 records
 });
 
 test("legacy session logs migrate to JSONL and stay out of the workspace object", async () => {
-  const home = await mkdtemp(path.join(os.tmpdir(), "ade-session-log-migration-"));
+  const home = await mkdtemp(path.join(os.tmpdir(), "fsf-session-log-migration-"));
   const logs = createSessionLogs(path.join(home, "session-logs"));
   try {
     const sessions = [{ id: "session-2", logs: ["old one", "old two"] }];
@@ -48,7 +48,7 @@ test("legacy session logs migrate to JSONL and stay out of the workspace object"
 });
 
 test("a corrupt JSONL line is skipped so the rest of the log still loads", async () => {
-  const home = await mkdtemp(path.join(os.tmpdir(), "ade-session-logs-corrupt-"));
+  const home = await mkdtemp(path.join(os.tmpdir(), "fsf-session-logs-corrupt-"));
   const directory = path.join(home, "session-logs");
   const logs = createSessionLogs(directory);
   try {
@@ -69,7 +69,7 @@ test("a corrupt JSONL line is skipped so the rest of the log still loads", async
 });
 
 test("leftover session.logs still migrate when JSONL already has records", async () => {
-  const home = await mkdtemp(path.join(os.tmpdir(), "ade-session-log-leftover-"));
+  const home = await mkdtemp(path.join(os.tmpdir(), "fsf-session-log-leftover-"));
   const logs = createSessionLogs(path.join(home, "session-logs"));
   try {
     await logs.append("session-3", "heartbeat");
@@ -86,7 +86,7 @@ test("leftover session.logs still migrate when JSONL already has records", async
 });
 
 test("append after a rejecting write does not crash Node with an unhandled rejection", async () => {
-  const home = await mkdtemp(path.join(os.tmpdir(), "ade-session-logs-unhandled-"));
+  const home = await mkdtemp(path.join(os.tmpdir(), "fsf-session-logs-unhandled-"));
   const logs = createSessionLogs(path.join(home, "session-logs"));
   const rejections = [];
   const onUnhandled = (reason) => rejections.push(reason);

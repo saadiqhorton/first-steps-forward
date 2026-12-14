@@ -9,7 +9,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from "n
 import path from "node:path";
 import { tempDir, git, makeStockRepo } from "./fixture.test-helper.mjs";
 
-const home = tempDir("ade-update-home-");
+const home = tempDir("fsf-update-home-");
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 
@@ -33,7 +33,7 @@ const write = (rel, text) => (dir) => {
 
 /** A fresh release of the stock fixture: its files at HEAD, a new version, then `edit`. */
 function release(root, version, edit) {
-  const dir = tempDir("ade-release-");
+  const dir = tempDir("fsf-release-");
   execFileSync("sh", ["-c", 'git -C "$1" archive HEAD | tar -x -C "$2"', "sh", root, dir]);
   const manifest = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
   writeFileSync(path.join(dir, "package.json"), JSON.stringify({ ...manifest, version }));
@@ -43,7 +43,7 @@ function release(root, version, edit) {
 
 /** A ready service with one kept change (a fourth line in src/feature.txt). */
 async function keptHarness({ scripts, launcher, keepLine = "four", dataDir, depsExtra } = {}) {
-  dataDir ??= tempDir("ade-update-data-");
+  dataDir ??= tempDir("fsf-update-data-");
   const root = makeStockRepo({ scripts });
   const env = {};
   const installs = [];
@@ -116,7 +116,7 @@ async function keptHarness({ scripts, launcher, keepLine = "four", dataDir, deps
   /** The agent for a re-apply session finishes its turn after `edit(dir)`. */
   const finishUpdateTurn = async (edit, index = 0) => {
     const live = await waitFor(
-      () => [...sessions.values()].filter((s) => s.projectId === "ade-self-update")[index],
+      () => [...sessions.values()].filter((s) => s.projectId === "fsf-self-update")[index],
       "an update session",
     );
     edit?.(service.paths.updateWork);
@@ -148,7 +148,7 @@ async function keptHarness({ scripts, launcher, keepLine = "four", dataDir, deps
     make,
     source,
     /** Agent sessions the update started (not the kept change's own). */
-    upStarted: () => started.filter((input) => input.projectId === "ade-self-update"),
+    upStarted: () => started.filter((input) => input.projectId === "fsf-self-update"),
   };
 }
 
@@ -205,7 +205,7 @@ test("a clean update applies kept changes onto the new stock, checks, and waits 
     status.switch.target,
   );
   assert.equal(
-    h.started.filter((s) => s.projectId === "ade-self-update").length,
+    h.started.filter((s) => s.projectId === "fsf-self-update").length,
     0,
     "no agent needed",
   );
@@ -261,15 +261,15 @@ test("a conflict goes to the agent with the change's request; its resolution is 
     ["applied"],
   );
   const [input] = h.upStarted();
-  assert.equal(input.projectId, "ade-self-update");
+  assert.equal(input.projectId, "fsf-self-update");
   assert.equal(input.permission, "build");
   assert.match(
     input.request,
     /Re-apply this change to FSF 1\.3\.0: Add a fourth line\. Original request: Add a fourth line/,
   );
   assert.match(input.request, /src\/feature\.txt/);
-  assert.equal(h.appState.projects.find((p) => p.id === "ade-self-update").hidden, true);
-  assert.equal(h.appState.projects.find((p) => p.id === "ade-self-update").name, "FSF (update)");
+  assert.equal(h.appState.projects.find((p) => p.id === "fsf-self-update").hidden, true);
+  assert.equal(h.appState.projects.find((p) => p.id === "fsf-self-update").name, "FSF (update)");
   await h.service.idle();
   assert.equal(
     readFileSync(path.join(h.service.paths.source, "src", "feature.txt"), "utf8"),
@@ -287,7 +287,7 @@ async function stuckOnConflict(h) {
   await h.service.checkForUpdate();
   await h.finishUpdateTurn();
   await waitFor(() => h.sent.length === 1, "the second attempt");
-  const live = [...h.sessions.values()].find((s) => s.projectId === "ade-self-update");
+  const live = [...h.sessions.values()].find((s) => s.projectId === "fsf-self-update");
   live.status = "ready";
   h.service.onTurnEnd(live);
   return (await h.reach("needs-you")).changes[0].id;
@@ -329,7 +329,7 @@ test("Retry with an agent and model starts a fresh session on them and records t
   assert.equal(second.model, "opus");
   // The attempt counter starts over, so the new agent gets all of its attempts.
   assert.equal((await h.update()).changes[0].status, "applying");
-  const live = [...h.sessions.values()].filter((s) => s.projectId === "ade-self-update").at(-1);
+  const live = [...h.sessions.values()].filter((s) => s.projectId === "fsf-self-update").at(-1);
   assert.equal(live.agentId, "claude");
 });
 
@@ -384,8 +384,8 @@ test("two failed attempts need you; Retry starts the agent again, Update without
   await h.finishUpdateTurn();
   await waitFor(() => h.sent.length === 1, "the second attempt");
   assert.match(h.sent[0].text, /still has conflict markers/);
-  assert.equal(h.sent[0].presentation.kind, "ade");
-  const live = [...h.sessions.values()].find((s) => s.projectId === "ade-self-update");
+  assert.equal(h.sent[0].presentation.kind, "fsf");
+  const live = [...h.sessions.values()].find((s) => s.projectId === "fsf-self-update");
   live.status = "ready";
   h.service.onTurnEnd(live);
   const stuck = await h.reach("needs-you");
@@ -407,7 +407,7 @@ test("two failed attempts need you; Retry starts the agent again, Update without
   );
   assert.match(second.request, /Re-apply this change/);
   // It leaves the markers again (two turns), so the change needs you again; give up on it: skip.
-  const live2 = [...h.sessions.values()].filter((s) => s.projectId === "ade-self-update").at(-1);
+  const live2 = [...h.sessions.values()].filter((s) => s.projectId === "fsf-self-update").at(-1);
   for (const turns of [1, 2]) {
     if (turns === 2) await waitFor(() => h.sent.length === 2, "the second attempt");
     live2.status = "ready";
@@ -590,7 +590,7 @@ test("an update waits while a change is in progress, and blocks new changes whil
 });
 
 test("with no kept changes an update moves quietly to the new stock", async () => {
-  const dataDir = tempDir("ade-update-quiet-");
+  const dataDir = tempDir("fsf-update-quiet-");
   const root = makeStockRepo();
   const env = {};
   const run = async (bin, args, opts = {}) => {

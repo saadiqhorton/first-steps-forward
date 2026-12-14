@@ -135,7 +135,7 @@ test("agent-trace scripts keep HOME, fixtures, and screenshots inside the repo",
   for (const rel of [
     "scripts/stress-traces.mjs",
     "scripts/playwright-traces.mjs",
-    "src/components/ade/agent-traces.integration.test.mjs",
+    "src/components/fsf/agent-traces.integration.test.mjs",
   ]) {
     const text = readFileSync(path.join(repo, rel), "utf8");
     assert.equal(text.includes("os.tmpdir()"), false, `${rel} uses os.tmpdir()`);

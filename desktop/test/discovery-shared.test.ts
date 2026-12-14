@@ -2,18 +2,20 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { dedupeDiscovered, monogramOf, parseHello, sameServer } from "../shared/discovery.ts";
 
-test("hello: only an exact ade:true body counts; fields are cleaned", () => {
-  assert.deepEqual(parseHello({ ade: true, name: "  studio\n mac ", version: "0.1.17", pairing: true, tls: false }), {
+test("hello: only an exact fsf:true body counts; fields are cleaned", () => {
+  assert.deepEqual(parseHello({ fsf: true, name: "  studio\n mac ", version: "0.1.17", pairing: true, tls: false }), {
     name: "studio mac",
     version: "0.1.17",
     pairing: true,
     tls: false,
   });
-  assert.deepEqual(parseHello({ ade: true }), { name: "", version: "", pairing: false, tls: false });
-  assert.equal(parseHello({ ade: "true" }), null);
+  assert.deepEqual(parseHello({ fsf: true }), { name: "", version: "", pairing: false, tls: false });
+  assert.equal(parseHello({ fsf: "true" }), null);
+  assert.equal(parseHello({ ade: true }), null, "a peer built before the rename is not this product");
+  assert.equal(parseHello({ ade: true, fsf: false }), null);
   assert.equal(parseHello({ name: "x" }), null);
   assert.equal(parseHello(null), null);
-  assert.equal(parseHello("ade"), null);
+  assert.equal(parseHello("fsf"), null);
 });
 
 test("monogram: the hello name's first letter, never a digit", () => {
@@ -68,7 +70,7 @@ test("dedupe: saved beats network beats Tailscale; this computer is dropped", ()
 
 test("hello keeps the announced fingerprint only when it is a SHA-256 hex, and only as a hint", () => {
   const fp = "ab".repeat(32);
-  assert.equal(parseHello({ ade: true, name: "x", version: "1", pairing: true, tls: true, fingerprint: fp })?.fingerprint, fp);
-  assert.equal(parseHello({ ade: true, name: "x", version: "1", pairing: true, tls: true, fingerprint: "nope" })?.fingerprint, undefined);
-  assert.equal("fingerprint" in (parseHello({ ade: true, name: "x", version: "1" }) ?? {}), false);
+  assert.equal(parseHello({ fsf: true, name: "x", version: "1", pairing: true, tls: true, fingerprint: fp })?.fingerprint, fp);
+  assert.equal(parseHello({ fsf: true, name: "x", version: "1", pairing: true, tls: true, fingerprint: "nope" })?.fingerprint, undefined);
+  assert.equal("fingerprint" in (parseHello({ fsf: true, name: "x", version: "1" }) ?? {}), false);
 });

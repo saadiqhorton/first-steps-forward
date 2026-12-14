@@ -1,7 +1,7 @@
 // "An agent needs you": ADE's own signal. GET /api/bootstrap (the call ADE's UI makes
 // first) lists sessions, and a session waiting on you carries `pendingPermissions` (an
 // approval) or `pendingDevCommand` (a dev-command approval); the web UI's badge counts
-// the same fields (src/components/ade/SessionView.tsx). The badge is the number of
+// the same fields (src/components/fsf/SessionView.tsx). The badge is the number of
 // sessions waiting. Signed out, offline or an older shape means 0: never a guess.
 
 export function countAttention(bootstrap: unknown): number {

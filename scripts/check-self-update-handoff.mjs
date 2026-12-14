@@ -91,7 +91,7 @@ async function ensureJar(jar) {
   const partial = `${jar}.partial`;
   const signal = AbortSignal.timeout(60_000);
   const res = await fetch(TLA_URL, {
-    headers: { "user-agent": "ade-check-self-update-handoff" },
+    headers: { "user-agent": "fsf-check-self-update-handoff" },
     redirect: "follow",
     signal,
   });

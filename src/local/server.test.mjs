@@ -7,8 +7,8 @@ import os from "node:os";
 import path from "node:path";
 import { WebSocket } from "ws";
 
-// A throwaway HOME before ade-local is imported, so start() loads only this workspace.
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-server-"));
+// A throwaway HOME before fsf-local is imported, so start() loads only this workspace.
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-server-"));
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
@@ -20,9 +20,9 @@ writeFileSync(path.join(staticDir, "robots.txt"), "User-agent: *");
 // A file next to (not inside) the static dir that traversal must never reach.
 writeFileSync(path.join(home, "secret.txt"), "secret");
 
-const { startAdeServer } = await import("./server.mjs");
-const { computerContext } = await import("./ade-local.mjs");
-const server = await startAdeServer({ host: "127.0.0.1", port: 0, staticDir });
+const { startFsfServer } = await import("./server.mjs");
+const { computerContext } = await import("./fsf-local.mjs");
+const server = await startFsfServer({ host: "127.0.0.1", port: 0, staticDir });
 const { port } = /** @type {import("node:net").AddressInfo} */ (server.address());
 const origin = `http://127.0.0.1:${port}`;
 test.after(() => {
@@ -196,9 +196,9 @@ test("a page link with ?token= signs the browser in and leaves the token off the
 
 // Last: each launch re-records the listen address the earlier tests check.
 test("a host given on the command line reaches the request guard", async () => {
-  const { launchAde } = await import("./launch.mjs");
+  const { launchFsf } = await import("./launch.mjs");
   const env = { FSF_TOKEN: "secret" };
-  const { server: given } = await launchAde({
+  const { server: given } = await launchFsf({
     staticDir,
     port: 0,
     host: "127.0.0.1",
@@ -208,7 +208,7 @@ test("a host given on the command line reaches the request guard", async () => {
   given.close();
   assert.equal(env.FSF_HOST, "127.0.0.1", "ade --host must set what the guard reads");
   const untouched = {};
-  const { server: plain } = await launchAde({ staticDir, port: 0, env: untouched, log() {} });
+  const { server: plain } = await launchFsf({ staticDir, port: 0, env: untouched, log() {} });
   plain.close();
   assert.equal(untouched.FSF_HOST, undefined);
 });

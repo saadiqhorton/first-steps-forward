@@ -8,7 +8,7 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 
 const REPO = path.resolve(import.meta.dirname, "../..");
-const SHIM = path.join(REPO, "src/lib/ade/dictation/desktopRecognition.mjs");
+const SHIM = path.join(REPO, "src/lib/fsf/dictation/desktopRecognition.mjs");
 
 export const TINY_FILES = {
   "encoder.int8.onnx": Buffer.from("e".repeat(60_000)),
@@ -39,7 +39,7 @@ const PAGE = `<!doctype html>
 <pre id="status"></pre>
 <script type="module">
 import { createDesktopRecognition } from "/shim.mjs";
-const bridge = window.adeDesktop && window.adeDesktop.speech;
+const bridge = window.fsfDesktop && window.fsfDesktop.speech;
 const state = { statuses: [], events: [], results: [], errors: [], lang: "en-US" };
 window.__speech = state;
 document.title = "First Steps Forward speech fixture";
@@ -87,7 +87,7 @@ export async function startSpeechFixture(dir: string): Promise<SpeechFixture> {
     }
     if (url.pathname === "/api/hello") {
       res.writeHead(200, { "content-type": "application/json" });
-      return res.end(JSON.stringify({ ade: true, name: "speech", version: "0.1.17", pairing: false, tls: false }));
+      return res.end(JSON.stringify({ fsf: true, name: "speech", version: "0.1.17", pairing: false, tls: false }));
     }
     const file = url.pathname.startsWith("/model/") ? (TINY_FILES as Record<string, Buffer>)[url.pathname.slice(7)] : undefined;
     if (file) {

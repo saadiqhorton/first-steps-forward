@@ -22,32 +22,32 @@ import tls from "node:tls";
 import { WebSocket } from "ws";
 import { handleStreamErrors } from "./peer-gone-errors.mjs";
 
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-pairtls-"));
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-pairtls-"));
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
-// Exposed mode, as under `ade --remote`.
+// Exposed mode, as under `fsf --remote`.
 process.env.FSF_HOST = "0.0.0.0";
 process.env.FSF_TOKEN = "tls-test-token";
 // The update API judges this folder, never the real checkout (a plain folder: no git, no npm install).
-const adeRoot = path.join(home, "ade-root");
-mkdirSync(adeRoot, { recursive: true });
-writeFileSync(path.join(adeRoot, "package.json"), '{"version":"0.0.1"}');
-process.env.FSF_STOCK_ROOT = adeRoot;
+const fsfRoot = path.join(home, "fsf-root");
+mkdirSync(fsfRoot, { recursive: true });
+writeFileSync(path.join(fsfRoot, "package.json"), '{"version":"0.0.1"}');
+process.env.FSF_STOCK_ROOT = fsfRoot;
 const TOKEN = "tls-test-token";
 const dataDir = path.join(home, ".fsf");
 const staticDir = path.join(home, "client");
 mkdirSync(staticDir, { recursive: true });
 writeFileSync(path.join(staticDir, "_shell.html"), "<!DOCTYPE html><title>shell</title>");
 
-const { startAdeServer } = await import("./server.mjs");
+const { startFsfServer } = await import("./server.mjs");
 const { ensureCertificate, certFingerprintSha256 } = await import("./tls-cert.mjs");
 const { setPassword } = await import("./pairing.mjs");
 const { finishLogin, fingerprintOfDer, startLogin, unseal } =
   await import("./pairing-client.test-helper.mjs");
 
 const PASSWORD = "an ADE password for tests";
-let server = await startAdeServer({ host: "127.0.0.1", port: 0, staticDir, tls: true });
+let server = await startFsfServer({ host: "127.0.0.1", port: 0, staticDir, tls: true });
 const port = () => /** @type {import("node:net").AddressInfo} */ (server.address()).port;
 const REMOTE = () => `ade.lan:${port()}`;
 const realFingerprint = certFingerprintSha256((await ensureCertificate(dataDir)).cert);
@@ -203,14 +203,14 @@ test("/api/hello reports TLS and the fingerprint in TLS mode, on both protocols"
   for (const secure of [false, true]) {
     const res = await call({ secure, path: "/api/hello" });
     assert.equal(res.status, 200);
-    assert.equal(res.json.ade, true);
+    assert.equal(res.json.fsf, true);
     assert.equal(res.json.pairing, true);
     assert.equal(res.json.tls, true);
     assert.equal(res.json.fingerprint, realFingerprint);
     assert.deepEqual(Object.keys(res.json).sort(), [
-      "ade",
       "canShutdown",
       "fingerprint",
+      "fsf",
       "name",
       "pairing",
       "tls",
@@ -681,7 +681,7 @@ test("the rate limit locks an address out with 429 and Retry-After (runs last: i
 test("/api/hello without TLS: tls false, no fingerprint, pairing still reported", async () => {
   server.closeAllConnections();
   await new Promise((resolve) => server.close(resolve));
-  server = await startAdeServer({ host: "127.0.0.1", port: 0, staticDir, tls: false });
+  server = await startFsfServer({ host: "127.0.0.1", port: 0, staticDir, tls: false });
   const res = await call({ path: "/api/hello" });
   assert.equal(res.json.tls, false);
   assert.equal("fingerprint" in res.json, false);

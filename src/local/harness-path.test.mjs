@@ -76,10 +76,10 @@ test("login-shell PATH is read with a constant argv and merged ahead of the proc
 
 test("login-shell PATH is not merged when HOME is a sandbox", async () => {
   let ran = false;
-  const env = { PATH: "/usr/bin", HOME: "/tmp/ade-sandbox-home" };
+  const env = { PATH: "/usr/bin", HOME: "/tmp/fsf-sandbox-home" };
   await applyHarnessPath({
     platform: "linux",
-    homedir: "/tmp/ade-sandbox-home",
+    homedir: "/tmp/fsf-sandbox-home",
     env,
     login: true,
     run: async () => {
@@ -107,7 +107,7 @@ test("applyHarnessPath prepends npm-global and does not require the dir to exist
 });
 
 test("a sandbox HOME gets its own bin dirs but not the fixed system ones", async () => {
-  const home = "/tmp/ade-sandbox-home";
+  const home = "/tmp/fsf-sandbox-home";
   const env = { PATH: "/usr/bin", HOME: home };
   await applyHarnessPath({
     platform: "linux",

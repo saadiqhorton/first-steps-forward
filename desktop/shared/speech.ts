@@ -49,7 +49,7 @@ export type SpeechEvent =
 export type BeginResult = { ok: true; id: number } | { ok: false; code: SpeechErrorCode; message: string };
 export type DownloadResult = { ok: true } | { ok: false; message: string };
 
-/** What a server view's page sees as `window.adeDesktop.speech`. */
+/** What a server view's page sees as `window.fsfDesktop.speech`. */
 export type SpeechBridge = {
   status(): Promise<SpeechStatus>;
   onStatus(listener: (status: SpeechStatus) => void): () => void;

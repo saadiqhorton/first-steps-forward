@@ -67,7 +67,7 @@ export async function runPiRpcTurn(spec, input, io) {
   child.stdin?.on("error", failStdin);
 
   const send = (record) => {
-    const id = record.id ?? `ade-${nextId++}`;
+    const id = record.id ?? `fsf-${nextId++}`;
     const payload = { ...record, id };
     return new Promise((resolve, reject) => {
       if (finished || !child.stdin || child.stdin.writable === false) {

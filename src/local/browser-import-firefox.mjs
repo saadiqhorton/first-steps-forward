@@ -164,7 +164,7 @@ export async function readFirefoxImport(sourceId) {
   } catch {
     throw new Error("Browser import requires Node 22.13 or newer.");
   }
-  const temp = await fs.mkdtemp(path.join(os.tmpdir(), "ade-browser-import-"));
+  const temp = await fs.mkdtemp(path.join(os.tmpdir(), "fsf-browser-import-"));
   let original;
   let snapshot;
   try {

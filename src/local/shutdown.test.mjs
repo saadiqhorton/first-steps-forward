@@ -1,5 +1,5 @@
 // POST /api/shutdown: ADE Desktop's Stop for an ADE it did not start. In-process for the guard
-// and the 409 (HOME remapped before ade-local is imported), then a real `ade` process on an
+// and the 409 (HOME remapped before fsf-local is imported), then a real `ade` process on an
 // ephemeral port (never 3100) that must answer, exit 0 and stop answering.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -10,7 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-shutdown-"));
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-shutdown-"));
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
 const dataDir = path.join(home, ".fsf");
 mkdirSync(dataDir, { recursive: true, mode: 0o700 });
@@ -53,7 +53,7 @@ process.env.USERPROFILE = home;
 process.env.FSF_HOST = "0.0.0.0";
 process.env.FSF_TOKEN = "shutdown-test-token";
 
-const { handle, start, _getSessionForTest } = await import("./ade-local.mjs");
+const { handle, start, _getSessionForTest } = await import("./fsf-local.mjs");
 const { setStopper } = await import("./launcher.mjs");
 const { callApi } = await import("./api-request.test-helper.mjs");
 await start();

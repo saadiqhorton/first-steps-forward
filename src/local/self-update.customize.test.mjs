@@ -21,7 +21,7 @@ async function restartsOnce(h, ms = 10_000) {
   return h.restarts;
 }
 
-const home = tempDir("ade-selfcust-home-");
+const home = tempDir("fsf-selfcust-home-");
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 const { createCustomize } = await import("./customize/index.mjs");
@@ -43,7 +43,7 @@ const write = (rel, text) => (dir) => {
 };
 /** A new release of the stock fixture: its files at HEAD, a new version, then `edit`. */
 function release(root, version, edit) {
-  const dir = tempDir("ade-release-");
+  const dir = tempDir("fsf-release-");
   execFileSync("sh", ["-c", 'git -C "$1" archive HEAD | tar -x -C "$2"', "sh", root, dir]);
   const manifest = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
   writeFileSync(path.join(dir, "package.json"), JSON.stringify({ ...manifest, version }));
@@ -53,7 +53,7 @@ function release(root, version, edit) {
 
 /** Customize with one kept change, a fake global ADE install, a registry offering 1.3.0, and ADE's updater on top. */
 async function harness({ newRelease }) {
-  const dataDir = tempDir("ade-selfcust-data-");
+  const dataDir = tempDir("fsf-selfcust-data-");
   const root = makeStockRepo();
   const env = {};
   const run = async (bin, args, opts = {}) => {
@@ -112,7 +112,7 @@ async function harness({ newRelease }) {
   await customize.idle();
 
   // ADE's own install and the registry; `npm install -g` makes the new release the installed one.
-  const adeRoot = path.join(
+  const fsfRoot = path.join(
     dataDir,
     "global",
     "lib",
@@ -120,17 +120,17 @@ async function harness({ newRelease }) {
     "@dezignerdrugz",
     "first-steps-forward",
   );
-  mkdirSync(path.join(adeRoot, "bin"), { recursive: true });
+  mkdirSync(path.join(fsfRoot, "bin"), { recursive: true });
   const setInstalled = (v) => {
-    writeFileSync(path.join(adeRoot, "package.json"), JSON.stringify({ version: v }));
-    writeFileSync(path.join(adeRoot, "bin", "fsf.mjs"), "process.exit(0)\n");
+    writeFileSync(path.join(fsfRoot, "package.json"), JSON.stringify({ version: v }));
+    writeFileSync(path.join(fsfRoot, "bin", "fsf.mjs"), "process.exit(0)\n");
   };
   setInstalled("1.2.3");
   const releaseDir = newRelease(root);
   const installs = [];
   const npmRun = async (bin, args, opts) => {
     if (args[0] === "root")
-      return { code: 0, stdout: path.dirname(path.dirname(adeRoot)) + "\n", stderr: "" };
+      return { code: 0, stdout: path.dirname(path.dirname(fsfRoot)) + "\n", stderr: "" };
     if (args[0] === "install") {
       const v = args[2].split("@").pop();
       installs.push(v);
@@ -150,7 +150,7 @@ async function harness({ newRelease }) {
     sessions: () => [],
     launcher,
     customize,
-    root: adeRoot,
+    root: fsfRoot,
     version: "1.2.3",
     env: { FSF_UPDATE_REGISTRY: `http://127.0.0.1:${registry.address().port}` },
     run: npmRun,
@@ -159,7 +159,7 @@ async function harness({ newRelease }) {
   });
   const finishTurn = async (edit, index = 0) => {
     const live = await waitFor(
-      () => [...sessions.values()].filter((s) => s.projectId === "ade-self-update")[index],
+      () => [...sessions.values()].filter((s) => s.projectId === "fsf-self-update")[index],
       "an update session",
     );
     edit?.(customize.paths.updateWork);
@@ -177,7 +177,7 @@ async function harness({ newRelease }) {
       async () => (await customize.status()).update?.status === "applying" && started.length >= 2,
       "second turn",
     );
-    const live = [...sessions.values()].find((s) => s.projectId === "ade-self-update");
+    const live = [...sessions.values()].find((s) => s.projectId === "fsf-self-update");
     await waitFor(() => live.status === "working", "working again");
     live.status = "ready";
     customize.onTurnEnd(live);
@@ -229,7 +229,7 @@ test("kept changes are re-applied onto the new version by Customize, then ADE re
   assert.equal(git(h.source, "log", "-1", "--format=%s", "stock"), "FSF 1.3.0");
   assert.equal(git(h.source, "rev-list", "--count", "stock..mine"), "1");
   assert.equal(
-    h.started.filter((s) => s.projectId === "ade-self-update").length,
+    h.started.filter((s) => s.projectId === "fsf-self-update").length,
     0,
     "no agent was needed",
   );

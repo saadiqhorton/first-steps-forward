@@ -42,16 +42,16 @@ const home = () => os.homedir();
 export function skillRoots(projectPath, userHome = home()) {
   return [
     {
-      id: "ade-project",
+      id: "fsf-project",
       label: "This project",
-      scope: "ade",
+      scope: "fsf",
       editable: true,
       paths: [path.join(projectPath, ".fsf", "skills")],
     },
     {
-      id: "ade-user",
+      id: "fsf-user",
       label: "My FSF",
-      scope: "ade",
+      scope: "fsf",
       editable: true,
       paths: [path.join(userHome, ".fsf", "skills")],
     },
@@ -309,7 +309,7 @@ export async function writeSkillFile(
   const stat = await fs.stat(filePath);
   const staged = path.join(
     path.dirname(filePath),
-    `.${path.basename(filePath)}.ade-${randomUUID()}.tmp`,
+    `.${path.basename(filePath)}.fsf-${randomUUID()}.tmp`,
   );
   try {
     await fs.writeFile(staged, content, { mode: stat.mode & 0o777 });

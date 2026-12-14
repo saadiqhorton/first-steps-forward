@@ -96,7 +96,7 @@ test("the same program, arguments, folder and port count as the same command", (
 });
 
 test("the launch env sets PORT and HOST and puts virtualenv scripts first on PATH", async () => {
-  const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), "ade-devenv-")));
+  const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), "fsf-devenv-")));
   try {
     const ui = path.join(root, "ui");
     mkdirSync(ui);

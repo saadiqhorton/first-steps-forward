@@ -176,10 +176,10 @@ test("a server that was paired and now has no password says to run fsf password,
   await pair(l, PASSWORD);
   await serverPage(l.app, a.httpsOrigin);
   const id = (await serverId(l)) as string;
-  await l.shell.evaluate((sid) => window.adeDesktop.forget(sid), id);
+  await l.shell.evaluate((sid) => window.fsfDesktop.forget(sid), id);
   const { rmSync } = await import("node:fs");
   rmSync(`${a.dataDir}/pairing.json`);
-  await l.shell.evaluate(() => window.adeDesktop.home());
+  await l.shell.evaluate(() => window.fsfDesktop.home());
   await connectByAddress(l.shell, a.origin);
   const error = l.shell.locator('[data-role="addr-error"]');
   await expect(error).toHaveText("Pairing is off on that computer. Run fsf password on it first.");
@@ -220,7 +220,7 @@ test("remember on survives an app restart; remember off does not", async () => {
 
   l = await app({ root });
   expect(await main(l.app, (api, sid) => api.pairingOf(sid), id)).toMatchObject({ paired: true, remembered: true, fingerprint: a.fingerprint() });
-  await l.shell.evaluate((sid) => window.adeDesktop.open(sid), id);
+  await l.shell.evaluate((sid) => window.fsfDesktop.open(sid), id);
   const page = await serverPage(l.app, a.httpsOrigin);
   await page.waitForLoadState("load");
   expect(await page.evaluate(async () => (await fetch("/api/devices")).status)).toBe(200);
@@ -240,7 +240,7 @@ test("remember on survives an app restart; remember off does not", async () => {
   await m.quit();
   const n = await app({ root: mroot });
   expect(await main(n.app, (api, sid) => api.pairingOf(sid), mid)).toMatchObject({ paired: false });
-  await n.shell.evaluate((sid) => window.adeDesktop.open(sid), mid);
+  await n.shell.evaluate((sid) => window.fsfDesktop.open(sid), mid);
   await expect(card(n)).toBeVisible(); // it asks again
   await expect(n.shell.locator('[data-role="pw-fingerprint"]')).toContainText(shortFingerprint(b.fingerprint()));
 });
@@ -262,7 +262,7 @@ test("no keyring (basic_text): remember on still keeps the key in memory only, a
   const root = l.root;
   await l.quit();
   l = await app({ root, env: { FSF_DESKTOP_TEST_KEYRING: "none" } });
-  await l.shell.evaluate((sid) => window.adeDesktop.open(sid), id);
+  await l.shell.evaluate((sid) => window.fsfDesktop.open(sid), id);
   await expect(card(l)).toBeVisible();
 });
 
@@ -293,7 +293,7 @@ test("removing the device on the server makes the app ask again, mid-session and
   const root = l.root;
   await l.quit();
   l = await app({ root });
-  await l.shell.evaluate((sid) => window.adeDesktop.open(sid), id);
+  await l.shell.evaluate((sid) => window.fsfDesktop.open(sid), id);
   await expect(card(l)).toBeVisible({ timeout: 15_000 });
   await expect(card(l).getByRole("heading")).toContainText("removed this device");
   expect((await main(l.app, (api) => api.views())).length).toBe(0); // no page was ever loaded
@@ -321,7 +321,7 @@ test("Forget this device asks the server to remove it, then deletes the key and 
   expect(await main(l.app, (api, sid) => api.pairingOf(sid), id)).toMatchObject({ paired: false, fingerprint: null });
   expect(await main(l.app, (api, sid) => api.cookiesOf(sid), id)).toEqual([]);
   // The server is still saved: opening it asks for the password.
-  await l.shell.evaluate((sid) => window.adeDesktop.open(sid), id);
+  await l.shell.evaluate((sid) => window.fsfDesktop.open(sid), id);
   await expect(card(l)).toBeVisible();
 });
 
@@ -334,7 +334,7 @@ test("Forget this device with the server unreachable still forgets here, and say
   const id = (await serverId(l)) as string;
   await a.stop();
   ades.splice(ades.indexOf(a), 1);
-  await l.shell.evaluate((sid) => window.adeDesktop.forget(sid), id).then((r) => expect(r).toEqual({ paired: true, server: "unreachable" }));
+  await l.shell.evaluate((sid) => window.fsfDesktop.forget(sid), id).then((r) => expect(r).toEqual({ paired: true, server: "unreachable" }));
   expect(await main(l.app, (api, sid) => api.pairingOf(sid), id)).toMatchObject({ paired: false });
 });
 
@@ -385,8 +385,8 @@ test("a pinned server whose certificate changes: 'This isn't the server you pair
   await a.restart({ newCertificate: true });
   expect(a.fingerprint()).not.toBe(oldFingerprint);
   // The page loses its connection; the next open re-checks the certificate against the pin.
-  await l.shell.evaluate((sid) => window.adeDesktop.disconnect(sid), id);
-  await l.shell.evaluate((sid) => window.adeDesktop.open(sid), id);
+  await l.shell.evaluate((sid) => window.fsfDesktop.disconnect(sid), id);
+  await l.shell.evaluate((sid) => window.fsfDesktop.open(sid), id);
   const changed = l.shell.locator('[data-role="cert-changed"]');
   await expect(changed).toBeVisible({ timeout: 15_000 });
   await expect(changed).toContainText("This isn't the server you paired with");
@@ -396,7 +396,7 @@ test("a pinned server whose certificate changes: 'This isn't the server you pair
   expect(await main(l.app, (api, sid) => api.pairingOf(sid), id)).toMatchObject({ paired: true, fingerprint: oldFingerprint }); // the pin is untouched
 
   // Opening it again still doesn't accept the new certificate.
-  await l.shell.evaluate((sid) => window.adeDesktop.open(sid), id);
+  await l.shell.evaluate((sid) => window.fsfDesktop.open(sid), id);
   await expect(changed).toBeVisible();
   expect(await main(l.app, (api) => api.views().length)).toBe(0);
 

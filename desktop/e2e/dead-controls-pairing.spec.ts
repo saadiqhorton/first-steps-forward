@@ -37,15 +37,15 @@ test("every visible control in the password step and the pairing states does som
   };
   const closedAndHome = async () => {
     const id = await idOf();
-    await shell.evaluate((sid) => window.adeDesktop.disconnect(sid), id);
-    await shell.evaluate(() => window.adeDesktop.home());
+    await shell.evaluate((sid) => window.fsfDesktop.disconnect(sid), id);
+    await shell.evaluate(() => window.fsfDesktop.home());
     return id;
   };
   const certChanged = async () => {
     await paired();
     const id = await closedAndHome();
     await main(app, (api, sid) => api.repin(sid, "00".repeat(32)), id);
-    await shell.evaluate((sid) => window.adeDesktop.open(sid), id);
+    await shell.evaluate((sid) => window.fsfDesktop.open(sid), id);
     await expect(shell.locator('[data-role="cert-changed"]')).toBeVisible({ timeout: 15_000 });
   };
 
@@ -59,15 +59,15 @@ test("every visible control in the password step and the pairing states does som
     ["password step for a saved server whose device was forgotten", async () => {
       await paired(false);
       const id = await closedAndHome();
-      await shell.evaluate((sid) => window.adeDesktop.forget(sid), id);
-      await shell.evaluate((sid) => window.adeDesktop.open(sid), id);
+      await shell.evaluate((sid) => window.fsfDesktop.forget(sid), id);
+      await shell.evaluate((sid) => window.fsfDesktop.open(sid), id);
       await expect(card).toBeVisible();
     }],
     ["removed from the server: the step asks again", async () => {
       await paired();
       const id = await closedAndHome();
       removeAllDevices(a);
-      await shell.evaluate((sid) => window.adeDesktop.open(sid), id);
+      await shell.evaluate((sid) => window.fsfDesktop.open(sid), id);
       await expect(card.getByRole("heading")).toContainText("removed this device", { timeout: 15_000 });
     }],
     ["a paired server open, rail menu", async () => {

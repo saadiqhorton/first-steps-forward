@@ -345,7 +345,7 @@ test("Pi adapter restricts shell tools and parses actual JSON events", () => {
 });
 
 test("Pi reports only auth-check READY providers, not credential or catalog counts", async () => {
-  const home = mkdtempSync(path.join(os.tmpdir(), "ade-pi-auth-"));
+  const home = mkdtempSync(path.join(os.tmpdir(), "fsf-pi-auth-"));
   const previousHome = process.env.HOME;
   // os.homedir() reads USERPROFILE on Windows, not HOME.
   const previousProfile = process.env.USERPROFILE;
@@ -490,7 +490,7 @@ test("Pi surfaces a settled failed turn so ADE does not report success", () => {
 });
 
 test("Pi does not label a configured but non-READY provider as signed in", async () => {
-  const home = mkdtempSync(path.join(os.tmpdir(), "ade-pi-auth-"));
+  const home = mkdtempSync(path.join(os.tmpdir(), "fsf-pi-auth-"));
   const previousHome = process.env.HOME;
   // os.homedir() reads USERPROFILE on Windows, not HOME.
   const previousProfile = process.env.USERPROFILE;
@@ -918,16 +918,16 @@ const piExtension = computerPiExtension();
 test("every agent gets the computer: Codex MCP overrides, OpenCode inline config, Pi extension", () => {
   const base = { projectPath: "/tmp/project", prompt: "Test it", session, continuing: false };
   const [, codexArgs, codexEnv] = codex.command({ ...base, computer });
-  assert.ok(codexArgs.includes('mcp_servers.ade_computer.command="/usr/bin/node"'));
-  assert.ok(codexArgs.includes(`mcp_servers.ade_computer.args=${JSON.stringify([mcpScript])}`));
+  assert.ok(codexArgs.includes('mcp_servers.fsf_computer.command="/usr/bin/node"'));
+  assert.ok(codexArgs.includes(`mcp_servers.fsf_computer.args=${JSON.stringify([mcpScript])}`));
   assert.ok(
     codexArgs.includes(
-      'mcp_servers.ade_computer.env={FSF_API="http://127.0.0.1:3000",FSF_PROJECT_ID="p1"}',
+      'mcp_servers.fsf_computer.env={FSF_API="http://127.0.0.1:3000",FSF_PROJECT_ID="p1"}',
     ),
   );
   // `codex exec` runs with approval policy "never", which denies MCP tools
   // unless their server pre-approves them; only ADE's own server is approved.
-  assert.ok(codexArgs.includes('mcp_servers.ade_computer.default_tools_approval_mode="approve"'));
+  assert.ok(codexArgs.includes('mcp_servers.fsf_computer.default_tools_approval_mode="approve"'));
   assert.ok(!codexArgs.some((a) => a.startsWith("approval_policy")));
   assert.equal(codexArgs.at(-1), "Test it");
   assert.equal(codexEnv, undefined);
@@ -937,7 +937,7 @@ test("every agent gets the computer: Codex MCP overrides, OpenCode inline config
     session: { ...session, agentSessionId: "t1" },
     computer,
   })[1];
-  assert.ok(resumed.some((a) => a.startsWith("mcp_servers.ade_computer.command=")));
+  assert.ok(resumed.some((a) => a.startsWith("mcp_servers.fsf_computer.command=")));
   assert.equal(resumed.at(-2), "t1");
   // Overrides must precede Codex's greedy --image list and the prompt.
   const withImage = codex.command({
@@ -952,8 +952,8 @@ test("every agent gets the computer: Codex MCP overrides, OpenCode inline config
 
   const [, , openCodeEnv] = opencode.command({ ...base, computer });
   const config = JSON.parse(openCodeEnv.OPENCODE_CONFIG_CONTENT);
-  assert.deepEqual(config.mcp.ade_computer.command, [computer.node, mcpScript]);
-  assert.deepEqual(config.mcp.ade_computer.environment, computer.env);
+  assert.deepEqual(config.mcp.fsf_computer.command, [computer.node, mcpScript]);
+  assert.deepEqual(config.mcp.fsf_computer.environment, computer.env);
 
   const [, piArgs, piEnv] = pi.command({ ...base, dataDir: "/data", computer });
   assert.equal(piArgs[piArgs.indexOf("-e") + 1], piExtension);
@@ -1016,7 +1016,7 @@ test("connectors alone reach Codex, OpenCode and Pi without leaking a secret int
 
 test("without a computer context nothing extra is passed", () => {
   const base = { projectPath: "/tmp/project", prompt: "x", session, continuing: false };
-  assert.ok(!codex.command(base)[1].some((a) => a.includes("ade_computer")));
+  assert.ok(!codex.command(base)[1].some((a) => a.includes("fsf_computer")));
   assert.deepEqual(opencode.command(base)[2], {});
   const piArgs = pi.command({ ...base, dataDir: "/data" })[1];
   assert.ok(!piArgs.includes("-e"));
@@ -1072,7 +1072,7 @@ test("Claude Code runs over ACP: the bridge drives the user's own claude", async
 test("Claude pre-allows only ADE's own MCP server and enables bypass only when chosen", () => {
   assert.deepEqual(claude.sessionMeta({ computer: true }), {
     claudeCode: {
-      options: { allowDangerouslySkipPermissions: false, allowedTools: ["mcp__ade_computer"] },
+      options: { allowDangerouslySkipPermissions: false, allowedTools: ["mcp__fsf_computer"] },
     },
   });
   assert.deepEqual(claude.sessionMeta({ computer: false }), {
@@ -1106,7 +1106,7 @@ test("ACP agents receive the agent computer as a stdio MCP server", () => {
   assert.deepEqual(claude.wireComputer(computer), {
     mcpServers: [
       {
-        name: "ade_computer",
+        name: "fsf_computer",
         command: "/usr/bin/node",
         args: [mcpScript],
         env: [
@@ -1137,7 +1137,7 @@ test("every CLI adapter receives the one-turn workspace capability", () => {
     workspaceAssistant: capability,
   })[1];
   for (const name of [
-    "ade_workspace",
+    "fsf_workspace",
     "workspace-mcp.mjs",
     "FSF_WORKSPACE_THREAD_ID",
     "turn-token",
@@ -1156,15 +1156,15 @@ test("every CLI adapter receives the one-turn workspace capability", () => {
     workspaceAssistant: capability,
   });
   const config = JSON.parse(opencodeEnv.OPENCODE_CONFIG_CONTENT);
-  assert.equal(config.mcp.ade_workspace.enabled, true);
-  assert.ok(config.mcp.ade_workspace.command[1].endsWith("workspace-mcp.mjs"));
-  assert.equal(config.mcp.ade_workspace.environment.FSF_WORKSPACE_TOOL_TOKEN, "turn-token");
+  assert.equal(config.mcp.fsf_workspace.enabled, true);
+  assert.ok(config.mcp.fsf_workspace.command[1].endsWith("workspace-mcp.mjs"));
+  assert.equal(config.mcp.fsf_workspace.environment.FSF_WORKSPACE_TOOL_TOKEN, "turn-token");
 
   const piArgs = pi.command({
     prompt: "Work",
     session,
     continuing: false,
-    dataDir: mkdtempSync(path.join(os.tmpdir(), "ade-pi-workspace-")),
+    dataDir: mkdtempSync(path.join(os.tmpdir(), "fsf-pi-workspace-")),
     computer: null,
     workspaceAssistant: capability,
   })[1];

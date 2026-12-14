@@ -1,4 +1,4 @@
-// `ade doctor`: one line per thing ADE needs, so "why doesn't X work here" is answered without
+// `fsf doctor`: one line per thing ADE needs, so "why doesn't X work here" is answered without
 // starting the server. Reuses the same detection the UI's agent list and browser host run.
 import { constants, promises as fs } from "node:fs";
 import os from "node:os";
@@ -120,7 +120,7 @@ async function browserCheck({ dataDir, platform, arch, env, uid, run }) {
     ? check(
         "warn",
         label,
-        `${state}; blocked: ${blockers.join("; ")}. Fix: ade browser-setup (${SETUP_COMMAND} from a clone)`,
+        `${state}; blocked: ${blockers.join("; ")}. Fix: fsf browser-setup (${SETUP_COMMAND} from a clone)`,
       )
     : check("ok", label, state);
 }

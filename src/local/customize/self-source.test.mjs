@@ -12,7 +12,7 @@ const { assertNoSecrets, isSecretLike, selfSourceFiles, stageSelfSource } =
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 
 function repoWith(files) {
-  const dir = tempDir("ade-selfsrc-");
+  const dir = tempDir("fsf-selfsrc-");
   git(dir, "init", "-q");
   for (const file of files) {
     mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
@@ -64,7 +64,7 @@ test("self-source keeps tracked source and drops build output, notes and secret-
   ];
   const repo = repoWith([...keep, ...drop]);
   assert.deepEqual(selfSourceFiles(repo).sort(), [...keep].sort());
-  const dest = path.join(tempDir("ade-selfsrc-out-"), "self-source");
+  const dest = path.join(tempDir("fsf-selfsrc-out-"), "self-source");
   await stageSelfSource(repo, dest);
   for (const file of keep) assert.ok(existsSync(path.join(dest, file)), file);
   for (const file of drop) assert.ok(!existsSync(path.join(dest, file)), file);
@@ -74,7 +74,7 @@ test("self-source refuses a source directory replaced with a symbolic link", asy
   const repo = repoWith(["src/file.mjs", "notes/file.mjs"]);
   renameSync(path.join(repo, "src"), path.join(repo, "src-original"));
   symlinkSync(path.join(repo, "notes"), path.join(repo, "src"), "junction");
-  const dest = path.join(tempDir("ade-selfsrc-out-"), "self-source");
+  const dest = path.join(tempDir("fsf-selfsrc-out-"), "self-source");
   await assert.rejects(stageSelfSource(repo, dest), /cannot copy a symbolic link/);
 });
 
@@ -89,12 +89,12 @@ test("packaging fails when a secret-like file is in self-source", async () => {
     ".claude/settings.local.json",
     "remote-token",
   ]) {
-    const dir = tempDir("ade-selfsrc-bad-");
+    const dir = tempDir("fsf-selfsrc-bad-");
     mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
     writeFileSync(path.join(dir, name), "secret");
     await assert.rejects(assertNoSecrets(dir), /secret-like files/, name);
   }
-  await assertNoSecrets(tempDir("ade-selfsrc-good-"));
+  await assertNoSecrets(tempDir("fsf-selfsrc-good-"));
   assert.equal(isSecretLike("src/environment.ts"), false);
   assert.equal(isSecretLike("src/monkey.mjs"), false);
 });
@@ -104,7 +104,7 @@ test("this repository's own source is staged complete", () => {
   for (const file of [
     "package.json",
     "package-lock.json",
-    "src/local/ade-local.mjs",
+    "src/local/fsf-local.mjs",
     "bin/fsf.mjs",
     "src/tokens.css",
     "vite.config.ts",

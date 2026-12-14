@@ -15,7 +15,7 @@ import { STEER_INTERRUPT, STEER_NATIVE } from "./harness-delivery.mjs";
 import { floodStdin, killForStdinEpipe, spawnPipedModule } from "./piped-child.test-helper.mjs";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const dir = mkdtempSync(path.join(os.tmpdir(), "ade-steer-"));
+const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-steer-"));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
 
 async function until(check, label = "condition") {

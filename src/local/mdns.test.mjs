@@ -1,7 +1,7 @@
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { advertiseAde } from "./mdns.mjs";
+import { advertiseFsf } from "./mdns.mjs";
 import { launchRemote, packageVersion } from "./remote.mjs";
 
 /** A stand-in for ciao's responder that records what ADE asks of it. */
@@ -25,7 +25,7 @@ function fakeCiao({ failAdvertise = false } = {}) {
 
 test("advertises _fsf._tcp with version and name, then stops cleanly once", async () => {
   const { calls, getResponder } = fakeCiao();
-  const handle = await advertiseAde({ port: 3100, version: "1.2.3", name: "box", getResponder });
+  const handle = await advertiseFsf({ port: 3100, version: "1.2.3", name: "box", getResponder });
   assert.equal(handle.advertised, true);
   assert.deepEqual(calls, [
     ["create", { name: "box", type: "fsf", port: 3100, txt: { v: "1.2.3", name: "box" } }],
@@ -39,7 +39,7 @@ test("advertises _fsf._tcp with version and name, then stops cleanly once", asyn
 test("a failure is logged once and never thrown", async () => {
   const { calls, getResponder } = fakeCiao({ failAdvertise: true });
   const lines = [];
-  const handle = await advertiseAde({
+  const handle = await advertiseFsf({
     port: 3100,
     version: "1",
     name: "box",
@@ -55,7 +55,7 @@ test("a failure is logged once and never thrown", async () => {
 
 test("a responder that cannot start is logged once and never thrown", async () => {
   const lines = [];
-  const handle = await advertiseAde({
+  const handle = await advertiseFsf({
     port: 1,
     version: "1",
     getResponder: () => {
@@ -68,7 +68,7 @@ test("a responder that cannot start is logged once and never thrown", async () =
   await handle.stop();
 });
 
-test("ade --remote advertises and its stop withdraws; a loopback launch never does", async () => {
+test("fsf --remote advertises and its stop withdraws; a loopback launch never does", async () => {
   const seen = [];
   const advertise = async (options) => {
     seen.push(options);
@@ -77,7 +77,7 @@ test("ade --remote advertises and its stop withdraws; a loopback launch never do
   const remote = await launchRemote({
     staticDir: "/static",
     port: 3000,
-    dataDir: "/nonexistent-ade-test",
+    dataDir: "/nonexistent-fsf-test",
     env: { FSF_TOKEN: "t" },
     log: () => {},
     run: async () => ({ code: 1, stdout: "", stderr: "" }),
@@ -91,7 +91,7 @@ test("ade --remote advertises and its stop withdraws; a loopback launch never do
   await remote.stop();
   assert.equal(seen[1], "stopped");
 
-  // The loopback launcher never imports the announcer, so only ade --remote can advertise.
+  // The loopback launcher never imports the announcer, so only fsf --remote can advertise.
   const source = readFileSync(new URL("./launch.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(source, /mdns|ciao/);
 });

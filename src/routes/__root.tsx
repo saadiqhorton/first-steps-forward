@@ -11,9 +11,9 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { AdeHosts } from "@/components/ade/AdeHosts";
-import { Shell } from "@/components/ade/Shell";
-import { AdeProvider } from "@/lib/ade/store";
+import { FsfHosts } from "@/components/fsf/FsfHosts";
+import { Shell } from "@/components/fsf/Shell";
+import { FsfProvider } from "@/lib/fsf/store";
 import { PRODUCT_NAME } from "@/shared/product-name.mjs";
 import { shellInitScript, themeInitScript } from "@/lib/theme";
 
@@ -118,14 +118,14 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AdeProvider>
-        <AdeHosts>
+      <FsfProvider>
+        <FsfHosts>
           <Shell>
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />
           </Shell>
-        </AdeHosts>
-      </AdeProvider>
+        </FsfHosts>
+      </FsfProvider>
     </QueryClientProvider>
   );
 }

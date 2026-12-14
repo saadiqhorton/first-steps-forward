@@ -11,7 +11,7 @@ import { createAgentStatus } from "./agent-status.mjs";
 const skip = process.platform === "win32" ? "the fake CLIs are POSIX shell shims" : false;
 
 test("a CLI on the npm global bin is installed even when --version fails", { skip }, async (t) => {
-  const home = mkdtempSync(path.join(os.tmpdir(), "ade-install-status-"));
+  const home = mkdtempSync(path.join(os.tmpdir(), "fsf-install-status-"));
   const prev = {
     HOME: process.env.HOME,
     USERPROFILE: process.env.USERPROFILE,

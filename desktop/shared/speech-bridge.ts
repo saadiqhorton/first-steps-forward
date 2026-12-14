@@ -1,4 +1,4 @@
-// The object a server view's page gets as `window.adeDesktop.speech`. It is built over a
+// The object a server view's page gets as `window.fsfDesktop.speech`. It is built over a
 // minimal ipcRenderer, checks every argument before it leaves the page, and exposes no
 // generic channel: only the nine calls in SpeechBridge. The preload is the thin shell around it.
 import {

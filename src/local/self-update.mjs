@@ -62,7 +62,7 @@ const readVersion = async (dir) => {
 };
 
 /** Whether `dir`'s package.json lists ADE as a dependency: only then is it ADE's project. */
-const listsAde = async (dir) => {
+const listsFsf = async (dir) => {
   try {
     const pkg = JSON.parse(await fs.readFile(path.join(dir, "package.json"), "utf8"));
     return !!(pkg?.dependencies?.[PACKAGE] || pkg?.devDependencies?.[PACKAGE]);
@@ -93,7 +93,7 @@ export async function detectInstall({ root, npm, run, env }) {
   const at = parts.lastIndexOf("node_modules");
   if (at > 0) {
     const projectDir = parts.slice(0, at).join(path.sep) || path.sep;
-    if (await listsAde(projectDir))
+    if (await listsFsf(projectDir))
       return { kind: "project", canUpdate: true, message: null, projectDir };
   }
   return {
@@ -193,7 +193,7 @@ export function createSelfUpdate({
               signal: AbortSignal.timeout(1500),
             });
             const hello = res.ok ? await res.json() : null;
-            if (hello?.ade) {
+            if (hello?.fsf) {
               seen = hello.version;
               if (!target || hello.version === target) return { ok: true };
               return { ok: false, output: `its server reports ${seen}, not ${target}` };

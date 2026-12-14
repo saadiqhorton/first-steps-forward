@@ -4,7 +4,7 @@
 - **Name:** SkillCard
 - **Category:** ADE / skills
 - **Status:** active
-- **Source:** `src/components/ade/skills/SkillCard.tsx`
+- **Source:** `src/components/fsf/skills/SkillCard.tsx`
 
 ## 2. Overview
 - When to use: Selectable skill tile in the skills workspace grid.
@@ -23,7 +23,7 @@
 - Amber icon wash (`bg-amber/15`, `text-amber-deep`); `text-dim` / `--text-muted`
 
 ## 5. Props/API
-- `skill: Skill` (from `@/lib/ade/skillsApi`)
+- `skill: Skill` (from `@/lib/fsf/skillsApi`)
 - `selected: boolean`
 - `onSelect: (skill: Skill) => void`
 
@@ -34,7 +34,7 @@
 
 ## 7. Code example
 ```tsx
-import { SkillCard } from "@/components/ade/skills/SkillCard";
+import { SkillCard } from "@/components/fsf/skills/SkillCard";
 
 <SkillCard skill={skill} selected={skill.id === selectedId} onSelect={setSelected} />
 ```

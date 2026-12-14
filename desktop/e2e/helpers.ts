@@ -152,7 +152,7 @@ export async function main<T, A = undefined>(
 ): Promise<T> {
   return app.evaluate(
     async (_electron, { src, arg }) => {
-      const api = (globalThis as unknown as { __adeDesktop: unknown }).__adeDesktop;
+      const api = (globalThis as unknown as { __fsfDesktop: unknown }).__fsfDesktop;
       return new Function("api", "arg", `return (${src})(api, arg)`)(api, arg);
     },
     { src: fn.toString(), arg },

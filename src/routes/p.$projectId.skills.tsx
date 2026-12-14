@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SkillsWorkspace } from "@/components/ade/skills/SkillsWorkspace";
+import { SkillsWorkspace } from "@/components/fsf/skills/SkillsWorkspace";
 import { pageTitle } from "@/shared/product-name.mjs";
 
 export const Route = createFileRoute("/p/$projectId/skills")({

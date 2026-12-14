@@ -20,7 +20,7 @@ import {
 const skipWin = process.platform === "win32" ? "POSIX fake bins" : false;
 
 function tempHome() {
-  const home = mkdtempSync(path.join(os.tmpdir(), "ade-harness-source-"));
+  const home = mkdtempSync(path.join(os.tmpdir(), "fsf-harness-source-"));
   return {
     home,
     done() {
@@ -344,7 +344,7 @@ test("Pi at an unknown PATH still self-updates", async () => {
 
 test("an explicit executable that is gone is missing so Install can run", async () => {
   const found = await detectInstallSource(
-    { bin: "/opt/gone/ade-tiny-acp", customAcp: { installArgv: ["npm", "install", "-g", "x"] } },
+    { bin: "/opt/gone/fsf-tiny-acp", customAcp: { installArgv: ["npm", "install", "-g", "x"] } },
     {
       which: async () => null,
       realpath: async () => {

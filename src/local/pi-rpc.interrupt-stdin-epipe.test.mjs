@@ -2,7 +2,7 @@
 // abort + stopProcess while stdin is under write load. When that write loses
 // the race with a closed pipe, Node delivers EPIPE. Without an stdin error
 // listener that becomes an uncaught exception — the CI flake in
-// ade-local.enjoy.test.mjs. Do not synthesize the failure with
+// fsf-local.enjoy.test.mjs. Do not synthesize the failure with
 // child.stdin.emit("error") (lint-forbidden); flood + kill is the race.
 import test from "node:test";
 import assert from "node:assert/strict";

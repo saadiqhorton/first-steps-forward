@@ -2,7 +2,7 @@
  * Covered JS for the self-update / Customize restart handoff model.
  * `npm test` hashes each function body (comments + whitespace stripped) and
  * compares to PINNED. When a pin drifts, re-check the model with
- * verify-ade-self-update-handoff, then update PINNED and the skill Sync commit.
+ * verify-fsf-self-update-handoff, then update PINNED and the skill Sync commit.
  */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -39,7 +39,7 @@ export const COVERED = Object.freeze([
 /** pin key → sha256 of normalize(extract(name)) at the Sync commit. */
 export const PINNED = Object.freeze({
   "src/local/self-update.mjs#createSelfUpdate":
-    "2d6f5c86940b4d5d41f74a6584e32b401fb39276f093e60fd84732d69e81f294",
+    "9672851d58f5c482fddebbbb1c7f30f39b3238bbae3ffdcd2aff97dcd624328a",
   "src/local/self-update.mjs#afterInstall":
     "f6b31da159e1ecf1465922305e87e49c68def3bf667d2484a850d005760f2afa",
   "src/local/self-update.mjs#restartWhenIdle":
@@ -51,7 +51,7 @@ export const PINNED = Object.freeze({
   "src/local/self-update.mjs#runGitJob":
     "b34c15b098743cc01467605f1e5f2d49d9b8f3c918d3cac77c95dbf0ff97bc7b",
   "src/local/customize/update.mjs#createUpdater":
-    "1e01e5014b4364f9d310e35ace7b940020da970aab97bf1932e7a5ce11612b98",
+    "a35636616dd29f1cc15ceab145fa4b2bf56cb8ea87c383d38e38343a367dc345",
   "src/local/customize/update.mjs#check":
     "12ea3a4d0a792bb4c2e0150d906171c0c159e95755ea27fd683a39dc407343e5",
   "src/local/customize/update.mjs#finish":
@@ -67,9 +67,9 @@ export const PINNED = Object.freeze({
   "src/local/customize/update.mjs#kick":
     "9282b04fc9c1b1e9487b72d84199005cc2106ca4130f03a6a30c790f2d5b2a82",
   "src/local/customize/switch.mjs#createSwitch":
-    "eea9e79efbd16aa4ddf3ba8852eeb67096b76d48c3b44f9d730ffd83ae3c7811",
+    "835be7dc10baf576d9d97922da1900aff6b6d911bc0c89375bcf85bdca924dbe",
   "src/local/customize/switch.mjs#restart":
-    "cc0c82b7bc86e5ebe04c061f276dcdfde9565e45b680b6670a70cc3a2248f732",
+    "040a0c21fa2daebd8380e82aa9cfeed5000de01043adec9727667d2f35a839de",
   "src/local/customize/switch.mjs#waitAndRestart":
     "3091a89c878719229c88367f789541ded7170bf45d67e950c502f2fc77a7f928",
   "src/local/customize/switch.mjs#queueBuild":
@@ -367,7 +367,7 @@ export function checkPins(repoRoot = REPO_ROOT) {
 export function pinDriftMessage(mismatch) {
   return (
     `${mismatch.name} in ${mismatch.file} no longer matches the self-update handoff model pin.\n` +
-    `Re-check the model with the verify-ade-self-update-handoff skill, then update PINNED` +
+    `Re-check the model with the verify-fsf-self-update-handoff skill, then update PINNED` +
     ` for ${mismatch.key} in models/self-update-handoff/coverage.mjs and the skill Sync commit.\n` +
     `expected ${mismatch.expected}\nactual   ${mismatch.actual}`
   );

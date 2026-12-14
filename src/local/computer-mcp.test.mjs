@@ -268,14 +268,14 @@ async function handshake(script) {
 
 test("the stdio server answers newline-delimited JSON-RPC", async () => {
   const responses = await handshake(SCRIPT);
-  assert.equal(responses[0].result.serverInfo.name, "ade-computer");
+  assert.equal(responses[0].result.serverInfo.name, "fsf-computer");
   assert.equal(responses[1].result.tools.length, TOOLS.length);
 });
 
 // A launch path that only reaches the file through a link (a symlinked install, a Windows
 // junction or short name) must still start the server: Codex drops a server that exits silently.
 test("the stdio server starts when launched through a symlinked path", async (t) => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "ade-mcp-link-"));
+  const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-mcp-link-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const link = path.join(dir, "local");
   try {
@@ -285,6 +285,6 @@ test("the stdio server starts when launched through a symlinked path", async (t)
     return;
   }
   const responses = await handshake(path.join(link, "computer-mcp.mjs"));
-  assert.equal(responses[0]?.result.serverInfo.name, "ade-computer");
+  assert.equal(responses[0]?.result.serverInfo.name, "fsf-computer");
   assert.equal(responses[1]?.result.tools.length, TOOLS.length);
 });

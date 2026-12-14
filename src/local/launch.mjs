@@ -1,5 +1,5 @@
 import { isLoopbackHost, resolveBindHost } from "./bind-host.mjs";
-import { startAdeServer } from "./server.mjs";
+import { startFsfServer } from "./server.mjs";
 import { DEFAULT_PORT } from "../shared/runtime-contract.mjs";
 
 /**
@@ -11,7 +11,7 @@ import { DEFAULT_PORT } from "../shared/runtime-contract.mjs";
  * @returns {Promise<{ server: import("node:http").Server, url: string }>}
  * @throws {Error} when the bind rule refuses the host
  */
-export async function launchAde({
+export async function launchFsf({
   staticDir,
   port = DEFAULT_PORT,
   host: requested,
@@ -21,7 +21,7 @@ export async function launchAde({
   const host = resolveBindHost(requested === undefined ? env : { ...env, FSF_HOST: requested });
   // The request guard reads FSF_HOST, so a host given on the command line must reach it too.
   if (requested !== undefined) env.FSF_HOST = host;
-  const server = await startAdeServer({ host, port, staticDir });
+  const server = await startFsfServer({ host, port, staticDir });
   const { port: bound } = /** @type {import("node:net").AddressInfo} */ (server.address());
   const url = `http://${host.includes(":") ? `[${host}]` : host}:${bound}`;
   if (isLoopbackHost(host)) {

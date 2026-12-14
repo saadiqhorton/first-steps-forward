@@ -8,7 +8,7 @@ http
   .createServer((req, res) => {
     if (req.url === "/api/hello") {
       res.setHeader("content-type", "application/json");
-      return res.end(JSON.stringify({ ade: true, name: "old ade", version: "0.1.20", pairing: false, tls: false }));
+      return res.end(JSON.stringify({ fsf: true, name: "old ade", version: "0.1.20", pairing: false, tls: false }));
     }
     if (req.url === "/") {
       res.setHeader("content-type", "text/html");

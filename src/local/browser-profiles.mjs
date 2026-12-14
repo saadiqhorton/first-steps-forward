@@ -41,5 +41,5 @@ export function selectedBrowserProfile(state, project, scope) {
 export function browserProfileStorageKey(projectId, profileId) {
   return profileId === DEFAULT_PROFILE_ID
     ? projectId
-    : `ade-profile:${JSON.stringify([projectId, profileId])}`;
+    : `fsf-profile:${JSON.stringify([projectId, profileId])}`;
 }

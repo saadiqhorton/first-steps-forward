@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { createDeviceStore, deviceKeyHash } from "./devices.mjs";
 
-const dir = mkdtempSync(path.join(os.tmpdir(), "ade-devices-"));
+const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-devices-"));
 process.once("exit", () => rmSync(dir, { recursive: true, force: true }));
 let n = 0;
 const fresh = (options) => {

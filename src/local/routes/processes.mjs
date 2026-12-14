@@ -5,7 +5,7 @@
  * which owns the child processes.
  */
 import { localServerDiscovery } from "../browser-local-servers.mjs";
-import { findUnmanagedAdeInstances, isAdeProjectPath } from "../ade-self.mjs";
+import { findUnmanagedFsfInstances, isFsfProjectPath } from "../fsf-self.mjs";
 
 export async function processes(ctx) {
   const { req, res, url, parts, state, save, devServers, json } = ctx;
@@ -18,7 +18,7 @@ export async function processes(ctx) {
         processes: state.processes
           .filter((proc) => proc.projectId === project.id)
           .map((proc) => view(proc)),
-        ade: await adeSummary(ctx),
+        fsf: await fsfSummary(ctx),
       });
     }
     if (req.method === "POST" && parts[3] === "stop-all") {
@@ -76,16 +76,16 @@ export async function processes(ctx) {
   return ctx.handled || res.writableEnded;
 }
 
-let adeScan = { at: 0, key: "", rows: [] };
+let fsfScan = { at: 0, key: "", rows: [] };
 
 /**
  * ADE itself in every project: `app` is this window. `unmanaged` adds other ADE
  * servers on loopback that share the ADE checkout, when that checkout is added,
  * such as a dev server started in a terminal. Read-only rows.
  */
-async function adeSummary(ctx) {
+async function fsfSummary(ctx) {
   const appProject = ctx.state.projects.find(
-    (item) => !item.missing && isAdeProjectPath(item.path, ctx.appRoot),
+    (item) => !item.missing && isFsfProjectPath(item.path, ctx.appRoot),
   );
   const managedPorts = ctx.state.processes.map((proc) => proc.port).filter(Boolean);
   const currentPort = ctx.appPort ?? ctx.req.socket?.localPort;
@@ -93,19 +93,19 @@ async function adeSummary(ctx) {
     (a, b) => a - b,
   );
   const key = `${appProject?.id ?? ""}:${exclude.join(",")}`;
-  if (adeScan.key !== key || Date.now() - adeScan.at >= 5_000) {
+  if (fsfScan.key !== key || Date.now() - fsfScan.at >= 5_000) {
     const rows = appProject
-      ? await findUnmanagedAdeInstances({
+      ? await findUnmanagedFsfInstances({
           scan: localServerDiscovery.scan,
           excludePorts: exclude,
           projectPath: appProject.path,
         })
       : [];
-    adeScan = { at: Date.now(), key, rows };
+    fsfScan = { at: Date.now(), key, rows };
   }
   return {
     app: ctx.appPort ? { address: ctx.appAddress, port: ctx.appPort } : null,
-    unmanaged: adeScan.rows,
+    unmanaged: fsfScan.rows,
   };
 }
 

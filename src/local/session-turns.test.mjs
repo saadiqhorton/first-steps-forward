@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { classifyFailure, retryHint } from "./classify.mjs";
-import { formatLogLine, currentActivity } from "../lib/ade/formatLogs.mjs";
+import { formatLogLine, currentActivity } from "../lib/fsf/formatLogs.mjs";
 import { addMessage, shrinkLogLine } from "./session-turns.mjs";
 
 const piAgentEnd = (bytes) =>

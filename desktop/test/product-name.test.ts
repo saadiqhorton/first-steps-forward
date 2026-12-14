@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as web from "../../src/shared/product-name.mjs";
-import { isAdeTitle } from "../main/probe.ts";
+import { isFsfTitle } from "../main/probe.ts";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { DESKTOP_NAME, PRODUCT_NAME, PRODUCT_SHORT_NAME } from "../shared/product-name.ts";
@@ -12,7 +12,7 @@ test("FSF Desktop shows the same product names as the web app", () => {
 });
 
 test("the probe still recognises a renamed server by its page title", () => {
-  assert.ok(isAdeTitle(web.pageTitle("Project home")));
+  assert.ok(isFsfTitle(web.pageTitle("Project home")));
 });
 
 test("the installed app is called First Steps Forward Desktop, with no ADE in its display strings", () => {

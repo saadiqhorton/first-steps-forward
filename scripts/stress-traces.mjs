@@ -22,8 +22,8 @@ const { createRpc } = await import("../src/local/acp.mjs");
 const { shrinkLogLine } = await import("../src/local/session-turns.mjs");
 const { createSessionLogs } = await import("../src/local/session-logs.mjs");
 const { currentActivity, formatLogLine, formatSessionLogs } =
-  await import("../src/lib/ade/formatLogs.mjs");
-const { groupActivityTurns } = await import("../src/lib/ade/activityTurns.mjs");
+  await import("../src/lib/fsf/formatLogs.mjs");
+const { groupActivityTurns } = await import("../src/lib/fsf/activityTurns.mjs");
 const { defineCliAgent } = await import("../src/local/adapters/kit.mjs");
 
 const failures = [];

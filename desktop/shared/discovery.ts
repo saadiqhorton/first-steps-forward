@@ -22,7 +22,7 @@ const clean = (value: unknown, max: number): string =>
 export function parseHello(body: unknown): Hello | null {
   if (!body || typeof body !== "object") return null;
   const b = body as Record<string, unknown>;
-  if (b["ade"] !== true) return null;
+  if (b["fsf"] !== true) return null;
   return {
     name: clean(b["name"], 80),
     version: clean(b["version"], 40),

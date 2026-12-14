@@ -15,7 +15,7 @@ import path from "node:path";
 import { tempDir, git, makeStockRepo } from "./fixture.test-helper.mjs";
 
 // Never the real home: git and npm read it.
-const home = tempDir("ade-customize-home-");
+const home = tempDir("fsf-customize-home-");
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 
@@ -42,7 +42,7 @@ async function harness({
   launcher,
   dataDir: given,
 } = {}) {
-  const dataDir = given ?? tempDir("ade-customize-data-");
+  const dataDir = given ?? tempDir("fsf-customize-data-");
   const root = sourceRoot ?? makeStockRepo({ scripts });
   const installs = [];
   const run = async (bin, args, opts = {}) => {
@@ -148,7 +148,7 @@ test("stock source: exports tracked files at HEAD only, with the version", async
   const root = makeStockRepo({ version: "4.5.6" });
   const stock = await resolveStock({ sourceRoot: root, run: runCommand });
   assert.deepEqual([stock.available, stock.kind, stock.version], [true, "checkout", "4.5.6"]);
-  const dest = path.join(tempDir("ade-export-"), "out");
+  const dest = path.join(tempDir("fsf-export-"), "out");
   await exportStock(stock, dest, { run: runCommand });
   assert.ok(existsSync(path.join(dest, "src", "feature.txt")));
   assert.ok(!existsSync(path.join(dest, "untracked.txt")));
@@ -156,17 +156,17 @@ test("stock source: exports tracked files at HEAD only, with the version", async
 });
 
 test("stock source: a packaged self-source folder wins; no source is unavailable", async () => {
-  const packaged = tempDir("ade-pkg-");
+  const packaged = tempDir("fsf-pkg-");
   writeFileSync(path.join(packaged, "package.json"), JSON.stringify({ version: "9.9.9" }));
   mkdirSync(path.join(packaged, "self-source"));
   writeFileSync(path.join(packaged, "self-source", "a.txt"), "x");
   const stock = await resolveStock({ sourceRoot: packaged, run: runCommand });
   assert.equal(stock.kind, "packaged");
-  const dest = path.join(tempDir("ade-export-"), "out");
+  const dest = path.join(tempDir("fsf-export-"), "out");
   await exportStock(stock, dest, { run: runCommand });
   assert.ok(existsSync(path.join(dest, "a.txt")));
 
-  const bare = tempDir("ade-bare-");
+  const bare = tempDir("fsf-bare-");
   const none = await resolveStock({ sourceRoot: bare, run: runCommand });
   assert.equal(none.available, false);
   assert.match(none.reason, /does not include its source/);
@@ -191,15 +191,15 @@ test("setup copies, installs with a throwaway HOME, saves stock and mine, hides 
   assert.equal(h.installs.length, 1);
   assert.notEqual(h.installs[0].env.HOME, home);
   assert.ok(h.installs[0].env.HOME.startsWith(h.service.paths.homes));
-  const project = h.appState.projects.find((p) => p.id === "ade-self");
+  const project = h.appState.projects.find((p) => p.id === "fsf-self");
   assert.deepEqual(
     [project.hidden, project.kind, project.name, project.path],
-    [true, "ade-self", "FSF (your copy)", source],
+    [true, "fsf-self", "FSF (your copy)", source],
   );
   if (process.platform !== "win32")
     assert.equal(statSync(h.service.paths.state).mode & 0o777, 0o600);
   assert.deepEqual(status.current, { stock: true, sha: null });
-  assert.deepEqual(status.switch, { status: "idle", launcher: false, command: "ade" });
+  assert.deepEqual(status.switch, { status: "idle", launcher: false, command: "fsf" });
 });
 
 test("a failed install leaves no partial copy and keeps the real error", async () => {
@@ -250,13 +250,13 @@ test("install progress counts lockfile packages as they land", async () => {
   await h.service.idle();
   assert.deepEqual(seen.progress, { done: 0, total: 2, label: "0 of 2 packages" });
   const { lockedPackages, installedCount } = await import("./setup.mjs");
-  const dir = tempDir("ade-lock-");
+  const dir = tempDir("fsf-lock-");
   writeFileSync(path.join(dir, "package-lock.json"), JSON.stringify(lock));
   const packages = await lockedPackages(dir);
   assert.deepEqual(packages, ["node_modules/a", "node_modules/@s/b"]);
   write("node_modules/@s/b/package.json", "{}")(dir);
   assert.equal(await installedCount(dir, packages), 1);
-  assert.equal(await lockedPackages(tempDir("ade-nolock-")), null);
+  assert.equal(await lockedPackages(tempDir("fsf-nolock-")), null);
 });
 
 test("creating a change starts a build-mode session in the hidden project and branches", async () => {
@@ -269,7 +269,7 @@ test("creating a change starts a build-mode session in the hidden project and br
   assert.equal(change.status, "working");
   assert.equal(change.title, "Copy a session's full log");
   const input = h.started[0];
-  assert.equal(input.projectId, "ade-self");
+  assert.equal(input.projectId, "fsf-self");
   assert.equal(input.permission, "build");
   assert.match(input.request, /Work only inside this folder/);
   assert.match(input.request, /src\/tokens\.css/);
@@ -392,7 +392,7 @@ test("a failing check sends the agent two automatic follow-ups, then fails", asy
   assert.match(h.sent[0], /boom: expected 1 got 2/);
   // The conversation shows one line from ADE, not the 80-line prompt.
   assert.deepEqual(h.presented[0], {
-    kind: "ade",
+    kind: "fsf",
     text: "FSF sent the failing Tests output to the agent (attempt 1 of 2)",
     references: [],
   });
@@ -459,7 +459,7 @@ test("keep squashes into mine and marks the switch pending", async () => {
   assert.equal(status.switch.status, "pending");
   assert.equal(status.switch.target, kept.commit);
   assert.equal(status.switch.launcher, false);
-  assert.equal(status.switch.command, "ade");
+  assert.equal(status.switch.command, "fsf");
   const build = path.join(h.service.paths.builds, kept.commit);
   assert.equal(
     readFileSync(path.join(build, ".output", "public", "_shell.html"), "utf8"),
@@ -613,7 +613,7 @@ test("a restart with nothing new, or without a launcher, is refused plainly", as
   await plain.service.idle();
   await assert.rejects(plain.service.restart(), {
     status: 409,
-    message: "Restart FSF to use your changes: stop it and run `ade`.",
+    message: "Restart FSF to use your changes: stop it and run `fsf`.",
   });
 });
 
@@ -640,7 +640,7 @@ test("the next ADE reconciles the switch: restarted on the target, or --stock", 
     ready: false,
     dataDir: h.dataDir,
     sourceRoot: h.root,
-    launcher: () => ({ running: null, restart: null, stockFlag: true, command: "ade" }),
+    launcher: () => ({ running: null, restart: null, stockFlag: true, command: "fsf" }),
   });
   const without = await stock.service.status();
   assert.deepEqual(without.current, { stock: true, sha: null, withoutChanges: true });
@@ -648,9 +648,9 @@ test("the next ADE reconciles the switch: restarted on the target, or --stock", 
 });
 
 test("a kept version that fails to build is reported, and Restart ADE retries the build", async () => {
-  const flag = path.join(tempDir("ade-build-flag-"), "fail");
+  const flag = path.join(tempDir("fsf-build-flag-"), "fail");
   writeFileSync(flag, "");
-  const builder = path.join(tempDir("ade-build-script-"), "build.cjs");
+  const builder = path.join(tempDir("fsf-build-script-"), "build.cjs");
   writeFileSync(
     builder,
     `const fs = require("fs");
@@ -689,7 +689,7 @@ fs.writeFileSync(".output/public/_shell.html", "ok");`,
 test("backups keep the newest five", async () => {
   const { backupWorkspace } = await import("./switch.mjs");
   const { selfPaths } = await import("./paths.mjs");
-  const dataDir = tempDir("ade-backups-");
+  const dataDir = tempDir("fsf-backups-");
   const paths = selfPaths(dataDir);
   assert.equal(await backupWorkspace(paths, 0), null, "no workspace yet");
   writeFileSync(paths.workspace, "{}");

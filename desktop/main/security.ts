@@ -1,7 +1,7 @@
 // Security baseline (desktop-security-electron skill):
 // - every web contents: contextIsolation, sandbox, no nodeIntegration, no <webview>;
 // - server views: the ONLY preload is the speech one (preload/speech.ts), which exposes
-//   window.adeDesktop.speech and nothing else; the main frame stays on its server's origin,
+//   window.fsfDesktop.speech and nothing else; the main frame stays on its server's origin,
 //   anything else goes to the OS browser (http/https only); no in-app windows;
 // - permissions are denied unless ADE needs them (see SERVER_PERMISSIONS), and the microphone
 //   (audio only, never camera or screen) is allowed only for the view's own server origin.
@@ -112,7 +112,7 @@ export function hardenShellContents(contents: WebContents, shellOrigin: () => st
 export function hardenAllContents(contents: WebContents): void {
   contents.on("will-attach-webview", (event) => event.preventDefault());
   contents.on("will-frame-navigate", (event) => {
-    if (!isWebUrl(event.url) && !event.url.startsWith("about:") && !event.url.startsWith("ade-shell:") && !event.url.startsWith("data:"))
+    if (!isWebUrl(event.url) && !event.url.startsWith("about:") && !event.url.startsWith("fsf-shell:") && !event.url.startsWith("data:"))
       event.preventDefault();
   });
 }

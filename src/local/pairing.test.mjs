@@ -13,7 +13,7 @@ import {
 } from "./pairing.mjs";
 import { finishLogin, startLogin, unseal } from "./pairing-client.test-helper.mjs";
 
-const root = mkdtempSync(path.join(os.tmpdir(), "ade-pairing-"));
+const root = mkdtempSync(path.join(os.tmpdir(), "fsf-pairing-"));
 process.once("exit", () => rmSync(root, { recursive: true, force: true }));
 const FP = "ab".repeat(32);
 const PASSWORD = "correct horse battery";

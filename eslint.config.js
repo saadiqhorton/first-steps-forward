@@ -4,7 +4,7 @@ import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
-import ade from "./scripts/eslint-plugin-ade/index.mjs";
+import fsf from "./scripts/eslint-plugin-fsf/index.mjs";
 
 export default tseslint.config(
   {
@@ -40,7 +40,7 @@ export default tseslint.config(
     plugins: {
       "react-hooks": reactHooks,
       "react-refresh": reactRefresh,
-      ade,
+      fsf,
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
@@ -58,8 +58,8 @@ export default tseslint.config(
       ],
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
-      "ade/no-empty-error-listener": "error",
-      "ade/no-synthetic-stdio-error": "error",
+      "fsf/no-empty-error-listener": "error",
+      "fsf/no-synthetic-stdio-error": "error",
     },
   },
   {
@@ -69,10 +69,10 @@ export default tseslint.config(
       sourceType: "module",
       globals: { ...globals.node },
     },
-    plugins: { ade },
+    plugins: { fsf },
     rules: {
-      "ade/no-empty-error-listener": "error",
-      "ade/no-synthetic-stdio-error": "error",
+      "fsf/no-empty-error-listener": "error",
+      "fsf/no-synthetic-stdio-error": "error",
     },
   },
   eslintPluginPrettier,

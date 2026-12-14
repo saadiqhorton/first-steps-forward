@@ -234,10 +234,10 @@ const listOf = (labels) =>
 
 /**
  * How an automatic fix prompt shows in the conversation: one line from ADE,
- * not the 80-line prompt the agent receives (`kind: "ade"` marks the row).
+ * not the 80-line prompt the agent receives (`kind: "fsf"` marks the row).
  */
 export const fixPresentation = (failed, attempt) => ({
-  kind: "ade",
+  kind: "fsf",
   text: `FSF sent the failing ${listOf(failed.map((check) => check.label))} output to the agent (attempt ${attempt} of ${MAX_FIX_ATTEMPTS})`,
   references: [],
 });

@@ -15,7 +15,7 @@ import path from "node:path";
 import { needsPasswordTip, runPasswordCommand } from "./password-cli.mjs";
 import { readPairing } from "./pairing.mjs";
 
-const root = mkdtempSync(path.join(os.tmpdir(), "ade-pwcli-"));
+const root = mkdtempSync(path.join(os.tmpdir(), "fsf-pwcli-"));
 process.once("exit", () => rmSync(root, { recursive: true, force: true }));
 let n = 0;
 const fresh = () => path.join(root, `d${n++}`);
@@ -50,7 +50,7 @@ test("sets the password: record contents, mode, and no password on disk", async 
   });
   assert.equal(code, 0);
   assert.equal(asked.length, 2);
-  assert.match(out.join("\n"), /Pairing is on\..*ade --remote.*connect to this computer's address/);
+  assert.match(out.join("\n"), /Pairing is on\..*fsf --remote.*connect to this computer's address/);
   const file = path.join(dataDir, "pairing.json");
   assert.equal(statSync(file).mode & 0o777, 0o600);
   const record = JSON.parse(readFileSync(file, "utf8"));

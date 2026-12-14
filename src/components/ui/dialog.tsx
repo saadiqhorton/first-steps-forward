@@ -21,7 +21,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn("fixed inset-0 z-50 bg-scrim", className)}
-    data-ade-overlay=""
+    data-fsf-overlay=""
     {...props}
   />
 ));

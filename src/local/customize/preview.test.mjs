@@ -9,7 +9,7 @@ import path from "node:path";
 import { CRASHING_SERVER, tempDir, makeStockRepo } from "./fixture.test-helper.mjs";
 
 // Never the real home: git and npm read it.
-const home = tempDir("ade-preview-home-");
+const home = tempDir("fsf-preview-home-");
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 // The preview must not inherit this ADE's bind settings.
@@ -48,7 +48,7 @@ async function harness({
   scripts,
   edit,
   preview = {},
-  dataDir = tempDir("ade-preview-data-"),
+  dataDir = tempDir("fsf-preview-data-"),
 } = {}) {
   const root = makeStockRepo({ scripts });
   const run = async (bin, args, opts = {}) => {

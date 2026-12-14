@@ -6,7 +6,7 @@ import path from "node:path";
 import { resolveConfig } from "vite";
 
 const configFile = path.resolve("vite.config.ts");
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-vite-"));
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-vite-"));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 test.after(() => rmSync(home, { recursive: true, force: true }));
@@ -22,9 +22,9 @@ test("development servers on separate ports use separate dependency caches", asy
   );
   assert.notEqual(first.cacheDir, second.cacheDir);
   assert.equal(first.server.host, "127.0.0.1");
-  assert.ok(first.plugins.some(({ name }) => name === "ade-loopback-local-api"));
-  assert.equal(path.basename(first.cacheDir), "ade-3100");
-  assert.equal(path.basename(second.cacheDir), "ade-3212");
+  assert.ok(first.plugins.some(({ name }) => name === "fsf-loopback-local-api"));
+  assert.equal(path.basename(first.cacheDir), "fsf-3100");
+  assert.equal(path.basename(second.cacheDir), "fsf-3212");
   assert.ok(first.server.watch.ignored.includes("**/.output/**"));
   assert.ok(first.server.watch.ignored.includes("**/.pack/**"));
 });
@@ -56,5 +56,5 @@ test("Lovable's network-facing design sandbox never mounts ADE's local API", asy
   });
   const config = await resolveConfig({ configFile, logLevel: "silent" }, "serve");
   assert.equal(config.server.host, "::");
-  assert.ok(!config.plugins.some(({ name }) => name === "ade-loopback-local-api"));
+  assert.ok(!config.plugins.some(({ name }) => name === "fsf-loopback-local-api"));
 });

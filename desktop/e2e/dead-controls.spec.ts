@@ -40,7 +40,7 @@ test("every visible control on the rail and connect screen does something", asyn
   await expect.poll(() => main(app, (api) => [api.discovery().network.length, api.discovery().tailscale.length])).toEqual([1, 1]);
 
   const connect = async (origin: string) => {
-    const res = await shell.evaluate((o) => window.adeDesktop.connectAddress(o), origin);
+    const res = await shell.evaluate((o) => window.fsfDesktop.connectAddress(o), origin);
     expect(res.ok).toBe(true);
     await expect.poll(() => main(app, (api) => api.views().filter((v) => v.painted).length)).toBeGreaterThan(0);
   };
@@ -59,12 +59,12 @@ test("every visible control on the rail and connect screen does something", asyn
     }],
     ["Home with suggestions open", async () => {
       await two();
-      await shell.evaluate(() => window.adeDesktop.home());
+      await shell.evaluate(() => window.fsfDesktop.home());
       await shell.getByRole("combobox").click();
     }],
     ["Home with suggestions filtered", async () => {
       await two();
-      await shell.evaluate(() => window.adeDesktop.home());
+      await shell.evaluate(() => window.fsfDesktop.home());
       await shell.getByRole("combobox").fill("127");
     }],
     ["a server open", two],
@@ -78,7 +78,7 @@ test("every visible control on the rail and connect screen does something", asyn
     }],
     ["Recent tile menu open", async () => {
       await two();
-      await shell.evaluate(() => window.adeDesktop.home());
+      await shell.evaluate(() => window.fsfDesktop.home());
       await shell.getByRole("button", { name: "Manage 127.0.0.1", exact: true }).click();
     }],
     ["confirm open", async () => {
@@ -87,15 +87,15 @@ test("every visible control on the rail and connect screen does something", asyn
       await shell.getByRole("menuitem", { name: "Remove from rail" }).click();
     }],
     ["ADE running on this computer", async () => {
-      await shell.evaluate(() => window.adeDesktop.startLocal(false));
-      await shell.evaluate(() => window.adeDesktop.home());
+      await shell.evaluate(() => window.fsfDesktop.startLocal(false));
+      await shell.evaluate(() => window.fsfDesktop.home());
       await expect(shell.locator('[data-srv="local"]')).toContainText("Running");
     }],
     ["This computer connected", async () => {
-      await shell.evaluate(() => window.adeDesktop.startLocal(false));
-      await shell.evaluate(() => window.adeDesktop.open("local"));
+      await shell.evaluate(() => window.fsfDesktop.startLocal(false));
+      await shell.evaluate(() => window.fsfDesktop.open("local"));
       await expect.poll(() => main(app, (api) => api.views().filter((v) => v.painted).length)).toBe(1);
-      await shell.evaluate(() => window.adeDesktop.home());
+      await shell.evaluate(() => window.fsfDesktop.home());
     }],
   ];
 

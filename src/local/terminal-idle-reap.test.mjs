@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-terminal-idle-"));
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-terminal-idle-"));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 

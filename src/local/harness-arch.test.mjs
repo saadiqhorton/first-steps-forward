@@ -63,7 +63,7 @@ test("pacman/AUR updates never spawn sudo; they use ADE's user-level installer",
 });
 
 test("fake pacman/yay/mise binaries on PATH: detector records exact argv, never sudo", async () => {
-  const root = mkdtempSync(path.join(os.tmpdir(), "ade-arch-bins-"));
+  const root = mkdtempSync(path.join(os.tmpdir(), "fsf-arch-bins-"));
   const bin = path.join(root, "bin");
   mkdirSync(bin);
   const log = path.join(root, "argv.log");

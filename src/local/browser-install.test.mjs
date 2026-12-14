@@ -63,7 +63,7 @@ process.once("exit", () => {
 });
 
 function setup(archive, { sha256, bytes, body } = {}) {
-  const baseDir = mkdtempSync(path.join(os.tmpdir(), "ade-browser-install-"));
+  const baseDir = mkdtempSync(path.join(os.tmpdir(), "fsf-browser-install-"));
   baseDirs.push(baseDir);
   const release = {
     version: "1.0.0",
@@ -104,7 +104,7 @@ test("the pinned release covers each Chrome for Testing platform", () => {
 });
 
 test("visible mode requires an explicitly selected full browser and does not download", async () => {
-  const baseDir = mkdtempSync(path.join(os.tmpdir(), "ade-visible-browser-"));
+  const baseDir = mkdtempSync(path.join(os.tmpdir(), "fsf-visible-browser-"));
   baseDirs.push(baseDir);
   const executable = path.join(baseDir, "chromium");
   writeFileSync(executable, "#!/bin/sh\n", { mode: 0o755 });

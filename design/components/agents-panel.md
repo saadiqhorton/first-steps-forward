@@ -4,7 +4,7 @@
 - **Name:** AgentsPanel
 - **Category:** ADE / settings
 - **Status:** active
-- **Source:** `src/components/ade/AgentsPanel.tsx`
+- **Source:** `src/components/fsf/AgentsPanel.tsx`
 
 ## 2. Overview
 - When to use: Agents settings dialog: built-in CLIs, sign-in, install/update, custom ACP list.

@@ -96,7 +96,7 @@ export function deriveName(text, prefix = "mcp_") {
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
   if (!/^[a-z]/.test(name)) name = `${prefix}${name}`.replace(/_+$/, "");
-  if (name.startsWith("ade_")) name = `${prefix}${name}`;
+  if (name.startsWith("fsf_")) name = `${prefix}${name}`;
   return name.slice(0, 40).replace(/_+$/, "") || "mcp";
 }
 
@@ -114,8 +114,8 @@ function checkName(name, taken) {
     throw new ConnectorError(
       "The server name must start with a lowercase letter and use only lowercase letters, numbers and underscores (40 characters at most).",
     );
-  if (name.startsWith("ade_"))
-    throw new ConnectorError('Server names starting with "ade_" are reserved for FSF.');
+  if (name.startsWith("fsf_"))
+    throw new ConnectorError('Server names starting with "fsf_" are reserved for FSF.');
   if (taken.has(name)) throw new ConnectorError(`A connector named "${name}" already exists.`);
   return name;
 }

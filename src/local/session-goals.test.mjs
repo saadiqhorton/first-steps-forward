@@ -17,7 +17,7 @@ function result(input, io, status, evidence) {
 }
 
 async function fixture(t, runTurn, overrides = {}) {
-  const dataDir = await mkdtemp(path.join(os.tmpdir(), "ade-session-goal-"));
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), "fsf-session-goal-"));
   t.after(() => rm(dataDir, { recursive: true, force: true }));
   const session = {
     id: "session",

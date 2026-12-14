@@ -6,11 +6,11 @@
 // unauthenticated. Loopback clients (the agent CLIs, local curls) stay exempt
 // from the token either way.
 import { fileURLToPath } from "node:url";
-import { launchAde } from "../src/local/launch.mjs";
+import { launchFsf } from "../src/local/launch.mjs";
 import { DEFAULT_PORT } from "../src/shared/runtime-contract.mjs";
 
 try {
-  await launchAde({
+  await launchFsf({
     port: Number(process.env.PORT ?? DEFAULT_PORT),
     staticDir: fileURLToPath(new URL("../.output/public", import.meta.url)),
   });

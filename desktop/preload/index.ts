@@ -44,4 +44,4 @@ const api: ShellApi = {
     ipcRenderer.send(CH.titleBarColors, { color: String(colors.color), symbolColor: String(colors.symbolColor) }),
 };
 
-contextBridge.exposeInMainWorld("adeDesktop", api);
+contextBridge.exposeInMainWorld("fsfDesktop", api);

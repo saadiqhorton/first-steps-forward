@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { Outlet, createFileRoute } from "@tanstack/react-router";
-import { GlideIndicator } from "@/components/ade/motion";
-import { ChangesRail } from "@/components/ade/customize/ChangesRail";
-import { RestartOverlay } from "@/components/ade/customize/SwitchCard";
+import { GlideIndicator } from "@/components/fsf/motion";
+import { ChangesRail } from "@/components/fsf/customize/ChangesRail";
+import { RestartOverlay } from "@/components/fsf/customize/SwitchCard";
 import {
   CustomizePaneContext,
   paneVisibility,
   type CustomizePane,
-} from "@/components/ade/customize/paneContext";
-import { useCustomize } from "@/lib/ade/customizeApi";
+} from "@/components/fsf/customize/paneContext";
+import { useCustomize } from "@/lib/fsf/customizeApi";
 import { pageTitle } from "@/shared/product-name.mjs";
 
 export const Route = createFileRoute("/workspace/customize")({
