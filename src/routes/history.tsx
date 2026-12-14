@@ -2,16 +2,17 @@ import { useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readLastProject } from "@/lib/ade/navigation";
 import { useAdeState } from "@/lib/ade/store";
+import { pageTitle } from "@/shared/product-name.mjs";
 
 export const Route = createFileRoute("/history")({
   head: () => ({
     meta: [
-      { title: "History: ADE" },
+      { title: pageTitle("History") },
       {
         name: "description",
         content: "Search and reopen past agent sessions across all your projects.",
       },
-      { property: "og:title", content: "History: ADE" },
+      { property: "og:title", content: pageTitle("History") },
       { property: "og:description", content: "Every task session, kept and searchable." },
     ],
   }),

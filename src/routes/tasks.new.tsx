@@ -2,11 +2,12 @@ import { useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readLastProject } from "@/lib/ade/navigation";
 import { useAdeState } from "@/lib/ade/store";
+import { pageTitle } from "@/shared/product-name.mjs";
 
 export const Route = createFileRoute("/tasks/new")({
   head: () => ({
     meta: [
-      { title: "New task: ADE" },
+      { title: pageTitle("New task") },
       { name: "description", content: "Start a real local coding-agent session." },
     ],
   }),
