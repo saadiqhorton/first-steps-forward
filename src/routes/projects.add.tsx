@@ -2,9 +2,10 @@ import { useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readLastProject } from "@/lib/ade/navigation";
 import { useAdeState } from "@/lib/ade/store";
+import { pageTitle } from "@/shared/product-name.mjs";
 
 export const Route = createFileRoute("/projects/add")({
-  head: () => ({ meta: [{ title: "Add project: ADE" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Add project") }] }),
   component: AddProjectRedirect,
 });
 

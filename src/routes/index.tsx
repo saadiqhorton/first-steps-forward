@@ -1,17 +1,18 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useAdeState } from "@/lib/ade/store";
 import { WorkspaceOverview } from "@/components/ade/WorkspaceHub";
+import { pageTitle } from "@/shared/product-name.mjs";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ADE: Project home" },
+      { title: pageTitle("Project home") },
       {
         name: "description",
         content:
           "See your preview, active agent sessions, and recent changes for the current project in one calm workspace.",
       },
-      { property: "og:title", content: "ADE: Project home" },
+      { property: "og:title", content: pageTitle("Project home") },
       {
         property: "og:description",
         content: "A free, local-first workspace for building software with AI coding agents.",

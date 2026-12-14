@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ConnectorsWorkspace } from "@/components/ade/connectors/ConnectorsWorkspace";
+import { pageTitle } from "@/shared/product-name.mjs";
 
 export const Route = createFileRoute("/workspace/connectors")({
   component: ConnectorsWorkspace,
-  head: () => ({ meta: [{ title: "Connectors: ADE" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Connectors") }] }),
 });

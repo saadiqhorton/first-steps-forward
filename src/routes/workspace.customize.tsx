@@ -9,10 +9,11 @@ import {
   type CustomizePane,
 } from "@/components/ade/customize/paneContext";
 import { useCustomize } from "@/lib/ade/customizeApi";
+import { pageTitle } from "@/shared/product-name.mjs";
 
 export const Route = createFileRoute("/workspace/customize")({
   component: CustomizeLayout,
-  head: () => ({ meta: [{ title: "ADE: Customize ADE" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Customize FSF") }] }),
 });
 
 const PANES: { id: CustomizePane; label: string }[] = [

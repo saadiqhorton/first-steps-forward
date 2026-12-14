@@ -7,3 +7,11 @@ export const PRODUCT_NAME = "First Steps Forward";
 
 /** Short name, for tight spots: the top bar, browser tabs and the dock. */
 export const PRODUCT_SHORT_NAME = "FSF";
+
+/**
+ * Browser tab title for a page. "ADE" stays in it: older ADE Desktop builds and the
+ * self-detection in src/local/ade-self.mjs recognise a server by /ADE/i in its title.
+ */
+export function pageTitle(page) {
+  return `${page} · ${PRODUCT_NAME} (ADE)`;
+}

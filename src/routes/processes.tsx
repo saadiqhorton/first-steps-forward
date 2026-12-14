@@ -2,16 +2,17 @@ import { useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readLastProject } from "@/lib/ade/navigation";
 import { useAdeState } from "@/lib/ade/store";
+import { pageTitle } from "@/shared/product-name.mjs";
 
 export const Route = createFileRoute("/processes")({
   head: () => ({
     meta: [
-      { title: "Processes: ADE" },
+      { title: pageTitle("Processes") },
       {
         name: "description",
         content: "Every server and long job ADE started for this project, with its output.",
       },
-      { property: "og:title", content: "Processes: ADE" },
+      { property: "og:title", content: pageTitle("Processes") },
       {
         property: "og:description",
         content: "Every local process, grouped by the conversation that started it.",
