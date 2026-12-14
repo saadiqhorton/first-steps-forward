@@ -45,7 +45,8 @@ test("the desktop main bundle loads with the desktop's own cross-spawn", async (
     );
     assert.equal(build.status, 0, build.stderr || build.stdout);
     // Resolve packages from desktop/node_modules, except electron: under plain Node it is only
-    // the path of the binary, so a stub stands in for it.
+    // the path of the binary, so a stub stands in for it. app.getPath returns a string because
+    // main joins it into the userData path at load.
     const modules = path.join(out, "node_modules");
     mkdirSync(modules);
     for (const name of readdirSync(path.join(DESKTOP, "node_modules"))) {
@@ -73,7 +74,7 @@ test("the desktop main bundle loads with the desktop's own cross-spawn", async (
     ];
     writeFileSync(
       path.join(modules, "electron", "index.js"),
-      `const stub = new Proxy(function () {}, { get: () => stub, apply: () => stub });\n${names.map((n) => `export const ${n} = stub;`).join("\n")}\nexport default stub;\n`,
+      `const stub = new Proxy(function () {}, { get: (_t, key) => (key === "getPath" ? () => "/stub-electron-path" : stub), apply: () => stub });\n${names.map((n) => `export const ${n} = stub;`).join("\n")}\nexport default stub;\n`,
     );
     const bundle = path.join(out, "index.js");
     await assert.doesNotReject(
