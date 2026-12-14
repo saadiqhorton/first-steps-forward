@@ -1,6 +1,12 @@
 <div align="center">
 
-<h1>ADE</h1>
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="branding/fsf-wordmark-cream.png">
+    <source media="(prefers-color-scheme: light)" srcset="branding/fsf-wordmark-ink.png">
+    <img alt="ADE, from First Steps Forward" src="branding/fsf-wordmark-ink.png" width="480">
+  </picture>
+</h1>
 
 <p><strong>A local workspace for coding-agent CLIs. Give an agent a task, watch it work, review what it changed.</strong></p>
 
