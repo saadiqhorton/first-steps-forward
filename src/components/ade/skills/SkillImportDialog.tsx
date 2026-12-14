@@ -35,7 +35,7 @@ const ROOTS = [
     id: DEFAULT_ROOT,
     label: "This project",
     path: ".ade/skills",
-    hint: "Kept with the repository, in FSF's own folder.",
+    hint: "Kept with the repository, in its .ade folder.",
   },
   {
     id: "ade-user",
