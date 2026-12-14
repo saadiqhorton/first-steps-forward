@@ -158,7 +158,7 @@ test("registry failure is reported, not hidden", async () => {
   const f = await fixture();
   f.env.ADE_UPDATE_REGISTRY = "http://127.0.0.1:1";
   const s = await make(f).refresh();
-  assert.match(s.checkError, /Couldn't check for a newer ADE/);
+  assert.match(s.checkError, /Couldn't check for a newer FSF/);
   assert.equal(s.updateAvailable, false);
 });
 
@@ -273,9 +273,9 @@ test("npm failing is shown with npm's own words", async () => {
   await u.settled();
   const s = await u.status();
   assert.equal(s.state, "failed");
-  assert.match(s.error, /could not install ADE 0\.1\.18/);
+  assert.match(s.error, /could not install FSF 0\.1\.18/);
   assert.match(s.error, /EACCES/);
-  assert.match(s.error, /ADE 0\.1\.17 was put back/);
+  assert.match(s.error, /FSF 0\.1\.17 was put back/);
   assert.equal(f.installs().length, 2, "the previous version is reinstalled");
 });
 
@@ -287,8 +287,8 @@ test("an install that times out is stopped, reported, and the previous version r
   await u.settled();
   const s = await u.status();
   assert.equal(s.state, "failed");
-  assert.match(s.error, /timed out installing ADE 0\.1\.18/);
-  assert.match(s.error, /ADE 0\.1\.17 was put back/);
+  assert.match(s.error, /timed out installing FSF 0\.1\.18/);
+  assert.match(s.error, /FSF 0\.1\.17 was put back/);
   assert.equal(f.installs().length, 2);
 });
 
@@ -335,7 +335,7 @@ test("a new version that does not start is rolled back to the old one", async ()
   await u.settled();
   const s = await u.status();
   assert.equal(s.state, "failed");
-  assert.match(s.error, /did not start.*ADE 0\.1\.17 was put back/s);
+  assert.match(s.error, /did not start.*FSF 0\.1\.17 was put back/s);
   assert.match(s.error, /cannot load the server/);
   assert.equal(s.installedVersion, "0.1.17");
   assert.deepEqual(restarts, []);
@@ -350,7 +350,7 @@ test("a new version whose server never answers times out and is rolled back", as
   await u.settled();
   const s = await u.status();
   assert.equal(s.state, "failed");
-  assert.match(s.error, /did not answer in time.*ADE 0\.1\.17 was put back/s);
+  assert.match(s.error, /did not answer in time.*FSF 0\.1\.17 was put back/s);
   assert.equal(s.installedVersion, "0.1.17");
 });
 
