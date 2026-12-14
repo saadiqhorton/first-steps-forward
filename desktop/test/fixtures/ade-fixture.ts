@@ -71,7 +71,7 @@ const page = (o: Required<Pick<FixtureOptions, "name" | "auth">> & { title: stri
 </style></head>
 <body>
   <h1 id="name">${o.name}</h1>
-  <p class="muted">Fixture ADE for ADE Desktop tests.</p>
+  <p class="muted">Fixture FSF for FSF Desktop tests.</p>
   <div id="app" class="card">Loading…</div>
   <p class="card">
     <input id="draft" placeholder="Type to keep state" aria-label="draft">
@@ -87,7 +87,7 @@ const page = (o: Required<Pick<FixtureOptions, "name" | "auth">> & { title: stri
   fetch("/api/bootstrap").then(async (r) => {
     const app = document.getElementById("app");
     if (r.status === 401 && (await r.json()).authRequired) {
-      app.innerHTML = '<h2 id="unlock-title">Unlock ADE</h2><p>Enter the access token for this ADE.</p><input id="token" aria-label="Access token"> <button id="unlock">Unlock</button>';
+      app.innerHTML = '<h2 id="unlock-title">Unlock FSF</h2><p>Enter the access token for this FSF.</p><input id="token" aria-label="Access token"> <button id="unlock">Unlock</button>';
       document.getElementById("unlock").onclick = async () => {
         const res = await fetch("/api/auth", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: document.getElementById("token").value }) });
         if (res.ok) location.reload();
@@ -133,7 +133,7 @@ export async function startFixture(opts: FixtureOptions = {}): Promise<Fixture> 
     canUpdate: !npx && opts.update?.canUpdate !== false,
     updateBy: npx ? "restart-npx" : opts.update?.canUpdate === false ? null : "install",
     message: npx
-      ? "This ADE runs through npx: it updates when it starts again with `npx @dezignerdrugz/ade@latest` on its computer."
+      ? "This FSF runs through npx: it updates when it starts again with `npx @dezignerdrugz/ade@latest` on its computer."
       : opts.update?.canUpdate === false
         ? (opts.update.message ?? null)
         : null,
@@ -213,7 +213,7 @@ export async function startFixture(opts: FixtureOptions = {}): Promise<Fixture> 
         res.setHeader("content-type", "application/json");
         if (working > 0 && body.force !== true) {
           res.statusCode = 409;
-          res.end(JSON.stringify({ error: `${working} agents are working. Stopping ADE stops them.`, working }));
+          res.end(JSON.stringify({ error: `${working} agents are working. Stopping FSF stops them.`, working }));
           return;
         }
         res.statusCode = 202;
@@ -227,7 +227,7 @@ export async function startFixture(opts: FixtureOptions = {}): Promise<Fixture> 
     if (url.pathname === "/api/bootstrap") {
       if (!signedIn(req)) {
         res.writeHead(401, { "content-type": "application/json" });
-        return res.end(JSON.stringify({ error: "ADE requires its access token for requests from other machines.", authRequired: true }));
+        return res.end(JSON.stringify({ error: "FSF requires its access token for requests from other machines.", authRequired: true }));
       }
       res.writeHead(200, { "content-type": "application/json" });
       return res.end(JSON.stringify({
@@ -306,7 +306,7 @@ export async function startFixture(opts: FixtureOptions = {}): Promise<Fixture> 
       // ADE's Origin fence: absent, or exactly this server's own address.
       const origin = req.headers.origin;
       if (origin !== undefined && origin !== `http://${req.headers.host}`) return json(403, { error: "Origin not allowed." });
-      if (!signedIn(req)) return json(403, { error: "ADE can be updated only from this machine or from a paired device." });
+      if (!signedIn(req)) return json(403, { error: "FSF can be updated only from this machine or from a paired device." });
       updateRequests.push({ method: req.method ?? "GET", path: url.pathname, body: null });
       if (url.pathname === "/api/update" && req.method === "GET") return json(200, updateStatus());
       if (url.pathname === "/api/update/check" && req.method === "POST") return json(200, updateStatus());

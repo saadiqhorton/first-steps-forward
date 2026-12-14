@@ -15,7 +15,7 @@ export function fakeAdeSource(name = "ade"): string {
   const port = Number(args[args.indexOf("--port") + 1]);
   console.log(${JSON.stringify(name)} + " " + args.join(" "));
   if (process.env.FAKE_ADE_FAIL === "1") {
-    console.error("boom: the fake ADE could not start");
+    console.error("boom: the fake FSF could not start");
     process.exit(3);
   }
   const { startFixture } = await import(${JSON.stringify(FIXTURE)});
