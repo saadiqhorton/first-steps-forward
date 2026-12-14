@@ -27,9 +27,9 @@ function AdeProcessesPage() {
         <div className="w-full">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
-              <h1 className="font-display text-2xl tracking-normal">ADE processes</h1>
+              <h1 className="font-display text-2xl tracking-normal">FSF processes</h1>
               <p className="mt-3 max-w-[56ch] text-ui leading-relaxed text-muted-foreground">
-                The app you are in, and any other ADE running the ADE checkout. This page is the
+                The app you are in, and any other FSF running the FSF checkout. This page is the
                 same in every project; agent servers and watchers stay in the right-pane Processes
                 tab, with their output and controls.
               </p>
@@ -52,19 +52,19 @@ function AdeProcessesPage() {
           </div>
 
           <section
-            aria-label="ADE processes"
+            aria-label="FSF processes"
             className="mt-8 overflow-hidden rounded-xl border border-border bg-surface"
           >
             <div className="flex items-baseline gap-2 border-b border-border px-4 py-2.5 text-(length:--text-xs) text-muted-foreground">
-              <span className="font-medium">ADE on this machine</span>
+              <span className="font-medium">FSF on this machine</span>
               <span className="ml-auto font-mono text-caption">Read only</span>
             </div>
             <div className="p-1">
-              {ade?.app ? <AdeRow name="ADE" note="This app" address={ade.app.address} /> : null}
+              {ade?.app ? <AdeRow name="FSF" note="This app" address={ade.app.address} /> : null}
               {ade?.unmanaged.map((item) => (
                 <AdeRow
                   key={item.port}
-                  name="ADE dev server"
+                  name="FSF dev server"
                   note="Unmanaged"
                   address={item.address}
                 />
@@ -72,19 +72,19 @@ function AdeProcessesPage() {
               {!ade ? (
                 <p className="px-3 py-3 text-(length:--text-xs) text-muted-foreground">
                   {query.isPending
-                    ? "Reading ADE processes…"
-                    : "ADE isn't reporting its processes."}
+                    ? "Reading FSF processes…"
+                    : "FSF isn't reporting its processes."}
                 </p>
               ) : !ade.unmanaged.length ? (
                 <p className="px-3 py-3 font-mono text-caption leading-relaxed text-muted-foreground">
-                  No other ADE servers are running the ADE checkout
+                  No other FSF servers are running the FSF checkout
                 </p>
               ) : null}
             </div>
           </section>
 
           <p className="mt-3 max-w-[56ch] font-mono text-caption leading-relaxed text-muted-foreground">
-            Open uses ADE's browser; use Open in external browser there for a separate window.
+            Open uses FSF's browser; use Open in external browser there for a separate window.
             Nothing here is stoppable from this page, and Stop all never touches these rows.
           </p>
         </div>

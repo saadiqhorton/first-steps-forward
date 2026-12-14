@@ -10,7 +10,7 @@ export const Route = createFileRoute("/processes")({
       { title: pageTitle("Processes") },
       {
         name: "description",
-        content: "Every server and long job ADE started for this project, with its output.",
+        content: "Every server and long job FSF started for this project, with its output.",
       },
       { property: "og:title", content: pageTitle("Processes") },
       {
