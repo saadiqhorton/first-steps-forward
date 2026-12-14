@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in ADE or ADE Desktop does not work as described.
+description: Something in FSF or FSF Desktop does not work as described.
 title: "bug: "
 labels: ["bug"]
 body:
@@ -11,7 +11,7 @@ body:
     id: what-happened
     attributes:
       label: What happened
-      description: What you did, and what ADE did instead of what you expected.
+      description: What you did, and what FSF did instead of what you expected.
     validations:
       required: true
   - type: textarea
@@ -27,20 +27,20 @@ body:
   - type: input
     id: version
     attributes:
-      label: ADE version
-      description: The "version" in http://127.0.0.1:3100/api/hello (use your port), or the number in ADE Desktop's About panel.
+      label: FSF version
+      description: The "version" in http://127.0.0.1:3100/api/hello (use your port), or the number in FSF Desktop's About panel.
       placeholder: "0.1.29"
     validations:
       required: true
   - type: dropdown
     id: how
     attributes:
-      label: How you run ADE
+      label: How you run FSF
       options:
         - npx @dezignerdrugz/ade
         - Global npm install
         - From a source checkout
-        - ADE Desktop
+        - FSF Desktop
     validations:
       required: true
   - type: dropdown

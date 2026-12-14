@@ -1,4 +1,4 @@
-# Contributing to ADE
+# Contributing to FSF
 
 Thanks for taking a look. Bug reports, fixes and focused features are welcome.
 
@@ -43,7 +43,7 @@ If you add or update a runtime dependency, run `node scripts/third-party-notices
 
 ## Reporting bugs and vulnerabilities
 
-Open an issue with the ADE version, your operating system, and the steps to reproduce; the issue forms ask for these. Report security problems privately as described in [SECURITY.md](SECURITY.md).
+Open an issue with the FSF version, your operating system, and the steps to reproduce; the issue forms ask for these. Report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 ## AI coding agents
 

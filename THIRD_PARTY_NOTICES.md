@@ -32,9 +32,9 @@ SOFTWARE.
 
 ## T3 Code
 
-ADE includes code adapted from T3 Code (https://github.com/pingdotgg/t3code), copyright (c) 2026 T3 Tools Inc., released under the MIT License. The adapted files start with a header naming the T3 source path. The agent browser ports T3's server-streamed browser, its session control, the mini player layout and the agent cursor logic, and also T3's pinned headless-shell installer, its browser contexts and launch flags, its host launch diagnostics and its `browser setup` command. The resizable panes (`src/components/ade/resize/`) adapt its pointer-capture resize drag. Harness parity (`docs/internals/harness-parity.md`) used T3's adapters as a behavioral reference for spawn, JSONL framing, reasoning events, heartbeats, error surfacing, and mid-turn steer vs interrupt-and-resend vs host-owned queue (`CommandPolicy`); ADE's CLI/ACP adapters were written against each CLI's own protocol (Pi RPC, Codex `turn/steer`, ACP `_session/steering`) and were not copied from T3's Effect RPC providers.
+FSF includes code adapted from T3 Code (https://github.com/pingdotgg/t3code), copyright (c) 2026 T3 Tools Inc., released under the MIT License. The adapted files start with a header naming the T3 source path. The agent browser ports T3's server-streamed browser, its session control, the mini player layout and the agent cursor logic, and also T3's pinned headless-shell installer, its browser contexts and launch flags, its host launch diagnostics and its `browser setup` command. The resizable panes (`src/components/ade/resize/`) adapt its pointer-capture resize drag. Harness parity (`docs/internals/harness-parity.md`) used T3's adapters as a behavioral reference for spawn, JSONL framing, reasoning events, heartbeats, error surfacing, and mid-turn steer vs interrupt-and-resend vs host-owned queue (`CommandPolicy`); FSF's CLI/ACP adapters were written against each CLI's own protocol (Pi RPC, Codex `turn/steer`, ACP `_session/steering`) and were not copied from T3's Effect RPC providers.
 
-Custom ACP harnesses in ADE settings follow T3 Code's **Local ACP command** behaviour (display name, executable, literal argv, optional env, no shell, refuse `.cmd`/`.bat`, PATH or absolute path) as documented in T3's `docs/user/providers-acp.md` and implemented in `packages/provider-acp-registry`. ADE did not copy T3 source for this feature; the protocol itself is the Agent Client Protocol (https://agentclientprotocol.com).
+Custom ACP harnesses in FSF settings follow T3 Code's **Local ACP command** behaviour (display name, executable, literal argv, optional env, no shell, refuse `.cmd`/`.bat`, PATH or absolute path) as documented in T3's `docs/user/providers-acp.md` and implemented in `packages/provider-acp-registry`. FSF did not copy T3 source for this feature; the protocol itself is the Agent Client Protocol (https://agentclientprotocol.com).
 
 Files containing adapted code (each file's header names the T3 source path it was taken from):
 
@@ -107,7 +107,7 @@ SOFTWARE.
 
 ## beUI
 
-ADE's Activity pane uses the Agent Activity component from beUI (https://beui.dev), copyright (c) 2026 Saurabh Chauhan, released under the MIT License. The files were copied as published, and each starts with a header naming the source. Where a file differs from the original, the change is marked `// ADE:`. The license text is also in `src/components/agents/BEUI-LICENSE`.
+FSF's Activity pane uses the Agent Activity component from beUI (https://beui.dev), copyright (c) 2026 Saurabh Chauhan, released under the MIT License. The files were copied as published, and each starts with a header naming the source. Where a file differs from the original, the change is marked `// ADE:`. The license text is also in `src/components/agents/BEUI-LICENSE`.
 
 Files copied from beUI:
 
@@ -458,7 +458,7 @@ The developer tools frontend is distributed by the `@chrome-devtools/devtools-ap
 
 ## Brand logos
 
-The following logos are trademarks of their respective owners. ADE uses them only to identify the corresponding integration. No endorsement is implied.
+The following logos are trademarks of their respective owners. FSF uses them only to identify the corresponding integration. No endorsement is implied.
 
 - Exa (`public/connectors/exa.svg`)
 - Firecrawl (`public/connectors/firecrawl.svg`)
