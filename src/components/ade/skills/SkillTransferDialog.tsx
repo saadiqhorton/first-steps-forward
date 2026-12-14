@@ -101,8 +101,8 @@ export function SkillTransferDialog({ projectId, skill, onClose, onDone }: Props
               </>
             ) : (
               <>
-                This skill lives outside the .ade folders, so it can be copied but not moved —
-                FSF will not delete another client&apos;s files.
+                This skill lives outside the .ade folders, so it can be copied but not moved — FSF
+                will not delete another client&apos;s files.
               </>
             )}
           </p>
