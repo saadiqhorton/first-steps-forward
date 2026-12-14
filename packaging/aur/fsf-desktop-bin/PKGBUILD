@@ -1,7 +1,7 @@
 # Maintainer: Saadiq Horton <saadiqhorton@users.noreply.github.com>
 pkgname=fsf-desktop-bin
 _name=fsf-desktop
-pkgver=0.1.23
+pkgver=0.2.0
 pkgrel=1
 pkgdesc='FSF Desktop: connects to any FSF server and shows that server'"'"'s own UI'
 arch=('x86_64')
@@ -22,7 +22,7 @@ source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/FSF-Desktop-$p
         "$_name.sh"
         "$_name.png"
         "LICENSE")
-sha256sums=('501a750198500dc383a35346fd5c11b242f58a5d5479ae41b5eb082cba20d40d'
+sha256sums=('cc022ac3696f70782982ef960752b8bf608bf660f5286f7b3389616c84f951c5'
             '5bda9de21ce3159e21215f24a8ac6f0bf219d59b5caa7df7c61f9036ec425010'
             '2d681c0c72aa703314bba5711d2a5477dc97ebb831dd01726680da24e9e0bf60'
             'f75a90a4e0fb3a3d1687e2b0fdbf1351411e3786e0c3f16232cbe329a23a3d4a'
