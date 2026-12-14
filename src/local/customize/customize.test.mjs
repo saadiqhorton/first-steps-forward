@@ -610,7 +610,7 @@ test("a restart with nothing new, or without a launcher, is refused plainly", as
   await plain.service.idle();
   await assert.rejects(plain.service.restart(), {
     status: 409,
-    message: "Restart ADE to use your changes: stop it and run `ade`.",
+    message: "Restart FSF to use your changes: stop it and run `ade`.",
   });
 });
 

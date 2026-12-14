@@ -18,7 +18,7 @@ if (!picked.ok) {
 const run = (args) => crossSpawn.sync("npm", args, { stdio: "inherit", shell: false }).status ?? 1;
 
 if (!existsSync(path.join(desktop, "node_modules", "electron"))) {
-  console.log("Installing ADE Desktop's dependencies (first run only)...");
+  console.log("Installing FSF Desktop's dependencies (first run only)...");
   const code = run(desktopInstallArgs(desktop));
   if (code) process.exit(code);
 }

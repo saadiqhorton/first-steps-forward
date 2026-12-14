@@ -53,7 +53,7 @@ def main():
     build = bind(secret, "secret_attributes_build", ptr, [c.POINTER(Schema)])
     search = bind(secret, "secret_service_search_sync", ptr,
                   [ptr, c.POINTER(Schema), ptr, c.c_int, ptr, c.POINTER(ptr)])
-    bind(glib, "g_set_application_name", None, [c.c_char_p])(b"ADE")
+    bind(glib, "g_set_application_name", None, [c.c_char_p])(b"First Steps Forward")
     unref_table = bind(glib, "g_hash_table_unref", None, [ptr])
     free_list = bind(glib, "g_list_free_full", None, [ptr, ptr])
     error_free = bind(glib, "g_error_free", None, [ptr])

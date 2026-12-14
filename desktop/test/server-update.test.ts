@@ -41,9 +41,9 @@ test("a server with a newer ADE shows it; one that can't update says why; no ans
   const a = make(() => json(200, base));
   await a.u.check("a");
   assert.equal(a.u.info("a")?.available, "0.1.18");
-  const checkout = make(() => json(200, { ...base, canUpdate: false, updateAvailable: false, message: "This ADE runs from a source checkout. Update it there with `git pull`." }));
+  const checkout = make(() => json(200, { ...base, canUpdate: false, updateAvailable: false, message: "This FSF runs from a source checkout. Update it there with `git pull`." }));
   await checkout.u.check("a");
-  assert.deepEqual(checkout.u.info("a"), { available: null, note: "This ADE runs from a source checkout. Update it there with `git pull`.", phase: "idle", target: null, message: null, needsYou: null });
+  assert.deepEqual(checkout.u.info("a"), { available: null, note: "This FSF runs from a source checkout. Update it there with `git pull`.", phase: "idle", target: null, message: null, needsYou: null });
   for (const status of [401, 403]) {
     const denied = make(() => json(status, { error: "no" }));
     await denied.u.check("a");
@@ -95,7 +95,7 @@ test("update: installing, waiting for agents, reconnecting, then Updated to 0.1.
 });
 
 test("a refused start (a source checkout) shows the server's own words and keeps no button state stuck", async () => {
-  const { u } = make((_p, method) => (method === "POST" ? json(409, { ...base, canUpdate: false, error: "This ADE runs from a source checkout. Update it there with `git pull`." }) : json(200, base)));
+  const { u } = make((_p, method) => (method === "POST" ? json(409, { ...base, canUpdate: false, error: "This FSF runs from a source checkout. Update it there with `git pull`." }) : json(200, base)));
   await u.check("a");
   await u.start("a");
   assert.equal(u.info("a")?.phase, "failed");
@@ -106,7 +106,7 @@ test("a refused start (a source checkout) shows the server's own words and keeps
 
 test("npm failing on the server is shown, not swallowed", async () => {
   const { u } = make((_p, method) =>
-    method === "POST" ? json(202, { ...base, state: "installing", target: "0.1.18" }) : json(200, { ...base, state: "failed", error: "npm could not install ADE 0.1.18.\nEACCES" }),
+    method === "POST" ? json(202, { ...base, state: "installing", target: "0.1.18" }) : json(200, { ...base, state: "failed", error: "npm could not install FSF 0.1.18.\nEACCES" }),
   );
   await u.start("a");
   assert.equal(u.info("a")?.phase, "failed");
@@ -149,7 +149,7 @@ const needs: ServerUpdateStatus = {
     to: "0.1.18",
     status: "needs-you",
     changes: [
-      { id: "c1", title: "Add a fourth line", status: "needs-you", reason: "It conflicts with ADE 0.1.18 in src/feature.txt.", agentId: "codex" },
+      { id: "c1", title: "Add a fourth line", status: "needs-you", reason: "It conflicts with FSF 0.1.18 in src/feature.txt.", agentId: "codex" },
       { id: "c2", title: "Fine", status: "applied" },
     ],
   },
@@ -163,7 +163,7 @@ test("an update that needs you lists only the changes that need you, with Custom
   assert.deepEqual(info?.needsYou, {
     from: "0.1.17",
     to: "0.1.18",
-    changes: [{ id: "c1", title: "Add a fourth line", reason: "It conflicts with ADE 0.1.18 in src/feature.txt.", agentId: "codex", model: null }],
+    changes: [{ id: "c1", title: "Add a fourth line", reason: "It conflicts with FSF 0.1.18 in src/feature.txt.", agentId: "codex", model: null }],
   });
 });
 
@@ -171,7 +171,7 @@ test("git checkouts show commits behind, and their refusal as a note", async () 
   const behind = make(() => json(200, { ...base, latest: "abc1234", latestLabel: "3 new commits" }));
   await behind.u.check("a");
   assert.equal(behind.u.info("a")?.available, "3 new commits");
-  const refused = make(() => json(200, { ...base, canUpdate: false, updateAvailable: false, message: "This ADE has uncommitted changes in a.txt. Commit or stash them there, then update." }));
+  const refused = make(() => json(200, { ...base, canUpdate: false, updateAvailable: false, message: "This FSF has uncommitted changes in a.txt. Commit or stash them there, then update." }));
   await refused.u.check("a");
   assert.match(refused.u.info("a")?.note ?? "", /uncommitted changes in a\.txt/);
   assert.equal(refused.u.info("a")?.available, null);
@@ -201,9 +201,9 @@ test("a retry sends the chosen agent and model to Customize's own route, then fo
 });
 
 test("a rejected retry returns the server's own words and keeps the choices", async () => {
-  const { u } = make((path, method) => (method === "POST" ? json(400, { error: 'ADE has no agent called "nope".' }) : json(200, needs)));
+  const { u } = make((path, method) => (method === "POST" ? json(400, { error: 'FSF has no agent called "nope".' }) : json(200, needs)));
   await u.check("a");
-  assert.deepEqual(await u.choose("a", { action: "retry", changeId: "c1", agentId: "nope" }), { ok: false, error: 'ADE has no agent called "nope".' });
+  assert.deepEqual(await u.choose("a", { action: "retry", changeId: "c1", agentId: "nope" }), { ok: false, error: 'FSF has no agent called "nope".' });
   assert.equal(u.info("a")?.phase, "needs-you");
 });
 
@@ -262,7 +262,7 @@ const npxStatus: ServerUpdateStatus = {
   ...base,
   canUpdate: false,
   updateBy: "restart-npx",
-  message: "This ADE runs through npx: it updates when it starts again with `npx @dezignerdrugz/ade@latest` on its computer.",
+  message: "This FSF runs through npx: it updates when it starts again with `npx @dezignerdrugz/ade@latest` on its computer.",
   latest: "0.1.21",
   updateAvailable: true,
 };

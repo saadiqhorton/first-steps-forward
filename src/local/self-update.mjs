@@ -84,7 +84,7 @@ export async function detectInstall({ root, npm, run, env }) {
     return {
       kind: "npx",
       canUpdate: false,
-      message: `This ADE runs through npx: it updates when it starts again with \`npx ${PACKAGE}@latest\` on its computer.`,
+      message: `This FSF runs through npx: it updates when it starts again with \`npx ${PACKAGE}@latest\` on its computer.`,
     };
   const global = await run(npm, ["root", "-g"], { timeout: 15_000, env });
   const globalRoot = global.code === 0 ? global.stdout.trim().split(/\r?\n/).pop() : "";
@@ -99,7 +99,7 @@ export async function detectInstall({ root, npm, run, env }) {
   return {
     kind: "unknown",
     canUpdate: false,
-    message: "ADE can't tell how it was installed. Update ADE the way you installed it.",
+    message: "FSF can't tell how it was installed. Update FSF the way you installed it.",
   };
 }
 
@@ -254,13 +254,13 @@ export function createSelfUpdate({
           const g = await gitStatus({ run, root, env });
           // Nothing to fetch from without a branch and upstream; the status says why.
           const fetched = g.ok && g.upstream ? await gitFetch({ run, root, env }) : { ok: true };
-          checkError = fetched.ok ? null : `Couldn't check for a newer ADE: ${fetched.error}`;
+          checkError = fetched.ok ? null : `Couldn't check for a newer FSF: ${fetched.error}`;
         } else {
           latest = await fetchLatest();
           checkError = null;
         }
       } catch (error) {
-        checkError = `Couldn't check for a newer ADE: ${error?.message ?? error}`;
+        checkError = `Couldn't check for a newer FSF: ${error?.message ?? error}`;
       } finally {
         checkedAt = now();
         checking = null;
@@ -359,7 +359,7 @@ export function createSelfUpdate({
     try {
       await info.restart();
     } catch (error) {
-      failed(`ADE is updated, but ADE could not restart: ${error?.message ?? error}`);
+      failed(`FSF is updated, but FSF could not restart: ${error?.message ?? error}`);
     }
   }
 
@@ -378,7 +378,7 @@ export function createSelfUpdate({
     const started = await customize.checkForUpdate();
     if (!started.started && !["already updating", "up to date"].includes(started.reason))
       return failed(
-        `ADE is updated, but your Customize changes could not be re-applied yet: ${started.reason}`,
+        `FSF is updated, but your Customize changes could not be re-applied yet: ${started.reason}`,
       );
     // Same base version for Customize (a checkout pulled without a version bump): nothing to re-apply.
     if (!started.started && started.reason === "up to date")
@@ -412,7 +412,7 @@ export function createSelfUpdate({
         const sw = st.switch?.status ?? "idle";
         if (sw === "failed")
           return failed(
-            `Your changes were re-applied to the new ADE, but its build failed: ${st.switch.error ?? "unknown error"}. ADE keeps running your previous version.`,
+            `Your changes were re-applied to the new FSF, but its build failed: ${st.switch.error ?? "unknown error"}. FSF keeps running your previous version.`,
           );
         // Once Customize's switch has been asked to restart ADE, it is the launcher's job: ask once.
         if (handedOff && !["waiting", "failed"].includes(sw))
@@ -453,7 +453,7 @@ export function createSelfUpdate({
       // A half-finished install may have changed the folder: put the previous version back, and say so.
       const back = await installTo(previous);
       return failed(
-        `npm ${done.timedOut ? "timed out installing" : "could not install"} ADE ${target}.\n${tail(done.stderr || done.stdout)}\nADE ${previous} was ${back.code === 0 ? "put back" : "NOT put back: " + tail(back.stderr || back.stdout, 3)}.`,
+        `npm ${done.timedOut ? "timed out installing" : "could not install"} FSF ${target}.\n${tail(done.stderr || done.stdout)}\nFSF ${previous} was ${back.code === 0 ? "put back" : "NOT put back: " + tail(back.stderr || back.stdout, 3)}.`,
       );
     }
     const after = await readVersion(root);
@@ -464,7 +464,7 @@ export function createSelfUpdate({
     if (!probe.ok) {
       const back = await installTo(previous);
       return failed(
-        `ADE ${target} did not start${probe.output ? ` (${probe.output})` : ""}, so ADE ${previous} was ${back.code === 0 ? "put back" : "NOT put back: " + tail(back.stderr || back.stdout, 3)}.`,
+        `FSF ${target} did not start${probe.output ? ` (${probe.output})` : ""}, so FSF ${previous} was ${back.code === 0 ? "put back" : "NOT put back: " + tail(back.stderr || back.stdout, 3)}.`,
       );
     }
     await afterInstall(info, previous, async () => {
@@ -473,7 +473,7 @@ export function createSelfUpdate({
         ? { ok: true }
         : {
             ok: false,
-            error: `ADE ${previous} could not be put back: ${tail(back.stderr || back.stdout, 3)}`,
+            error: `FSF ${previous} could not be put back: ${tail(back.stderr || back.stdout, 3)}`,
           };
     });
   }
@@ -534,7 +534,7 @@ export function createSelfUpdate({
         return {
           ok: false,
           code: 409,
-          error: now.checkError ?? "ADE is already up to date.",
+          error: now.checkError ?? "FSF is already up to date.",
           status: now,
         };
       const run1 = info.kind === "checkout" ? runGitJob : runNpmJob;

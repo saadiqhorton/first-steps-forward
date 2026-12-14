@@ -244,7 +244,7 @@ test("a server that needs its token shows ADE's unlock screen; a pasted sign-in 
   l = await launch();
   await connectByAddress(l.shell, a.origin);
   const page = await serverPage(l.app, a.origin);
-  await expect(page.locator("#unlock-title")).toHaveText("Unlock ADE");
+  await expect(page.locator("#unlock-title")).toHaveText("Unlock FSF");
 
   await l.shell.getByRole("button", { name: "Home: connect screen" }).click();
   await connectByAddress(l.shell, `${a.origin}/?token=good-token`);
@@ -380,7 +380,7 @@ test("a failing `ade` shows its exit code and output", async () => {
   const row = l.shell.locator('[data-srv="local"]');
   await row.getByRole("button", { name: "Start FSF" }).click();
   await expect(row.locator('[data-role="local-error"]')).toHaveText("FSF exited with code 3 before it was ready.");
-  await expect(row.locator(".deck-output")).toContainText("boom: the fake ADE could not start");
+  await expect(row.locator(".deck-output")).toContainText("boom: the fake FSF could not start");
   await expect(row).toContainText("Didn't start");
 });
 

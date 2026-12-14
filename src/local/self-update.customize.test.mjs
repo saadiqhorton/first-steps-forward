@@ -232,7 +232,7 @@ test("a change that can't be re-applied needs you; Let the agent try again resol
   const h = await harness({ newRelease: conflicting });
   const view = await h.toNeedsYou();
   assert.equal(view.status, "needs-you");
-  assert.match(view.changes[0].reason, /conflicts with ADE 1\.3\.0/);
+  assert.match(view.changes[0].reason, /conflicts with FSF 1\.3\.0/);
   assert.deepEqual(h.restarts, [], "never restarts while it needs you");
   await h.customize.retryUpdate(view.changes[0].id);
   await h.finishTurn(write("src/feature.txt", RESOLVED), 1);

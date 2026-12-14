@@ -100,7 +100,7 @@ export function createUpdater(ctx) {
     const { listAgents, listModels } = ctx.deps;
     if (listAgents) {
       const agent = listAgents().find((item) => item.id === id);
-      if (!agent) throw new CustomizeError(400, `ADE has no agent called "${id}".`);
+      if (!agent) throw new CustomizeError(400, `FSF has no agent called "${id}".`);
       if (!canAttemptAgent(agent))
         throw new CustomizeError(
           400,
@@ -219,7 +219,7 @@ export function createUpdater(ctx) {
       const done = wait(session.id);
       await ctx.deps.sendMessage(session, text, {
         kind: "ade",
-        text: `ADE asked the agent to try again (attempt ${attempt} of ${MAX_FIX_ATTEMPTS})`,
+        text: `FSF asked the agent to try again (attempt ${attempt} of ${MAX_FIX_ATTEMPTS})`,
         references: [],
       });
       await done;
@@ -232,7 +232,7 @@ export function createUpdater(ctx) {
         criteria: "",
         request: `${SCOPE_RULES}\n${text}`,
         presentation: {
-          text: `Re-apply this change to ADE ${to}: ${change.title}`,
+          text: `Re-apply this change to FSF ${to}: ${change.title}`,
           references: [],
         },
       };
@@ -250,7 +250,7 @@ export function createUpdater(ctx) {
   }
 
   const intro = (entry, change) =>
-    `Re-apply this change to ADE ${update().to}: ${change.title}. Original request: ${change.request}`;
+    `Re-apply this change to FSF ${update().to}: ${change.title}. Original request: ${change.request}`;
 
   async function conflictedFiles() {
     const out = await wgit(["diff", "--name-only", "--diff-filter=U"]);
@@ -270,7 +270,7 @@ export function createUpdater(ctx) {
     let note = "";
     while (entry.attempts < MAX_FIX_ATTEMPTS) {
       entry.attempts += 1;
-      const text = `${intro(entry, change)}\n\nThe change was kept on the previous ADE version as commit ${sha}. Applying it to ADE ${update().to} stopped with conflicts in:\n${files.map((f) => `- ${f}`).join("\n")}\n\nResolve the conflicts so the change works on the new version and keep its intent. Remove every conflict marker. Do not commit.${note}`;
+      const text = `${intro(entry, change)}\n\nThe change was kept on the previous FSF version as commit ${sha}. Applying it to FSF ${update().to} stopped with conflicts in:\n${files.map((f) => `- ${f}`).join("\n")}\n\nResolve the conflicts so the change works on the new version and keep its intent. Remove every conflict marker. Do not commit.${note}`;
       let ok;
       try {
         ok = await agentTurn(entry, change, text, entry.attempts);
@@ -296,7 +296,7 @@ export function createUpdater(ctx) {
       note = `\n\nGit could not finish: ${tail(done.stderr || done.stdout, 6)}`;
     }
     await wgit(["cherry-pick", "--abort"]);
-    entry.reason = `It conflicts with ADE ${update().to} in ${files.slice(0, 3).join(", ")}${files.length > 3 ? ` and ${files.length - 3} more` : ""}.`;
+    entry.reason = `It conflicts with FSF ${update().to} in ${files.slice(0, 3).join(", ")}${files.length > 3 ? ` and ${files.length - 3} more` : ""}.`;
     return false;
   }
 
@@ -364,10 +364,10 @@ export function createUpdater(ctx) {
       const entry = await attributeFailure(checks);
       const change = entry && changeOf(entry.id);
       const names = failed.map((check) => check.label).join(", ");
-      if (!entry || !change) throw new Error(`${names} did not pass on ADE ${update().to}.`);
+      if (!entry || !change) throw new Error(`${names} did not pass on FSF ${update().to}.`);
       if (entry.attempts >= MAX_FIX_ATTEMPTS) {
         entry.status = "needs-you";
-        entry.reason = `${names} did not pass on ADE ${update().to}.`;
+        entry.reason = `${names} did not pass on FSF ${update().to}.`;
         return false;
       }
       entry.status = "applying";
@@ -379,7 +379,7 @@ export function createUpdater(ctx) {
             `Check "${check.label}" failed (${check.summary}).\n${(check.failures ?? []).map((f) => `- ${f}`).join("\n")}\nLast 80 lines:\n${(check.output ?? "").split("\n").slice(-80).join("\n")}`,
         )
         .join("\n\n");
-      const text = `${intro(entry, change)}\n\nThe change is applied to ADE ${update().to}, but ADE's checks failed after it. Fix the change so they pass, without touching protected design files.\n\n${report}`;
+      const text = `${intro(entry, change)}\n\nThe change is applied to FSF ${update().to}, but FSF's checks failed after it. Fix the change so they pass, without touching protected design files.\n\n${report}`;
       let ok;
       try {
         ok = await agentTurn(entry, change, text, entry.attempts);
@@ -426,7 +426,7 @@ export function createUpdater(ctx) {
       if (cancelled(mine)) return false;
       if (!ok) {
         entry.status = "needs-you";
-        entry.reason ??= `It could not be applied to ADE ${update().to}.`;
+        entry.reason ??= `It could not be applied to FSF ${update().to}.`;
         return false;
       }
       entry.status = "applied";
@@ -448,7 +448,7 @@ export function createUpdater(ctx) {
       if (entry.status === "dropped") {
         Object.assign(change, {
           status: "removed",
-          reason: `Left out of the update to ADE ${to}.`,
+          reason: `Left out of the update to FSF ${to}.`,
           updatedAt: new Date(ctx.now()).toISOString(),
         });
       } else if (entry.parts?.length) {
@@ -523,9 +523,9 @@ export function createUpdater(ctx) {
 
   const blocked = () => {
     if (hasChangeInProgress(ctx))
-      return "Finish or undo the change in progress; ADE will update your changes afterwards.";
+      return "Finish or undo the change in progress; FSF will update your changes afterwards.";
     if (["preparing", "waiting", "restarting"].includes(ctx.data.switch.status))
-      return "ADE is switching versions right now.";
+      return "FSF is switching versions right now.";
     return null;
   };
 
@@ -591,9 +591,9 @@ export function createUpdater(ctx) {
       const entry = entryOf(changeId);
       if (!entry || !["needs-you", "applying"].includes(entry.status))
         throw new CustomizeError(409, "That change cannot be left out now.");
-      if (running) throw new CustomizeError(409, "Wait until ADE has finished its current step.");
+      if (running) throw new CustomizeError(409, "Wait until FSF has finished its current step.");
       Object.assign(entry, { status: "dropped", parts: [], files: [] });
-      entry.reason = `Left out of the update to ADE ${update().to}.`;
+      entry.reason = `Left out of the update to FSF ${update().to}.`;
       void kick();
       return updateView(update(), agentOf);
     },
@@ -603,7 +603,7 @@ export function createUpdater(ctx) {
       const now = update();
       if (!now) return null;
       if (now.status === "done")
-        throw new CustomizeError(409, "Your changes are already updated. Restart ADE to use them.");
+        throw new CustomizeError(409, "Your changes are already updated. Restart FSF to use them.");
       const to = now.to;
       token += 1;
       for (const entry of now.changes) {
