@@ -184,7 +184,7 @@ test("setup copies, installs with a throwaway HOME, saves stock and mine, hides 
   const source = h.service.paths.source;
   assert.equal(git(source, "rev-parse", "--abbrev-ref", "HEAD"), "mine");
   assert.match(git(source, "branch", "--list"), /stock/);
-  assert.equal(git(source, "log", "-1", "--format=%s", "stock"), "ADE 1.2.3");
+  assert.equal(git(source, "log", "-1", "--format=%s", "stock"), "FSF 1.2.3");
   assert.ok(!existsSync(path.join(source, "untracked.txt")));
   assert.equal(git(source, "status", "--porcelain"), "", "node_modules is not part of the repo");
   assert.ok(!existsSync(h.service.paths.partial));
@@ -192,7 +192,10 @@ test("setup copies, installs with a throwaway HOME, saves stock and mine, hides 
   assert.notEqual(h.installs[0].env.HOME, home);
   assert.ok(h.installs[0].env.HOME.startsWith(h.service.paths.homes));
   const project = h.appState.projects.find((p) => p.id === "ade-self");
-  assert.deepEqual([project.hidden, project.kind, project.path], [true, "ade-self", source]);
+  assert.deepEqual(
+    [project.hidden, project.kind, project.name, project.path],
+    [true, "ade-self", "FSF (your copy)", source],
+  );
   if (process.platform !== "win32")
     assert.equal(statSync(h.service.paths.state).mode & 0o777, 0o600);
   assert.deepEqual(status.current, { stock: true, sha: null });

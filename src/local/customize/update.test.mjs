@@ -185,7 +185,8 @@ test("a clean update applies kept changes onto the new stock, checks, and waits 
   assert.ok(done.checks.every((c) => ["passed", "skipped"].includes(c.status)));
   await h.service.idle();
   const source = h.service.paths.source;
-  assert.equal(git(source, "log", "-1", "--format=%s", "stock"), "ADE 1.3.0");
+  assert.equal(git(source, "log", "-1", "--format=%s", "stock"), "FSF 1.3.0");
+  assert.equal(git(source, "log", "-1", "--format=%an <%ae>", "stock"), "FSF <fsf@localhost>");
   assert.equal(git(source, "rev-list", "--count", "stock..mine"), "1");
   assert.equal(
     readFileSync(path.join(source, "src", "feature.txt"), "utf8"),
@@ -217,6 +218,34 @@ test("a clean update applies kept changes onto the new stock, checks, and waits 
   assert.equal((await next.checkForUpdate()).reason, "up to date");
 });
 
+test("the copy's own commit reads FSF <version> with the FSF identity; an ADE commit is not it", async () => {
+  const h = await keptHarness();
+  const source = h.service.paths.source;
+  assert.equal(git(source, "log", "-1", "--format=%s", "stock"), "FSF 1.2.3");
+  assert.equal(git(source, "log", "-1", "--format=%an <%ae>", "stock"), "FSF <fsf@localhost>");
+
+  // With no saved version, the copy reads the commit line itself.
+  const stateFile = path.join(h.dataDir, "self", "state.json");
+  const saved = JSON.parse(readFileSync(stateFile, "utf8"));
+  writeFileSync(stateFile, JSON.stringify({ ...saved, stockVersion: null }));
+  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0");
+  const next = h.make();
+  await next.init();
+  assert.equal((await next.checkForUpdate()).started, true);
+  assert.equal((await next.status()).update.from, "1.2.3");
+  await next.stayOnCurrent();
+  await next.idle();
+
+  // A commit left behind by the old name is no longer the copy's version.
+  git(source, "checkout", "-q", "stock");
+  git(source, "commit", "-q", "--amend", "-m", "ADE 1.2.3");
+  git(source, "checkout", "-q", "mine");
+  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.4.0");
+  const stale = h.make();
+  await stale.init();
+  assert.deepEqual(await stale.checkForUpdate(), { started: false, reason: "up to date" });
+});
+
 test("a conflict goes to the agent with the change's request; its resolution is kept", async () => {
   const h = await keptHarness();
   h.env.ADE_SELF_STOCK_SOURCE = release(
@@ -240,6 +269,7 @@ test("a conflict goes to the agent with the change's request; its resolution is 
   );
   assert.match(input.request, /src\/feature\.txt/);
   assert.equal(h.appState.projects.find((p) => p.id === "ade-self-update").hidden, true);
+  assert.equal(h.appState.projects.find((p) => p.id === "ade-self-update").name, "FSF (update)");
   await h.service.idle();
   assert.equal(
     readFileSync(path.join(h.service.paths.source, "src", "feature.txt"), "utf8"),
@@ -364,7 +394,7 @@ test("two failed attempts need you; Retry starts the agent again, Update without
   assert.equal(h.upStarted().length, 1);
   assert.equal(
     git(h.service.paths.source, "log", "-1", "--format=%s", "stock"),
-    "ADE 1.2.3",
+    "FSF 1.2.3",
     "stock not moved yet",
   );
 
@@ -396,7 +426,7 @@ test("two failed attempts need you; Retry starts the agent again, Update without
   const changes = (await h.service.status()).changes;
   assert.equal(changes[0].status, "removed");
   assert.match(changes[0].reason, /Left out of the update to FSF 1\.3\.0/);
-  assert.equal(git(h.service.paths.source, "log", "-1", "--format=%s", "stock"), "ADE 1.3.0");
+  assert.equal(git(h.service.paths.source, "log", "-1", "--format=%s", "stock"), "FSF 1.3.0");
   assert.equal(
     readFileSync(path.join(h.service.paths.source, "src", "feature.txt"), "utf8"),
     "one\ntwo\nthree\nfour but different\n",
@@ -535,7 +565,7 @@ test("Stay on the current version abandons the attempt and does not nag again", 
   assert.equal((await h.service.status()).update, null);
   assert.equal(h.stopped.length, 1);
   assert.equal(git(h.service.paths.source, "rev-parse", "mine"), before);
-  assert.equal(git(h.service.paths.source, "log", "-1", "--format=%s", "stock"), "ADE 1.2.3");
+  assert.equal(git(h.service.paths.source, "log", "-1", "--format=%s", "stock"), "FSF 1.2.3");
   assert.ok(!existsSync(h.service.paths.updateWork));
   assert.equal((await h.service.checkForUpdate()).reason, "staying");
   // The next version is offered again.
