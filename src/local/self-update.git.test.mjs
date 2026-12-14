@@ -155,7 +155,7 @@ test("a dirty tree is refused, and nothing in it is touched", async () => {
   assert.equal(s.updateAvailable, false);
   assert.match(
     s.message,
-    /^This ADE has uncommitted changes in src\/a\.txt and 1 more\. Commit or stash them there, then update\.$/,
+    /^This FSF has uncommitted changes in src\/a\.txt and 1 more\. Commit or stash them there, then update\.$/,
   );
   const res = await u.start();
   assert.equal(res.ok, false);

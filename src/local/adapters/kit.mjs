@@ -400,7 +400,7 @@ export function defineAcpAgent(spec) {
         onInstall: () =>
           io.emit({
             type: "notice",
-            text: `Setting up ${spec.name} for ADE, once: installing its ACP bridge (${spec.bridge?.pkg}@${spec.bridge?.version}) under ~/.ade/acp. Your own \`${spec.bin}\` stays the one that runs.`,
+            text: `Setting up ${spec.name} for FSF, once: installing its ACP bridge (${spec.bridge?.pkg}@${spec.bridge?.version}) under ~/.ade/acp. Your own \`${spec.bin}\` stays the one that runs.`,
           }),
       });
       const [bin, args, env = {}] = spec.command(launch);

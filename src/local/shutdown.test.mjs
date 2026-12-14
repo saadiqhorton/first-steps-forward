@@ -161,7 +161,7 @@ test("a real `ade` answers, exits 0, and its port stops answering", async () => 
   const exited = new Promise((resolve) => child.once("exit", (code) => resolve(code)));
   try {
     const deadline = Date.now() + 30_000;
-    while (!output.includes("ADE is listening")) {
+    while (!output.includes("FSF is listening")) {
       assert.ok(Date.now() < deadline, `ade did not start:\n${output}`);
       await new Promise((resolve) => setTimeout(resolve, 100));
     }

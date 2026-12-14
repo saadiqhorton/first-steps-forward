@@ -170,7 +170,7 @@ export async function launchRemote({
     try {
       share = await shareOnTailnet(port, {
         spawn,
-        onExit: () => log("Tailscale stopped sharing ADE; restart ADE to share it again."),
+        onExit: () => log("Tailscale stopped sharing FSF; restart FSF to share it again."),
       });
     } catch {
       // Tailscale is an extra: its devices still get the plain tailnet address below.
@@ -193,14 +193,14 @@ export async function launchRemote({
       : tailnet.map((address) => ({ base: `http://${address}:${port}`, via: "Tailscale" }))),
   ];
   const links = targets.map(({ base }) => signIn(base));
-  const lines = ["ADE is running.", `  This computer:  ${local}`];
+  const lines = ["FSF is running.", `  This computer:  ${local}`];
   targets.forEach(({ via }, i) =>
     lines.push(`  ${i ? "               " : "Your devices:  "} ${links[i]}  (${via})`),
   );
   if (!links.length)
     lines.push("  No network address found; connect this computer to Wi-Fi and start again.");
   else
-    lines.push("Open a link once on each phone or laptop; it stays signed in. Ctrl+C stops ADE.");
+    lines.push("Open a link once on each phone or laptop; it stays signed in. Ctrl+C stops FSF.");
   if (lan.length) lines.push("Wi-Fi links are plain HTTP: fine at home, not on public Wi-Fi.");
   for (const line of lines) log(line);
   // Only here, never for a loopback-only ADE. Failures are logged once inside and never thrown.

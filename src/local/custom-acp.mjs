@@ -256,7 +256,7 @@ export async function handshakeAcpAgent(launch, deps = {}) {
   });
   const rpc = createRpc(child.stdout, child.stdin, {
     onRequest(method) {
-      throw new AcpError(`ADE does not implement ${method}.`, METHOD_NOT_FOUND);
+      throw new AcpError(`FSF does not implement ${method}.`, METHOD_NOT_FOUND);
     },
     onNotification() {},
   });
@@ -307,7 +307,7 @@ export async function handshakeAcpAgent(launch, deps = {}) {
     finished = true;
     if (init?.protocolVersion !== ACP_PROTOCOL_VERSION)
       throw new CustomAcpError(
-        `${name} speaks ACP protocol version ${init?.protocolVersion ?? "(none)"}; ADE supports version ${ACP_PROTOCOL_VERSION}.`,
+        `${name} speaks ACP protocol version ${init?.protocolVersion ?? "(none)"}; FSF supports version ${ACP_PROTOCOL_VERSION}.`,
         400,
         "protocol",
       );
@@ -359,10 +359,10 @@ export function defineCustomAcpAgent(config) {
     customAcp: config,
     steer: STEER_NATIVE,
     steerNote:
-      "This ACP agent injects a message into the current turn when it advertises steering. Otherwise ADE stops the turn and sends your message next.",
+      "This ACP agent injects a message into the current turn when it advertises steering. Otherwise FSF stops the turn and sends your message next.",
     ...(config.cwd ? { spawnCwd: config.cwd } : {}),
     signIn: {
-      note: "This ACP agent uses its own sign-in. Environment variables you set here are passed to the process; ADE does not otherwise store its credentials.",
+      note: "This ACP agent uses its own sign-in. Environment variables you set here are passed to the process; FSF does not otherwise store its credentials.",
     },
     harness: {
       pkg: config.npmPkg || "",
@@ -376,14 +376,14 @@ export function defineCustomAcpAgent(config) {
     },
     permissions: ["build", "plan"],
     permissionNotes: {
-      build: "This ACP agent runs in ADE. Actions that need approval are asked here.",
-      plan: "Plan is read-only. ADE declines edit and command requests.",
+      build: "This ACP agent runs in FSF. Actions that need approval are asked here.",
+      plan: "Plan is read-only. FSF declines edit and command requests.",
     },
     authMethod: "The agent's own sign-in, or environment variables you set here",
     authNote:
-      "ADE does not collect this agent's provider tokens. Values you add as environment variables stay in ADE's data folder (mode 0600) and are passed to the process; they are never shown back in the UI.",
-    installHint: "Added as a custom ACP command in ADE settings.",
-    tools: "ACP agent tools and ADE's agent computer tools",
+      "FSF does not collect this agent's provider tokens. Values you add as environment variables stay in FSF's data folder (mode 0600) and are passed to the process; they are never shown back in the UI.",
+    installHint: "Added as a custom ACP command in FSF settings.",
+    tools: "ACP agent tools and FSF's agent computer tools",
     modes: {
       build: ["default", "code", "acceptEdits", "agent"],
       plan: ["plan", "ask", "read"],
@@ -460,7 +460,7 @@ export function createCustomAcpStore({
       data = JSON.parse(text);
     } catch {
       throw new Error(
-        "custom-acp-agents.json is not valid JSON; fix or remove it in ADE's data folder.",
+        "custom-acp-agents.json is not valid JSON; fix or remove it in FSF's data folder.",
       );
     }
     return Array.isArray(data?.agents) ? data.agents : [];

@@ -22,7 +22,7 @@ test("ade --help prints the usage, with 3100 as the default port", () => {
     "--stock",
   ])
     assert.ok(res.stdout.includes(part), part);
-  assert.match(res.stdout, /pairs ADE Desktop[^]*ade --remote/);
+  assert.match(res.stdout, /pairs FSF Desktop[^]*ade --remote/);
 });
 
 test("ade refuses unknown commands and --remote with --host", () => {

@@ -297,7 +297,7 @@ export async function saveWorkspace(file, current, options = {}) {
       await wait(25);
     }
   }
-  if (!acquired) throw new Error("ADE workspace is busy; could not safely save it.");
+  if (!acquired) throw new Error("FSF workspace is busy; could not safely save it.");
   const tmp = `${file}.${process.pid}.${randomUUID()}.tmp`;
   try {
     // Dev-command asks are memory-only (see dev-command.mjs). Reconcile can wipe

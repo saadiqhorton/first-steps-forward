@@ -23,7 +23,7 @@ export class DevCommandError extends Error {
 
 const shellSyntax = (what) =>
   new DevCommandError(
-    `ADE runs dev commands without a shell, so ${what} cannot be used. ${ONE_PROGRAM}`,
+    `FSF runs dev commands without a shell, so ${what} cannot be used. ${ONE_PROGRAM}`,
   );
 const VARIABLE_START = /[({A-Za-z_]/;
 
@@ -58,7 +58,7 @@ export function splitCommand(command) {
         i += 1;
       } else if (ch === "`") throw shellSyntax("backticks");
       else if (ch === "$" && VARIABLE_START.test(next))
-        throw shellSyntax("`$` expansions (use {port} for the port ADE picks)");
+        throw shellSyntax("`$` expansions (use {port} for the port FSF picks)");
       else word += ch;
       continue;
     }
@@ -78,7 +78,7 @@ export function splitCommand(command) {
     else if (ch === "`") throw shellSyntax("backticks");
     else if (ch === "$" && VARIABLE_START.test(next))
       throw shellSyntax(
-        next === "(" ? "`$( )`" : "`$` expansions (use {port} for the port ADE picks)",
+        next === "(" ? "`$( )`" : "`$` expansions (use {port} for the port FSF picks)",
       );
     else word += ch;
   }
@@ -141,7 +141,7 @@ export async function resolveDevCommand(input, projectPath) {
     throw new DevCommandError(`\`command\` names no program. ${ONE_PROGRAM}`);
   if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(argv[0]))
     throw shellSyntax(
-      "a leading `NAME=value` assignment (ADE already sets PORT and HOST=127.0.0.1)",
+      "a leading `NAME=value` assignment (FSF already sets PORT and HOST=127.0.0.1)",
     );
   const cwd = normalizeCwd(input.cwd);
   const port = normalizePort(input.port);
@@ -324,7 +324,7 @@ export function createDevCommandApprovals({ state, save, emit = () => {}, waitMs
     async answer(project, requestId, allow) {
       const entry = pending.get(project.id);
       if (!entry || entry.request.id !== requestId)
-        throw new DevCommandError("ADE is no longer waiting for this answer.", 409);
+        throw new DevCommandError("FSF is no longer waiting for this answer.", 409);
       const { command, cwd, port } = entry.request;
       if (allow)
         project.devCommand = { command, cwd, ...(port ? { port } : {}), approvedAt: Date.now() };

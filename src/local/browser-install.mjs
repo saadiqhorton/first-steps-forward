@@ -80,7 +80,7 @@ export function browserRelease(platform = process.platform, arch = process.arch)
 const installFailed = (detail, cause) =>
   coded(
     "browser_install_failed",
-    `ADE could not install its headless browser: ${detail} Try again.`,
+    `FSF could not install its headless browser: ${detail} Try again.`,
     {
       cause,
     },
@@ -130,7 +130,7 @@ export function createBrowserInstaller({
     if (!configuredExecutable || !path.isAbsolute(configuredExecutable)) {
       throw coded(
         "browser_unsupported",
-        `ADE's visible browser needs a local browser executable. ${help}`,
+        `FSF's visible browser needs a local browser executable. ${help}`,
       );
     }
     if (/chrome-headless-shell(?:\.exe)?$/i.test(path.basename(configuredExecutable))) {
@@ -143,7 +143,7 @@ export function createBrowserInstaller({
     try {
       info = await fs.stat(configuredExecutable);
     } catch {
-      throw coded("browser_unsupported", `ADE cannot find the selected browser. ${help}`);
+      throw coded("browser_unsupported", `FSF cannot find the selected browser. ${help}`);
     }
     if (!info.isFile() || (platform !== "win32" && (info.mode & 0o111) === 0)) {
       throw coded("browser_unsupported", `The selected browser is not an executable file. ${help}`);
@@ -288,7 +288,7 @@ export function createBrowserInstaller({
     } catch (cause) {
       if (cause?.code === "browser_install_failed") throw cause;
       throw installFailed(
-        "Could not unpack the browser. Check free disk space in ADE's home directory.",
+        "Could not unpack the browser. Check free disk space in FSF's home directory.",
         cause,
       );
     } finally {
@@ -364,7 +364,7 @@ export function createBrowserInstaller({
           const error =
             cause?.code === "browser_install_failed"
               ? cause
-              : installFailed("Could not save the browser in ADE's home directory.", cause);
+              : installFailed("Could not save the browser in FSF's home directory.", cause);
           state = { tag: "failed", error };
           throw error;
         },
@@ -380,7 +380,7 @@ export function createBrowserInstaller({
       : `${megabytes(progress.downloadedBytes)} of ${megabytes(release.bytes)} MB downloaded`;
     return coded(
       "browser_installing",
-      `ADE is installing its headless browser (${progressText}). Try again in a minute.`,
+      `FSF is installing its headless browser (${progressText}). Try again in a minute.`,
       { progress: snapshotProgress() },
     );
   }
@@ -388,7 +388,7 @@ export function createBrowserInstaller({
   function unsupportedError() {
     return coded(
       "browser_unsupported",
-      `ADE's headless browser is not available on ${platform}-${arch}: Chrome for Testing has no headless shell for it.`,
+      `FSF's headless browser is not available on ${platform}-${arch}: Chrome for Testing has no headless shell for it.`,
     );
   }
 

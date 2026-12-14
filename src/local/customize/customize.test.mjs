@@ -390,7 +390,7 @@ test("a failing check sends the agent two automatic follow-ups, then fails", asy
   // The conversation shows one line from ADE, not the 80-line prompt.
   assert.deepEqual(h.presented[0], {
     kind: "ade",
-    text: "ADE sent the failing Tests output to the agent (attempt 1 of 2)",
+    text: "FSF sent the failing Tests output to the agent (attempt 1 of 2)",
     references: [],
   });
   assert.match(h.sent[0], /What failed:\n- boom: expected 1 got 2/);
@@ -402,7 +402,7 @@ test("a failing check sends the agent two automatic follow-ups, then fails", asy
   assert.equal(h.sent.length, 2);
   assert.equal(
     h.presented[1].text,
-    "ADE sent the failing Tests output to the agent (attempt 2 of 2)",
+    "FSF sent the failing Tests output to the agent (attempt 2 of 2)",
   );
   assert.match(failed.reason, /Tests/);
   const test_ = failed.checks.find((c) => c.id === "test");

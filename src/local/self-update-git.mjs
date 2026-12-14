@@ -32,7 +32,7 @@ export async function gitStatus({ run, root, env = process.env }) {
   if (!head)
     return {
       ok: false,
-      refusal: "Couldn't read this ADE's git checkout. Update it there with `git pull`.",
+      refusal: "Couldn't read this FSF's git checkout. Update it there with `git pull`.",
       hard: true,
     };
   let operation = null;
@@ -69,16 +69,16 @@ export async function gitStatus({ run, root, env = process.env }) {
   let refusal = null;
   let hard = false;
   if (operation) {
-    refusal = `This ADE's checkout is in the middle of a ${operation}. Finish or abort it there, then update.`;
+    refusal = `This FSF's checkout is in the middle of a ${operation}. Finish or abort it there, then update.`;
     hard = true;
   } else if (!branch) {
-    refusal = "This ADE's checkout isn't on a branch. Check one out there, then update.";
+    refusal = "This FSF's checkout isn't on a branch. Check one out there, then update.";
     hard = true;
   } else if (!upstream) {
-    refusal = `This ADE's branch (${branch}) has no upstream. Set one there with \`git branch --set-upstream-to\`, then update.`;
+    refusal = `This FSF's branch (${branch}) has no upstream. Set one there with \`git branch --set-upstream-to\`, then update.`;
     hard = true;
   } else if (dirty.length) {
-    refusal = `This ADE has uncommitted changes in ${dirty[0]}${dirty.length > 1 ? ` and ${dirty.length - 1} more` : ""}. Commit or stash them there, then update.`;
+    refusal = `This FSF has uncommitted changes in ${dirty[0]}${dirty.length > 1 ? ` and ${dirty.length - 1} more` : ""}. Commit or stash them there, then update.`;
   } else if (ahead > 0) {
     refusal = `Local commits not on ${upstream}; update it there.`;
   }
@@ -128,8 +128,8 @@ export async function gitUpdate({
   const npmRun = (args) => run(npm, args, { cwd: root, timeout, env });
   const before = await gitStatus({ run, root, env });
   if (!before.ok || before.refusal)
-    return { ok: false, error: before.refusal ?? "Couldn't read this ADE's git checkout." };
-  if (before.behind === 0) return { ok: false, error: "ADE is already up to date." };
+    return { ok: false, error: before.refusal ?? "Couldn't read this FSF's git checkout." };
+  if (before.behind === 0) return { ok: false, error: "FSF is already up to date." };
   const from = before.head;
   step("pulling");
   const pulled = await git(["pull", "--ff-only"]);
@@ -151,14 +151,14 @@ export async function gitUpdate({
     if (head.code !== 0 || head.stdout.trim() !== to || tree.code !== 0 || tree.stdout.trim())
       return {
         ok: false,
-        error: `${reason}\nThe checkout changed during the update, so it was left as is (now at ${short(head.stdout.trim())}${tree.stdout.trim() ? ", with uncommitted changes" : ""}; ADE was at ${short(from)} before).`,
+        error: `${reason}\nThe checkout changed during the update, so it was left as is (now at ${short(head.stdout.trim())}${tree.stdout.trim() ? ", with uncommitted changes" : ""}; FSF was at ${short(from)} before).`,
       };
     const back = await git(["reset", "--hard", from]);
     const notes = [];
     if (back.code !== 0)
       notes.push(`Putting ${short(from)} back failed: ${capLog(back.stderr || back.stdout, 300)}`);
     else {
-      notes.push(`ADE was put back on ${short(from)}.`);
+      notes.push(`FSF was put back on ${short(from)}.`);
       if (installed) {
         const deps = await npmRun(["ci"]);
         if (deps.code !== 0)

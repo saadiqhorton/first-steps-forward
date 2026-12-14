@@ -27,7 +27,7 @@ export const UPDATABLE_METHODS = new Set([
 ]);
 
 export const PERMISSION_HINT =
-  "This install could not write to the destination (permission denied). ADE does not run sudo. Fix the directory's permissions, or install this CLI somewhere you can write, then try again.";
+  "This install could not write to the destination (permission denied). FSF does not run sudo. Fix the directory's permissions, or install this CLI somewhere you can write, then try again.";
 
 const BUN_TRUST = new Set(["@opencode/cli"]);
 
@@ -135,7 +135,7 @@ export function installFromRow(row) {
 export function manualUpdateMessage(install, agent) {
   const where = install?.path || "an unknown path";
   const name = agent?.name || "this harness";
-  return `${name} is installed at ${where}. ADE cannot tell how this custom harness was installed, and no update command is set. Add an update command (argv) when you edit it — first item is the executable, one item per argument.`;
+  return `${name} is installed at ${where}. FSF cannot tell how this custom harness was installed, and no update command is set. Add an update command (argv) when you edit it — first item is the executable, one item per argument.`;
 }
 
 /** @param {string | string[]} text */

@@ -87,8 +87,8 @@ export async function runPasswordCommand({
   if (off) {
     log(
       removePairing(dataDir)
-        ? "ADE password removed. ADE Desktop can no longer pair with this ADE; devices already paired keep working."
-        : "No ADE password was set.",
+        ? "FSF password removed. FSF Desktop can no longer pair with this FSF; devices already paired keep working."
+        : "No FSF password was set.",
     );
     return 0;
   }
@@ -99,7 +99,7 @@ export async function runPasswordCommand({
     return 1;
   }
   try {
-    const first = await prompt("New ADE password: ");
+    const first = await prompt("New FSF password: ");
     if (first.length < MIN_PASSWORD_LENGTH) {
       error(`The password needs at least ${MIN_PASSWORD_LENGTH} characters.`);
       return 1;
@@ -116,8 +116,8 @@ export async function runPasswordCommand({
     await setPassword({ dataDir, password: first, fingerprint: await fingerprint() });
     log(
       changing
-        ? "ADE password changed. Devices already paired keep working."
-        : `Pairing is on. Start ADE with \`ade --remote\`, then in ADE Desktop connect to ${connectTo} and enter this password.`,
+        ? "FSF password changed. Devices already paired keep working."
+        : `Pairing is on. Start FSF with \`ade --remote\`, then in FSF Desktop connect to ${connectTo} and enter this password.`,
     );
     return 0;
   } catch (cause) {

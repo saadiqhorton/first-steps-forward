@@ -54,7 +54,7 @@ export function createComputerManager({ installer, hub }) {
       return {
         ...base,
         status: "installing",
-        detail: "Downloading ADE's headless browser. This happens once.",
+        detail: "Downloading FSF's headless browser. This happens once.",
         progress: install.progress,
       };
     const phase = phases.get(projectId);

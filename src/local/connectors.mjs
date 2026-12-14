@@ -115,7 +115,7 @@ function checkName(name, taken) {
       "The server name must start with a lowercase letter and use only lowercase letters, numbers and underscores (40 characters at most).",
     );
   if (name.startsWith("ade_"))
-    throw new ConnectorError('Server names starting with "ade_" are reserved for ADE.');
+    throw new ConnectorError('Server names starting with "ade_" are reserved for FSF.');
   if (taken.has(name)) throw new ConnectorError(`A connector named "${name}" already exists.`);
   return name;
 }
@@ -276,7 +276,7 @@ export function createConnectorStore({ dataDir, now = Date.now, id = randomUUID 
     try {
       data = JSON.parse(text);
     } catch {
-      throw new Error("connectors.json is not valid JSON; fix or remove it in ADE's data folder.");
+      throw new Error("connectors.json is not valid JSON; fix or remove it in FSF's data folder.");
     }
     return Array.isArray(data?.connectors) ? data.connectors : [];
   }

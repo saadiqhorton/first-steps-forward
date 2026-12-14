@@ -25,7 +25,7 @@ What that does:
 2. Seeds a git project at `$HOME/demo` (`p-demo`) and writes `workspace.json`.
 3. Restricts `PATH` to sandbox bins (`$HOME/.npm-global/bin`, `$HOME/.local/bin`, `$HOME/.bun/bin`, Node's bin) plus the host system bin dirs that exist.
 4. Spawns `node scripts/start-local.mjs` with `PORT=0`.
-5. Waits for stdout `ADE is listening on http://127.0.0.1:<port>` (`src/local/launch.mjs`). Ready means that line **and** `GET /api/hello` returning `{ ade: true }`.
+5. Waits for stdout `FSF is listening on http://127.0.0.1:<port>` (`src/local/launch.mjs`). Ready means that line **and** `GET /api/hello` returning `{ ade: true }`.
 6. Writes `test-tmp/verify-ade-harnesses/run.json` (`pid`, `url`, `home`, `port`, `evidenceDir`).
 
 Teardown: `node .agents/skills/verify-ade-harnesses/bin/verify-ade-harnesses.mjs cleanup`.

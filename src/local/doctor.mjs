@@ -56,14 +56,14 @@ export async function runDoctor({
   checks.push(
     nodeSupported(nodeVersion)
       ? check("ok", "node", `v${nodeVersion}`)
-      : check("fail", "node", `v${nodeVersion}; ADE needs Node ${MIN_NODE_MAJOR} or newer`),
+      : check("fail", "node", `v${nodeVersion}; FSF needs Node ${MIN_NODE_MAJOR} or newer`),
   );
 
   const git = await run("git", ["--version"], { timeout: 5000 });
   checks.push(
     git.code === 0
       ? check("ok", "git", git.stdout.trim())
-      : check("fail", "git", "not found on PATH; ADE needs Git to manage projects"),
+      : check("fail", "git", "not found on PATH; FSF needs Git to manage projects"),
   );
 
   for (const adapter of Object.values(adapters)) {

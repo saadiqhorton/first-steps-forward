@@ -18,16 +18,16 @@ const USAGE = `Usage: ade [--port N] [--host H | --remote] [--open] [--stock]
 
   --port N   listen on port N (default ${DEFAULT_PORT}, like npm run dev; PORT also works)
   --host H   listen on H (default 127.0.0.1; non-loopback needs ADE_TOKEN)
-  --remote   use ADE from your phone or other computers on the same Wi-Fi:
+  --remote   use FSF from your phone or other computers on the same Wi-Fi:
              prints a link to open on them (plus one for Tailscale, if connected)
-  --open     open ADE in the default browser once it is listening
-  --stock    run ADE without the changes you kept in Customize ADE
-  password   set the ADE password that pairs ADE Desktop with this ADE; run it, then
+  --open     open FSF in the default browser once it is listening
+  --stock    run FSF without the changes you kept in Customize FSF
+  password   set the FSF password that pairs FSF Desktop with this FSF; run it, then
              \`ade --remote\` (--off turns pairing off)`;
 
 if (Number(process.versions.node.split(".")[0]) < MIN_NODE_MAJOR) {
   console.error(
-    `ADE needs Node ${MIN_NODE_MAJOR} or newer; this is Node ${process.versions.node}. Install a newer Node from https://nodejs.org/ and try again.`,
+    `FSF needs Node ${MIN_NODE_MAJOR} or newer; this is Node ${process.versions.node}. Install a newer Node from https://nodejs.org/ and try again.`,
   );
   process.exit(1);
 }
@@ -71,7 +71,7 @@ async function supervise({ port, host, remote, open, dataDir, stockBin, announce
     remote,
     announced,
     onReady: (url) => {
-      if (announced) console.log("ADE restarted with your changes.");
+      if (announced) console.log("FSF restarted with your changes.");
       else if (open) openBrowser(url);
     },
   });
@@ -196,7 +196,7 @@ async function main() {
   if (values.remote && !supervised && !quiet && process.stdin.isTTY) {
     const { needsPasswordTip } = await import("../src/local/password-cli.mjs");
     if (needsPasswordTip(dataDir))
-      console.log("To pair ADE Desktop with this ADE, run `ade password` in another terminal.");
+      console.log("To pair FSF Desktop with this FSF, run `ade password` in another terminal.");
   }
   if (!supervised && !values.stock) {
     const { keptTarget } = await import("../src/local/supervisor.mjs");

@@ -206,7 +206,7 @@ export function superviseAde({
       error: reason,
     };
     await store.save(state).catch(() => {});
-    log(`Your version didn't start, so ADE went back. Reason: ${reason.split("\n")[0]}`);
+    log(`Your version didn't start, so FSF went back. Reason: ${reason.split("\n")[0]}`);
     return back;
   }
 
@@ -228,7 +228,7 @@ export function superviseAde({
       if (running !== entry || stopping) return;
       if (code === RESTART_EXIT_CODE) return void restart();
       running = null;
-      log(`ADE stopped (${code ?? signal}).`);
+      log(`FSF stopped (${code ?? signal}).`);
       finish(code ?? 1);
     });
   }
@@ -241,11 +241,11 @@ export function superviseAde({
       await stopChild(old);
       const entry = await bringUp();
       if (!entry) {
-        log("ADE could not start. Run `ade --stock` to start it without your changes.");
+        log("FSF could not start. Run `ade --stock` to start it without your changes.");
         return finish(1);
       }
       watch(entry);
-      log("ADE restarted.");
+      log("FSF restarted.");
     });
     return restarting;
   }
@@ -274,7 +274,7 @@ export function superviseAde({
   restarting = (async () => {
     const entry = await bringUp();
     if (!entry) {
-      log("ADE could not start. Run `ade --stock` to start it without your changes.");
+      log("FSF could not start. Run `ade --stock` to start it without your changes.");
       return finish(1);
     }
     announced = true;

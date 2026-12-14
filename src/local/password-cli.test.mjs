@@ -122,7 +122,7 @@ test("--off deletes the pairing file and keeps the devices", async () => {
   assert.equal(existsSync(path.join(dataDir, "devices.json")), true);
   const again = await run(dataDir, { off: true });
   assert.equal(again.code, 0);
-  assert.match(again.out.join(), /No ADE password was set/);
+  assert.match(again.out.join(), /No FSF password was set/);
 });
 
 test("the ade command: password needs a terminal, --off works, and --off is not for other commands", () => {

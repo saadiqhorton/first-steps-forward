@@ -89,7 +89,7 @@ async function decline(method) {
   if (method === "item/permissions/requestApproval") return { permissions: {}, scope: "turn" };
   if (method === "mcpServer/elicitation/request")
     return { action: "decline", content: null, _meta: null };
-  throw Object.assign(new Error(`ADE does not implement ${method}.`), { code: METHOD_NOT_FOUND });
+  throw Object.assign(new Error(`FSF does not implement ${method}.`), { code: METHOD_NOT_FOUND });
 }
 
 /**

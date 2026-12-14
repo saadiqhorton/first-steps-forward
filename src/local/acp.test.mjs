@@ -356,7 +356,7 @@ test("an agent that exits mid-turn rejects with its exit status", async () => {
 
 test("an unsupported protocol version is refused before any session opens", async () => {
   await assert.rejects(turn({ FAKE_ACP_PROTOCOL: "2" }), (error) => {
-    assert.match(error.message, /speaks ACP protocol version 2; ADE supports version 1/);
+    assert.match(error.message, /speaks ACP protocol version 2; FSF supports version 1/);
     assert.deepEqual(methods(error.received), ["initialize"]);
     return true;
   });

@@ -21,7 +21,7 @@ export const claude = defineAcpAgent({
   order: 4,
   steer: STEER_NATIVE,
   steerNote:
-    "Claude Code injects this into the current turn when its ACP bridge advertises steering. Otherwise ADE stops the turn and sends your message next.",
+    "Claude Code injects this into the current turn when its ACP bridge advertises steering. Otherwise FSF stops the turn and sends your message next.",
   wireComputer,
   signIn: {
     note: "Claude Code signs in through its own CLI, which opens a browser. Run this in a terminal; if you already use Claude Code here, you are probably signed in already. Credentials stay in Claude Code's own store.",
@@ -48,12 +48,12 @@ export const claude = defineAcpAgent({
     bypass: "Bypass permissions",
   },
   permissionNotes: {
-    manual: "Claude Code asks you in ADE before actions that need permission.",
-    build: "Claude Code accepts file edits; shell commands and other actions ask you in ADE first.",
-    plan: "Claude Code plan mode: reads and plans, no edits. ADE declines any request to edit, run commands, or leave plan mode.",
+    manual: "Claude Code asks you in FSF before actions that need permission.",
+    build: "Claude Code accepts file edits; shell commands and other actions ask you in FSF first.",
+    plan: "Claude Code plan mode: reads and plans, no edits. FSF declines any request to edit, run commands, or leave plan mode.",
     auto: "Claude Code handles permission decisions automatically; availability depends on your account and organization.",
     "dont-ask":
-      "Claude Code asks nothing: ADE declines actions that would need permission, and pre-approved reads still run.",
+      "Claude Code asks nothing: FSF declines actions that would need permission, and pre-approved reads still run.",
     bypass:
       "Claude Code accepts every permission request without asking. Only choose this in a project you trust.",
   },
@@ -66,10 +66,10 @@ export const claude = defineAcpAgent({
   },
   authMethod: "Claude subscription or API key, through Claude Code's own sign-in",
   authNote:
-    "ADE runs your installed Claude Code (through its ACP bridge, claude-agent-acp, which ADE sets up on first use), so your existing Claude Code sign-in is used. Sign in with `claude auth login` in a terminal; ADE never collects tokens.",
+    "FSF runs your installed Claude Code (through its ACP bridge, claude-agent-acp, which FSF sets up on first use), so your existing Claude Code sign-in is used. Sign in with `claude auth login` in a terminal; FSF never collects tokens.",
   installHint: "Install Claude Code from https://code.claude.com/docs/en/setup",
   tools:
-    "Claude Code tools: Build accepts file edits and asks you in ADE before shell commands and other actions; Plan is read-only. Plus ADE's agent computer tools",
+    "Claude Code tools: Build accepts file edits and asks you in FSF before shell commands and other actions; Plan is read-only. Plus FSF's agent computer tools",
   // ADE permission → Claude Code permission modes, first one offered wins.
   // "Don't ask" runs Claude in its Manual mode and ADE declines every request
   // that would prompt; the bridge does not advertise the CLI's dontAsk mode.

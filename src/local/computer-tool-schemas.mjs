@@ -11,7 +11,7 @@ const xy = {
   y: { type: "integer", description: "Y pixel (0 = top edge)" },
 };
 const LIVE_NOTE =
-  "The user watches this browser live in ADE and may take control; then calls fail with a human_control error. Wait and retry.";
+  "The user watches this browser live in FSF and may take control; then calls fail with a human_control error. Wait and retry.";
 const ref = {
   type: "string",
   description: "Element ref exactly as browser_snapshot prints it, e.g. 1-e12 from [ref=1-e12]",
@@ -160,7 +160,7 @@ const BROWSER_TOOLS = [
 export const TOOLS = [
   {
     name: "computer_screenshot",
-    description: `Capture the agent browser's page (${DEFAULT_VIEWPORT.width}×${DEFAULT_VIEWPORT.height}). The user watches this browser live in ADE. Call this first to see the current state.`,
+    description: `Capture the agent browser's page (${DEFAULT_VIEWPORT.width}×${DEFAULT_VIEWPORT.height}). The user watches this browser live in FSF. Call this first to see the current state.`,
     inputSchema: { type: "object", properties: {} },
   },
   {
@@ -258,14 +258,14 @@ export const TOOLS = [
   {
     name: "dev_server_start",
     description:
-      "Start this project's dev server through ADE and wait until its port accepts connections. With a package.json dev script, call it with no arguments (ADE re-scans package.json first). Without one, pass command (one program and its arguments, no shell operators) and cwd; ADE asks the user to approve the command once, then reuses it on later starts. Never start a server yourself with nohup/&.",
+      "Start this project's dev server through FSF and wait until its port accepts connections. With a package.json dev script, call it with no arguments (FSF re-scans package.json first). Without one, pass command (one program and its arguments, no shell operators) and cwd; FSF asks the user to approve the command once, then reuses it on later starts. Never start a server yourself with nohup/&.",
     inputSchema: {
       type: "object",
       properties: {
         command: {
           type: "string",
           description:
-            'Only when there is no package.json dev script: the program and its arguments, e.g. "pyxplain-ui" or "uvicorn app:app --port {port}". {port} becomes the port ADE picks, which is also in PORT (HOST is 127.0.0.1).',
+            'Only when there is no package.json dev script: the program and its arguments, e.g. "pyxplain-ui" or "uvicorn app:app --port {port}". {port} becomes the port FSF picks, which is also in PORT (HOST is 127.0.0.1).',
         },
         cwd: {
           type: "string",

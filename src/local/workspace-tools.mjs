@@ -22,7 +22,7 @@ export const TOOLS = [
   },
   {
     name: "workspace_start_project",
-    description: "Start one normal ADE task in a named registered project.",
+    description: "Start one normal FSF task in a named registered project.",
     inputSchema: {
       type: "object",
       properties: { projectId: { type: "string" }, request: { type: "string" } },
@@ -31,7 +31,7 @@ export const TOOLS = [
   },
   {
     name: "workspace_message_session",
-    description: "Send a follow-up to a named existing ADE session.",
+    description: "Send a follow-up to a named existing FSF session.",
     inputSchema: {
       type: "object",
       properties: { sessionId: { type: "string" }, text: { type: "string" } },
@@ -40,7 +40,7 @@ export const TOOLS = [
   },
   {
     name: "workspace_stop_session",
-    description: "Stop a running ADE session by ID.",
+    description: "Stop a running FSF session by ID.",
     inputSchema: {
       type: "object",
       properties: { sessionId: { type: "string" } },
@@ -50,7 +50,7 @@ export const TOOLS = [
   {
     name: "workspace_complete_session",
     description:
-      "Complete a ready ADE session after checking it has no pending approval or question.",
+      "Complete a ready FSF session after checking it has no pending approval or question.",
     inputSchema: {
       type: "object",
       properties: { sessionId: { type: "string" } },
@@ -64,7 +64,7 @@ export const TOOLS = [
   },
   {
     name: "workspace_project_settings",
-    description: "Read one project's ADE-managed instructions, color, icon and revision.",
+    description: "Read one project's FSF-managed instructions, color, icon and revision.",
     inputSchema: {
       type: "object",
       properties: { projectId: { type: "string" } },
@@ -93,7 +93,7 @@ export const TOOLS = [
   },
   {
     name: "workspace_add_project",
-    description: "Register one existing local folder as an ADE project.",
+    description: "Register one existing local folder as an FSF project.",
     inputSchema: {
       type: "object",
       properties: { path: { type: "string" }, name: { type: "string" } },

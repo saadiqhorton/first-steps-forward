@@ -126,7 +126,7 @@ test("OpenCode adapter never opts into automatic permission approval", () => {
   assert.deepEqual(opencode.stderr("permission requested: bash (rm -rf x); auto-rejecting"), [
     {
       type: "notice",
-      text: "OpenCode requested permission for bash (rm -rf x); its non-interactive CLI rejected the request. ADE did not approve or run that action.",
+      text: "OpenCode requested permission for bash (rm -rf x); its non-interactive CLI rejected the request. FSF did not approve or run that action.",
     },
   ]);
   assert.deepEqual(opencode.stderr("some other warning"), []);

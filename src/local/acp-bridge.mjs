@@ -70,7 +70,7 @@ async function install(spec, dir, entry, run) {
     if (result.code !== 0) {
       const detail = `${result.stderr}\n${result.stdout}`.trim().split(/\r?\n/).at(-1) ?? "";
       throw new Error(
-        `ADE could not install ${target} with npm (exit ${result.code}${detail ? `: ${detail.slice(0, 300)}` : ""}). Check your network and send the message again, or install it yourself: npm install -g ${spec.pkg}`,
+        `FSF could not install ${target} with npm (exit ${result.code}${detail ? `: ${detail.slice(0, 300)}` : ""}). Check your network and send the message again, or install it yourself: npm install -g ${spec.pkg}`,
       );
     }
     try {

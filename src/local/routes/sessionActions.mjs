@@ -47,7 +47,7 @@ export async function sessionActions(ctx) {
     const runGoalCommand = async (command) => {
       if (command.action === "set" && UNSUPPORTED_RISK.test(command.condition))
         return json(res, 403, {
-          error: "ADE cannot mediate this goal’s destructive or external actions.",
+          error: "FSF cannot mediate this goal’s destructive or external actions.",
         });
       return json(res, 200, await turns.goalCommand(s, command));
     };
@@ -80,7 +80,7 @@ export async function sessionActions(ctx) {
         if (UNSUPPORTED_RISK.test(next))
           return json(res, 403, {
             error:
-              "ADE cannot mediate this destructive or external action's approval flow yet; the message was not sent.",
+              "FSF cannot mediate this destructive or external action's approval flow yet; the message was not sent.",
           });
         return json(res, 200, await turns.editQueued(s, queueId, next));
       }
@@ -106,7 +106,7 @@ export async function sessionActions(ctx) {
       if (UNSUPPORTED_RISK.test(text))
         return json(res, 403, {
           error:
-            "ADE cannot mediate this destructive or external action's approval flow yet; the message was not sent.",
+            "FSF cannot mediate this destructive or external action's approval flow yet; the message was not sent.",
         });
       if (s.status === "complete")
         return json(res, 409, { error: "Reopen this session before sending a message." });

@@ -49,6 +49,6 @@ export function pacmanShadowMessage(agent, install, userPath) {
   const system = install?.path || "the system path";
   const pkg = install?.pacmanPkg ? ` (package ${install.pacmanPkg})` : "";
   if (userPath)
-    return `${name} is also provided by pacman/AUR${pkg} at ${system}. ADE does not run sudo. It installs a user-level copy at ${userPath}, which is now first on PATH. The system binary is unchanged.`;
-  return `${name} is provided by pacman/AUR${pkg} at ${system}. ADE does not run sudo. Update installs a user-level copy that shadows the system binary on PATH.`;
+    return `${name} is also provided by pacman/AUR${pkg} at ${system}. FSF does not run sudo. It installs a user-level copy at ${userPath}, which is now first on PATH. The system binary is unchanged.`;
+  return `${name} is provided by pacman/AUR${pkg} at ${system}. FSF does not run sudo. Update installs a user-level copy that shadows the system binary on PATH.`;
 }

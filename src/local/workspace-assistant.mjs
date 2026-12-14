@@ -41,7 +41,7 @@ const nativeAttachments = (files) =>
 export function createWorkspaceAssistant({
   state,
   save,
-  saveSoon = () => void save().catch((error) => console.warn("ADE could not save:", error)),
+  saveSoon = () => void save().catch((error) => console.warn("FSF could not save:", error)),
   push = () => {},
   id = randomUUID,
   now = Date.now,

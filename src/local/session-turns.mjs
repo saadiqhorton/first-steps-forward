@@ -192,7 +192,7 @@ const SAFETY_PREAMBLE =
 export function createSessionTurns({
   state,
   save,
-  saveSoon = () => void save().catch((error) => console.warn("ADE could not save:", error)),
+  saveSoon = () => void save().catch((error) => console.warn("FSF could not save:", error)),
   push = () => {},
   adapters,
   dataDir,
@@ -234,7 +234,7 @@ export function createSessionTurns({
     if (logs)
       void logs
         .append(session.id, text)
-        .catch((error) => console.warn(`ADE could not append log for ${session.id}:`, error));
+        .catch((error) => console.warn(`FSF could not append log for ${session.id}:`, error));
     else addLog(session, text);
     if (logs) session.updatedAt = now();
     // Only the log changed: the conversation and the project list are not refetched for it.
@@ -514,8 +514,8 @@ export function createSessionTurns({
         "Work only within the project directory",
         "No deployments, publishing, or external/shared-system changes without the user",
         "Do not revert or overwrite user changes",
-        "The devServer status is ADE's observed snapshot at turn start. If it includes a running URL, use that URL instead of asking the user which frontend port to open. Do not infer that other services are running from the frontend alone.",
-        "Start, stop, and inspect the dev server only with the dev_server_start/dev_server_stop/dev_server_status tools; never start a server yourself (no nohup, &, disown, or a foreground dev command) and never leave one running that ADE does not manage. When the project has no package.json dev script and no approved dev command, propose one: call dev_server_start with command (one program and its arguments, no shell operators; {port} becomes the port ADE picks, also in PORT) and cwd (its folder relative to the project root), and ADE asks the user to approve it once",
+        "The devServer status is FSF's observed snapshot at turn start. If it includes a running URL, use that URL instead of asking the user which frontend port to open. Do not infer that other services are running from the frontend alone.",
+        "Start, stop, and inspect the dev server only with the dev_server_start/dev_server_stop/dev_server_status tools; never start a server yourself (no nohup, &, disown, or a foreground dev command) and never leave one running that FSF does not manage. When the project has no package.json dev script and no approved dev command, propose one: call dev_server_start with command (one program and its arguments, no shell operators; {port} becomes the port FSF picks, also in PORT) and cwd (its folder relative to the project root), and FSF asks the user to approve it once",
         "After changing anything visible, verify it in your agent browser (computer_open_url, screenshots, clicks, typing) before reporting done, and say what you checked; if the browser tools fail, report the exact error instead of claiming it works",
       ],
       relevantFiles: candidates.slice(0, 60),
@@ -556,7 +556,7 @@ export function createSessionTurns({
       return `The agent rejected the selected model — no work was performed.${modelNote}${suggestion ? ` ${suggestion}` : ""} Pick a different model with Change model, or clear it to use the agent's configured default, then send a follow-up. Nothing in the project was changed; your task is kept.`;
     }
     if (kind === "provider_unavailable")
-      return `The agent reported that its provider is unavailable — no work was performed.${modelNote} Check this CLI's own provider setup (Agents page); ADE does not manage provider credentials. Nothing in the project was changed.`;
+      return `The agent reported that its provider is unavailable — no work was performed.${modelNote} Check this CLI's own provider setup (Agents page); FSF does not manage provider credentials. Nothing in the project was changed.`;
     if (kind === "auth_expired")
       return `The agent's sign-in or credentials were refused — no work was performed. Re-authenticate with this CLI's own sign-in flow from the Agents page, then retry. Nothing in the project was changed; your task is kept.`;
     if (kind === "context_overflow")
@@ -765,7 +765,7 @@ export function createSessionTurns({
         addMessage(
           session,
           "system",
-          `ADE could not start this turn: ${error instanceof Error ? error.message : String(error)}`,
+          `FSF could not start this turn: ${error instanceof Error ? error.message : String(error)}`,
         );
       }
     }
@@ -808,7 +808,7 @@ export function createSessionTurns({
           {
             name: "Project checks",
             status: "not_run",
-            detail: "ADE did not run checks automatically.",
+            detail: "FSF did not run checks automatically.",
           },
         ];
       },
@@ -1312,7 +1312,7 @@ export function createSessionTurns({
     async recover() {
       let changed = false;
       for (const session of state.sessions) {
-        if (pauseGoal(session, "ADE restarted.")) {
+        if (pauseGoal(session, "FSF restarted.")) {
           session.updatedAt = now();
           changed = true;
         }
@@ -1324,7 +1324,7 @@ export function createSessionTurns({
           addMessage(
             session,
             "system",
-            "ADE restarted and stopped the interrupted CLI process. Any project edits made before it stopped are kept.",
+            "FSF restarted and stopped the interrupted CLI process. Any project edits made before it stopped are kept.",
           );
           changed = true;
         }

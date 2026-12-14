@@ -176,7 +176,7 @@ const run = defineCliAgent({
   bin: "opencode",
   order: 2,
   signIn: {
-    note: "OpenCode's provider selector requires an interactive terminal. ADE cannot safely fake or capture its OAuth login; credentials are kept in OpenCode's user-level store.",
+    note: "OpenCode's provider selector requires an interactive terminal. FSF cannot safely fake or capture its OAuth login; credentials are kept in OpenCode's user-level store.",
     command: "opencode auth login",
   },
   harness: {
@@ -193,7 +193,7 @@ const run = defineCliAgent({
   },
   permissionNotes: {
     build: "Make changes using your configured OpenCode permissions.",
-    plan: "OpenCode plan agent: file edits and shell commands need approval, which ADE's non-interactive runs decline.",
+    plan: "OpenCode plan agent: file edits and shell commands need approval, which FSF's non-interactive runs decline.",
   },
   notes: { speed: "OpenCode has no speed setting." },
   authMethod: "Provider sign-in through OpenCode CLI",
@@ -358,7 +358,7 @@ const run = defineCliAgent({
       ? [
           {
             type: "notice",
-            text: `OpenCode requested permission for ${permission[1]}; its non-interactive CLI rejected the request. ADE did not approve or run that action.`,
+            text: `OpenCode requested permission for ${permission[1]}; its non-interactive CLI rejected the request. FSF did not approve or run that action.`,
           },
         ]
       : [];
@@ -369,7 +369,7 @@ const run = defineCliAgent({
 const withoutAcp = new Set();
 
 const rejectionNotice = (what) =>
-  `OpenCode requested permission for ${what}; ADE's OpenCode runs are non-interactive, so it was rejected. ADE did not approve or run that action.`;
+  `OpenCode requested permission for ${what}; FSF's OpenCode runs are non-interactive, so it was rejected. FSF did not approve or run that action.`;
 
 const acp = defineAcpAgent({
   ...run,

@@ -53,7 +53,7 @@ const exec = defineCliAgent({
   bin: "codex",
   order: 1,
   signIn: {
-    note: "Codex signs in with your ChatGPT account through its own device flow, which ADE can start for you.",
+    note: "Codex signs in with your ChatGPT account through its own device flow, which FSF can start for you.",
     device: ["codex", ["login", "--device-auth"]],
     waiting: "Waiting for Codex device sign-in… finish in the browser opened by Codex.",
   },

@@ -88,7 +88,7 @@ export async function checksFor(project) {
           name: "Project checks",
           status: "skipped",
           detail:
-            "No package.json here. ADE’s check runner currently detects npm, pnpm, yarn, and bun scripts (typecheck, lint, test, e2e, build)." +
+            "No package.json here. FSF’s check runner currently detects npm, pnpm, yarn, and bun scripts (typecheck, lint, test, e2e, build)." +
             hint +
             " Run language-specific checks yourself for now, or add a package.json with those scripts.",
         },
@@ -112,9 +112,9 @@ export async function otherServicesNote(project) {
       /^(dev[:_-]|(?:backend|api|server)(?:[:_-]|$))/.test(name),
     );
     return scripts.length
-      ? `Additional package scripts: ${scripts.slice(0, 8).join(", ")}. ADE does not verify whether these services are running.`
-      : "ADE does not verify other project services or backends; a running frontend preview does not prove they are running.";
+      ? `Additional package scripts: ${scripts.slice(0, 8).join(", ")}. FSF does not verify whether these services are running.`
+      : "FSF does not verify other project services or backends; a running frontend preview does not prove they are running.";
   } catch {
-    return "Other project services are unknown; ADE could not read package.json.";
+    return "Other project services are unknown; FSF could not read package.json.";
   }
 }

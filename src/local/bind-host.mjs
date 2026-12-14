@@ -11,7 +11,7 @@ export function resolveBindHost(env = process.env) {
   const host = (env.ADE_HOST ?? "").trim() || "127.0.0.1";
   if (!isLoopbackHost(host) && !(env.ADE_TOKEN ?? "").trim()) {
     throw new Error(
-      "ADE refuses to listen on a non-loopback address without an access token.\n" +
+      "FSF refuses to listen on a non-loopback address without an access token.\n" +
         "Set ADE_TOKEN (e.g. `openssl rand -hex 16`) and start again, or unset ADE_HOST to stay loopback-only.",
     );
   }

@@ -15,7 +15,7 @@ const ACTIVE = ["working", "checking", "fixing", "ready", "failed", "needs-you"]
 const RUNNING = ["working", "checking", "fixing"];
 
 export const SCOPE_RULES = [
-  "You are changing the user's private copy of ADE. Rules:",
+  "You are changing the user's private copy of FSF. Rules:",
   "- Work only inside this folder.",
   "- Functionality, tools and features only. Never edit src/tokens.css, src/styles.css, design/, src/components/ui/ or src/components/arc/.",
   "- Do not start servers.",
@@ -82,7 +82,7 @@ export async function createChange(ctx, input) {
   if (ctx.data.update?.status === "applying" || ctx.data.update?.status === "needs-you")
     throw new CustomizeError(
       409,
-      "ADE is updating your changes to the new version. Start a new change when that is done.",
+      "FSF is updating your changes to the new version. Start a new change when that is done.",
     );
   const id = ctx.id();
   const branch = `change/${id}`;
@@ -220,7 +220,7 @@ async function checkChange(ctx, change, { auto }) {
   try {
     await ctx.deps.sendMessage(
       session,
-      `ADE ran its checks and some failed. Fix them without touching protected design files.\n\n${report}`,
+      `FSF ran its checks and some failed. Fix them without touching protected design files.\n\n${report}`,
       fixPresentation(failed, attempt),
     );
   } catch (error) {
@@ -238,7 +238,7 @@ const listOf = (labels) =>
  */
 export const fixPresentation = (failed, attempt) => ({
   kind: "ade",
-  text: `ADE sent the failing ${listOf(failed.map((check) => check.label))} output to the agent (attempt ${attempt} of ${MAX_FIX_ATTEMPTS})`,
+  text: `FSF sent the failing ${listOf(failed.map((check) => check.label))} output to the agent (attempt ${attempt} of ${MAX_FIX_ATTEMPTS})`,
   references: [],
 });
 

@@ -19,7 +19,7 @@ export async function shutdown(ctx) {
   const working = busySessions(state.sessions);
   if (working > 0 && data?.force !== true)
     return json(res, 409, {
-      error: `${working} agent${working === 1 ? " is" : "s are"} working. Stopping ADE stops ${working === 1 ? "it" : "them"}.`,
+      error: `${working} agent${working === 1 ? " is" : "s are"} working. Stopping FSF stops ${working === 1 ? "it" : "them"}.`,
       working,
     });
   res.once("finish", () => setImmediate(() => void ctx.shutdown()));

@@ -37,7 +37,9 @@ export type RealAde = {
 /** A free port on `HOST`: bind port 0, then release it. */
 export async function freePort(host = HOST): Promise<number> {
   const server = net.createServer();
-  await new Promise<void>((resolve, reject) => server.once("error", reject).listen(0, host, resolve));
+  await new Promise<void>((resolve, reject) =>
+    server.once("error", reject).listen(0, host, resolve),
+  );
   const port = (server.address() as net.AddressInfo).port;
   await new Promise<void>((resolve) => server.close(() => resolve()));
   return port;
@@ -68,10 +70,23 @@ export async function startRealAde({
     const folder = path.join(root, "project");
     mkdirSync(folder, { recursive: true });
     mkdirSync(dataDir, { recursive: true });
-    const p = { id: project, name: "demo", path: folder, defaultAgent: "codex", addedAt: Date.now(), uncommittedFiles: [] };
-    writeFileSync(path.join(dataDir, "workspace.json"), JSON.stringify({ projects: [p], sessions: [], processes: [] }));
+    const p = {
+      id: project,
+      name: "demo",
+      path: folder,
+      defaultAgent: "codex",
+      addedAt: Date.now(),
+      uncommittedFiles: [],
+    };
+    writeFileSync(
+      path.join(dataDir, "workspace.json"),
+      JSON.stringify({ projects: [p], sessions: [], processes: [] }),
+    );
     // A fresh probe result, so ADE never runs the real agent CLIs on this machine.
-    writeFileSync(path.join(dataDir, "agents-status.json"), JSON.stringify({ fetchedAt: Date.now(), agents: [] }));
+    writeFileSync(
+      path.join(dataDir, "agents-status.json"),
+      JSON.stringify({ fetchedAt: Date.now(), agents: [] }),
+    );
   }
   const port = wantPort ?? (await freePort(host));
   const token = randomBytes(16).toString("hex");
@@ -91,14 +106,25 @@ export async function startRealAde({
 
   const run = async (script: string, args: string[], extra: Record<string, string> = {}) =>
     new Promise<void>((resolve, reject) => {
-      const p = spawn(process.execPath, [script, ...args], { cwd: REPO, env: { ...env, ...extra }, stdio: ["ignore", "pipe", "pipe"] });
+      const p = spawn(process.execPath, [script, ...args], {
+        cwd: REPO,
+        env: { ...env, ...extra },
+        stdio: ["ignore", "pipe", "pipe"],
+      });
       let err = "";
       p.stderr?.on("data", (d: Buffer) => (err += d));
       p.on("error", reject);
-      p.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`${path.basename(script)} exited ${code}: ${err.trim()}`))));
+      p.on("exit", (code) =>
+        code === 0
+          ? resolve()
+          : reject(new Error(`${path.basename(script)} exited ${code}: ${err.trim()}`)),
+      );
     });
 
-  const setPassword = (pw = PASSWORD) => run(path.join(import.meta.dirname, "fixtures/set-password.mjs"), [dataDir], { ADE_E2E_PASSWORD: pw });
+  const setPassword = (pw = PASSWORD) =>
+    run(path.join(import.meta.dirname, "fixtures/set-password.mjs"), [dataDir], {
+      ADE_E2E_PASSWORD: pw,
+    });
 
   async function start() {
     const p = spawn(process.execPath, [path.join(REPO, "scripts/start-local.mjs")], {
@@ -111,9 +137,12 @@ export async function startRealAde({
     p.stdout?.on("data", onData);
     p.stderr?.on("data", onData);
     await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error(`ADE did not start in 40 s. Output:\n${output}`)), 40_000);
+      const timer = setTimeout(
+        () => reject(new Error(`ADE did not start in 40 s. Output:\n${output}`)),
+        40_000,
+      );
       const check = () => {
-        if (output.includes("ADE is listening")) {
+        if (/(ADE|FSF) is listening/.test(output)) {
           clearTimeout(timer);
           resolve();
         }
@@ -149,7 +178,10 @@ export async function startRealAde({
     throw error;
   }
 
-  const fingerprint = () => createHash("sha256").update(new X509Certificate(readFileSync(path.join(dataDir, "tls/cert.pem"))).raw).digest("hex");
+  const fingerprint = () =>
+    createHash("sha256")
+      .update(new X509Certificate(readFileSync(path.join(dataDir, "tls/cert.pem"))).raw)
+      .digest("hex");
   return {
     host,
     port,
@@ -161,7 +193,9 @@ export async function startRealAde({
     fingerprint,
     devices() {
       try {
-        const data = JSON.parse(readFileSync(path.join(dataDir, "devices.json"), "utf8")) as { devices?: { id: string; name: string }[] };
+        const data = JSON.parse(readFileSync(path.join(dataDir, "devices.json"), "utf8")) as {
+          devices?: { id: string; name: string }[];
+        };
         return (data.devices ?? []).map(({ id, name }) => ({ id, name }));
       } catch {
         return [];
@@ -183,5 +217,7 @@ export async function startRealAde({
 
 /** Empties the server's device list (as `Settings → Devices → Remove` on every device would). */
 export function removeAllDevices(ade: RealAde): void {
-  writeFileSync(path.join(ade.dataDir, "devices.json"), `${JSON.stringify({ devices: [] })}\n`, { mode: 0o600 });
+  writeFileSync(path.join(ade.dataDir, "devices.json"), `${JSON.stringify({ devices: [] })}\n`, {
+    mode: 0o600,
+  });
 }

@@ -79,7 +79,7 @@ export async function projects(ctx) {
           : [
               [
                 "zenity",
-                ["--file-selection", "--directory", "--title=Choose a project folder for ADE"],
+                ["--file-selection", "--directory", "--title=Choose a project folder for FSF"],
               ],
               ["kdialog", ["--getexistingdirectory", os.homedir()]],
             ];
@@ -184,7 +184,7 @@ export async function projects(ctx) {
     await save();
     return json(res, 200, {
       removed: parts[1],
-      note: "Only ADE metadata was removed. The project folder and its files were not touched.",
+      note: "Only FSF metadata was removed. The project folder and its files were not touched.",
     });
   }
   if (req.method === "GET" && parts[0] === "projects" && parts[2] === "diff") {
