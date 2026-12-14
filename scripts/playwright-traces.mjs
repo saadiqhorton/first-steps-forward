@@ -123,8 +123,8 @@ await writeFile(
   `
 import React, {useState} from "react";
 import {createRoot} from "react-dom/client";
-import {ActivityLogs} from "@/components/ade/ActivityLogs";
-import {currentActivity} from "@/lib/ade/formatLogs.mjs";
+import {ActivityLogs} from "@/components/fsf/ActivityLogs";
+import {currentActivity} from "@/lib/fsf/formatLogs.mjs";
 import "@/styles.css";
 function App() {
   const [lines, setLines] = useState(() => window.__initial);
@@ -173,12 +173,12 @@ for (const scenario of scenarios) {
 
 const built = path.join(repo, ".output", "public");
 if (existsSync(built)) {
-  const { startAdeServer } = await import("../src/local/server.mjs");
-  const ade = await startAdeServer({ host: "127.0.0.1", port: 0, staticDir: built });
+  const { startFsfServer } = await import("../src/local/server.mjs");
+  const ade = await startFsfServer({ host: "127.0.0.1", port: 0, staticDir: built });
   const { port } = ade.address();
   const adePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await adePage.goto(`http://127.0.0.1:${port}/`);
-  await adePage.screenshot({ path: path.join(ARTIFACTS, "agent-traces-ade-home.png") });
+  await adePage.screenshot({ path: path.join(ARTIFACTS, "agent-traces-fsf-home.png") });
   ade.close();
 } else {
   // Throwaway listener so the script still proves PORT=0 isolation when there is no UI build.

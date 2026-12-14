@@ -63,12 +63,12 @@ function commandLine({ port, host, remote }) {
 
 /** Run the kept version under the supervisor; resolves with the exit code. */
 async function supervise({ port, host, remote, open, dataDir, stockBin, announced = false }) {
-  const { superviseAde } = await import("../src/local/supervisor.mjs");
+  const { superviseFsf } = await import("../src/local/supervisor.mjs");
   if (!port) {
     const { ephemeralPort } = await import("../src/local/ports.mjs");
     port = await ephemeralPort();
   }
-  const { done } = superviseAde({
+  const { done } = superviseFsf({
     dataDir,
     stockBin,
     port,
@@ -93,7 +93,7 @@ async function release(live) {
   // Goodbye packets for the mDNS announcement take a moment; never hang on them.
   const remoteStopped = Promise.resolve(live.stopRemote?.()).catch(() => {});
   await Promise.race([remoteStopped, new Promise((resolve) => setTimeout(resolve, 1500).unref())]);
-  const { stop } = await import("../src/local/ade-local.mjs");
+  const { stop } = await import("../src/local/fsf-local.mjs");
   if (live.server) {
     const closed = new Promise((resolve) => live.server.close(() => resolve(undefined)));
     live.server.closeAllConnections();
@@ -274,8 +274,8 @@ async function main() {
         process.once(signal, handler);
       }
     } else {
-      const { launchAde } = await import("../src/local/launch.mjs");
-      const launched = await launchAde({ port, host: values.host, staticDir, log });
+      const { launchFsf } = await import("../src/local/launch.mjs");
+      const launched = await launchFsf({ port, host: values.host, staticDir, log });
       url = launched.url;
       live.server = launched.server;
     }

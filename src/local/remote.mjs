@@ -1,4 +1,4 @@
-// `ade --remote`: use ADE from the user's phone or other computers with nothing to configure.
+// `fsf --remote`: use ADE from the user's phone or other computers with nothing to configure.
 // ADE listens on the local network and prints a sign-in link for devices on the same Wi-Fi. When
 // Tailscale is already connected it adds a link for the tailnet too (HTTPS through `tailscale
 // serve` when the tailnet allows it). The access token gates every remote request and rides in
@@ -7,8 +7,8 @@ import { randomBytes } from "node:crypto";
 import { promises as fs, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { launchAde } from "./launch.mjs";
-import { advertiseAde } from "./mdns.mjs";
+import { launchFsf } from "./launch.mjs";
+import { advertiseFsf } from "./mdns.mjs";
 import { runCommand, spawnCommand } from "./spawn.mjs";
 
 /** The version in the root package.json (this file sits in src/local/). */
@@ -17,7 +17,7 @@ export function packageVersion() {
 }
 
 /**
- * The access token `ade --remote` signs devices in with. Made once and kept in `dataDir`, so links
+ * The access token `fsf --remote` signs devices in with. Made once and kept in `dataDir`, so links
  * and signed-in devices keep working across restarts; deleting the file signs every device out.
  * @param {string} dataDir
  * @returns {Promise<string>}
@@ -139,8 +139,8 @@ export function networkAddresses(interfaces = os.networkInterfaces()) {
  *   run?: typeof runCommand,
  *   spawn?: typeof spawnCommand,
  *   interfaces?: ReturnType<typeof os.networkInterfaces>,
- *   launch?: typeof launchAde,
- *   advertise?: typeof advertiseAde,
+ *   launch?: typeof launchFsf,
+ *   advertise?: typeof advertiseFsf,
  *   version?: string,
  * }} options
  * @returns {Promise<{ server: import("node:http").Server, url: string, links: string[], stop: () => Promise<void> | void }>}
@@ -156,12 +156,12 @@ export async function launchRemote({
   run = runCommand,
   spawn = spawnCommand,
   interfaces = os.networkInterfaces(),
-  launch = launchAde,
-  advertise = advertiseAde,
+  launch = launchFsf,
+  advertise = advertiseFsf,
   version = packageVersion(),
 }) {
   // `tailscale serve` must know the port before ADE binds it.
-  if (!port) throw new Error("ade --remote needs a fixed port; pick one with --port.");
+  if (!port) throw new Error("fsf --remote needs a fixed port; pick one with --port.");
   env.FSF_TOKEN = (env.FSF_TOKEN ?? "").trim() || (await remoteToken(dataDir));
   const signIn = (base) => `${base}/?token=${encodeURIComponent(env.FSF_TOKEN)}`;
   const tailscale = await tailscaleStatus(run);

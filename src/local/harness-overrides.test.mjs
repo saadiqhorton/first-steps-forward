@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-harness-overrides-home-"));
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-harness-overrides-home-"));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 test.after(() => rmSync(home, { recursive: true, force: true }));
@@ -13,7 +13,7 @@ const { createHarnessOverridesStore, HarnessOverrideError } =
   await import("./harness-overrides.mjs");
 
 function tempDir() {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "ade-harness-overrides-"));
+  const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-harness-overrides-"));
   return { dir, done: () => rmSync(dir, { recursive: true, force: true }) };
 }
 

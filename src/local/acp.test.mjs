@@ -8,14 +8,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRpc, listAcpModels, runAcpTurn, selectValues, toolNameOf } from "./acp.mjs";
 import { classifyFailure } from "./classify.mjs";
-import { currentActivity, formatSessionLogs } from "../lib/ade/formatLogs.mjs";
-import { groupActivityTurns } from "../lib/ade/activityTurns.mjs";
+import { currentActivity, formatSessionLogs } from "../lib/fsf/formatLogs.mjs";
+import { groupActivityTurns } from "../lib/fsf/activityTurns.mjs";
 
 const FAKE = fileURLToPath(new URL("./acp-fake-agent.test-helper.mjs", import.meta.url));
 
 /** Run one turn against the scripted fake agent; `received` lists what it got. */
 async function turn(env = {}, options = {}, on = {}) {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "ade-acp-"));
+  const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-acp-"));
   const log = path.join(dir, "received.ndjson");
   const child = spawn(process.execPath, [FAKE], {
     stdio: ["pipe", "pipe", "pipe"],
@@ -83,7 +83,7 @@ const methods = (received) => received.filter((m) => m.method).map((m) => m.meth
 
 test("ACP drops remote connectors with a notice when the agent has no http MCP support", async () => {
   const remote = { type: "http", name: "exa", url: "https://mcp.exa.ai/mcp", headers: [] };
-  const local = { name: "ade_computer", command: "node", args: [], env: [] };
+  const local = { name: "fsf_computer", command: "node", args: [], env: [] };
   const sent = async (env) => {
     const { received, out } = await turn(env, { mcpServers: [local, remote] });
     const session = received.find((m) => m.method === "session/new");
@@ -93,12 +93,12 @@ test("ACP drops remote connectors with a notice when the agent has no http MCP s
     };
   };
   const without = await sent({});
-  assert.deepEqual(without.servers, ["ade_computer"]);
+  assert.deepEqual(without.servers, ["fsf_computer"]);
   assert.deepEqual(without.notices, [
     "Fake Agent can't reach remote connectors (exa); they were skipped this turn.",
   ]);
   const withHttp = await sent({ FAKE_ACP_MCP_HTTP: "1" });
-  assert.deepEqual(withHttp.servers, ["ade_computer", "exa"]);
+  assert.deepEqual(withHttp.servers, ["fsf_computer", "exa"]);
   assert.deepEqual(withHttp.notices, []);
 });
 
@@ -368,7 +368,7 @@ test("requests ADE did not advertise get Method not found", async () => {
 });
 
 test("images go as image blocks when the agent accepts them", async () => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "ade-acp-img-"));
+  const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-acp-img-"));
   const png = path.join(dir, "shot.png");
   writeFileSync(png, Buffer.from([0x89, 0x50, 0x4e, 0x47]));
   try {
@@ -452,14 +452,14 @@ test("rpc: drops an oversized unterminated record and flushes the last line", as
 
 test("tool names come from structured fields, never the free-text title", () => {
   assert.equal(
-    toolNameOf({ name: "mcp__ade_computer__browser_click", title: "x" }),
+    toolNameOf({ name: "mcp__fsf_computer__browser_click", title: "x" }),
     "browser_click",
   );
   assert.equal(
     toolNameOf({ _meta: { claudeCode: { toolName: "Bash" } }, title: "npm test" }),
     "Bash",
   );
-  assert.equal(toolNameOf({ kind: "execute", title: "mcp__ade_computer__browser_click" }), "bash");
+  assert.equal(toolNameOf({ kind: "execute", title: "mcp__fsf_computer__browser_click" }), "bash");
   assert.deepEqual(
     selectValues({ options: [{ value: "a" }, { group: "g", options: [{ value: "b" }] }, {}] }).map(
       (v) => v.value,
@@ -745,7 +745,7 @@ test("ACP steering injects when advertised and otherwise stays interrupt-only", 
     }
     assert.fail("timed out waiting for ACP control");
   };
-  const gateDir = mkdtempSync(path.join(os.tmpdir(), "ade-acp-steer-"));
+  const gateDir = mkdtempSync(path.join(os.tmpdir(), "fsf-acp-steer-"));
   const gate = path.join(gateDir, "gate");
   try {
     /** @type {{ steer?: string, sendSteer?: Function } | undefined} */

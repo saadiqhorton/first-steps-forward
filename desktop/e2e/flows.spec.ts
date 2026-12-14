@@ -216,12 +216,12 @@ test("every web contents is sandboxed and isolated; server views get only the sp
   expect(prefs.length).toBeGreaterThanOrEqual(2);
   for (const p of prefs) expect(p).toMatchObject({ contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false });
   // The only preload on a server view is the speech one: below, the page sees exactly { speech }.
-  expect(prefs.some((p) => p.url.startsWith("ade-shell://"))).toBe(true);
-  expect(await l.shell.evaluate(() => typeof (window as unknown as { adeDesktop?: unknown }).adeDesktop)).toBe("object");
+  expect(prefs.some((p) => p.url.startsWith("fsf-shell://"))).toBe(true);
+  expect(await l.shell.evaluate(() => typeof (window as unknown as { fsfDesktop?: unknown }).fsfDesktop)).toBe("object");
   expect(
     await page.evaluate(async () => ({
       node: typeof (globalThis as { require?: unknown }).require,
-      bridge: Object.keys((globalThis as { adeDesktop?: object }).adeDesktop ?? {}),
+      bridge: Object.keys((globalThis as { fsfDesktop?: object }).fsfDesktop ?? {}),
       notifications: await Notification.requestPermission(),
       mic: await navigator.mediaDevices.getUserMedia({ audio: true }).then(
         () => "granted",

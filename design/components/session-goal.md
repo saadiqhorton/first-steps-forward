@@ -4,7 +4,7 @@
 
 - **Category:** ADE / feedback
 - **Status:** active
-- **Source:** `src/components/ade/SessionGoalCard.tsx` (rendered by `SessionView.tsx`)
+- **Source:** `src/components/fsf/SessionGoalCard.tsx` (rendered by `SessionView.tsx`)
 
 ## Use
 

@@ -3,7 +3,7 @@ import { body } from "../http.mjs";
 
 /**
  * `POST /api/shutdown`: stop ADE on this computer (ADE Desktop's Stop on "This computer").
- * Host tool: ade-local.mjs lets only this machine or a paired device over TLS reach it (the
+ * Host tool: fsf-local.mjs lets only this machine or a paired device over TLS reach it (the
  * shared token alone gets 403). While agents are working it answers 409 with how many, unless
  * the body says `{ "force": true }`. It answers first, then stops (ctx.shutdown).
  */

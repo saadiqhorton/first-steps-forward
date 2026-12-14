@@ -1,11 +1,11 @@
-// Drives ade-local's handle(req, res) the way node:http does, with a chosen
+// Drives fsf-local's handle(req, res) the way node:http does, with a chosen
 // peer address: over a real socket a test could only ever be a loopback peer.
 // server.test.mjs covers the real listener end to end.
 import { EventEmitter } from "node:events";
 import { Readable } from "node:stream";
 
 /**
- * @param {(req: any, res: any) => Promise<void>} handle ade-local's handle
+ * @param {(req: any, res: any) => Promise<void>} handle fsf-local's handle
  * @param {{
  *   url: string,
  *   method?: string,

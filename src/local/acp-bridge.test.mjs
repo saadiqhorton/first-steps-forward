@@ -26,7 +26,7 @@ function fakeNpm({ code = 0, stderr = "" } = {}) {
 }
 
 const withDataDir = async (fn) => {
-  const dataDir = mkdtempSync(path.join(os.tmpdir(), "ade-acp-bridge-"));
+  const dataDir = mkdtempSync(path.join(os.tmpdir(), "fsf-acp-bridge-"));
   try {
     await fn(dataDir);
   } finally {

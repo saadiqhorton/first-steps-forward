@@ -15,22 +15,25 @@ import {
 import os from "node:os";
 import path from "node:path";
 
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-selfupdate-"));
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-selfupdate-"));
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 const { createSelfUpdate, detectInstall, REGISTRY_CHECK_EVERY_MS } =
   await import("./self-update.mjs");
 
-/** A fake `bin/fsf.mjs`: serves /api/hello on --port with its package's version; or throws, or never listens. */
-const fakeBin = (mode = "ok") => `import http from "node:http";
+/** A fake `bin/fsf.mjs`: serves /api/hello on --port with its package's version; or throws, or never listens. `legacy` answers the pre-rename `ade` field instead of `fsf`. */
+const fakeBin = (mode = "ok") => {
+  const helloKey = mode === "legacy" ? "ade" : "fsf";
+  return `import http from "node:http";
 import fs from "node:fs";
 ${mode === "throw" ? 'throw new Error("cannot load the server");' : ""}
 const port = Number(process.argv[process.argv.indexOf("--port") + 1]);
 const version = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 fs.appendFileSync(new URL("../smoke.log", import.meta.url), JSON.stringify({ port, home: process.env.HOME }) + "\\n");
-${mode === "hang" ? "setInterval(() => {}, 1000);" : 'http.createServer((q, r) => { r.setHeader("content-type", "application/json"); r.end(JSON.stringify({ ade: true, version })); }).listen(port, "127.0.0.1");'}
+${mode === "hang" ? "setInterval(() => {}, 1000);" : `http.createServer((q, r) => { r.setHeader("content-type", "application/json"); r.end(JSON.stringify({ ${helloKey}: true, version })); }).listen(port, "127.0.0.1");`}
 `;
+};
 
 /** A registry answering `latest`, and a global npm folder with ADE 0.1.17 installed. */
 async function fixture({
@@ -38,6 +41,7 @@ async function fixture({
   failInstall = false,
   brokenStart = false,
   hangStart = false,
+  legacyStart = false,
   hangInstall = false,
 } = {}) {
   const dir = mkdtempSync(path.join(home, "f-"));
@@ -55,7 +59,7 @@ async function fixture({
     npm,
     `#!${process.execPath}
 import fs from "node:fs";
-const FAKE = ${JSON.stringify({ ok: fakeBin("ok"), throw: fakeBin("throw"), hang: fakeBin("hang") })};
+const FAKE = ${JSON.stringify({ ok: fakeBin("ok"), throw: fakeBin("throw"), hang: fakeBin("hang"), legacy: fakeBin("legacy") })};
 const a = process.argv.slice(2);
 fs.appendFileSync(${JSON.stringify(log)}, a.join(" ") + "\\n");
 if (a[0] === "root") { console.log(${JSON.stringify(globalRoot)}); process.exit(0); }
@@ -63,7 +67,7 @@ if (a[0] === "install") {
   if (${hangInstall} && a[2].endsWith(${JSON.stringify(latest)})) { setInterval(() => {}, 1000); await new Promise(() => {}); }
   if (${failInstall} && a[2].endsWith(${JSON.stringify(latest)})) { console.error("npm ERR! EACCES: permission denied"); process.exit(243); }
   const v = a[2].split("@").pop();
-  const mode = v !== ${JSON.stringify(latest)} ? "ok" : ${brokenStart} ? "throw" : ${hangStart} ? "hang" : "ok";
+  const mode = v !== ${JSON.stringify(latest)} ? "ok" : ${brokenStart} ? "throw" : ${hangStart} ? "hang" : ${legacyStart} ? "legacy" : "ok";
   fs.mkdirSync(${JSON.stringify(path.join(root, "bin"))}, { recursive: true });
   fs.writeFileSync(${JSON.stringify(path.join(root, "package.json"))}, JSON.stringify({ version: v }));
   fs.writeFileSync(${JSON.stringify(path.join(root, "bin", "fsf.mjs"))}, FAKE[mode]);
@@ -357,6 +361,18 @@ test("a new version whose server never answers times out and is rolled back", as
   await u.settled();
   const s = await u.status();
   assert.equal(s.state, "failed");
+  assert.match(s.error, /did not answer in time.*FSF 0\.1\.17 was put back/s);
+  assert.equal(s.installedVersion, "0.1.17");
+});
+
+test("a server answering only the pre-rename ade hello is not the new version running, so it rolls back", async () => {
+  const f = await fixture({ legacyStart: true });
+  const u = make(f, { smokeTimeout: 800 });
+  await u.refresh();
+  await u.start();
+  await u.settled();
+  const s = await u.status();
+  assert.equal(s.state, "failed", "an old-style peer is not this FSF");
   assert.match(s.error, /did not answer in time.*FSF 0\.1\.17 was put back/s);
   assert.equal(s.installedVersion, "0.1.17");
 });

@@ -1,6 +1,6 @@
 ## Summary
 
-Intermittent `write EPIPE` in `ade-local.enjoy.test.mjs` (`harness update is 409 while that agent has a working session`) came from Pi RPC stdin writes racing `interrupt()`: that path aborts the turn (so `abortPi` writes `clear_queue`/`abort`) and `stopProcess()`s the child in the same tick. ACP's `createRpc` attaches an output error listener so peer-gone writes are not uncaught; `pi-rpc` did not.
+Intermittent `write EPIPE` in `fsf-local.enjoy.test.mjs` (`harness update is 409 while that agent has a working session`) came from Pi RPC stdin writes racing `interrupt()`: that path aborts the turn (so `abortPi` writes `clear_queue`/`abort`) and `stopProcess()`s the child in the same tick. ACP's `createRpc` attaches an output error listener so peer-gone writes are not uncaught; `pi-rpc` did not.
 
 Seen in PR #11 Full suite: https://github.com/saadiqhorton/first-steps-forward/actions/runs/48454437789
 
@@ -20,7 +20,7 @@ Seen in PR #11 Full suite: https://github.com/saadiqhorton/first-steps-forward/a
 | Loop | main (buggy) | branch (fix) |
 | --- | --- | --- |
 | interrupt EPIPE test ×200 | **200 EPIPE / 0 pass** | **0 EPIPE / 200 pass** |
-| `ade-local.enjoy.test.mjs` ×30 | — | **30 pass / 0 EPIPE** |
+| `fsf-local.enjoy.test.mjs` ×30 | — | **30 pass / 0 EPIPE** |
 
 ## Checks
 

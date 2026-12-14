@@ -330,7 +330,7 @@ export async function readChromiumImport(sourceId) {
     throw new Error("Browser import requires Node 22.13 or newer.");
   }
   const keys = await chromiumKeys(source);
-  const temp = await fs.mkdtemp(path.join(os.tmpdir(), "ade-browser-import-"));
+  const temp = await fs.mkdtemp(path.join(os.tmpdir(), "fsf-browser-import-"));
   let original;
   let snapshot;
   try {

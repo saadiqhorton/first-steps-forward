@@ -5,14 +5,14 @@ export function sessionPairKey(projectId, sessionId) {
 
 /** Browser identity key. Project-only callers retain the bare project id. */
 export function browserScope(projectId, sessionId) {
-  return sessionId ? `ade-session:${sessionPairKey(projectId, sessionId)}` : projectId;
+  return sessionId ? `fsf-session:${sessionPairKey(projectId, sessionId)}` : projectId;
 }
 
 /** Decode a browser identity key into project / optional session ids. */
 export function browserScopeParts(key) {
-  if (!key.startsWith("ade-session:")) return { projectId: key, sessionId: null };
+  if (!key.startsWith("fsf-session:")) return { projectId: key, sessionId: null };
   try {
-    const value = JSON.parse(key.slice("ade-session:".length));
+    const value = JSON.parse(key.slice("fsf-session:".length));
     if (
       Array.isArray(value) &&
       value.length === 2 &&

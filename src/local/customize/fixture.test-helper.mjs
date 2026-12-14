@@ -51,7 +51,7 @@ export const CRASHING_SERVER = `console.error("TypeError: broken by this change"
 const BUILD = `node -e "const fs=require('fs');fs.mkdirSync('.output/public',{recursive:true});fs.writeFileSync('.output/public/_shell.html','built '+Date.now())"`;
 /** A git checkout shaped like ADE: version, scripts the checks call, a locked file. */
 export function makeStockRepo({ scripts = {}, version = "1.2.3" } = {}) {
-  const dir = tempDir("ade-stock-");
+  const dir = tempDir("fsf-stock-");
   git(dir, "init", "-q");
   mkdirSync(path.join(dir, "src"));
   writeFileSync(

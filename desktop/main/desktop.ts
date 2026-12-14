@@ -48,7 +48,7 @@ export type DesktopOptions = {
   localPort: number;
   maxLive: number;
   preload: string;
-  /** The only preload server views get: it exposes window.adeDesktop.speech (see preload/speech.ts). */
+  /** The only preload server views get: it exposes window.fsfDesktop.speech (see preload/speech.ts). */
   speechPreload: string;
   speech: SpeechService;
   shellUrl: string;
@@ -998,7 +998,7 @@ export class Desktop {
       scanDiscovery: () => this.discovery.scan(),
       pollAttention: () => this.#pollAttention(),
       checkServerUpdates: (force: boolean) => this.#checkServerUpdates(force),
-      installCalls: () => (globalThis as Record<string, unknown>)["__adeInstallCalls"] ?? 0,
+      installCalls: () => (globalThis as Record<string, unknown>)["__fsfInstallCalls"] ?? 0,
       /** Env-gated fake mDNS: announce / withdraw an ADE advertisement, or break the browser. */
       lan: {
         up: (s: { key: string; name: string; host: string; port: number; addresses: string[] }) => this.opts.lan instanceof FakeLan && this.opts.lan.up(s),

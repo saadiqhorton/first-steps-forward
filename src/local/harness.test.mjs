@@ -95,7 +95,7 @@ test("npm global bin is derived only from a real node_modules root", () => {
     npmGlobalBinFromRoot("/Users/me/AppData/Roaming/npm/node_modules", { platform: "win32" }),
     "/Users/me/AppData/Roaming/npm",
   );
-  assert.equal(npmGlobalBinFromRoot("/tmp/ade-probe/npm-root"), null);
+  assert.equal(npmGlobalBinFromRoot("/tmp/fsf-probe/npm-root"), null);
   const env = { PATH: "/usr/bin" };
   assert.equal(prependPath("/home/u/.nvm/versions/node/v24/bin", env), true);
   assert.equal(env.PATH.startsWith("/home/u/.nvm/versions/node/v24/bin"), true);

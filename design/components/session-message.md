@@ -4,7 +4,7 @@
 - **Name:** SessionMessage
 - **Category:** ADE / content
 - **Status:** active
-- **Source:** `src/components/ade/SessionMessage.tsx`
+- **Source:** `src/components/fsf/SessionMessage.tsx`
 
 ## 2. Overview
 - When to use: Render a single conversation message (user, agent, or system) with attachments and previewable links.
@@ -37,7 +37,7 @@
 
 ## 7. Code example
 ```tsx
-import { SessionMessage } from "@/components/ade/SessionMessage";
+import { SessionMessage } from "@/components/fsf/SessionMessage";
 
 <SessionMessage message={message} agentName={agent?.name} projectId={projectId} />
 ```

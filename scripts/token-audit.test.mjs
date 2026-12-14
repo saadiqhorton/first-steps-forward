@@ -29,7 +29,7 @@ import {
 function tsxFindings(text, rules) {
   const errors = [];
   const warnings = [];
-  scanTsxText("src/components/ade/x.tsx", text, errors, warnings, rules);
+  scanTsxText("src/components/fsf/x.tsx", text, errors, warnings, rules);
   return { errors, warnings, all: [...errors, ...warnings] };
 }
 
@@ -56,7 +56,7 @@ test("skips node_modules, .output, .pack, worktrees", () => {
 });
 
 test("enforce paths include src, workshops, cook-archive", () => {
-  assert.equal(isEnforcePath("src/components/ade/x.css"), true);
+  assert.equal(isEnforcePath("src/components/fsf/x.css"), true);
   assert.equal(isEnforcePath("artifacts/shell-workshop/shared.css"), true);
   assert.equal(isEnforcePath("cook-archive/foo.css"), true);
   assert.equal(isEnforcePath("docs/notes.css"), false);
@@ -66,7 +66,7 @@ test("enforce paths include src, workshops, cook-archive", () => {
 
 test("hardcoded hex in Layer 3 is error", () => {
   const r = classifyLine("  color: #ff00aa;", {
-    file: "src/components/ade/x.css",
+    file: "src/components/fsf/x.css",
     lineNo: 1,
     inCustomPropDef: false,
   });
@@ -85,7 +85,7 @@ test("token definition raw value is allowed", () => {
 
 test("raw duration is warning", () => {
   const r = classifyLine("  transition: opacity 120ms linear;", {
-    file: "src/components/ade/x.css",
+    file: "src/components/fsf/x.css",
     lineNo: 1,
     inCustomPropDef: false,
   });
@@ -109,7 +109,7 @@ test("definition allowlist for foundation, tokens, styles", () => {
     true,
   );
   assert.equal(isDefinitionAllowlisted("src/styles.css", "  --ink: oklch(0.18 0.006 70);"), true);
-  assert.equal(isDefinitionAllowlisted("src/components/ade/x.css", "  --local: #ff00aa;"), false);
+  assert.equal(isDefinitionAllowlisted("src/components/fsf/x.css", "  --local: #ff00aa;"), false);
   assert.equal(
     isDefinitionAllowlisted(
       "desktop/renderer/generated/fsf-colors.css",
@@ -150,7 +150,7 @@ test("suggestToken maps Host Terminal hex to --color-terminal-* (not always --ac
 
 test("spacing raw px is error", () => {
   const r = classifyLine("  padding: 8px;", {
-    file: "src/components/ade/x.css",
+    file: "src/components/fsf/x.css",
     lineNo: 1,
     inCustomPropDef: false,
   });
@@ -161,7 +161,7 @@ test("spacing raw px is error", () => {
 test("transparent and var() are ignored", () => {
   assert.equal(
     classifyLine("  color: transparent;", {
-      file: "src/components/ade/x.css",
+      file: "src/components/fsf/x.css",
       lineNo: 1,
       inCustomPropDef: false,
     }),
@@ -169,7 +169,7 @@ test("transparent and var() are ignored", () => {
   );
   assert.equal(
     classifyLine("  color: var(--color-text);", {
-      file: "src/components/ade/x.css",
+      file: "src/components/fsf/x.css",
       lineNo: 1,
       inCustomPropDef: false,
     }),
@@ -179,7 +179,7 @@ test("transparent and var() are ignored", () => {
 
 test("border shorthand with currentColor still flags bare Npx width", () => {
   const r = classifyLine("  border: 1px solid currentColor;", {
-    file: "src/components/ade/host-editor.css",
+    file: "src/components/fsf/host-editor.css",
     lineNo: 85,
     inCustomPropDef: false,
   });
@@ -192,7 +192,7 @@ test("border shorthand with transparent still flags bare Npx width", () => {
   const r = classifyLine(
     "  border-top: 1px solid color-mix(in oklab, var(--danger) 40%, transparent);",
     {
-      file: "src/components/ade/host-editor.css",
+      file: "src/components/fsf/host-editor.css",
       lineNo: 165,
       inCustomPropDef: false,
     },
@@ -205,7 +205,7 @@ test("border shorthand with transparent still flags bare Npx width", () => {
 test("border shorthand with only keyword width is not an error", () => {
   assert.equal(
     classifyLine("  border: none;", {
-      file: "src/components/ade/x.css",
+      file: "src/components/fsf/x.css",
       lineNo: 1,
       inCustomPropDef: false,
     }),
@@ -213,7 +213,7 @@ test("border shorthand with only keyword width is not an error", () => {
   );
   assert.equal(
     classifyLine("  border: 0 solid transparent;", {
-      file: "src/components/ade/x.css",
+      file: "src/components/fsf/x.css",
       lineNo: 1,
       inCustomPropDef: false,
     }),
@@ -496,9 +496,9 @@ test("TSX error-severity rule counts as an error", () => {
 });
 
 test("isTsxSourceFile covers src .ts/.tsx and skips tests and declarations", () => {
-  assert.equal(isTsxSourceFile("src/components/ade/Shell.tsx"), true);
+  assert.equal(isTsxSourceFile("src/components/fsf/Shell.tsx"), true);
   assert.equal(isTsxSourceFile("src/lib/util.ts"), true);
-  assert.equal(isTsxSourceFile("src/components/ade/Shell.test.tsx"), false);
+  assert.equal(isTsxSourceFile("src/components/fsf/Shell.test.tsx"), false);
   assert.equal(isTsxSourceFile("src/types.d.ts"), false);
   assert.equal(isTsxSourceFile("scripts/token-audit.js"), false);
   assert.equal(isTsxSourceFile("desktop/renderer/src/App.tsx"), true);

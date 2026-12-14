@@ -16,7 +16,7 @@ export function createBrowserDownloads(notify) {
   const pending = new Set();
   let directory;
   let closed = false;
-  const root = () => (directory ??= fs.mkdtemp(path.join(os.tmpdir(), "ade-browser-download-")));
+  const root = () => (directory ??= fs.mkdtemp(path.join(os.tmpdir(), "fsf-browser-download-")));
   const publicEntry = ({ id, tabId, fileName, sizeBytes, completedAt }) => ({
     id,
     tabId,

@@ -68,7 +68,7 @@ export async function findRunningServer({ ports, dataDir, fetchImpl = fetch }) {
     const base = `http://127.0.0.1:${port}`;
     try {
       const hello = await call(fetchImpl, `${base}/api/hello`, { token });
-      if (hello.ok && hello.body?.ade === true) return { base, token };
+      if (hello.ok && hello.body?.fsf === true) return { base, token };
     } catch {
       // Nothing listening there: no FSF on that port.
     }

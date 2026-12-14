@@ -17,7 +17,7 @@ const workspaces = [];
 
 /** A throwaway project and home directory. */
 async function workspace() {
-  const base = await fs.mkdtemp(path.join(os.tmpdir(), "ade-gh-skills-"));
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), "fsf-gh-skills-"));
   const project = path.join(base, "project");
   const home = path.join(base, "home");
   await fs.mkdir(project, { recursive: true });
@@ -385,11 +385,11 @@ test("a chosen skill is downloaded with every file and written into ADE's folder
 
   const stored = await writeSkillFromFiles(
     project,
-    { rootId: "ade-project", folder: tree.folder, files: tree.files },
+    { rootId: "fsf-project", folder: tree.folder, files: tree.files },
     home,
   );
   assert.equal(stored.name, "pdf");
-  assert.equal(stored.scope, "ade");
+  assert.equal(stored.scope, "fsf");
   const written = await fs.readFile(
     path.join(project, ".fsf", "skills", "pdf", "references", "FORMS.md"),
     "utf8",

@@ -20,7 +20,7 @@ export const SERVICE_TYPE = "fsf";
  * }} options  `getResponder` is injectable for tests; by default it loads @homebridge/ciao.
  * @returns {Promise<{ advertised: boolean, stop: () => Promise<void> }>}
  */
-export async function advertiseAde({
+export async function advertiseFsf({
   port,
   version,
   name = os.hostname(),

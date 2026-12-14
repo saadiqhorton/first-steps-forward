@@ -4,7 +4,7 @@
 - **Name:** StatusPill
 - **Category:** ADE / feedback
 - **Status:** active
-- **Source:** `src/components/ade/StatusPill.tsx`
+- **Source:** `src/components/fsf/StatusPill.tsx`
 
 ## 2. Overview
 - When to use: Compact session status with color dot and optional shimmer on active work.
@@ -32,7 +32,7 @@
 
 ## 7. Code example
 ```tsx
-import { StatusPill } from "@/components/ade/StatusPill";
+import { StatusPill } from "@/components/fsf/StatusPill";
 
 <StatusPill status={session.status} needsYou={needsYou(session)} />
 ```

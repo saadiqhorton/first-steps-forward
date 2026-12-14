@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-custom-acp-home-"));
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-custom-acp-home-"));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 test.after(() => rmSync(home, { recursive: true, force: true }));
@@ -75,7 +75,7 @@ test("resolveExecutable refuses a shell, relative paths, and missing commands", 
   await assert.rejects(resolveExecutable("agent.bat"), /without a shell/);
   await assert.rejects(resolveExecutable("./agent"), /absolute path/);
   await assert.rejects(
-    resolveExecutable("definitely-not-an-ade-acp-bin"),
+    resolveExecutable("definitely-not-an-fsf-acp-bin"),
     (error) =>
       error instanceof CustomAcpError &&
       error.code === "missing-binary" &&
@@ -121,7 +121,7 @@ test("handshake times out with an honest error and does not echo env secrets", a
 });
 
 test("the store writes custom-acp-agents.json privately and registers adapters", async () => {
-  const { dir, done } = tempDir("ade-custom-acp-");
+  const { dir, done } = tempDir("fsf-custom-acp-");
   const target = {};
   try {
     const created = await store(dir, { adapters: target }).create({
@@ -151,7 +151,7 @@ test("the store writes custom-acp-agents.json privately and registers adapters",
 });
 
 test("custom ACP stores optional install, update, and version argv", async () => {
-  const { dir, done } = tempDir("ade-custom-acp-argv-");
+  const { dir, done } = tempDir("fsf-custom-acp-argv-");
   try {
     const s = store(dir);
     const created = await s.create({
@@ -184,7 +184,7 @@ test("custom ACP stores optional install, update, and version argv", async () =>
 });
 
 test("env patch: empty string keeps, null removes, reserved names are refused", async () => {
-  const { dir, done } = tempDir("ade-custom-acp-env-");
+  const { dir, done } = tempDir("fsf-custom-acp-env-");
   try {
     const s = store(dir);
     const created = await s.create({
@@ -227,7 +227,7 @@ test("custom ACP harnesses inherit ACP steer/queue delivery", () => {
 });
 
 test("working directory must exist; spawnCwd is the process cwd, session cwd stays the project", async () => {
-  const { dir, done } = tempDir("ade-custom-acp-cwd-");
+  const { dir, done } = tempDir("fsf-custom-acp-cwd-");
   const cwd = path.join(dir, "work");
   writeFileSync(path.join(dir, "not-dir"), "x");
   try {
@@ -303,7 +303,7 @@ test("syncCustomAcpAdapters does not replace built-in ids", () => {
 });
 
 test("a custom ACP adapter streams through the same ACP path as built-ins", async () => {
-  const { dir, done } = tempDir("ade-custom-acp-turn-");
+  const { dir, done } = tempDir("fsf-custom-acp-turn-");
   try {
     const adapter = defineCustomAcpAgent({
       id: "custom-fixture",
@@ -353,7 +353,7 @@ test("a custom ACP adapter streams through the same ACP path as built-ins", asyn
 });
 
 test("a mode-less custom harness keeps its default mode and still runs the turn", async () => {
-  const { dir, done } = tempDir("ade-custom-acp-nomodes-");
+  const { dir, done } = tempDir("fsf-custom-acp-nomodes-");
   try {
     const adapter = defineCustomAcpAgent({
       id: "custom-nomodes",
@@ -406,7 +406,7 @@ test("a mode-less custom harness keeps its default mode and still runs the turn"
 });
 
 test("custom harness turn logs never include configured env secrets", async () => {
-  const { dir, done } = tempDir("ade-custom-acp-redact-");
+  const { dir, done } = tempDir("fsf-custom-acp-redact-");
   const secret = "turn-secret-value";
   try {
     const adapter = defineCustomAcpAgent({
@@ -455,7 +455,7 @@ test("custom harness turn logs never include configured env secrets", async () =
 });
 
 test("remove drops the adapter; names cannot collide with built-ins", async () => {
-  const { dir, done } = tempDir("ade-custom-acp-remove-");
+  const { dir, done } = tempDir("fsf-custom-acp-remove-");
   const target = { ...adapters };
   try {
     const s = store(dir, { adapters: target, id: () => "custom-gone" });

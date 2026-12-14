@@ -32,32 +32,32 @@ SOFTWARE.
 
 ## T3 Code
 
-FSF includes code adapted from T3 Code (https://github.com/pingdotgg/t3code), copyright (c) 2026 T3 Tools Inc., released under the MIT License. The adapted files start with a header naming the T3 source path. The agent browser ports T3's server-streamed browser, its session control, the mini player layout and the agent cursor logic, and also T3's pinned headless-shell installer, its browser contexts and launch flags, its host launch diagnostics and its `browser setup` command. The resizable panes (`src/components/ade/resize/`) adapt its pointer-capture resize drag. Harness parity (`docs/internals/harness-parity.md`) used T3's adapters as a behavioral reference for spawn, JSONL framing, reasoning events, heartbeats, error surfacing, and mid-turn steer vs interrupt-and-resend vs host-owned queue (`CommandPolicy`); FSF's CLI/ACP adapters were written against each CLI's own protocol (Pi RPC, Codex `turn/steer`, ACP `_session/steering`) and were not copied from T3's Effect RPC providers.
+FSF includes code adapted from T3 Code (https://github.com/pingdotgg/t3code), copyright (c) 2026 T3 Tools Inc., released under the MIT License. The adapted files start with a header naming the T3 source path. The agent browser ports T3's server-streamed browser, its session control, the mini player layout and the agent cursor logic, and also T3's pinned headless-shell installer, its browser contexts and launch flags, its host launch diagnostics and its `browser setup` command. The resizable panes (`src/components/fsf/resize/`) adapt its pointer-capture resize drag. Harness parity (`docs/internals/harness-parity.md`) used T3's adapters as a behavioral reference for spawn, JSONL framing, reasoning events, heartbeats, error surfacing, and mid-turn steer vs interrupt-and-resend vs host-owned queue (`CommandPolicy`); FSF's CLI/ACP adapters were written against each CLI's own protocol (Pi RPC, Codex `turn/steer`, ACP `_session/steering`) and were not copied from T3's Effect RPC providers.
 
 Custom ACP harnesses in FSF settings follow T3 Code's **Local ACP command** behaviour (display name, executable, literal argv, optional env, no shell, refuse `.cmd`/`.bat`, PATH or absolute path) as documented in T3's `docs/user/providers-acp.md` and implemented in `packages/provider-acp-registry`. FSF did not copy T3 source for this feature; the protocol itself is the Agent Client Protocol (https://agentclientprotocol.com).
 
 Files containing adapted code (each file's header names the T3 source path it was taken from):
 
 - `scripts/browser-setup.mjs`
-- `src/components/ade/browser/AgentCursor.tsx`
-- `src/components/ade/browser/BrowserChromeRow.tsx`
-- `src/components/ade/browser/BrowserFileNotShown.tsx`
-- `src/components/ade/browser/BrowserMiniPlayer.tsx`
-- `src/components/ade/browser/BrowserSurface.tsx`
-- `src/components/ade/browser/BrowserUnreachable.tsx`
-- `src/components/ade/browser/BrowserViewportHandles.tsx`
-- `src/components/ade/browser/useBrowserShortcuts.ts`
-- `src/components/ade/browser/useBrowserCapture.ts`
-- `src/lib/ade/browser/agentCursorLogic.d.mts`
-- `src/lib/ade/browser/agentCursorLogic.mjs`
-- `src/lib/ade/browser/agentCursorLogic.test.mjs`
-- `src/lib/ade/browser/browserStream.ts`
-- `src/lib/ade/browser/miniPlayerLayout.d.mts`
-- `src/lib/ade/browser/miniPlayerLayout.mjs`
-- `src/lib/ade/browser/miniPlayerLayout.test.mjs`
-- `src/lib/ade/browser/streamInput.d.mts`
-- `src/lib/ade/browser/streamInput.mjs`
-- `src/lib/ade/browser/streamInput.test.mjs`
+- `src/components/fsf/browser/AgentCursor.tsx`
+- `src/components/fsf/browser/BrowserChromeRow.tsx`
+- `src/components/fsf/browser/BrowserFileNotShown.tsx`
+- `src/components/fsf/browser/BrowserMiniPlayer.tsx`
+- `src/components/fsf/browser/BrowserSurface.tsx`
+- `src/components/fsf/browser/BrowserUnreachable.tsx`
+- `src/components/fsf/browser/BrowserViewportHandles.tsx`
+- `src/components/fsf/browser/useBrowserShortcuts.ts`
+- `src/components/fsf/browser/useBrowserCapture.ts`
+- `src/lib/fsf/browser/agentCursorLogic.d.mts`
+- `src/lib/fsf/browser/agentCursorLogic.mjs`
+- `src/lib/fsf/browser/agentCursorLogic.test.mjs`
+- `src/lib/fsf/browser/browserStream.ts`
+- `src/lib/fsf/browser/miniPlayerLayout.d.mts`
+- `src/lib/fsf/browser/miniPlayerLayout.mjs`
+- `src/lib/fsf/browser/miniPlayerLayout.test.mjs`
+- `src/lib/fsf/browser/streamInput.d.mts`
+- `src/lib/fsf/browser/streamInput.mjs`
+- `src/lib/fsf/browser/streamInput.test.mjs`
 - `src/local/browser-contexts.mjs`
 - `src/local/browser-control.mjs`
 - `src/local/browser-control.test.mjs`

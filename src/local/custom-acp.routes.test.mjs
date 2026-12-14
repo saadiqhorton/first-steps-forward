@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-custom-acp-routes-home-"));
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-custom-acp-routes-home-"));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 test.after(() => rmSync(home, { recursive: true, force: true }));
@@ -46,7 +46,7 @@ function call(store, method, parts, payload, extra = {}) {
 }
 
 test("CRUD over /api/custom-acp never returns a secret and refreshes agent status", async () => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "ade-custom-acp-routes-"));
+  const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-custom-acp-routes-"));
   const everything = [];
   let statusCalls = 0;
   const store = createCustomAcpStore({

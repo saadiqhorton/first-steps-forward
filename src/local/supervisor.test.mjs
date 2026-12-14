@@ -10,13 +10,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Never the real home.
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-supervisor-home-"));
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-supervisor-home-"));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
 
 const skip = process.platform === "win32" ? "process groups are POSIX" : false;
-const { superviseAde, keptTarget } = await import("./supervisor.mjs");
+const { superviseFsf, keptTarget } = await import("./supervisor.mjs");
 const { ephemeralPort } = await import("./ports.mjs");
 
 const SERVER = `import http from "node:http";
@@ -28,8 +28,8 @@ const port = Number(process.argv[process.argv.indexOf("--port") + 1]);
 const sleeper = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
 http
   .createServer((req, res) => {
-    if (req.url === "/restart") process.send?.({ type: "ade:restart" });
-    if (req.url === "/stop") process.send?.({ type: "ade:stop" });
+    if (req.url === "/restart") process.send?.({ type: "fsf:restart" });
+    if (req.url === "/stop") process.send?.({ type: "fsf:stop" });
     res.setHeader("content-type", "application/json");
     res.end(JSON.stringify({
       who, pid: process.pid, grandchild: sleeper.pid,
@@ -46,7 +46,7 @@ const SHA2 = "2".repeat(40);
 const SHA3 = "3".repeat(40);
 
 function fixture() {
-  const dataDir = mkdtempSync(path.join(os.tmpdir(), "ade-supervisor-data-"));
+  const dataDir = mkdtempSync(path.join(os.tmpdir(), "fsf-supervisor-data-"));
   const self = path.join(dataDir, "self");
   const build = (name, code = SERVER) => {
     const dir = path.join(self, "builds", name);
@@ -113,7 +113,7 @@ test(
     const port = await ephemeralPort();
     const logs = [];
     let ready = null;
-    const sup = superviseAde({
+    const sup = superviseFsf({
       ...quiet,
       log: (line) => logs.push(line),
       dataDir: f.dataDir,
@@ -161,7 +161,7 @@ test(
     f.build(SHA1);
     f.current({ sha: SHA1, version: "1", previous: { sha: null } });
     const port = await ephemeralPort();
-    const sup = superviseAde({
+    const sup = superviseFsf({
       ...quiet,
       dataDir: f.dataDir,
       stockBin: f.stockBin,
@@ -193,7 +193,7 @@ test(
     f.current({ sha: SHA3, version: "1", previous: { sha: SHA1 } });
     const port = await ephemeralPort();
     const logs = [];
-    const sup = superviseAde({
+    const sup = superviseFsf({
       ...quiet,
       log: (line) => logs.push(line),
       dataDir: f.dataDir,
@@ -221,7 +221,7 @@ test("with no previous version a failed start falls back to stock", { skip }, as
   f.build(SHA3, BROKEN);
   f.current({ sha: SHA3, version: "1", previous: { sha: null } });
   const port = await ephemeralPort();
-  const sup = superviseAde({
+  const sup = superviseFsf({
     ...quiet,
     dataDir: f.dataDir,
     stockBin: f.stockBin,
@@ -240,7 +240,7 @@ test(
   "the real `ade` supervises a kept build and a signal stops its whole group",
   { skip },
   async () => {
-    const userHome = mkdtempSync(path.join(os.tmpdir(), "ade-supervisor-user-"));
+    const userHome = mkdtempSync(path.join(os.tmpdir(), "fsf-supervisor-user-"));
     const f = { dataDir: path.join(userHome, ".fsf") };
     const build = path.join(f.dataDir, "self", "builds", SHA1);
     mkdirSync(path.join(build, "bin"), { recursive: true });
@@ -282,7 +282,7 @@ test(
   "a supervised server whose supervisor is killed outright takes its group down",
   { skip },
   async () => {
-    const userHome = mkdtempSync(path.join(os.tmpdir(), "ade-supervisor-orphan-"));
+    const userHome = mkdtempSync(path.join(os.tmpdir(), "fsf-supervisor-orphan-"));
     const port = await ephemeralPort();
     const bin = fileURLToPath(new URL("../../bin/fsf.mjs", import.meta.url));
     // A stand-in parent: spawn the real bin as a supervised child with IPC, then die.
@@ -327,7 +327,7 @@ test(
   "`ade --stock` runs stock ADE in one process and says the kept changes are off",
   { skip },
   async () => {
-    const userHome = mkdtempSync(path.join(os.tmpdir(), "ade-supervisor-stock-"));
+    const userHome = mkdtempSync(path.join(os.tmpdir(), "fsf-supervisor-stock-"));
     const build = path.join(userHome, ".fsf", "self", "builds", SHA1);
     mkdirSync(path.join(build, "bin"), { recursive: true });
     mkdirSync(path.join(build, ".output", "public"), { recursive: true });

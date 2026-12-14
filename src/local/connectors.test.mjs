@@ -27,7 +27,7 @@ import { codex } from "./adapters/codex.agent.mjs";
 import { connectorServers, registerConnectors } from "./computer-pi-extension.mjs";
 
 function fresh() {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "ade-connectors-"));
+  const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-connectors-"));
   let n = 0;
   const store = createConnectorStore({ dataDir: dir, id: () => `id-${++n}`, now: () => 1000 + n });
   return { dir, store, done: () => rmSync(dir, { recursive: true, force: true }) };
@@ -78,15 +78,15 @@ test("a preset added twice gets a distinct name", async () => {
 test("names: derived, de-duplicated, reserved and duplicate ones are refused", async () => {
   assert.equal(deriveName("My Cool Tool!"), "my_cool_tool");
   assert.equal(deriveName("9 lives"), "mcp_9_lives");
-  assert.equal(deriveName("ADE tools"), "mcp_ade_tools");
+  assert.equal(deriveName("FSF tools"), "mcp_fsf_tools");
   const { store, done } = fresh();
   try {
     const base = { transport: "http", url: "https://example.com/mcp" };
     assert.equal((await store.create({ ...base, label: "Docs" })).name, "docs");
     assert.equal((await store.create({ ...base, label: "Docs" })).name, "docs_2");
     await rejects(store.create({ ...base, label: "X", name: "docs" }), /already exists/);
-    await rejects(store.create({ ...base, label: "X", name: "ade_computer" }), /reserved/);
-    await rejects(store.create({ ...base, label: "X", name: "ade_workspace" }), /reserved/);
+    await rejects(store.create({ ...base, label: "X", name: "fsf_computer" }), /reserved/);
+    await rejects(store.create({ ...base, label: "X", name: "fsf_workspace" }), /reserved/);
     await rejects(store.create({ ...base, label: "X", name: "Bad-Name" }), /lowercase/);
   } finally {
     done();

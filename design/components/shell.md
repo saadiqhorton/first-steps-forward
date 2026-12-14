@@ -4,7 +4,7 @@
 - **Name:** Shell
 - **Category:** ADE / layout
 - **Status:** active
-- **Source:** `src/components/ade/Shell.tsx`
+- **Source:** `src/components/fsf/Shell.tsx`
 
 ## 2. Overview
 - When to use: App chrome wrapping routed project content — top bar, main column, resizable right/bottom docks, dialogs, browser preview host.
@@ -13,7 +13,7 @@
 ## 3. Anatomy
 - `Shell` → `BrowserPreviewProvider` + `ShellInner`
 - TopBar
-- Main column + pixel-sized right or bottom pane, resized by `ResizeHandle` (`src/components/ade/resize/`)
+- Main column + pixel-sized right or bottom pane, resized by `ResizeHandle` (`src/components/fsf/resize/`)
 - Panel collapse handles on seams
 - Persistent pane host DOM for terminal/computer portals
 - Right rail / right pane tabs / processes / agent computer
@@ -36,7 +36,7 @@
 
 ## 7. Code example
 ```tsx
-import { Shell } from "@/components/ade/Shell";
+import { Shell } from "@/components/fsf/Shell";
 
 <Shell>
   <Outlet />

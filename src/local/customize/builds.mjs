@@ -168,7 +168,7 @@ export async function prepareBuild({
   await fs.rm(partial, { recursive: true, force: true });
   await fs.rm(dir, { recursive: true, force: true });
   await fs.mkdir(partial, { recursive: true, mode: 0o700 });
-  const scratch = await fs.mkdtemp(path.join(os.tmpdir(), "ade-build-"));
+  const scratch = await fs.mkdtemp(path.join(os.tmpdir(), "fsf-build-"));
   try {
     const archive = path.join(scratch, "build.tar");
     const made = await run("git", ["archive", "--format=tar", "-o", archive, sha], {

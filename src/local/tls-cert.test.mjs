@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { certFingerprintSha256, ensureCertificate } from "./tls-cert.mjs";
 
-const root = mkdtempSync(path.join(os.tmpdir(), "ade-cert-"));
+const root = mkdtempSync(path.join(os.tmpdir(), "fsf-cert-"));
 process.once("exit", () => rmSync(root, { recursive: true, force: true }));
 let n = 0;
 const fresh = () => path.join(root, `d${n++}`);

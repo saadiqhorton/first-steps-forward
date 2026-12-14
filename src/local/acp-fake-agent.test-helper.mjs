@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Scripted ACP agent for acp.test.mjs and ade-local.acp.test.mjs (not shipped
+// Scripted ACP agent for acp.test.mjs and fsf-local.acp.test.mjs (not shipped
 // behaviour). Environment: FAKE_ACP_SCENARIO picks what session/prompt does;
 // FAKE_ACP_LOG appends every message received, one JSON per line;
 // FAKE_ACP_PROTOCOL, FAKE_ACP_INIT_DELAY_MS, FAKE_ACP_NO_MODES=1, FAKE_ACP_ECHO_STDERR,

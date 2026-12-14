@@ -13,7 +13,7 @@ import { createSessionTurns } from "./session-turns.mjs";
 import { createWorkspaceAssistant } from "./workspace-assistant.mjs";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const dir = mkdtempSync(path.join(os.tmpdir(), "ade-streaming-"));
+const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-streaming-"));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
 const agent = { id: "fake", name: "Fake", installed: true, signedIn: true };
 

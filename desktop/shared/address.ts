@@ -88,12 +88,12 @@ export function displayOf(origin: string): string {
 }
 
 /** The shell renderer's custom scheme, as `URL.protocol` reports it. */
-const SHELL_PROTOCOL = "ade-shell:";
+const SHELL_PROTOCOL = "fsf-shell:";
 
 /**
  * True when `url` is on exactly `origin` (scheme, host and port). Compared field by field:
  * `URL.origin` is the string "null" for opaque origins (file:, data:, and custom schemes such as
- * ade-shell:), so two different opaque URLs would otherwise look equal. Only the app's own
+ * fsf-shell:), so two different opaque URLs would otherwise look equal. Only the app's own
  * shell scheme with a non-empty host is compared that way (`protocol` + `host`).
  */
 export function sameOrigin(url: string, origin: string): boolean {

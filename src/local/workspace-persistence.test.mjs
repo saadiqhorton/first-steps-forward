@@ -19,7 +19,7 @@ const snapshot = (messages) => ({
 });
 
 test("concurrent stale workspace snapshots cannot erase a sent prompt", async () => {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "ade-persistence-"));
+  const dir = await mkdtemp(path.join(os.tmpdir(), "fsf-persistence-"));
   const file = path.join(dir, "workspace.json");
   try {
     const newer = snapshot([message("first", 1), message("sent prompt", 2)]);
@@ -45,7 +45,7 @@ test("concurrent stale workspace snapshots cannot erase a sent prompt", async ()
 });
 
 test("live pending map wins over a stale session snapshot after reconcile", async () => {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "ade-persistence-"));
+  const dir = await mkdtemp(path.join(os.tmpdir(), "fsf-persistence-"));
   const file = path.join(dir, "workspace.json");
   try {
     const settled = {
@@ -79,7 +79,7 @@ test("live pending map wins over a stale session snapshot after reconcile", asyn
 test("reconciliation does not restore sessions for removed projects", async () => {
   const current = { projects: [], sessions: [], processes: [] };
   const saved = snapshot([message("first", 1)]);
-  const dir = await mkdtemp(path.join(os.tmpdir(), "ade-persistence-"));
+  const dir = await mkdtemp(path.join(os.tmpdir(), "fsf-persistence-"));
   const file = path.join(dir, "workspace.json");
   try {
     await saveWorkspace(file, saved);
@@ -91,7 +91,7 @@ test("reconciliation does not restore sessions for removed projects", async () =
 });
 
 test("a stale process cannot restore a removed project or its sessions", async () => {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "ade-persistence-"));
+  const dir = await mkdtemp(path.join(os.tmpdir(), "fsf-persistence-"));
   const file = path.join(dir, "workspace.json");
   try {
     const removed = { projects: [], sessions: [], processes: [], deletedProjects: { p: 5 } };
@@ -127,7 +127,7 @@ test("unsnoozing survives another process's stale snooze", () => {
 });
 
 test("voice choices and session tombstones survive a stale process save", async () => {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "ade-persistence-"));
+  const dir = await mkdtemp(path.join(os.tmpdir(), "fsf-persistence-"));
   const file = path.join(dir, "workspace.json");
   try {
     const current = {
@@ -155,7 +155,7 @@ test("voice choices and session tombstones survive a stale process save", async 
 });
 
 test("mark unread survives another process's stale read and clears on read", async () => {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "ade-persistence-"));
+  const dir = await mkdtemp(path.join(os.tmpdir(), "fsf-persistence-"));
   const file = path.join(dir, "workspace.json");
   const snapshot = (organization) => ({
     projects: [{ id: "p" }],
@@ -192,7 +192,7 @@ test("voice choices survive a merge with another process's older snapshot", () =
 });
 
 test("an untouched file is not read back, and another process's write still is", async () => {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "ade-persistence-"));
+  const dir = await mkdtemp(path.join(os.tmpdir(), "fsf-persistence-"));
   const file = path.join(dir, "workspace.json");
   try {
     const mine = snapshot([message("first", 1)]);
@@ -216,7 +216,7 @@ test("an untouched file is not read back, and another process's write still is",
 });
 
 test("a deletion is applied even when the file is not read back", async () => {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "ade-persistence-"));
+  const dir = await mkdtemp(path.join(os.tmpdir(), "fsf-persistence-"));
   const file = path.join(dir, "workspace.json");
   try {
     const mine = snapshot([message("first", 1)]);
@@ -247,7 +247,7 @@ async function deadPid() {
 }
 
 test("a lock left by a killed ADE does not hold up the next save", async () => {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "ade-persistence-"));
+  const dir = await mkdtemp(path.join(os.tmpdir(), "fsf-persistence-"));
   const file = path.join(dir, "workspace.json");
   try {
     const state = snapshot([message("first", 1)]);
@@ -280,7 +280,7 @@ test("a lock is never taken from a running process, another computer, or a later
     ["a different lock", (identity) => ({ pid, lock: `${identity}0` })],
     ["nonsense", () => ({ pid: "x" })],
   ]) {
-    const dir = await mkdtemp(path.join(os.tmpdir(), "ade-persistence-"));
+    const dir = await mkdtemp(path.join(os.tmpdir(), "fsf-persistence-"));
     const file = path.join(dir, "workspace.json");
     try {
       const state = snapshot([message("first", 1)]);

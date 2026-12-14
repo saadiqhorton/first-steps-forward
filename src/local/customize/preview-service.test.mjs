@@ -7,7 +7,7 @@ import path from "node:path";
 import { seedPreview } from "./preview.mjs";
 import { callApi } from "../api-request.test-helper.mjs";
 
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-preview-service-"));
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-preview-service-"));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 // Do not discover or execute any installed agent CLIs in this test.
@@ -19,7 +19,7 @@ for (const key of Object.keys(process.env)) {
     delete process.env[key];
 }
 await seedPreview(home);
-const { handle, start } = await import("../ade-local.mjs");
+const { handle, start } = await import("../fsf-local.mjs");
 await start();
 test.after(() => rmSync(home, { recursive: true, force: true }));
 

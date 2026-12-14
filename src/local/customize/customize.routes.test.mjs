@@ -1,4 +1,4 @@
-// /api/customize end to end through ade-local's router, with a scripted codex
+// /api/customize end to end through fsf-local's router, with a scripted codex
 // stand-in on PATH, a seeded private copy and HOME in a temp dir.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -9,7 +9,7 @@ import { tempDir, git, makeStockRepo } from "./fixture.test-helper.mjs";
 
 const skip = process.platform === "win32" ? "the fake CLIs are POSIX shell shims" : false;
 const FAKE = fileURLToPath(new URL("../cli-fake-agent.test-helper.mjs", import.meta.url));
-const home = tempDir("ade-customize-routes-");
+const home = tempDir("fsf-customize-routes-");
 mkdirSync(path.join(home, ".fsf"), { mode: 0o700 });
 const binDir = path.join(home, "bin");
 mkdirSync(binDir);
@@ -80,13 +80,13 @@ process.env.PATH = `${binDir}${path.delimiter}${process.env.PATH}`;
 
 const {
   handle,
-  start: startAde,
+  start: startFsf,
   setListenAddress,
   _setAgentsForTest,
-} = await import("../ade-local.mjs");
+} = await import("../fsf-local.mjs");
 const { callApi } = await import("../api-request.test-helper.mjs");
 _setAgentsForTest(agents);
-await startAde();
+await startFsf();
 setListenAddress({ address: "127.0.0.1", family: "IPv4", port: 3000 });
 
 const call = async (urlPath, body, method) => {
@@ -171,7 +171,7 @@ test(
     assert.equal(early.status, 409);
 
     const boot = (await call("/api/bootstrap")).json;
-    assert.ok(!boot.projects.some((p) => p.id === "ade-self"));
+    assert.ok(!boot.projects.some((p) => p.id === "fsf-self"));
     assert.ok(!boot.sessions.some((s) => s.id === change.sessionId));
     const inbox = await call("/api/workspace/inbox?includeCompleted=1&includeSnoozed=1");
     assert.equal(inbox.status, 200);

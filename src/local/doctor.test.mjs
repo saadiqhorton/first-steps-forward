@@ -12,7 +12,7 @@ test("Node support check follows the package engine floor", () => {
 });
 
 test("doctor reports core checks without writing the ADE data directory", async () => {
-  const temp = await mkdtemp(path.join(os.tmpdir(), "ade-doctor-test-"));
+  const temp = await mkdtemp(path.join(os.tmpdir(), "fsf-doctor-test-"));
   const dataDir = path.join(temp, ".fsf");
   try {
     const checks = await runDoctor({
@@ -38,7 +38,7 @@ test("doctor reports core checks without writing the ADE data directory", async 
 });
 
 test("doctor explains missing optional terminal support", async () => {
-  const temp = await mkdtemp(path.join(os.tmpdir(), "ade-doctor-terminal-test-"));
+  const temp = await mkdtemp(path.join(os.tmpdir(), "fsf-doctor-terminal-test-"));
   try {
     const checks = await runDoctor({
       dataDir: temp,

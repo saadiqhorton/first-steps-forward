@@ -23,7 +23,7 @@ export function serveHello(req, res, { pairing = false, fingerprint = null } = {
   }
   res.setHeader("cache-control", "no-store");
   return json(res, 200, {
-    ade: true,
+    fsf: true,
     name: os.hostname(),
     version,
     pairing,

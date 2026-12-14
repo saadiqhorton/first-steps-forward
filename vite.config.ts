@@ -1,8 +1,8 @@
 // The Lovable preset supplies TanStack Start, React, Tailwind, and aliases.
 // ADE builds a single-page app: `npm start` (src/local/server.mjs) serves its
 // shell and assets next to the local API, and `npm run dev` mounts that API on
-// Vite's server through adeLocalApi(). This file and src/local/server.mjs are
-// the only importers of ade-local.mjs, which keeps it out of Lovable's bundle.
+// Vite's server through fsfLocalApi(). This file and src/local/server.mjs are
+// the only importers of fsf-local.mjs, which keeps it out of Lovable's bundle.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { isLoopbackHost } from "./src/local/bind-host.mjs";
 import { DEFAULT_PORT } from "./src/shared/runtime-contract.mjs";
@@ -14,13 +14,13 @@ const isLovableSandbox =
   process.env["LOVABLE_SANDBOX"] === "1" || Boolean(process.env["DEV_SERVER__PROJECT_PATH"]);
 const localPlugins = isLovableSandbox
   ? []
-  : [(await import("./src/local/ade-local.mjs")).adeLocalApi()];
+  : [(await import("./src/local/fsf-local.mjs")).fsfLocalApi()];
 
 export default defineConfig({
   plugins: [
     ...localPlugins,
     {
-      name: "ade-local-vite-server",
+      name: "fsf-local-vite-server",
       enforce: "post",
       config(config, env) {
         if (env.command !== "serve") return;
@@ -40,7 +40,7 @@ export default defineConfig({
           cacheDir: path.resolve(
             config.root ?? process.cwd(),
             "node_modules/.vite",
-            `ade-${port || process.pid}`,
+            `fsf-${port || process.pid}`,
           ),
         };
       },

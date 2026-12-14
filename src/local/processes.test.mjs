@@ -9,7 +9,7 @@ import path from "node:path";
 
 import { createDevServers } from "./dev-server.mjs";
 
-const home = realpathSync(mkdtempSync(path.join(os.tmpdir(), "ade-processes-")));
+const home = realpathSync(mkdtempSync(path.join(os.tmpdir(), "fsf-processes-")));
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
 mkdirSync(path.join(home, ".fsf"), { mode: 0o700 });
 process.env.HOME = home;
@@ -154,7 +154,7 @@ writeFileSync(
 );
 
 const { callApi } = await import("./api-request.test-helper.mjs");
-const { handle, start, _setProcessStatusForTest, stop } = await import("./ade-local.mjs");
+const { handle, start, _setProcessStatusForTest, stop } = await import("./fsf-local.mjs");
 await start();
 const url = (suffix) => `http://127.0.0.1:3100${suffix}`;
 const json = async (response) => ({ status: response.status, body: await response.json() });
@@ -164,7 +164,7 @@ test("lists this project's processes with their addresses and line counts", asyn
     await callApi(handle, { url: url("/api/projects/p-1/processes") }),
   );
   assert.equal(status, 200);
-  assert.deepEqual(body.ade, { app: null, unmanaged: [] }, "no listen address in this harness");
+  assert.deepEqual(body.fsf, { app: null, unmanaged: [] }, "no listen address in this harness");
   assert.deepEqual(
     body.processes.map((proc) => proc.id),
     ["p-preview", "p-watcher"],

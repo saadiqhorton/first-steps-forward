@@ -1,24 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import type { AgentSelection } from "@/components/ade/AgentPicker";
-import { Composer } from "@/components/ade/Composer";
-import { ChangeActions } from "@/components/ade/customize/ChangeActions";
-import { ChangeConversation } from "@/components/ade/customize/ChangeConversation";
-import { ChangeHeader } from "@/components/ade/customize/ChangeHeader";
-import { ChangePanel, usePanelTab } from "@/components/ade/customize/ChangePanel";
-import { CustomizeFrame, CustomizeGate } from "@/components/ade/customize/CustomizeGate";
-import { paneVisibility, useCustomizePane } from "@/components/ade/customize/paneContext";
-import { checkLabel } from "@/components/ade/customize/customizeText";
+import type { AgentSelection } from "@/components/fsf/AgentPicker";
+import { Composer } from "@/components/fsf/Composer";
+import { ChangeActions } from "@/components/fsf/customize/ChangeActions";
+import { ChangeConversation } from "@/components/fsf/customize/ChangeConversation";
+import { ChangeHeader } from "@/components/fsf/customize/ChangeHeader";
+import { ChangePanel, usePanelTab } from "@/components/fsf/customize/ChangePanel";
+import { CustomizeFrame, CustomizeGate } from "@/components/fsf/customize/CustomizeGate";
+import { paneVisibility, useCustomizePane } from "@/components/fsf/customize/paneContext";
+import { checkLabel } from "@/components/fsf/customize/customizeText";
 import {
   CUSTOMIZE_KEY,
   NEEDS_YOU,
   previewRunning,
   type Change,
   type CustomizeState,
-} from "@/lib/ade/customizeApi";
-import { saveComposerDraft } from "@/lib/ade/browser/composerFeedback";
-import { useAde, useSession } from "@/lib/ade/store";
+} from "@/lib/fsf/customizeApi";
+import { saveComposerDraft } from "@/lib/fsf/browser/composerFeedback";
+import { useFsf, useSession } from "@/lib/fsf/store";
 
 export const Route = createFileRoute("/workspace/customize/$changeId")({
   component: ChangeRoute,
@@ -107,7 +107,7 @@ function ChangeView({ change, state }: { change: Change; state: CustomizeState }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [expanded, setExpanded]);
-  const { steer } = useAde();
+  const { steer } = useFsf();
   const client = useQueryClient();
   const session = useSession(change.sessionId);
   const [selection, setSelection] = useState<AgentSelection | null>(null);

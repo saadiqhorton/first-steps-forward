@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-bootstrap-refresh-"));
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-bootstrap-refresh-"));
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
 const projectPath = path.join(home, "project");
 mkdirSync(path.join(home, ".fsf"), { recursive: true });
@@ -73,7 +73,7 @@ const {
   _getProjectForTest,
   _refreshBootstrapInBackgroundForTest,
   _eventHubForTest,
-} = await import("./ade-local.mjs");
+} = await import("./fsf-local.mjs");
 const { callApi } = await import("./api-request.test-helper.mjs");
 await start();
 

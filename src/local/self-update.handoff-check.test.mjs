@@ -39,7 +39,7 @@ test("self-update handoff check pins TLA+ 1.7.4 by URL and SHA-256 and scratches
   assert.match(script, /spawn\(bin, args/);
   assert.match(script, /child\.kill\("SIGKILL"\)/);
   assert.match(script, /AbortSignal\.timeout/);
-  assert.doesNotMatch(script, /from ["'][^"']*ade-local/);
+  assert.doesNotMatch(script, /from ["'][^"']*fsf-local/);
   assert.doesNotMatch(script, /from ["'][^"']*spawn\.mjs/);
   assert.doesNotMatch(script, /\bos\.tmpdir\(/);
   assert.doesNotMatch(script, /["']\/tmp["']/);

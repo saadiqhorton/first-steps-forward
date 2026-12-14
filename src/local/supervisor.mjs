@@ -79,7 +79,7 @@ const alive = (pid) => {
  *   `announced`: ADE's links were printed already (a hand-off), so children start quiet.
  * @returns {{ done: Promise<number>, stop: (signal?: NodeJS.Signals) => Promise<void>, pid: () => number | undefined }}
  */
-export function superviseAde({
+export function superviseFsf({
   dataDir,
   stockBin,
   port,

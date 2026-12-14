@@ -1,4 +1,4 @@
-// The ADE password (ADR 0006). `ade password` registers an OPAQUE record in `<dataDir>/pairing.json`;
+// The ADE password (ADR 0006). `fsf password` registers an OPAQUE record in `<dataDir>/pairing.json`;
 // ADE Desktop proves the password against it over TLS (`POST /api/pair/start` and `/finish`) and
 // receives a device key sealed under the OPAQUE session key. The password is never stored or sent.
 //
@@ -319,7 +319,7 @@ export function createPairing({
       if (!record)
         return {
           status: 404,
-          body: { error: "Pairing is off here. Run `ade password` on the server." },
+          body: { error: "Pairing is off here. Run `fsf password` on the server." },
         };
       try {
         const opaque = await loadOpaque();

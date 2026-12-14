@@ -1,6 +1,6 @@
 // The production ADE server: one node:http listener for the built UI, the
 // local API, and the agent-browser stream. `npm run dev` mounts the same API
-// and stream on Vite's server instead (adeLocalApi in ade-local.mjs).
+// and stream on Vite's server instead (fsfLocalApi in fsf-local.mjs).
 import { createReadStream, promises as fs } from "node:fs";
 import { promisify } from "node:util";
 import { constants, brotliCompress, gzip } from "node:zlib";
@@ -15,7 +15,7 @@ import {
   setTlsFingerprint,
   signInFromLink,
   start,
-} from "./ade-local.mjs";
+} from "./fsf-local.mjs";
 import { isLoopbackHost } from "./bind-host.mjs";
 import { ensureCertificate } from "./tls-cert.mjs";
 import { createTlsPortServer } from "./tls-port.mjs";
@@ -45,14 +45,14 @@ const TYPES = {
 
 /**
  * Starts ADE: loads the workspace, then listens. Resolves once listening.
- * Bound to anything but loopback (`ade --remote`, `--host`), the same port also answers TLS with
+ * Bound to anything but loopback (`fsf --remote`, `--host`), the same port also answers TLS with
  * ADE's own certificate (ADR 0006); a loopback-only ADE stays plain HTTP. `tls` forces either.
  * @param {{ host?: string, port?: number, staticDir: string, tls?: boolean }} options
  *   `staticDir` is the SPA build's client directory (assets plus the shell HTML).
  * @returns {Promise<import("node:net").Server & { closeAllConnections: () => void }>}
  *   plain `http.Server` when loopback-only
  */
-export async function startAdeServer({
+export async function startFsfServer({
   host = "127.0.0.1",
   port = DEFAULT_PORT,
   staticDir,

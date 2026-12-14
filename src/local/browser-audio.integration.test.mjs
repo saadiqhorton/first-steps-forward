@@ -16,7 +16,7 @@ test(
   "full Chromium controls actual per-tab audio without modifying page media",
   { skip: !existsSync(executablePath) },
   async (t) => {
-    const directory = await mkdtemp(path.join(os.tmpdir(), "ade-audio-test-"));
+    const directory = await mkdtemp(path.join(os.tmpdir(), "fsf-audio-test-"));
     const context = await chromium.launchPersistentContext(directory, {
       executablePath,
       headless: true,

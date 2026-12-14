@@ -6,7 +6,7 @@
 // Stopping for good (POST /api/shutdown) goes through setStopper() the same way.
 
 /** The IPC message a supervised ADE sends to be restarted on the current version. */
-export const RESTART_MESSAGE = { type: "ade:restart" };
+export const RESTART_MESSAGE = { type: "fsf:restart" };
 
 /** @type {import("./customize/switch.mjs").LauncherInfo | null} */
 let registered = null;
@@ -34,7 +34,7 @@ export function currentLauncher(env = process.env, proc = process) {
 }
 
 /** The IPC message a supervised ADE sends to stop for good (POST /api/shutdown). */
-export const STOP_MESSAGE = { type: "ade:stop" };
+export const STOP_MESSAGE = { type: "fsf:stop" };
 
 /** @type {(() => Promise<void> | void) | null} */
 let stopper = null;

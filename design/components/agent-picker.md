@@ -5,7 +5,7 @@
 - **Name:** AgentPicker
 - **Category:** ADE / overlay
 - **Status:** active
-- **Source:** `src/components/ade/AgentPicker.tsx`
+- **Source:** `src/components/fsf/AgentPicker.tsx`
 
 ## 2. Overview
 

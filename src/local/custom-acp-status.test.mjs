@@ -4,7 +4,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:f
 import os from "node:os";
 import path from "node:path";
 
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-custom-acp-status-home-"));
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-custom-acp-status-home-"));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 test.after(() => rmSync(home, { recursive: true, force: true }));
@@ -14,7 +14,7 @@ const { adapters } = await import("./adapters/index.mjs");
 const { createAgentStatus } = await import("./agent-status.mjs");
 
 test("custom ACP harnesses are ready from PATH without --version", async () => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "ade-custom-acp-status-"));
+  const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-custom-acp-status-"));
   const binDir = path.join(dir, "bin");
   mkdirSync(binDir);
   const bin = path.join(binDir, "myacp");

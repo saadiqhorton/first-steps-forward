@@ -40,8 +40,8 @@ function serve(t, projectPath) {
 }
 
 test("a workspace page opens in the browser with its assets, but project secrets do not", async (t) => {
-  const root = await mkdtemp(path.join(os.tmpdir(), "ade-preview-file-"));
-  const outside = await mkdtemp(path.join(os.tmpdir(), "ade-preview-outside-"));
+  const root = await mkdtemp(path.join(os.tmpdir(), "fsf-preview-file-"));
+  const outside = await mkdtemp(path.join(os.tmpdir(), "fsf-preview-outside-"));
   await mkdir(path.join(root, "docs"));
   await writeFile(
     path.join(root, "docs", "index.html"),

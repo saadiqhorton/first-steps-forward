@@ -63,7 +63,7 @@ test("organization inbox preserves read, pin, snooze and bulk completion safegua
 });
 
 test("project discovery returns canonical folder paths and settings reject stale revisions", async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), "ade-discover-"));
+  const root = await mkdtemp(path.join(os.tmpdir(), "fsf-discover-"));
   try {
     await mkdir(path.join(root, "repo"));
     const state = {

@@ -2,21 +2,21 @@ import { useCallback, useEffect, useRef, useState, lazy, Suspense } from "react"
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { X } from "lucide-react";
-import { FilesExplorer } from "@/components/ade/files/FilesExplorer";
-import { FilesHome } from "@/components/ade/files/FilesHome";
-import { clearEditorDraft, listDirtyDraftPaths } from "@/components/ade/files/editorDrafts";
-import { createEditorFile, deleteEditorFile } from "@/lib/ade/editorApi";
-import { editorFileIcon } from "@/components/ade/files/editorIcons";
-import { MediaTab } from "@/components/ade/files/MediaTab";
+import { FilesExplorer } from "@/components/fsf/files/FilesExplorer";
+import { FilesHome } from "@/components/fsf/files/FilesHome";
+import { clearEditorDraft, listDirtyDraftPaths } from "@/components/fsf/files/editorDrafts";
+import { createEditorFile, deleteEditorFile } from "@/lib/fsf/editorApi";
+import { editorFileIcon } from "@/components/fsf/files/editorIcons";
+import { MediaTab } from "@/components/fsf/files/MediaTab";
 import { mediaKindOf } from "@/shared/media-types.mjs";
-import { askConfirm } from "@/lib/ade/userNotices";
-import { ResizeHandle } from "@/components/ade/resize/ResizeHandle";
-import { paneBounds } from "@/components/ade/resize/resizeMath.mjs";
-import { useElementSize, useResizablePane } from "@/components/ade/resize/useResizablePane";
+import { askConfirm } from "@/lib/fsf/userNotices";
+import { ResizeHandle } from "@/components/fsf/resize/ResizeHandle";
+import { paneBounds } from "@/components/fsf/resize/resizeMath.mjs";
+import { useElementSize, useResizablePane } from "@/components/fsf/resize/useResizablePane";
 import { pageTitle } from "@/shared/product-name.mjs";
 
 const FileTab = lazy(() =>
-  import("@/components/ade/files/FileTab").then((module) => ({ default: module.FileTab })),
+  import("@/components/fsf/files/FileTab").then((module) => ({ default: module.FileTab })),
 );
 
 export const Route = createFileRoute("/p/$projectId/files")({

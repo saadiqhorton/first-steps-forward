@@ -4,7 +4,7 @@
 - **Name:** Tabs
 - **Category:** UI / navigation
 - **Status:** active
-- **Source:** `src/components/ui/tabs.tsx` (Radix Tabs), `src/components/ade/SectionTabs.tsx`, `src/components/ade/RightPaneTabs.tsx`
+- **Source:** `src/components/ui/tabs.tsx` (Radix Tabs), `src/components/fsf/SectionTabs.tsx`, `src/components/fsf/RightPaneTabs.tsx`
 
 ## 2. Overview
 - Three jobs, three primitives (do not mix):

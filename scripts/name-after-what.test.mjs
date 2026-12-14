@@ -12,7 +12,7 @@ const SCRIPTS = path.join(REPO, "scripts");
 /** @param {string} name */
 export function isHowNamedScript(name) {
   const base = path.basename(name);
-  // Skills under .agents/.cursor may be verify-ade-*; product runners in scripts/ are not.
+  // Skills under .agents/.cursor may be verify-fsf-*; product runners in scripts/ are not.
   if (/^verify-/i.test(base)) return true;
   if (/^formal[-.]/i.test(base)) return true;
   if (/^verify-formal/i.test(base)) return true;

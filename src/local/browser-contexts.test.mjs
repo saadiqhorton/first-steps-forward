@@ -61,7 +61,7 @@ process.once("exit", () => {
 });
 
 function setup(options = {}) {
-  const profilesDir = mkdtempSync(path.join(os.tmpdir(), "ade-browser-profiles-"));
+  const profilesDir = mkdtempSync(path.join(os.tmpdir(), "fsf-browser-profiles-"));
   profilesDirs.push(profilesDir);
   const launcher = fakeLauncher(options);
   const contexts = createBrowserContexts({

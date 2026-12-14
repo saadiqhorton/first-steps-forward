@@ -14,17 +14,17 @@ export const sandboxDisabled = (env) => env.FSF_BROWSER_SANDBOX === "0";
 
 /** Set on Ubuntu 23.10+: unprivileged user namespaces need an AppArmor profile. */
 const USERNS_RESTRICTION = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns";
-export const APPARMOR_PROFILE_PATH = "/etc/apparmor.d/ade-chrome-headless-shell";
+export const APPARMOR_PROFILE_PATH = "/etc/apparmor.d/fsf-chrome-headless-shell";
 
 /** Modelled on the profile Ubuntu ships for Google Chrome; `unconfined` adds nothing beyond `userns`. */
 export const APPARMOR_PROFILE = `# Written by \`${SETUP_COMMAND}\`: lets FSF's headless browser use Chrome's sandbox.
 abi <abi/4.0>,
 include <tunables/global>
 
-profile ade-chrome-headless-shell /**/tools/chrome-headless-shell/*/*/chrome-headless-shell flags=(unconfined) {
+profile fsf-chrome-headless-shell /**/tools/chrome-headless-shell/*/*/chrome-headless-shell flags=(unconfined) {
   userns,
 
-  include if exists <local/ade-chrome-headless-shell>
+  include if exists <local/fsf-chrome-headless-shell>
 }
 `;
 

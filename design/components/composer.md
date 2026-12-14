@@ -5,7 +5,7 @@
 - **Name:** Composer
 - **Category:** ADE / input
 - **Status:** active
-- **Source:** `src/components/ade/Composer.tsx` (+ attachments/suggestions siblings)
+- **Source:** `src/components/fsf/Composer.tsx` (+ attachments/suggestions siblings)
 
 ## 2. Overview
 
@@ -22,7 +22,7 @@
   a new task with that observable outcome
 - Footer: agent chip (opens `AgentPicker`), branch label, tool buttons, send / send-later / send-now
 - The agent chip subtitle is `model · effort`, plus a short permission label when the permission is not `plan` (for example `· Auto-approve`), so a writable mode is visible while the picker is closed
-- Dictation (`DictationControl`, in the tool group after attach): mic toggle (`aria-pressed`, "Start dictation" / "Stop dictation"; listening = `bg-amber/15 text-amber` + `animate-pulse-soft` dot) and a chevron `DropdownMenu` with a radio group of mics ("System default" + connected mics), an "Allow microphone access" item while names are hidden, and a note when the saved mic is unplugged. The chevron is hidden when the browser can't dictate; the mic button always shows and explains why on click. Logic: `src/lib/ade/dictation/`
+- Dictation (`DictationControl`, in the tool group after attach): mic toggle (`aria-pressed`, "Start dictation" / "Stop dictation"; listening = `bg-amber/15 text-amber` + `animate-pulse-soft` dot) and a chevron `DropdownMenu` with a radio group of mics ("System default" + connected mics), an "Allow microphone access" item while names are hidden, and a note when the saved mic is unplugged. The chevron is hidden when the browser can't dictate; the mic button always shows and explains why on click. Logic: `src/lib/fsf/dictation/`
 - Dictation status strip (`role="status"` for listening/info, `role="alert"` + `text-danger` for failures)
 - Optional error alert strip
 
@@ -52,7 +52,7 @@
 ## 7. Code example
 
 ```tsx
-import { Composer } from "@/components/ade/Composer";
+import { Composer } from "@/components/fsf/Composer";
 
 <Composer
   mode="follow-up"

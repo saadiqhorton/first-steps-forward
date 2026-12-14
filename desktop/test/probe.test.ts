@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import test from "node:test";
-import { isAdeTitle, probeFsf, titleOf } from "../main/probe.ts";
+import { isFsfTitle, probeFsf, titleOf } from "../main/probe.ts";
 import { deadPort, startFixture } from "./fixtures/fsf-fixture.ts";
 
 test("an HTML page titled First Steps Forward is FSF (auth or not; the page is public)", async () => {
@@ -64,7 +64,7 @@ test("a server with no /api/hello (404 or 401) falls back to the page-title prob
 
 test("a hello that isn't FSF's (ade not true, or not JSON) doesn't make it FSF", async () => {
   for (const body of [
-    JSON.stringify({ ade: false, name: "x" }),
+    JSON.stringify({ fsf: false, name: "x" }),
     "<title>Router</title>",
     "{broken",
   ]) {
@@ -137,8 +137,8 @@ test("title parsing matches the product's own rule", () => {
     titleOf("<html><TITLE data-x> Project home —\n First Steps Forward </TITLE>"),
     "Project home — First Steps Forward",
   );
-  assert.equal(isAdeTitle("Agents · First Steps Forward"), true);
-  assert.equal(isAdeTitle("Agents — ADE"), false, "the old name is not this product any more");
-  assert.equal(isAdeTitle("Vite App"), false);
+  assert.equal(isFsfTitle("Agents · First Steps Forward"), true);
+  assert.equal(isFsfTitle("Agents — ADE"), false, "the old name is not this product any more");
+  assert.equal(isFsfTitle("Vite App"), false);
   assert.equal(titleOf("no title"), "");
 });

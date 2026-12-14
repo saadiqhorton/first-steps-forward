@@ -52,11 +52,11 @@ async function open(opts: { engine?: "fake" | "real"; root?: string; mic?: boole
 test("a server view's page gets the speech bridge and nothing else from FSF Desktop", async () => {
   const page = await open();
   const exposed = await page.evaluate(() => ({
-    top: Object.keys((window as unknown as { adeDesktop: object }).adeDesktop),
-    speech: Object.keys((window as unknown as { adeDesktop: { speech: object } }).adeDesktop.speech).sort(),
-    frozen: Object.isFrozen((window as unknown as { adeDesktop: { speech: object } }).adeDesktop.speech),
+    top: Object.keys((window as unknown as { fsfDesktop: object }).fsfDesktop),
+    speech: Object.keys((window as unknown as { fsfDesktop: { speech: object } }).fsfDesktop.speech).sort(),
+    frozen: Object.isFrozen((window as unknown as { fsfDesktop: { speech: object } }).fsfDesktop.speech),
     node: [typeof (window as unknown as { require?: unknown }).require, typeof (window as unknown as { process?: unknown }).process],
-    shellApi: typeof (window as unknown as { adeDesktop: { getState?: unknown } }).adeDesktop.getState,
+    shellApi: typeof (window as unknown as { fsfDesktop: { getState?: unknown } }).fsfDesktop.getState,
   }));
   expect(exposed.top).toEqual(["speech"]);
   expect(exposed.speech).toEqual(["abort", "begin", "cancelDownload", "download", "end", "onEvent", "onStatus", "push", "status"]);
@@ -104,7 +104,7 @@ test("first use: the model is absent with its size; a script alone can't start t
     .poll(async () => (await cdp.send("Runtime.evaluate", { expression: "navigator.userActivation.isActive", returnByValue: true, userGesture: false })).result.value, { timeout: 15_000 })
     .toBe(false);
   const { result } = await cdp.send("Runtime.evaluate", {
-    expression: "window.adeDesktop.speech.download()",
+    expression: "window.fsfDesktop.speech.download()",
     awaitPromise: true,
     returnByValue: true,
     userGesture: false,
@@ -174,7 +174,7 @@ test("dictation end to end: the page's microphone audio reaches the recognizer a
   expect(state.micLabel).toMatch(/fake/i);
   // The recognizer heard the fixture's audio, 16 kHz, through the page's own capture.
   const heard = await l!.app.evaluate(() => {
-    const api = (globalThis as unknown as { __adeDesktop: { speechSessions(): { samples: number; audible: number; aborted: boolean }[] } }).__adeDesktop;
+    const api = (globalThis as unknown as { __fsfDesktop: { speechSessions(): { samples: number; audible: number; aborted: boolean }[] } }).__fsfDesktop;
     return api.speechSessions();
   });
   expect(heard).toHaveLength(1);
@@ -188,11 +188,11 @@ test("hiding the server's view ends its dictation session, so it can't hold the 
   await expect.poll(async () => (await lastStatus(page))?.state).toBe("ready");
   await page.locator("#dictate").click();
   await expect.poll(async () => (await speech(page)).events.includes("start"), { timeout: 15_000 }).toBe(true);
-  await l!.shell.evaluate(() => (window as unknown as { adeDesktop: { home(): Promise<void> } }).adeDesktop.home());
+  await l!.shell.evaluate(() => (window as unknown as { fsfDesktop: { home(): Promise<void> } }).fsfDesktop.home());
   await expect
     .poll(() =>
       l!.app.evaluate(() => {
-        const api = (globalThis as unknown as { __adeDesktop: { speechSessions(): { aborted: boolean }[] } }).__adeDesktop;
+        const api = (globalThis as unknown as { __fsfDesktop: { speechSessions(): { aborted: boolean }[] } }).__fsfDesktop;
         return api.speechSessions().map((x) => x.aborted);
       }),
     )

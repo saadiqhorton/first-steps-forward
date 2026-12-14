@@ -6,7 +6,7 @@ import path from "node:path";
 import { createSessionTurns } from "./session-turns.mjs";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const dir = mkdtempSync(path.join(os.tmpdir(), "ade-delivery-"));
+const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-delivery-"));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
 
 async function until(check, label = "condition") {

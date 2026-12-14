@@ -1,6 +1,6 @@
-// "Is it FSF?" Newer servers answer the public GET /api/hello ({ ade: true, name, version,
+// "Is it FSF?" Newer servers answer the public GET /api/hello ({ fsf: true, name, version,
 // pairing, tls }). Older ones return 404 or 401 there, so the probe falls back to the page
-// rule FSF itself uses to recognise other FSF instances (src/local/ade-self.mjs): GET /
+// rule FSF itself uses to recognise other FSF instances (src/local/fsf-self.mjs): GET /
 // serves an HTML page whose title names the product (src/shared/product-name.mjs). The page
 // is public; FSF's API needs sign-in.
 import { isProductTitle } from "../../src/shared/product-name.mjs";
@@ -34,7 +34,7 @@ export function titleOf(html: string): string {
 }
 
 /** Does this page title name this product? The rule is shared with src/shared/product-name.mjs. */
-export function isAdeTitle(title: string): boolean {
+export function isFsfTitle(title: string): boolean {
   return isProductTitle(title);
 }
 
@@ -86,7 +86,7 @@ export async function probeFsf(origin: string, { timeoutMs = PROBE_TIMEOUT_MS, f
     const html = response.ok && /html/i.test(type) ? await readCapped(response) : "";
     if (!html) await response.body?.cancel().catch(() => undefined);
     const title = titleOf(html);
-    if (response.status === 200 && isAdeTitle(title)) return { kind: "fsf", title, hello: null };
+    if (response.status === 200 && isFsfTitle(title)) return { kind: "fsf", title, hello: null };
     return { kind: "not-fsf", status: response.status, title };
   } catch (error) {
     return { kind: "unreachable", reason: (error as Error).message };

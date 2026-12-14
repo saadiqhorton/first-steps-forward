@@ -14,7 +14,7 @@ import {
 } from "./remote.mjs";
 
 const tmp = () => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "ade-remote-"));
+  const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-remote-"));
   test.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 };

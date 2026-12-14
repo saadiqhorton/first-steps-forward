@@ -8,7 +8,7 @@ import path from "node:path";
 import { runCommand } from "./spawn.mjs";
 import { tempDir, git } from "./customize/fixture.test-helper.mjs";
 
-const home = tempDir("ade-selfgit-home-");
+const home = tempDir("fsf-selfgit-home-");
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 const { createSelfUpdate } = await import("./self-update.mjs");
@@ -20,7 +20,7 @@ const write = (dir, rel, text) => {
 
 /** A bare remote, the ADE checkout (a clone), and a second clone to push new commits from. */
 function repos() {
-  const base = tempDir("ade-selfgit-");
+  const base = tempDir("fsf-selfgit-");
   const remote = path.join(base, "remote.git");
   git(base, "init", "-q", "--bare", "-b", "main", remote);
   const clone = (name) => {

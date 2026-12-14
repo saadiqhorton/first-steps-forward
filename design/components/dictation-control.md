@@ -4,7 +4,7 @@
 - **Name:** DictationControl
 - **Category:** ADE / composer
 - **Status:** active
-- **Source:** `src/components/ade/DictationControl.tsx`
+- **Source:** `src/components/fsf/DictationControl.tsx`
 
 ## 2. Overview
 - Mic toggle plus microphone picker in the composer tool group.

@@ -162,7 +162,7 @@ export function createSwitch(ctx, { launcher, poll = 1000, buildTimeout = 600_00
       if (!info.restart)
         throw new CustomizeError(
           409,
-          `Restart FSF to use your changes: stop it and run \`${info.command ?? "ade"}\`.`,
+          `Restart FSF to use your changes: stop it and run \`${info.command ?? "fsf"}\`.`,
         );
       const status = sw().status ?? "idle";
       if (["waiting", "restarting"].includes(status)) return sw();
@@ -209,7 +209,7 @@ export function createSwitch(ctx, { launcher, poll = 1000, buildTimeout = 600_00
         ...sw(),
         status: sw().status ?? "idle",
         launcher: !!info.restart,
-        ...(info.restart ? {} : { command: info.command ?? "ade" }),
+        ...(info.restart ? {} : { command: info.command ?? "fsf" }),
       };
     },
 

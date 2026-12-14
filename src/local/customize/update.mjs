@@ -150,7 +150,7 @@ export function createUpdater(ctx) {
   async function importStock(stockInfo) {
     await fs.mkdir(paths.update, { recursive: true, mode: 0o700 });
     await ctx.git.must(["worktree", "add", "--detach", work, "stock"]);
-    const scratch = await fs.mkdtemp(path.join(os.tmpdir(), "ade-update-"));
+    const scratch = await fs.mkdtemp(path.join(os.tmpdir(), "fsf-update-"));
     try {
       await exportStock(stockInfo, scratch, { run: ctx.run });
       for (const name of await fs.readdir(work)) {
@@ -202,7 +202,7 @@ export function createUpdater(ctx) {
       path: work,
     };
     const existing = projects.find((project) => project.id === SELF_UPDATE_PROJECT_ID);
-    if (existing) Object.assign(existing, { hidden: true, kind: "ade-self", path: work });
+    if (existing) Object.assign(existing, { hidden: true, kind: "fsf-self", path: work });
     else projects.push(record);
     if (ctx.appState.deletedProjects) delete ctx.appState.deletedProjects[SELF_UPDATE_PROJECT_ID];
     await ctx.saveApp();
@@ -218,7 +218,7 @@ export function createUpdater(ctx) {
     if (session) {
       const done = wait(session.id);
       await ctx.deps.sendMessage(session, text, {
-        kind: "ade",
+        kind: "fsf",
         text: `FSF asked the agent to try again (attempt ${attempt} of ${MAX_FIX_ATTEMPTS})`,
         references: [],
       });

@@ -190,7 +190,7 @@ export async function startFixture(opts: FixtureOptions = {}): Promise<Fixture> 
       res.writeHead(200, { "content-type": "application/json" });
       return res.end(
         JSON.stringify({
-          ade: true,
+          fsf: true,
           name: hello.name ?? name,
           version: hello.version ?? opts.update?.version ?? "0.1.17",
           pairing: hello.pairing ?? false,

@@ -5,7 +5,7 @@
 - **Name:** ComposerAttachments
 - **Category:** ADE / composer
 - **Status:** active
-- **Source:** `src/components/ade/ComposerAttachments.tsx`
+- **Source:** `src/components/fsf/ComposerAttachments.tsx`
 
 ## 2. Overview
 

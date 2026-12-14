@@ -3,26 +3,26 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { AnimatePresence } from "motion/react";
-import { MotionItem, MotionPane } from "@/components/ade/motion";
+import { MotionItem, MotionPane } from "@/components/fsf/motion";
 import SegmentedControl from "@/components/arc/segmented-control/segmented-control";
 import { TextShimmer } from "@/components/arc/text-shimmer/text-shimmer";
-import { WorkflowBrowseCard } from "@/components/ade/workflows/WorkflowBrowseCard";
-import { WorkflowDetailsPane } from "@/components/ade/workflows/WorkflowDetailsPane";
+import { WorkflowBrowseCard } from "@/components/fsf/workflows/WorkflowBrowseCard";
+import { WorkflowDetailsPane } from "@/components/fsf/workflows/WorkflowDetailsPane";
 import {
   filterWorkflows,
   groupWorkflows,
   type WorkflowFilter,
-} from "@/components/ade/workflows/workflowFilters.mjs";
-import { workflowsQuery } from "@/lib/ade/queries";
-import { askConfirm } from "@/lib/ade/userNotices";
-import { deleteWorkflow } from "@/lib/ade/store";
-import type { Workflow } from "@/lib/ade/types";
+} from "@/components/fsf/workflows/workflowFilters.mjs";
+import { workflowsQuery } from "@/lib/fsf/queries";
+import { askConfirm } from "@/lib/fsf/userNotices";
+import { deleteWorkflow } from "@/lib/fsf/store";
+import type { Workflow } from "@/lib/fsf/types";
 import { pageTitle } from "@/shared/product-name.mjs";
 
 const NO_WORKFLOWS: Workflow[] = [];
 
 const WorkflowEditor = lazy(() =>
-  import("@/components/ade/workflows/WorkflowEditor").then((module) => ({
+  import("@/components/fsf/workflows/WorkflowEditor").then((module) => ({
     default: module.WorkflowEditor,
   })),
 );

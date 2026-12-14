@@ -137,7 +137,7 @@ export async function captureBrowserFavicon(page) {
     const { executionContextId } = await bounded(
       cdp.send("Page.createIsolatedWorld", {
         frameId: frameTree.frame.id,
-        worldName: "ade-favicon",
+        worldName: "fsf-favicon",
       }),
     );
     const result = await bounded(

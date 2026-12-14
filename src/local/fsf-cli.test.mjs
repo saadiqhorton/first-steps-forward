@@ -143,7 +143,7 @@ test("fsf update asks an FSF that is already running instead of installing on it
     calls.push(`${req.method} ${new URL(req.url ?? "/", "http://127.0.0.1").pathname}`);
     res.setHeader("content-type", "application/json");
     if (req.method === "GET" && req.url === "/api/hello")
-      return res.end(JSON.stringify({ ade: true, name: "test", version: "0.1.31" }));
+      return res.end(JSON.stringify({ fsf: true, name: "test", version: "0.1.31" }));
     if (req.method === "POST" && req.url === "/api/update/check")
       return res.end(JSON.stringify(status));
     if (req.method === "POST" && req.url === "/api/update/start") {
@@ -179,4 +179,32 @@ test("fsf update asks an FSF that is already running instead of installing on it
   // The running server does the install, so nothing was replaced here.
   assert.equal(JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).version, "0.1.31");
   assert.equal(existsSync(path.join(home, ".fsf")), false);
+});
+
+test("fsf update finds a server that answers the fsf hello, and never an old-style ade one", async () => {
+  const { findRunningServer } = await import("./cli-update.mjs");
+  const dir = scratch("hello");
+  const dataDir = path.join(dir, "home");
+  mkdirSync(dataDir, { recursive: true });
+  const legacy = await listen((req, res) => {
+    res.setHeader("content-type", "application/json");
+    res.end(JSON.stringify({ ade: true, name: "old", version: "0.1.20" }));
+  });
+  assert.equal(
+    await findRunningServer({ ports: [legacy.port], dataDir }),
+    null,
+    "a peer built before the rename is not an FSF this command updates",
+  );
+  const current = await listen((req, res) => {
+    res.setHeader("content-type", "application/json");
+    res.end(JSON.stringify({ fsf: true, name: "current", version: "0.1.31" }));
+  });
+  assert.deepEqual(await findRunningServer({ ports: [current.port], dataDir }), {
+    base: `http://127.0.0.1:${current.port}`,
+    token: "",
+  });
+  assert.deepEqual(await findRunningServer({ ports: [legacy.port, current.port], dataDir }), {
+    base: `http://127.0.0.1:${current.port}`,
+    token: "",
+  });
 });

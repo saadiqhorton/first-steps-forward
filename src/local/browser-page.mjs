@@ -140,7 +140,7 @@ const COMPUTER_WHEEL_STEP = 100;
 const COMPUTER_MAX_WAIT_S = 10;
 
 const CLIPBOARD_TEXT_LIMIT = 1024 * 1024;
-const CLIPBOARD_WORLD = "ade-browser-clipboard";
+const CLIPBOARD_WORLD = "fsf-browser-clipboard";
 // Headless Chromium shares one clipboard between every context, so the copy a viewer's copy or
 // cut key makes is read from this world instead of the clipboard. Page scripts cannot see the
 // world, and only a copy made while a real key is handled counts. (T3's CLIPBOARD_SCRIPT.)

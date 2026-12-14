@@ -4,7 +4,7 @@
 - **Name:** TopBar
 - **Category:** ADE / chrome
 - **Status:** active
-- **Source:** `src/components/ade/TopBar.tsx`
+- **Source:** `src/components/fsf/TopBar.tsx`
 
 ## 2. Overview
 - When to use: Persistent ADE header — brand, project switcher, agents settings, theme, service status.
@@ -37,7 +37,7 @@
 
 ## 7. Code example
 ```tsx
-import { TopBar } from "@/components/ade/TopBar";
+import { TopBar } from "@/components/fsf/TopBar";
 
 <TopBar isDesktop={isDesktop} />
 ```

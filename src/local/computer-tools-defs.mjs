@@ -166,7 +166,7 @@ export async function handleMessage(message, callTool) {
     return reply({
       protocolVersion: SUPPORTED_PROTOCOLS.includes(requested) ? requested : SUPPORTED_PROTOCOLS[0],
       capabilities: { tools: {} },
-      serverInfo: { name: "ade-computer", version: "1.0.0" },
+      serverInfo: { name: "fsf-computer", version: "1.0.0" },
       instructions:
         "You have your own browser (headless Chrome on the user's machine) that the user watches live in FSF. Use it to view and manually test the project like a human QA tester.",
     });

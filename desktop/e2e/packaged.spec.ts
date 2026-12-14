@@ -55,8 +55,8 @@ test("the packaged app boots to the connect screen with no console errors", asyn
     const context = browser.contexts()[0];
     if (!context) throw new Error("no browser context");
     const shell =
-      context.pages().find((p) => p.url().startsWith("ade-shell://")) ??
-      (await context.waitForEvent("page", { predicate: (p) => p.url().startsWith("ade-shell://"), timeout: 15_000 }));
+      context.pages().find((p) => p.url().startsWith("fsf-shell://")) ??
+      (await context.waitForEvent("page", { predicate: (p) => p.url().startsWith("fsf-shell://"), timeout: 15_000 }));
     const errors: string[] = [];
     shell.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     shell.on("pageerror", (e) => errors.push(e.message));

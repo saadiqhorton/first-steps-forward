@@ -3,7 +3,7 @@ import { createReadStream } from "node:fs";
 import path from "node:path";
 
 export function releaseTarball(root, version) {
-  return path.join(root, ".pack", `dezignerdrugz-ade-${version}.tgz`);
+  return path.join(root, ".pack", `dezignerdrugz-fsf-${version}.tgz`);
 }
 
 export async function tarballDigest(tarball) {
