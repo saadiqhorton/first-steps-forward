@@ -78,7 +78,7 @@ async function aptOffers(name) {
 
 async function main() {
   if (process.platform !== "linux") {
-    console.log("Nothing to set up: ADE's browser runs as is on this system.");
+    console.log("Nothing to set up: FSF's browser runs as is on this system.");
     return;
   }
   const isRoot = process.getuid?.() === 0;
@@ -101,8 +101,8 @@ async function main() {
     console.log(
       rootWarning ??
         (browser
-          ? "This host is ready for ADE's browser."
-          : "Chrome's sandbox is allowed here. ADE's browser installs on first use; if it then reports missing libraries, run this again."),
+          ? "This host is ready for FSF's browser."
+          : "Chrome's sandbox is allowed here. FSF's browser installs on first use; if it then reports missing libraries, run this again."),
     );
     return;
   }
@@ -110,12 +110,12 @@ async function main() {
   if (!isRoot) {
     if (needsProfile)
       console.log(
-        `This host blocks the sandbox ADE's browser runs in. Setup installs an AppArmor profile at ${APPARMOR_PROFILE_PATH} that allows it.`,
+        `This host blocks the sandbox FSF's browser runs in. Setup installs an AppArmor profile at ${APPARMOR_PROFILE_PATH} that allows it.`,
       );
     if (missing.length > 0)
-      console.log(`ADE's browser is missing ${missing.join(", ")}; setup installs them.`);
+      console.log(`FSF's browser is missing ${missing.join(", ")}; setup installs them.`);
     if (needsFonts)
-      console.log("ADE's browser needs fontconfig and system fonts; setup installs them.");
+      console.log("FSF's browser needs fontconfig and system fonts; setup installs them.");
     console.log(`\nThis needs root. Run:\n\n  ${rootCommand}\n`);
     return;
   }
@@ -123,17 +123,17 @@ async function main() {
   if (needsProfile) {
     await fs.writeFile(APPARMOR_PROFILE_PATH, APPARMOR_PROFILE);
     await runStep("load the AppArmor profile", "apparmor_parser", ["-r", APPARMOR_PROFILE_PATH]);
-    console.log("Allowed Chrome's sandbox for ADE's browser.");
+    console.log("Allowed Chrome's sandbox for FSF's browser.");
   }
 
   if ((missing.length > 0 || needsFonts) && !hasApt) {
     if (missing.length > 0)
       console.log(
-        `ADE's browser is missing ${missing.join(", ")}. Install them with your package manager, then run this again.`,
+        `FSF's browser is missing ${missing.join(", ")}. Install them with your package manager, then run this again.`,
       );
     if (needsFonts)
       console.log(
-        "ADE's browser needs fontconfig and system fonts. Install them with your package manager, then run this again.",
+        "FSF's browser needs fontconfig and system fonts. Install them with your package manager, then run this again.",
       );
     return;
   }
@@ -174,10 +174,10 @@ async function main() {
       );
       return;
     }
-    console.log("Installed the browser's fonts. Restart ADE if the browser was already open.");
+    console.log("Installed the browser's fonts. Restart FSF if the browser was already open.");
   }
 
-  console.log(rootWarning ?? "This host is ready for ADE's browser.");
+  console.log(rootWarning ?? "This host is ready for FSF's browser.");
 }
 
 main().catch((error) => {

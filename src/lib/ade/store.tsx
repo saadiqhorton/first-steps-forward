@@ -343,7 +343,7 @@ export function AdeProvider({ children }: { children: ReactNode }) {
         (!(error instanceof Error) ||
           (error.name !== "CancelledError" && error.message !== "CancelledError"))
       )
-        console.error("ADE local service unavailable", error);
+        console.error("FSF local service unavailable", error);
     }
   }, [queryClient]);
   useEffect(() => {

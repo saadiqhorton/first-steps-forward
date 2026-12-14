@@ -128,7 +128,7 @@ test("direct root publish exits 1 and points to npm run release", async (t) => {
     { cwd, encoding: "utf8", env: { ...process.env, HOME: cwd, USERPROFILE: cwd } },
   );
   assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.match(result.stderr, /Publish ADE with npm run release from the repository root/);
+  assert.match(result.stderr, /Publish FSF with npm run release from the repository root/);
 });
 
 function setTokenEnv(t, name, value) {
