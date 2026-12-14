@@ -42,7 +42,7 @@ test("AGENTS.md points every coding agent at the canonical self-update handoff s
   assert.match(skill, /^---\r?\nname: verify-ade-self-update-handoff\r?\n/);
   assert.match(skill, /npm run self-update-handoff:check/);
   assert.match(skill, /pstack `\/statechart` skill/);
-  assert.match(skill, /Sync commit: `cc5de8e1fdef61005e835d129162e9a0937b2041`/);
+  assert.match(skill, /Sync commit: `8e5962afb44730cfe059d8a8fd7e5d33504f53bd`/);
   assert.match(skill, /models\/self-update-handoff\/coverage\.mjs/);
   assert.match(skill, /PINNED/);
   assert.match(skill, /COVERED/);
