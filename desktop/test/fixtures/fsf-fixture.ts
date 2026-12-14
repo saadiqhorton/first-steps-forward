@@ -133,7 +133,7 @@ export async function startFixture(opts: FixtureOptions = {}): Promise<Fixture> 
     canUpdate: !npx && opts.update?.canUpdate !== false,
     updateBy: npx ? "restart-npx" : opts.update?.canUpdate === false ? null : "install",
     message: npx
-      ? "This FSF runs through npx: it updates when it starts again with `npx @dezignerdrugz/ade@latest` on its computer."
+      ? "This FSF runs through npx: it updates when it starts again with `npx @dezignerdrugz/first-steps-forward@latest` on its computer."
       : opts.update?.canUpdate === false
         ? (opts.update.message ?? null)
         : null,

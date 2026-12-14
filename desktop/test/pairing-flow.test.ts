@@ -70,7 +70,7 @@ test("pairing off (404) and plain HTTP (400) are named, not turned into a wrong 
   const off = await makeServer({ registered: false });
   const e = await failure(() => pairWithServer({ password: "whatever it is", deviceName: "studio", fingerprint: FINGERPRINT, request: off.request() }));
   assert.equal(e.kind, "pairing-off");
-  assert.equal(e.message, "Pairing is off on that computer. Run `ade password` on it first.");
+  assert.equal(e.message, "Pairing is off on that computer. Run `fsf password` on it first.");
   const s = await makeServer();
   const plain = await failure(() => pairWithServer({ password: "correct horse battery", deviceName: "studio", fingerprint: FINGERPRINT, request: s.request("203.0.113.9", false) }));
   assert.equal(plain.kind, "server-error");

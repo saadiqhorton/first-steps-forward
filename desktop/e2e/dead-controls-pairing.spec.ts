@@ -1,22 +1,22 @@
 // The dead-control sweep (see sweep.ts) over the pairing UI: the ADE password step, its error
 // state, the paired-server menus and confirmations, the "removed this device" step and the
-// "isn't the server you paired with" card. Against a real ADE (see real-ade.ts).
+// "isn't the server you paired with" card. Against a real ADE (see real-fsf.ts).
 import { expect, test } from "@playwright/test";
 import { connectByAddress, launch, main, serverPage, type Launched } from "./helpers.ts";
-import { PASSWORD, removeAllDevices, startRealAde, type RealAde } from "./real-ade.ts";
+import { PASSWORD, removeAllDevices, startRealFsf, type RealFsf } from "./real-fsf.ts";
 import { sweepControls } from "./sweep.ts";
 
 let l: Launched | null = null;
-let ade: RealAde | null = null;
+let fsf: RealFsf | null = null;
 test.afterAll(async () => {
   await l?.close();
-  await ade?.stop();
+  await fsf?.stop();
 });
 
 test("every visible control in the password step and the pairing states does something", async () => {
   test.setTimeout(900_000);
-  const a = await startRealAde();
-  ade = a;
+  const a = await startRealFsf();
+  fsf = a;
   l = await launch({ env: { ADE_DESKTOP_TEST_KEYRING: "ok" } });
   const { shell, app } = l;
   const card = shell.locator('[data-role="pw-card"]');

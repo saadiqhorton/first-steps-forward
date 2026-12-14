@@ -26,8 +26,8 @@ const DEFINITION_ALLOWLIST_FILES = new Set([
   "src/components/arc/foundation.css",
   "src/tokens.css",
   "src/styles.css",
-  // Generated from src/styles.css by desktop/scripts/ade-colors.mjs (definitions only).
-  "desktop/renderer/generated/ade-colors.css",
+  // Generated from src/styles.css by desktop/scripts/fsf-colors.mjs (definitions only).
+  "desktop/renderer/generated/fsf-colors.css",
 ]);
 
 const CUSTOM_PROP_DEF = /^\s*--[\w-]+\s*:/;

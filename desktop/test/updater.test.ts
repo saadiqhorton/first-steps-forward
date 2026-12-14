@@ -200,21 +200,21 @@ test("an override feed is handed to electron-updater; the bundled one is left al
 
 test("detectSupport: AppImage, Windows and signed macOS update; pacman, unsigned macOS and dev say how to update", () => {
   const d = (e: Partial<Parameters<typeof detectSupport>[0]> & { platform: string }) => detectSupport({ isPackaged: true, appImage: undefined, ...e });
-  assert.equal(d({ platform: "linux", appImage: "/x/ADE.AppImage" }).ok, true);
+  assert.equal(d({ platform: "linux", appImage: "/x/FSF-Desktop.AppImage" }).ok, true);
   assert.equal(d({ platform: "win32" }).ok, true);
   assert.equal(d({ platform: "darwin", macSigned: true }).ok, true);
   const pacman = d({ platform: "linux", hasPacman: true });
   assert.deepEqual(pacman, { ok: false, reason: "Installed with pacman: update with Omarchy's Update (or `yay -Syu`)." });
   const unsigned = d({ platform: "darwin", macSigned: false });
   assert.ok(!unsigned.ok && /isn't signed/.test(unsigned.reason));
-  const dev = d({ platform: "linux", isPackaged: false, appImage: "/x/ADE.AppImage" });
+  const dev = d({ platform: "linux", isPackaged: false, appImage: "/x/FSF-Desktop.AppImage" });
   assert.ok(!dev.ok && /git pull/.test(dev.reason));
 });
 
 test("codesign output: only a real identity counts as signed", () => {
-  assert.equal(parseCodesign("ADE.app: code object is not signed at all"), false);
-  assert.equal(parseCodesign("Identifier=dev.ade.desktop\nSignature=adhoc\nTeamIdentifier=not set"), false);
-  assert.equal(parseCodesign("Identifier=dev.ade.desktop\nAuthority=Developer ID Application: X (ABC)\nTeamIdentifier=ABC"), true);
+  assert.equal(parseCodesign("FSF Desktop.app: code object is not signed at all"), false);
+  assert.equal(parseCodesign("Identifier=dev.fsf.desktop\nSignature=adhoc\nTeamIdentifier=not set"), false);
+  assert.equal(parseCodesign("Identifier=dev.fsf.desktop\nAuthority=Developer ID Application: X (ABC)\nTeamIdentifier=ABC"), true);
 });
 
 test("update source: https feeds and github:owner/repo; plain http only when allowed; junk is no source", () => {
@@ -305,14 +305,14 @@ test("confirmed feed hosts are saved beside the other settings and survive toggl
   }
 });
 
-test("isPacmanInstall: the AUR package's marker file or /opt/ade-desktop, nothing else", () => {
+test("isPacmanInstall: the AUR package's marker file or /opt/fsf-desktop, nothing else", () => {
   const dir = mkdtempSync(path.join(process.env["ADE_DESKTOP_TEST_TMP"] ?? tmpdir(), "pk-"));
   try {
-    assert.equal(isPacmanInstall(dir, "/home/x/ADE.AppImage"), false);
-    assert.equal(isPacmanInstall(undefined, "/home/x/ade-desktop"), false);
+    assert.equal(isPacmanInstall(dir, "/home/x/FSF-Desktop.AppImage"), false);
+    assert.equal(isPacmanInstall(undefined, "/home/x/fsf-desktop"), false);
     writeFileSync(path.join(dir, "package-type"), "pacman\n");
-    assert.equal(isPacmanInstall(dir, "/home/x/ade-desktop"), true);
-    assert.equal(isPacmanInstall(undefined, "/opt/ade-desktop/ade-desktop"), true);
+    assert.equal(isPacmanInstall(dir, "/home/x/fsf-desktop"), true);
+    assert.equal(isPacmanInstall(undefined, "/opt/fsf-desktop/fsf-desktop"), true);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -331,11 +331,11 @@ test("restart to update prepares the relaunch first, and only when an update is 
 });
 
 test("prepareRelaunch: an AppImage run with --appimage-extract-and-run relaunches the same way; nothing else changes", () => {
-  const extracted = "/tmp/appimage_extracted_a090d390deac9092df93a9fbe051ed72/ade-desktop";
+  const extracted = "/tmp/appimage_extracted_a090d390deac9092df93a9fbe051ed72/fsf-desktop";
   for (const [execPath, platform, want] of [
     [extracted, "linux", "1"],
-    ["/tmp/.mount_ADE-DeXyZ12/ade-desktop", "linux", undefined],
-    ["/opt/ade-desktop/ade-desktop", "linux", undefined],
+    ["/tmp/.mount_FSF-DesXyZ12/fsf-desktop", "linux", undefined],
+    ["/opt/fsf-desktop/fsf-desktop", "linux", undefined],
     [extracted, "win32", undefined],
   ] as const) {
     const env: NodeJS.ProcessEnv = {};

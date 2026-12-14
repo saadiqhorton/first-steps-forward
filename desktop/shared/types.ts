@@ -17,7 +17,7 @@ export type ServerInfo = {
   /** Has a live view right now. */
   live: boolean;
   status: ServerViewStatus;
-  /** Why the last load failed, in ADE Desktop's words. */
+  /** Why the last load failed, in FSF Desktop's words. */
   error: string | null;
   /** The rail monogram: a letter or "#" plus a number, never a bare digit. */
   monogram: string;
@@ -44,7 +44,7 @@ export type ServerUpdateChange = {
   model: string | null;
 };
 
-/** What ADE Desktop knows about updating one server's ADE. */
+/** What FSF Desktop knows about updating one server's ADE. */
 export type ServerUpdateInfo = {
   /** What is newer: a version, or "3 new commits" for a source checkout. Null when nothing is. */
   available: string | null;
@@ -106,12 +106,12 @@ export type LocalState = {
   port: number;
   display: string;
   status: LocalStatus;
-  /** This app instance started the running ADE (stopping it kills that process; any other ADE is asked to stop). */
+  /** This app instance started the running FSF (stopping it kills that process; any other ADE is asked to stop). */
   owned: boolean;
-  via: "ade" | "npx" | null;
+  via: "fsf" | "npx" | null;
   /** Last ~200 lines of ADE's output (ANSI removed), live while this app owns the ADE. */
   log: string[];
-  /** here: from the ADE this app started. earlier: the log file of one it started before; it may not be the one running now. */
+  /** here: from the FSF this app started. earlier: the log file of one it started before; it may not be the one running now. */
   logFrom: "here" | "earlier";
   error: string | null;
 };
@@ -124,7 +124,7 @@ export type StopLocalResult =
 
 export type UpdateStatus = "idle" | "checking" | "uptodate" | "available" | "downloading" | "ready" | "error" | "no-source" | "confirm";
 
-/** ADE Desktop's own update. `supported: false` means this install can't update itself (see `reason`). */
+/** FSF Desktop's own update. `supported: false` means this install can't update itself (see `reason`). */
 export type UpdateState = {
   /** This app's version. */
   version: string;
@@ -166,7 +166,7 @@ export type ConnectResult =
   | { ok: true; id: string }
   /** The server needs the ADE password: the step is in `ShellState.prompt`. */
   | { ok: false; kind: "password"; message: string; display?: string }
-  | { ok: false; kind: "invalid" | "unreachable" | "not-ade" | "local-stopped" | "pairing-off"; message: string; display?: string };
+  | { ok: false; kind: "invalid" | "unreachable" | "not-fsf" | "local-stopped" | "pairing-off"; message: string; display?: string };
 
 export type PairResult =
   | { ok: true; id: string; /** Written to this computer's keyring (false: this run only). */ persisted: boolean }

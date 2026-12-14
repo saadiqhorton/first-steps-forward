@@ -5,8 +5,8 @@
 // tooltips are left out of the comparison so hovering can't make a dead button look alive.
 import { expect, test } from "@playwright/test";
 import path from "node:path";
-import { startFixture, type Fixture } from "../test/fixtures/ade-fixture.ts";
-import { writeFakeBin } from "../test/fixtures/fake-ade.ts";
+import { startFixture, type Fixture } from "../test/fixtures/fsf-fixture.ts";
+import { writeFakeBin } from "../test/fixtures/fake-fsf.ts";
 import { statusJson } from "../test/fixtures/tailscale-status.ts";
 import { launch, main, tmpRoot, writeFakeTailscale, type Launched } from "./helpers.ts";
 import { sweepControls } from "./sweep.ts";
@@ -28,7 +28,7 @@ test("every visible control on the rail and connect screen does something", asyn
   const n = await startFixture({ name: "lan", hello: { name: "Lan Box", version: "0.9.0" } });
   fixtures.push(t, n);
   const root = tmpRoot();
-  const bin = writeFakeBin(path.join(root, "bin"), ["ade"]);
+  const bin = writeFakeBin(path.join(root, "bin"), ["fsf"]);
   writeFakeTailscale(
     bin,
     statusJson({ peers: [{ host: "tail-box", dns: "tail-box.tail1234.ts.net.", ips: ["127.0.0.1"], online: true }] }),

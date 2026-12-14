@@ -4,7 +4,7 @@
 //     only there, like --text-ui and --text-caption);
 //   - the plain `:root` block (the workbench palette and the semantic names);
 //   - the `:root[data-theme="dark"]` block.
-// The output is custom-property definitions only; test/ade-colors.test.ts proves every
+// The output is custom-property definitions only; test/fsf-colors.test.ts proves every
 // one equals the source.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const DESKTOP = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 export const REPO = path.dirname(DESKTOP);
 export const STYLES = path.join(REPO, "src", "styles.css");
-export const OUT = path.join(DESKTOP, "renderer", "generated", "ade-colors.css");
+export const OUT = path.join(DESKTOP, "renderer", "generated", "fsf-colors.css");
 
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
@@ -86,7 +86,7 @@ export function customProps(body) {
 
 const THEME_KEEP = /^--(text|font|radius)-/;
 
-export function adeColorBlocks(stylesCss) {
+export function fsfColorBlocks(stylesCss) {
   const theme = blockBody(stylesCss, "@theme inline");
   const light = blockBody(stylesCss, ":root");
   const dark = blockBody(stylesCss, ':root[data-theme="dark"]');
@@ -102,11 +102,11 @@ export function adeColorBlocks(stylesCss) {
  * @param {string} stylesCss
  * @returns {string}
  */
-export function generateAdeColors(stylesCss) {
-  const { theme, light, dark } = adeColorBlocks(stylesCss);
+export function generateFsfColors(stylesCss) {
+  const { theme, light, dark } = fsfColorBlocks(stylesCss);
   const decls = (list) => list.map(([n, v]) => `  ${n}: ${v};`).join("\n");
   return [
-    "/* Generated from src/styles.css by desktop/scripts/ade-colors.mjs. Do not edit. */",
+    "/* Generated from src/styles.css by desktop/scripts/fsf-colors.mjs. Do not edit. */",
     `:root {\n${decls(theme)}\n}`,
     `:root {\n${decls(light)}\n}`,
     `:root[data-theme="dark"] {\n${decls(dark)}\n}`,
@@ -114,8 +114,8 @@ export function generateAdeColors(stylesCss) {
   ].join("\n");
 }
 
-export function writeAdeColors(out = OUT) {
-  const css = generateAdeColors(readFileSync(STYLES, "utf8"));
+export function writeFsfColors(out = OUT) {
+  const css = generateFsfColors(readFileSync(STYLES, "utf8"));
   mkdirSync(path.dirname(out), { recursive: true });
   let current = null;
   try {
@@ -128,5 +128,5 @@ export function writeAdeColors(out = OUT) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  console.log(writeAdeColors());
+  console.log(writeFsfColors());
 }

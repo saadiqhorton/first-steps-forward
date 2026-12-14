@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { isPacmanInstall } from "../main/updater.ts";
 
 const DESKTOP = path.resolve(import.meta.dirname, "..");
 const read = (f: string) => readFileSync(path.join(DESKTOP, f), "utf8");
@@ -55,13 +56,24 @@ test("Linux targets: AppImage first (it feeds latest-linux.yml), a tarball for t
 });
 
 test("the AUR package reads the tarball electron-builder names, and marks itself as a pacman install", () => {
-  const pkgbuild = readFileSync(path.join(DESKTOP, "..", "packaging/aur/ade-desktop-bin/PKGBUILD"), "utf8");
-  assert.match(pkgbuild, /ADE-Desktop-\$pkgver-linux-x64\.tar\.gz/);
+  const pkgbuild = readFileSync(path.join(DESKTOP, "..", "packaging/aur/fsf-desktop-bin/PKGBUILD"), "utf8");
+  assert.match(pkgbuild, /FSF-Desktop-\$pkgver-linux-x64\.tar\.gz/);
   assert.match(pkgbuild, /package-type/);
   assert.doesNotMatch(pkgbuild.split("sha256sums")[1]?.split("\n")[0] ?? "", /SKIP/, "the payload has a real checksum");
 });
 
-test("ADE Desktop has ADE's version: a release that skips the desktop bump ships an app that never sees an update", () => {
+// The installers, the AUR package and the updater must agree on the FSF names: a mismatch means
+// the updater looks for files nobody publishes, or an install under /opt is never recognised.
+test("every installer is named FSF-Desktop-*, and the updater knows the /opt/fsf-desktop install", () => {
+  const yml = read("electron-builder.yml");
+  const names = [...yml.matchAll(/^\s*artifactName: (\S+)$/gm)].map((m) => m[1] ?? "");
+  assert.ok(names.length >= 4, `every target has an artifactName, got ${names.length}`);
+  for (const name of names) assert.match(name, /^FSF-Desktop-(Setup-)?\$\{version\}-/, name);
+  assert.equal(isPacmanInstall(undefined, "/opt/fsf-desktop/fsf-desktop"), true, "the AUR package's install path");
+  assert.equal(isPacmanInstall(undefined, "/opt/ade-desktop/ade-desktop"), false, "the old path names nothing now");
+});
+
+test("FSF Desktop has FSF's version: a release that skips the desktop bump ships an app that never sees an update", () => {
   const root = JSON.parse(readFileSync(path.join(DESKTOP, "..", "package.json"), "utf8")) as { version: string };
   const pkg = JSON.parse(read("package.json")) as { version: string };
   const lock = JSON.parse(read("package-lock.json")) as { version: string; packages: Record<string, { version?: string }> };
@@ -77,7 +89,7 @@ test("the release workflow builds with the dist scripts (which never publish) an
     assert.match(wf, new RegExp(`script: ${name}\\b`), `${name} is built`);
     assert.match(scripts[name] ?? "", /--publish never/, `${name} leaves publishing to the workflow`);
   }
-  assert.match(wf, /desktop\/release\/ADE-Desktop-\*/);
+  assert.match(wf, /desktop\/release\/FSF-Desktop-\*/);
   assert.match(wf, /desktop\/release\/latest\*\.yml/, "the updater needs latest*.yml beside the installers");
   assert.match(wf, /contents: write/);
   assert.match(wf, /"v\$version" != "\$TAG"/, "a tag that doesn't match desktop/package.json fails the build");

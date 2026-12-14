@@ -262,7 +262,7 @@ const npxStatus: ServerUpdateStatus = {
   ...base,
   canUpdate: false,
   updateBy: "restart-npx",
-  message: "This FSF runs through npx: it updates when it starts again with `npx @dezignerdrugz/ade@latest` on its computer.",
+  message: "This FSF runs through npx: it updates when it starts again with `npx @dezignerdrugz/first-steps-forward@latest` on its computer.",
   latest: "0.1.21",
   updateAvailable: true,
 };

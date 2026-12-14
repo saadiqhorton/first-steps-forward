@@ -112,7 +112,7 @@ test("definition allowlist for foundation, tokens, styles", () => {
   assert.equal(isDefinitionAllowlisted("src/components/ade/x.css", "  --local: #ff00aa;"), false);
   assert.equal(
     isDefinitionAllowlisted(
-      "desktop/renderer/generated/ade-colors.css",
+      "desktop/renderer/generated/fsf-colors.css",
       "  --ink: oklch(0.18 0.006 70);",
     ),
     true,

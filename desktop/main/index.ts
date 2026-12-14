@@ -1,4 +1,4 @@
-// ADE Desktop main process entry.
+// FSF Desktop main process entry.
 import { app, Menu, net, protocol, safeStorage, session } from "electron";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import path from "node:path";
@@ -73,10 +73,10 @@ function intEnv(name: string, fallback: number, min: number, max: number): numbe
   return n;
 }
 
-// userData stays appData/"ADE Desktop" whatever productName says (user-data.ts);
+// userData stays appData/"FSF Desktop" whatever productName says (user-data.ts);
 // tests and side-by-side runs pick another folder with ADE_DESKTOP_USER_DATA.
 app.setPath("userData", userDataDir(app.getPath("appData"), process.env));
-// Tests and side-by-side runs: a separate local ADE port.
+// Tests and side-by-side runs: a separate local FSF port.
 const LOCAL_PORT = intEnv("ADE_DESKTOP_LOCAL_PORT", ADE_PORT, 1, 65535);
 const MAX_LIVE = intEnv("ADE_DESKTOP_MAX_LIVE", 4, 1, 32);
 
@@ -236,7 +236,7 @@ app.whenReady().then(async () => {
       mkdirSync(userData, { recursive: true });
       writeFileSync(
         cfg,
-        `provider: generic\nurl: ${override?.kind === "generic" ? override.url : "http://127.0.0.1:9/"}\nupdaterCacheDirName: ade-desktop-updater\n`,
+        `provider: generic\nurl: ${override?.kind === "generic" ? override.url : "http://127.0.0.1:9/"}\nupdaterCacheDirName: fsf-desktop-updater\n`,
       );
       electronUpdater.autoUpdater.updateConfigPath = cfg;
       // The test must never quit the app or run an installer: count the call instead.

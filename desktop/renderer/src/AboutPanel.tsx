@@ -1,4 +1,4 @@
-// "About / Updates": a small panel from the title bar's info button. It has ADE Desktop's own
+// "About / Updates": a small panel from the title bar's info button. It has FSF Desktop's own
 // update (Check, Version X available with its notes, Download with progress, Restart to update)
 // and, below, the ADE servers you're connected to that report a newer ADE or can't update from
 // here. Automatic checks are one setting for both and can be switched off; downloading and

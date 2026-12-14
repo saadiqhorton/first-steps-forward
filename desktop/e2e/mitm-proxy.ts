@@ -9,7 +9,7 @@ import tls from "node:tls";
 import { handleStreamErrors } from "../../src/local/peer-gone-errors.mjs";
 import { ensureCertificate } from "../../src/local/tls-cert.mjs";
 import { tmpRoot } from "./helpers.ts";
-import { HOST, freePort } from "./real-ade.ts";
+import { HOST, freePort } from "./real-fsf.ts";
 
 export type MitmProxy = {
   port: number;

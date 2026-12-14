@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { deadPort, startFixture, type Fixture } from "../test/fixtures/ade-fixture.ts";
-import { writeFakeBin } from "../test/fixtures/fake-ade.ts";
+import { deadPort, startFixture, type Fixture } from "../test/fixtures/fsf-fixture.ts";
+import { writeFakeBin } from "../test/fixtures/fake-fsf.ts";
 import { connectByAddress, launch, main, serverPage, type Launched } from "./helpers.ts";
 
 const fixtures: Fixture[] = [];
@@ -261,7 +261,7 @@ test("a server that needs its token shows ADE's unlock screen; a pasted sign-in 
 });
 
 test("typed-address failures say what went wrong", async () => {
-  const notAde = await fixture({ title: "Vite + React" });
+  const notFsf = await fixture({ title: "Vite + React" });
   const dead = await deadPort();
   l = await launch();
   const input = l.shell.getByRole("combobox", { name: "Server address or name" });
@@ -269,13 +269,13 @@ test("typed-address failures say what went wrong", async () => {
   await input.press("Enter");
   await expect(error).toHaveText("Type an address, like 192.168.1.40 or studio-mac:3100.");
   await connectByAddress(l.shell, `127.0.0.1:${dead}`);
-  await expect(error).toHaveText(`Couldn't reach 127.0.0.1:${dead}. Check FSF is running there with ade --remote.`);
-  await expect(error.locator("code")).toHaveText("ade --remote");
-  await connectByAddress(l.shell, notAde.origin);
-  await expect(error).toHaveText(`127.0.0.1:${notAde.port} answered, but it isn't FSF (its page is “Vite + React”).`);
+  await expect(error).toHaveText(`Couldn't reach 127.0.0.1:${dead}. Check FSF is running there with fsf --remote.`);
+  await expect(error.locator("code")).toHaveText("fsf --remote");
+  await connectByAddress(l.shell, notFsf.origin);
+  await expect(error).toHaveText(`127.0.0.1:${notFsf.port} answered, but it isn't FSF (its page is “Vite + React”).`);
   await connectByAddress(l.shell, "ftp://box");
   await expect(error).toHaveText("FSF Desktop opens http and https addresses, not ftp://.");
-  // The local port with nothing running points at Start ADE.
+  // The local port with nothing running points at Start FSF.
   await connectByAddress(l.shell, `localhost:${l.localPort}`);
   await expect(error).toHaveText(`Nothing is running on localhost:${l.localPort}. Start FSF on this computer first.`);
   await expect(l.shell.locator(".o6-rail [data-rail-id]")).toHaveCount(0);
@@ -313,8 +313,8 @@ test("suggestions: arrows, Enter and Esc", async () => {
   await expect(railItem(l.shell, "127.0.0.1")).toHaveAttribute("aria-label", "127.0.0.1: Connected");
 });
 
-test("Start ADE runs `ade` from PATH, connects, and stops only what it started", async () => {
-  const fake = await launchBinRoot(["ade"]);
+test("Start FSF runs `fsf` from PATH, connects, and stops only what it started", async () => {
+  const fake = await launchBinRoot(["fsf"]);
   l = await launch({ pathFirst: [fake], isolatedPath: true });
   const row = l.shell.locator('[data-srv="local"]');
   await expect(row).toContainText("Not running");
@@ -324,7 +324,7 @@ test("Start ADE runs `ade` from PATH, connects, and stops only what it started",
   await expect(row.getByRole("button", { name: "Stop" })).toBeVisible();
   await row.getByRole("button", { name: "Connect" }).click();
   const page = await serverPage(l.app, `http://127.0.0.1:${l.localPort}`);
-  await expect(page.locator("#name")).toHaveText("This computer (fake ade)");
+  await expect(page.locator("#name")).toHaveText("This computer (fake fsf)");
   await expect(railItem(l.shell, "This computer")).toHaveAttribute("aria-current", "page");
 
   await railItem(l.shell, "This computer").click({ button: "right" });
@@ -336,14 +336,14 @@ test("Start ADE runs `ade` from PATH, connects, and stops only what it started",
   await expect(row).toContainText("Not running");
 });
 
-test("Start ADE opens Output on the card, shows what ADE printed, and it can be closed", async () => {
-  const fake = await launchBinRoot(["ade"]);
-  l = await launch({ pathFirst: [fake], isolatedPath: true, env: { FAKE_ADE_LATER: "e2e: a line printed after ready" } });
+test("Start FSF opens Output on the card, shows what ADE printed, and it can be closed", async () => {
+  const fake = await launchBinRoot(["fsf"]);
+  l = await launch({ pathFirst: [fake], isolatedPath: true, env: { FAKE_FSF_LATER: "e2e: a line printed after ready" } });
   const row = l.shell.locator('[data-srv="local"]');
   await expect(row.getByRole("button", { name: "Output" })).toHaveCount(0);
   await row.getByRole("button", { name: "Start FSF" }).click();
   const out = row.getByRole("region", { name: "Output from FSF" });
-  await expect(out).toContainText(`ade --port ${l.localPort}`, { timeout: 20_000 });
+  await expect(out).toContainText(`fsf --port ${l.localPort}`, { timeout: 20_000 });
   await expect(row).toContainText("Running");
   await expect(out).toContainText("e2e: a line printed after ready", { timeout: 10_000 });
   const button = row.getByRole("button", { name: "Output" });
@@ -357,16 +357,16 @@ test("Start ADE opens Output on the card, shows what ADE printed, and it can be 
   await expect(row).toContainText("Not running");
 });
 
-test("no `ade` on PATH: npx runs only after an in-app confirm", async () => {
+test("no `fsf` on PATH: npx runs only after an in-app confirm", async () => {
   const fake = await launchBinRoot(["npx"]);
   l = await launch({ pathFirst: [fake], isolatedPath: true });
   const row = l.shell.locator('[data-srv="local"]');
   await row.getByRole("button", { name: "Start FSF" }).click();
   await expect(row).toContainText("Not installed");
-  await expect(row.locator('[data-role="local-error"]')).toHaveText("ade isn't installed on this computer (not found on PATH).");
+  await expect(row.locator('[data-role="local-error"]')).toHaveText("fsf isn't installed on this computer (not found on PATH).");
   await row.getByRole("button", { name: "Run with npx…" }).click();
   const dialog = l.shell.getByRole("alertdialog", { name: "Run FSF with npx?" });
-  await expect(dialog).toContainText(`npx -y @dezignerdrugz/ade@latest --port ${l.localPort}`);
+  await expect(dialog).toContainText(`npx -y @dezignerdrugz/first-steps-forward@latest --port ${l.localPort}`);
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(row).toContainText("Not installed");
   await row.getByRole("button", { name: "Run with npx…" }).click();
@@ -374,9 +374,9 @@ test("no `ade` on PATH: npx runs only after an in-app confirm", async () => {
   await expect(row).toContainText("Running");
 });
 
-test("a failing `ade` shows its exit code and output", async () => {
-  const fake = await launchBinRoot(["ade"]);
-  l = await launch({ pathFirst: [fake], isolatedPath: true, env: { FAKE_ADE_FAIL: "1" } });
+test("a failing `fsf` shows its exit code and output", async () => {
+  const fake = await launchBinRoot(["fsf"]);
+  l = await launch({ pathFirst: [fake], isolatedPath: true, env: { FAKE_FSF_FAIL: "1" } });
   const row = l.shell.locator('[data-srv="local"]');
   await row.getByRole("button", { name: "Start FSF" }).click();
   await expect(row.locator('[data-role="local-error"]')).toHaveText("FSF exited with code 3 before it was ready.");
@@ -384,9 +384,9 @@ test("a failing `ade` shows its exit code and output", async () => {
   await expect(row).toContainText("Didn't start");
 });
 
-test("ADE already answering on the local port: connect, don't start a second one", async () => {
+test("FSF already answering on the local port: connect, don't start a second one", async () => {
   const running = await fixture({ name: "already running" });
-  const fake = await launchBinRoot(["ade"]);
+  const fake = await launchBinRoot(["fsf"]);
   l = await launch({ pathFirst: [fake], isolatedPath: true, localPort: running.port });
   const row = l.shell.locator('[data-srv="local"]');
   await expect(row).toContainText("Already running");

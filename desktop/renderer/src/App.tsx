@@ -268,7 +268,7 @@ export function App() {
       case "npx":
         return {
           title: "Run FSF with npx?",
-          body: `\`ade\` isn't installed on this computer. FSF Desktop can run \`npx -y @dezignerdrugz/ade@latest --port ${st.local.port}\`, which downloads FSF from npm first. It keeps running when you quit FSF Desktop, so agents can finish.`,
+          body: `\`fsf\` isn't installed on this computer. FSF Desktop can run \`npx -y @dezignerdrugz/first-steps-forward@latest --port ${st.local.port}\`, which downloads FSF from npm first. It keeps running when you quit FSF Desktop, so agents can finish.`,
           ok: "Run with npx",
           danger: false,
         };

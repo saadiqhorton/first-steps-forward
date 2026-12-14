@@ -1,5 +1,5 @@
 // Not ADE, though it answers like an old one: the same server as scripts/start-local.mjs under
-// another name, so ADE Desktop must refuse to stop it. `node not-ade.mjs <port>`.
+// another name, so FSF Desktop must refuse to stop it. `node not-fsf.mjs <port>`.
 import http from "node:http";
 
 const port = Number(process.argv[2]);

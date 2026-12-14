@@ -6,7 +6,7 @@ import { displayOf } from "../shared/address.ts";
 import type { DiscoveredServer } from "../shared/types.ts";
 import type { LanBrowser, LanService } from "./lan.ts";
 import { mapLimit } from "./pool.ts";
-import { probeAde, type ProbeFn, type ProbeResult } from "./probe.ts";
+import { probeFsf, type ProbeFn, type ProbeResult } from "./probe.ts";
 
 export const RESCAN_MS = 60_000;
 export const STALE_MS = 60_000;
@@ -110,14 +110,14 @@ export class Discovery {
   }
 
   #probe(origin: string) {
-    return (this.#o.probe ?? probeAde)(origin, { timeoutMs: LAN_PROBE_MS }).catch((): ProbeResult => ({ kind: "unreachable", reason: "error" }));
+    return (this.#o.probe ?? probeFsf)(origin, { timeoutMs: LAN_PROBE_MS }).catch((): ProbeResult => ({ kind: "unreachable", reason: "error" }));
   }
 
   /** Confirm an mDNS hit with the hello; only a confirmed ADE is shown. */
   async #confirm(service: LanService): Promise<void> {
     for (const origin of lanOrigins(service)) {
       const r = await this.#probe(origin);
-      if (r.kind !== "ade") continue;
+      if (r.kind !== "fsf") continue;
       if (!this.#hints.has(service.key)) return; // went away meanwhile
       const changed = this.#lan.upsert({
         origin,
@@ -181,7 +181,7 @@ export class Discovery {
       this.#o.onScan?.().catch(() => undefined),
       mapLimit(this.#lan.origins(), 16, async (origin) => {
         const r = await this.#probe(origin);
-        if (r.kind === "ade") {
+        if (r.kind === "fsf") {
           const old = this.#lan.list().find((e) => e.origin === origin);
           this.#lan.upsert({ origin, name: r.hello?.name || old?.name || displayOf(origin), version: r.hello?.version ?? old?.version ?? "", display: displayOf(origin) });
         }

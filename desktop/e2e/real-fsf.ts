@@ -1,7 +1,7 @@
-// A REAL ADE server for the pairing e2e: `node scripts/start-local.mjs` from this repo, with its
-// own HOME under test-tmp/, bound to 127.0.0.2 (not loopback to ADE, so it answers TLS and the
+// A REAL FSF server for the pairing e2e: `node scripts/start-local.mjs` from this repo, with its
+// own HOME under test-tmp/, bound to 127.0.0.2 (not loopback to FSF, so it answers TLS and the
 // token/device rules apply, yet unreachable from the network), an ephemeral port (never 3100)
-// and a random token. The password is set with the real `ade password` code first.
+// and a random token. The password is set with the real `fsf password` code first.
 import { spawn } from "cross-spawn";
 import { X509Certificate, createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -13,7 +13,7 @@ const REPO = path.resolve(import.meta.dirname, "../..");
 export const HOST = "127.0.0.2";
 export const PASSWORD = "correct horse battery";
 
-export type RealAde = {
+export type RealFsf = {
   host: string;
   port: number;
   /** http://127.0.0.2:port: what a user types (hello answers there). */
@@ -45,7 +45,7 @@ export async function freePort(host = HOST): Promise<number> {
   return port;
 }
 
-export async function startRealAde({
+export async function startRealFsf({
   password = PASSWORD,
   port: wantPort,
   project,
@@ -57,9 +57,9 @@ export async function startRealAde({
   project?: string;
   /** 127.0.0.1 for "This computer" (loopback: no token or pairing needed). */
   host?: string;
-} = {}): Promise<RealAde> {
+} = {}): Promise<RealFsf> {
   if (!existsSync(path.join(REPO, ".output/public")))
-    throw new Error("ADE's build is missing: run `npm run build` at the repo root first.");
+    throw new Error("FSF's build is missing: run `npm run build` at the repo root first.");
   const root = tmpRoot();
   const home = path.join(root, "h");
   const tmp = path.join(root, "t");
@@ -82,7 +82,7 @@ export async function startRealAde({
       path.join(dataDir, "workspace.json"),
       JSON.stringify({ projects: [p], sessions: [], processes: [] }),
     );
-    // A fresh probe result, so ADE never runs the real agent CLIs on this machine.
+    // A fresh probe result, so FSF never runs the real agent CLIs on this machine.
     writeFileSync(
       path.join(dataDir, "agents-status.json"),
       JSON.stringify({ fetchedAt: Date.now(), agents: [] }),
@@ -138,7 +138,7 @@ export async function startRealAde({
     p.stderr?.on("data", onData);
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(
-        () => reject(new Error(`ADE did not start in 40 s. Output:\n${output}`)),
+        () => reject(new Error(`FSF did not start in 40 s. Output:\n${output}`)),
         40_000,
       );
       const check = () => {
@@ -150,7 +150,7 @@ export async function startRealAde({
       p.stdout?.on("data", check);
       p.on("exit", (code) => {
         clearTimeout(timer);
-        reject(new Error(`ADE exited ${code} before it was ready. Output:\n${output}`));
+        reject(new Error(`FSF exited ${code} before it was ready. Output:\n${output}`));
       });
     });
   }
@@ -216,8 +216,8 @@ export async function startRealAde({
 }
 
 /** Empties the server's device list (as `Settings → Devices → Remove` on every device would). */
-export function removeAllDevices(ade: RealAde): void {
-  writeFileSync(path.join(ade.dataDir, "devices.json"), `${JSON.stringify({ devices: [] })}\n`, {
+export function removeAllDevices(fsf: RealFsf): void {
+  writeFileSync(path.join(fsf.dataDir, "devices.json"), `${JSON.stringify({ devices: [] })}\n`, {
     mode: 0o600,
   });
 }

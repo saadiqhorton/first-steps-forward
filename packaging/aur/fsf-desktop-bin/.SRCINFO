@@ -1,5 +1,5 @@
-pkgbase = ade-desktop-bin
-	pkgdesc = ADE Desktop: connects to any ADE server and shows that server's own UI
+pkgbase = fsf-desktop-bin
+	pkgdesc = FSF Desktop: connects to any FSF server and shows that server's own UI
 	pkgver = 0.1.23
 	pkgrel = 1
 	url = https://github.com/saadiqhorton/first-steps-forward
@@ -33,22 +33,22 @@ pkgbase = ade-desktop-bin
 	depends = pango
 	depends = systemd-libs
 	depends = xdg-utils
-	optdepends = tailscale: find ADE servers on your tailnet
-	optdepends = avahi: find ADE servers on your local network
-	optdepends = nss-mdns: resolve .local names of ADE servers on your local network
-	provides = ade-desktop=0.1.23
-	conflicts = ade-desktop
+	optdepends = tailscale: find FSF servers on your tailnet
+	optdepends = avahi: find FSF servers on your local network
+	optdepends = nss-mdns: resolve .local names of FSF servers on your local network
+	provides = fsf-desktop=0.1.23
+	conflicts = fsf-desktop
 	options = !strip
 	options = !debug
-	source = ade-desktop-bin-0.1.23.tar.gz::https://github.com/saadiqhorton/first-steps-forward/releases/download/v0.1.23/ADE-Desktop-0.1.23-linux-x64.tar.gz
-	source = ade-desktop.desktop
-	source = ade-desktop.sh
-	source = ade-desktop.png
+	source = fsf-desktop-bin-0.1.23.tar.gz::https://github.com/saadiqhorton/first-steps-forward/releases/download/v0.1.23/FSF-Desktop-0.1.23-linux-x64.tar.gz
+	source = fsf-desktop.desktop
+	source = fsf-desktop.sh
+	source = fsf-desktop.png
 	source = LICENSE
 	sha256sums = 501a750198500dc383a35346fd5c11b242f58a5d5479ae41b5eb082cba20d40d
-	sha256sums = 4c82dbb3c33f04f7b0f9cf3b7611f9c9e5910b1fa0539db060d6c824101ee732
-	sha256sums = cbce9c700796b1c30c577e093eadcecc79fb298c7f4d5c9715427f697295bcb4
+	sha256sums = 5bda9de21ce3159e21215f24a8ac6f0bf219d59b5caa7df7c61f9036ec425010
+	sha256sums = 2d681c0c72aa703314bba5711d2a5477dc97ebb831dd01726680da24e9e0bf60
 	sha256sums = f75a90a4e0fb3a3d1687e2b0fdbf1351411e3786e0c3f16232cbe329a23a3d4a
 	sha256sums = 4acef264ee26197ae386089629d61cf9b08898bbc8c72bf25ae687c812424e13
 
-pkgname = ade-desktop-bin
+pkgname = fsf-desktop-bin
