@@ -3,6 +3,9 @@
 # not ~/.cache. Output goes to release/ (gitignored).
 appId: dev.ade.desktop
 productName: ADE Desktop
+# The exe, the macOS .app and the Windows install folder are named after this, not productName,
+# so a later rename of productName doesn't strand existing installs. Linux sets its own below.
+executableName: ADE Desktop
 copyright: ADE Desktop
 directories:
   output: release
