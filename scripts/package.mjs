@@ -113,7 +113,7 @@ export function stagedManifest(rootManifest, dependencies, optionalDependencies)
     name: "@dezignerdrugz/ade",
     version: rootManifest.version,
     description:
-      "ADE: a local web UI that drives coding-agent CLIs (Codex, OpenCode, Pi, Claude Code) on your machine.",
+      "First Steps Forward (FSF): a local web UI that drives coding-agent CLIs (Codex, OpenCode, Pi, Claude Code) on your machine.",
     license: "MIT",
     repository: {
       type: "git",

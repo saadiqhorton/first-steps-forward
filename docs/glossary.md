@@ -1,11 +1,11 @@
 # Glossary
 
-ADE is a local workspace for coding-agent CLIs: you add a project, give an agent a task, watch it work, and review what it changed. Everything runs on your machine.
+FSF is a local workspace for coding-agent CLIs: you add a project, give an agent a task, watch it work, and review what it changed. Everything runs on your machine.
 
 ## Work
 
 **Project**:
-A folder on this machine that ADE works in, usually a Git repository.
+A folder on this machine that FSF works in, usually a Git repository.
 _Avoid_: workspace, repo (when you mean the project)
 
 **Session**:
@@ -29,25 +29,25 @@ The files that already had uncommitted changes when a turn started; they are the
 _Avoid_: pre-existing changes, dirty files
 
 **Checks**:
-The project's own scripts (typecheck, lint, test, e2e, build) that ADE runs on request to verify a session's changes.
+The project's own scripts (typecheck, lint, test, e2e, build) that FSF runs on request to verify a session's changes.
 _Avoid_: verification, CI
 
 **Context manifest**:
-What ADE tells the agent about the project at the start of every turn: task, branch, dev server, constraints and candidate files.
+What FSF tells the agent about the project at the start of every turn: task, branch, dev server, constraints and candidate files.
 _Avoid_: context, preamble
 
 ## Agents
 
 **Agent**:
-A coding-agent CLI installed on this machine that ADE can run, such as Codex, OpenCode, Pi or Claude Code.
+A coding-agent CLI installed on this machine that FSF can run, such as Codex, OpenCode, Pi or Claude Code.
 _Avoid_: harness, CLI (when you mean the agent), model
 
 **Agent adapter**:
-Everything ADE knows about one agent: how to detect it, sign in, list its models and run a turn with it.
+Everything FSF knows about one agent: how to detect it, sign in, list its models and run a turn with it.
 _Avoid_: preset, driver, integration
 
 **Session event**:
-One thing that happened during a turn, as ADE understands it regardless of agent: agent text, a tool call, an error, a permission request.
+One thing that happened during a turn, as FSF understands it regardless of agent: agent text, a tool call, an error, a permission request.
 _Avoid_: log line
 
 **Permission request**:
@@ -61,19 +61,19 @@ _Avoid_: catalog, model list (in code)
 ## Access
 
 **Remote access**:
-Using ADE from a browser on another device, such as a phone, which `ade --remote` turns on. The agents still run on the machine running ADE.
+Using FSF from a browser on another device, such as a phone, which `ade --remote` turns on. The agents still run on the machine running FSF.
 _Avoid_: exposure, remote mode
 
 **Access token**:
-The secret a browser or script on another device must prove before ADE answers it. `ade --remote` makes one and keeps it; `ADE_TOKEN` sets one by hand.
+The secret a browser or script on another device must prove before FSF answers it. `ade --remote` makes one and keeps it; `ADE_TOKEN` sets one by hand.
 _Avoid_: password, API key
 
 **Sign-in link**:
-An ADE address carrying the access token (`?token=…`). Opening it once signs that browser in.
+An FSF address carrying the access token (`?token=…`). Opening it once signs that browser in.
 _Avoid_: magic link, invite link
 
 **Host tools**:
-The terminal, the file editor, and installing or updating agent CLIs. They act directly on the machine running ADE, so they never work through remote access.
+The terminal, the file editor, and installing or updating agent CLIs. They act directly on the machine running FSF, so they never work through remote access.
 _Avoid_: local tools, admin tools
 
 ## Browser and dev server
@@ -83,5 +83,5 @@ The headless Chrome on this machine that an agent drives to look at and test the
 _Avoid_: agent computer, preview
 
 **Dev server**:
-The project's own development server, started and stopped by ADE on the agent's or user's behalf.
+The project's own development server, started and stopped by FSF on the agent's or user's behalf.
 _Avoid_: preview server, process

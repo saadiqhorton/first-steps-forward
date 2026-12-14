@@ -3,15 +3,15 @@
 **Processes** is a tab in each project's right pane, beside Activity, Diff, Browser
 and Terminal, with a live count on the tab. It shows what an agent left running —
 today, the project's ADE-managed dev server — from the same records the agent's
-`dev_server_*` tools drive. A **Processes** project tab beside Skills opens ADE
+`dev_server_*` tools drive. A **Processes** project tab beside Skills opens FSF
 itself in every project; the right-pane tab keeps the agent processes.
 
-- **Grouped by conversation.** When an agent starts the dev server, ADE records the
+- **Grouped by conversation.** When an agent starts the dev server, FSF records the
   session that asked for it, so the process sits under that conversation's title.
-  A server ADE finds already running (after a restart) shows as started outside a
+  A server FSF finds already running (after a restart) shows as started outside a
   conversation.
 - **Statuses.** `Running` means the port answered; `Starting…` means launched but not
-  listening yet; `Needs checking` means it was running and ADE can no longer confirm
+  listening yet; `Needs checking` means it was running and FSF can no longer confirm
   it; `Stop requested…` covers a stop in flight; `Couldn't stop` carries the reason.
   A process that exits leaves the list on its own.
 - **Rows** show a port light, the name, the loopback address and any status word, with
@@ -26,21 +26,21 @@ itself in every project; the right-pane tab keeps the agent processes.
   and its address. A stopped or failed command starts the process and opens the site
   once the port answers; a running one opens this pane; the address opens the site in
   the Browser tab. `ade:processes-open` brings the pane forward from anywhere.
-- **ADE itself** lives on the **Processes project tab**, beside Skills, in every
-  project. **ADE · This app** is the current window; **ADE dev server · Unmanaged** is
-  another ADE server on loopback that shares the ADE checkout, when that checkout is
+- **FSF itself** lives on the **Processes project tab**, beside Skills, in every
+  project. **FSF · This app** is the current window; **FSF dev server · Unmanaged** is
+  another FSF server on loopback that shares the FSF checkout, when that checkout is
   added, such as one started in a terminal. Both are read-only **Open** links. Detection
-  is cached for a few seconds. An installed ADE started from another folder still shows
-  **This app**, but cannot find unmanaged ADE servers sharing the checkout.
+  is cached for a few seconds. An installed FSF started from another folder still shows
+  **This app**, but cannot find unmanaged FSF servers sharing the checkout.
 - **Stop all** asks first, lists what will stop, and reports anything that did not.
   Stopping a server does not stop the agent's turn.
 - **Needs checking** is measured, not decorative: a 15-second liveness check probes
   a running process's port, and two misses in a row mark it `unverified` until it
   answers again or you select **Mark as good** (`POST /api/processes/:id/ack`).
 - **What is not listed:** projects with only a stopped or never-started dev script
-  record show the **Nothing running yet** state. ADE still manages one dev server per
+  record show the **Nothing running yet** state. FSF still manages one dev server per
   project, so the pane shows one process per project; agent-started background jobs
-  outside ADE's dev-server record are not tracked.
+  outside FSF's dev-server record are not tracked.
 
 API: `GET /api/projects/:id/processes`, `GET /api/processes/:id`,
 `GET /api/processes/:id/output?after=`, `POST /api/processes/:id/ack`,

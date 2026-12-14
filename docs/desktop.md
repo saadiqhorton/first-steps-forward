@@ -1,13 +1,13 @@
 # Desktop development
 
-ADE Desktop is an Electron app in [`desktop/`](../desktop). It is its own npm project, separate from the ADE server in the repository root, and it shows the web UI of whichever ADE server you connect it to. This page is for working on the desktop app. To install and use it, see [desktop/README.md](../desktop/README.md). For how it works inside, see [Desktop internals](internals/desktop.md).
+FSF Desktop is an Electron app in [`desktop/`](../desktop). It is its own npm project, separate from the FSF server in the repository root, and it shows the web UI of whichever FSF server you connect it to. This page is for working on the desktop app. To install and use it, see [desktop/README.md](../desktop/README.md). For how it works inside, see [Desktop internals](internals/desktop.md).
 
 ## Prerequisites
 
 - Node.js 22.12 or newer, with npm. `desktop/.npmrc` sets `engine-strict`, so `npm ci` fails on an older Node. CI uses Node 24.
 - Git.
 - A graphical session to run the app in development. On a headless Linux machine, run it under `xvfb-run -a`.
-- The ADE root dependencies, if you also work on the server: see [Development](development.md).
+- The FSF root dependencies, if you also work on the server: see [Development](development.md).
 
 Each installer is built on its own operating system: the Linux AppImage and tarball on Linux, the Windows installer on Windows (or Linux with Wine), the macOS DMG on macOS.
 
@@ -23,9 +23,9 @@ The first run installs `desktop/` dependencies with `npm ci`, then starts the ap
 
 To install by hand instead, run `cd desktop && npm ci`, then `npm run dev` from `desktop/`.
 
-## Run it against a local ADE
+## Run it against a local FSF
 
-ADE Desktop does not contain an ADE server. It connects to one. To work on both together, run the server from this checkout in one terminal and the desktop app in another.
+FSF Desktop does not contain an FSF server. It connects to one. To work on both together, run the server from this checkout in one terminal and the desktop app in another.
 
 ```sh
 # terminal 1, from the repository root
@@ -36,13 +36,13 @@ PORT=3999 npm start
 ADE_DESKTOP_LOCAL_PORT=3999 ADE_DESKTOP_USER_DATA=../test-tmp/desk npm run desktop
 ```
 
-`PORT=3999` keeps the server off 3100, which the installed `ade` uses. To keep ADE's data out of your real `~/.ade/`, start the server with `HOME` set to a scratch folder.
+`PORT=3999` keeps the server off 3100, which the installed `ade` uses. To keep FSF's data out of your real `~/.ade/`, start the server with `HOME` set to a scratch folder.
 
-| Variable | Default | What it does |
-| --- | --- | --- |
-| `ADE_DESKTOP_LOCAL_PORT` | `3100` | Port of "This computer's" ADE: the port it probes and starts, and the port a bare typed address gets. |
-| `ADE_DESKTOP_USER_DATA` | Electron's userData folder | Where `servers.json`, `settings.json` and `logs/local-ade.log` live. A relative path is resolved from `desktop/`. |
-| `ADE_DESKTOP_MAX_LIVE` | `4` | How many server views stay loaded at once (1 to 32). |
+| Variable                 | Default                                             | What it does                                                                                                      |
+| ------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `ADE_DESKTOP_LOCAL_PORT` | `3100`                                              | Port of "This computer's" FSF: the port it probes and starts, and the port a bare typed address gets.             |
+| `ADE_DESKTOP_USER_DATA`  | The `ADE Desktop` folder in your app-data directory | Where `servers.json`, `settings.json` and `logs/local-ade.log` live. A relative path is resolved from `desktop/`. |
+| `ADE_DESKTOP_MAX_LIVE`   | `4`                                                 | How many server views stay loaded at once (1 to 32).                                                              |
 
 Switches that start with `ADE_DESKTOP_` and are not in this table exist only for tests and work only with `ADE_DESKTOP_E2E=1`.
 
@@ -50,10 +50,10 @@ Switches that start with `ADE_DESKTOP_` and are not in this table exist only for
 
 The code is `desktop/main/local-ade.ts` and `desktop/main/discovery.ts`.
 
-1. **This computer.** The app probes `http://127.0.0.1:<port>`. If an ADE answers (`GET /api/hello`, with a page-title fallback for older versions), it connects and starts nothing.
-2. **Start ADE.** If nothing answers, the connect screen offers to start one. The app looks for `ade` on `PATH` and runs `ade --port <port>` as an argument array, never through a shell. It gives ADE 60 seconds to answer.
+1. **This computer.** The app probes `http://127.0.0.1:<port>`. If an FSF answers (`GET /api/hello`, with a page-title fallback for older versions), it connects and starts nothing.
+2. **Start FSF.** If nothing answers, the connect screen offers to start one. The app looks for `ade` on `PATH` and runs `ade --port <port>` as an argument array, never through a shell. It gives FSF 60 seconds to answer.
 3. **No `ade` installed.** It offers `npx -y @dezignerdrugz/ade@latest --port <port>`, only after you confirm, and waits up to 180 seconds.
-4. **Quitting** leaves a server it started running, because an agent may be mid-turn. Its output goes to `<userData>/logs/local-ade.log`. Stop ends a process this app instance started, or asks another ADE to stop with `POST /api/shutdown`.
+4. **Quitting** leaves a server it started running, because an agent may be mid-turn. Its output goes to `<userData>/logs/local-ade.log`. Stop ends a process this app instance started, or asks another FSF to stop with `POST /api/shutdown`.
 5. **Other computers.** The app also lists ADEs it finds on your network (mDNS `_ade._tcp`) and on Tailscale, and you can type any address. Each candidate is confirmed with `GET /api/hello` before it is shown.
 
 ## Checks
@@ -64,7 +64,7 @@ npm --prefix desktop run e2e          # build, then every Playwright test agains
 npm --prefix desktop run e2e -- discovery.spec.ts   # one spec
 ```
 
-`desktop:check` runs `desktop/`'s `check` script (eslint, `tsc` for main, renderer and e2e, then `node --test "test/**/*.test.ts"`). CI runs it on every pull request. The Playwright tests are not part of CI. They launch the built app headless (`--ozone-platform=headless`), with `HOME`, the XDG folders, `TMPDIR` and userData under the repository's `test-tmp/`, and an ephemeral ADE port. They never use 3100. The pairing tests run a real ADE from this checkout, so run `npm run build` in the root first. `e2e/packaged.spec.ts` boots the unpacked Linux build and is skipped until you have run `npm run dist:linux`.
+`desktop:check` runs `desktop/`'s `check` script (eslint, `tsc` for main, renderer and e2e, then `node --test "test/**/*.test.ts"`). CI runs it on every pull request. The Playwright tests are not part of CI. They launch the built app headless (`--ozone-platform=headless`), with `HOME`, the XDG folders, `TMPDIR` and userData under the repository's `test-tmp/`, and an ephemeral FSF port. They never use 3100. The pairing tests run a real FSF from this checkout, so run `npm run build` in the root first. `e2e/packaged.spec.ts` boots the unpacked Linux build and is skipped until you have run `npm run dist:linux`.
 
 `npm run token-audit` in the root also checks the desktop renderer's CSS and TSX. How the tests are built is described in [Desktop internals](internals/desktop.md#tests).
 
@@ -72,11 +72,11 @@ npm --prefix desktop run e2e -- discovery.spec.ts   # one spec
 
 From the repository root, `npm run desktop:dist` builds for the system you are on (`dist:linux`, `dist:win` or `dist:mac`). To pick one, run it from `desktop/`:
 
-| Script | Output in `desktop/release/` |
-| --- | --- |
+| Script               | Output in `desktop/release/`                                                                                |
+| -------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `npm run dist:linux` | `ADE-Desktop-<version>-linux-x86_64.AppImage`, `ADE-Desktop-<version>-linux-x64.tar.gz`, `latest-linux.yml` |
-| `npm run dist:win` | `ADE-Desktop-Setup-<version>-win-x64.exe` (NSIS), `latest.yml` |
-| `npm run dist:mac` | `ADE-Desktop-<version>-mac-universal.dmg` and `.zip`, `latest-mac.yml` |
+| `npm run dist:win`   | `ADE-Desktop-Setup-<version>-win-x64.exe` (NSIS), `latest.yml`                                              |
+| `npm run dist:mac`   | `ADE-Desktop-<version>-mac-universal.dmg` and `.zip`, `latest-mac.yml`                                      |
 
 All three run `electron-builder` with `--publish never`, so building never uploads anything. The packaging settings are in `desktop/electron-builder.yml`. There is deliberately no `pacman` target. Electron fuses are set on every packaged binary; check one with `npx @electron/fuses read --app release/linux-unpacked/ade-desktop`.
 
@@ -88,7 +88,7 @@ There is none. The configuration sets `mac.identity: null`, sets no `win.publish
 
 ## Releases
 
-ADE and ADE Desktop share a version number. [Releasing](RELEASING.md) has the full procedure; the desktop part is:
+FSF and FSF Desktop share a version number. [Releasing](RELEASING.md) has the full procedure; the desktop part is:
 
 1. Set the same version in `desktop/package.json` and `desktop/package-lock.json` as in the root, in a pull request, and merge it once CI is green.
 2. Push the tag: `git tag v<version> && git push origin v<version>`.
@@ -103,7 +103,7 @@ The updater reads a published, non-draft, non-prerelease release. Its source is 
 
 **The first start hangs on "Downloading Electron binary".** Electron's binary downloads to `desktop/.cache/electron` on first use. Re-run once the network is back.
 
-**Port 3100 is already in use.** Another ADE is running. Connect to it, or set `ADE_DESKTOP_LOCAL_PORT` to another port.
+**Port 3100 is already in use.** Another FSF is running. Connect to it, or set `ADE_DESKTOP_LOCAL_PORT` to another port.
 
 **No window on a headless Linux machine.** Run `xvfb-run -a npm run desktop`. The Playwright tests need no display.
 
@@ -111,7 +111,7 @@ The updater reads a published, non-draft, non-prerelease release. Its source is 
 
 **Linux keyring.** Remembering a paired device needs a Secret Service (gnome-keyring, KeePassXC or kwallet's bridge). Without one, keys stay in memory and you pair again on the next launch.
 
-**The terminal says "node-pty could not be loaded".** This is the ADE server, not the desktop app. `node-pty` has no Linux prebuilt binary and compiles C++ on install, which fails without a toolchain (g++, make, python3). It is optional, so ADE still runs, minus the built-in terminal. CI and the release steps install a prebuilt copy instead:
+**The terminal says "node-pty could not be loaded".** This is the FSF server, not the desktop app. `node-pty` has no Linux prebuilt binary and compiles C++ on install, which fails without a toolchain (g++, make, python3). It is optional, so FSF still runs, minus the built-in terminal. CI and the release steps install a prebuilt copy instead:
 
 ```sh
 npm install --no-save --no-package-lock node-pty@npm:@lydell/node-pty@1.2.0-beta.18
