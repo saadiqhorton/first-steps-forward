@@ -8,7 +8,7 @@ import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 
-const executablePath = process.env.ADE_TEST_CHROMIUM || "/usr/bin/chromium";
+const executablePath = process.env.FSF_TEST_CHROMIUM || "/usr/bin/chromium";
 // Browser zooms people really use. Below 100% a fixed line-height rounds down and lifts the label.
 const ZOOMS = [0.9, 1, 1.25];
 // A label may sit this far off the button's centre, in CSS px: sub-pixel text snapping, not a lift.
@@ -196,8 +196,8 @@ test(
         report.push({ zoom, where: found.get(classes[i]), cls: classes[i], ...result }),
       );
     }
-    if (process.env.ADE_BUTTON_REPORT)
-      await writeFile(process.env.ADE_BUTTON_REPORT, JSON.stringify(report, null, 1));
+    if (process.env.FSF_BUTTON_REPORT)
+      await writeFile(process.env.FSF_BUTTON_REPORT, JSON.stringify(report, null, 1));
     const off = report
       .filter((row) => Math.abs(row.offset) > TOLERANCE)
       .map(

@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 
 const home = mkdtempSync(path.join(os.tmpdir(), "ade-shutdown-"));
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
-const dataDir = path.join(home, ".ade");
+const dataDir = path.join(home, ".fsf");
 mkdirSync(dataDir, { recursive: true, mode: 0o700 });
 const seed = (dir) => {
   const at = Date.now();
@@ -50,8 +50,8 @@ seed(dataDir);
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 // Exposed with a token: the token alone must still not stop ADE.
-process.env.ADE_HOST = "0.0.0.0";
-process.env.ADE_TOKEN = "shutdown-test-token";
+process.env.FSF_HOST = "0.0.0.0";
+process.env.FSF_TOKEN = "shutdown-test-token";
 
 const { handle, start, _getSessionForTest } = await import("./ade-local.mjs");
 const { setStopper } = await import("./launcher.mjs");
@@ -142,8 +142,8 @@ const answers = (port) =>
 
 test("a real `ade` answers, exits 0, and its port stops answering", async () => {
   const childHome = mkdtempSync(path.join(home, "real-"));
-  mkdirSync(path.join(childHome, ".ade"), { recursive: true });
-  seed(path.join(childHome, ".ade"));
+  mkdirSync(path.join(childHome, ".fsf"), { recursive: true });
+  seed(path.join(childHome, ".fsf"));
   const port = await freePort();
   assert.notEqual(port, 3100);
   const child = spawn(process.execPath, [bin, "--port", String(port), "--stock"], {

@@ -1,7 +1,7 @@
 // One table that every agent's activity log must pass: raw lines in, the Activity pane's turns
 // out. To support a new agent, add a fixture to fixtures/activity/ and a row to CASES below.
 //
-// Fixtures are raw log lines, one per line, as they are stored in ~/.ade/session-logs:
+// Fixtures are raw log lines, one per line, as they are stored in ~/.fsf/session-logs:
 // - pi.ndjson: event shapes, ids and tool names from a real Pi session log; file contents,
 //   paths and screenshots were replaced.
 // - acp.ndjson: the lines ADE writes for Claude Code over ACP (src/local/acp.mjs), with Claude

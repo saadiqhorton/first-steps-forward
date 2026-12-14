@@ -29,7 +29,7 @@ const SOURCE_FILES = new Set([
 const SECRET_LIKE = [
   /(^|\/)\.env(\..*)?$/,
   /\.(pem|key|p12|pfx)$/i,
-  /(^|\/)\.ade(\/|$)/,
+  /(^|\/)\.fsf(\/|$)/,
   /(^|\/)settings\.local\.json$/,
   /(^|\/)remote-token$/,
 ];

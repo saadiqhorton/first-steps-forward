@@ -4,15 +4,15 @@ import path from "node:path";
 import test from "node:test";
 import { e2eEnabled } from "../shared/e2e-gate.ts";
 
-test("test switches work only when unpackaged and ADE_DESKTOP_E2E=1", () => {
-  assert.equal(e2eEnabled({ ADE_DESKTOP_E2E: "1" }, false), true);
-  assert.equal(e2eEnabled({ ADE_DESKTOP_E2E: "1" }, true), false);
+test("test switches work only when unpackaged and FSF_DESKTOP_E2E=1", () => {
+  assert.equal(e2eEnabled({ FSF_DESKTOP_E2E: "1" }, false), true);
+  assert.equal(e2eEnabled({ FSF_DESKTOP_E2E: "1" }, true), false);
   assert.equal(e2eEnabled({}, false), false);
-  assert.equal(e2eEnabled({ ADE_DESKTOP_E2E: "0" }, false), false);
-  assert.equal(e2eEnabled({ ADE_DESKTOP_E2E: "true" }, false), false);
+  assert.equal(e2eEnabled({ FSF_DESKTOP_E2E: "0" }, false), false);
+  assert.equal(e2eEnabled({ FSF_DESKTOP_E2E: "true" }, false), false);
 });
 
-test("main-process code reads ADE_DESKTOP_E2E only through e2eEnabled", () => {
+test("main-process code reads FSF_DESKTOP_E2E only through e2eEnabled", () => {
   const root = path.join(import.meta.dirname, "..", "main");
   const files: string[] = [];
   const walk = (dir: string) => {
@@ -28,6 +28,6 @@ test("main-process code reads ADE_DESKTOP_E2E only through e2eEnabled", () => {
       .split("\n")
       .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
       .join("\n");
-    assert.ok(!/process\.env\[\s*["']ADE_DESKTOP_E2E["']\s*\]/.test(code), `${file} reads ADE_DESKTOP_E2E directly`);
+    assert.ok(!/process\.env\[\s*["']FSF_DESKTOP_E2E["']\s*\]/.test(code), `${file} reads FSF_DESKTOP_E2E directly`);
   }
 });

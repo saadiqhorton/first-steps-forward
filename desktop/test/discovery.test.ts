@@ -6,7 +6,7 @@ import type { DiscoveredServer } from "../shared/types.ts";
 import type { ProbeResult } from "../main/probe.ts";
 
 const svc = (over: Partial<LanService> = {}): LanService => ({
-  key: "studio._ade._tcp.local",
+  key: "studio._fsf._tcp.local",
   name: "studio",
   host: "studio.local",
   port: 3100,

@@ -10,10 +10,10 @@ type PathField = "folder" | "parent";
 
 const DESCRIPTIONS: Record<Mode, string> = {
   folder:
-    "A local directory on this machine. Project files stay in place; FSF stores only workspace metadata under ~/.ade.",
+    "A local directory on this machine. Project files stay in place; FSF stores only workspace metadata under ~/.fsf.",
   clone:
     "Clone a Git repository into a folder on this machine and add it. Use owner/repo, a GitHub URL, or an SSH address.",
-  new: "Create a new folder on this machine and add it. FSF stores only workspace metadata under ~/.ade.",
+  new: "Create a new folder on this machine and add it. FSF stores only workspace metadata under ~/.fsf.",
 };
 
 // Mirrors the server's naming of a clone, so the preview matches what is made.

@@ -12,19 +12,19 @@ import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright-core";
 
-const executablePath = process.env.ADE_TEST_CHROMIUM || "/usr/bin/chromium";
+const executablePath = process.env.FSF_TEST_CHROMIUM || "/usr/bin/chromium";
 const built = path.resolve(".output/public/_shell.html");
 const PROJECT = "p-dock";
 
-/** Starts the built ADE on a free port with HOME in a temp folder, never ~/.ade. */
+/** Starts the built ADE on a free port with HOME in a temp folder, never ~/.fsf. */
 async function startAde(t) {
   const sandbox = await mkdtemp(path.join(os.tmpdir(), "ade-right-pane-dock-"));
   const home = path.join(sandbox, "home");
   const project = path.join(sandbox, "demo");
-  await mkdir(path.join(home, ".ade"), { recursive: true });
+  await mkdir(path.join(home, ".fsf"), { recursive: true });
   await mkdir(project);
   await writeFile(
-    path.join(home, ".ade", "workspace.json"),
+    path.join(home, ".fsf", "workspace.json"),
     JSON.stringify({
       projects: [
         {
@@ -42,7 +42,7 @@ async function startAde(t) {
   );
   // A fresh probe result, so ADE never runs the real agent CLIs on this machine.
   await writeFile(
-    path.join(home, ".ade", "agents-status.json"),
+    path.join(home, ".fsf", "agents-status.json"),
     JSON.stringify({ fetchedAt: Date.now(), agents: [] }),
   );
   const child = spawn(process.execPath, [path.resolve("scripts/start-local.mjs")], {

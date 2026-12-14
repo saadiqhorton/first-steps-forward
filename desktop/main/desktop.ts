@@ -52,10 +52,10 @@ export type DesktopOptions = {
   speechPreload: string;
   speech: SpeechService;
   shellUrl: string;
-  /** Encrypts remembered device keys (safeStorage; a test double under ADE_DESKTOP_E2E=1). */
+  /** Encrypts remembered device keys (safeStorage; a test double under FSF_DESKTOP_E2E=1). */
   encryptor: Encryptor;
   platform: NodeJS.Platform;
-  /** mDNS browser for `_ade._tcp` (a fake in tests). */
+  /** mDNS browser for `_fsf._tcp` (a fake in tests). */
   lan: LanBrowser;
   /** Tailscale peers running ADE; never rejects. */
   tailscale: () => Promise<DiscoveredServer[]>;
@@ -89,7 +89,7 @@ type OpenPrompt = {
   version: string | undefined;
 };
 
-const DEVICE_COOKIE = "ade_device";
+const DEVICE_COOKIE = "fsf_device";
 
 export class Desktop {
   readonly opts: DesktopOptions;
@@ -951,7 +951,7 @@ export class Desktop {
     });
   }
 
-  /* ---------------- test introspection (ADE_DESKTOP_E2E=1 only) ---------------- */
+  /* ---------------- test introspection (FSF_DESKTOP_E2E=1 only) ---------------- */
 
   testApi() {
     return {
@@ -965,7 +965,7 @@ export class Desktop {
           painted: live.painted,
         })),
       liveOrder: () => this.#cap.list(),
-      /** What the fake recognizer heard (ADE_DESKTOP_SPEECH_ENGINE=fake). */
+      /** What the fake recognizer heard (FSF_DESKTOP_SPEECH_ENGINE=fake). */
       speechSessions: () => this.opts.speech.fake?.sessions ?? [],
       externalOpened: () => externalOpened(),
       serversFile: () => this.store.file,

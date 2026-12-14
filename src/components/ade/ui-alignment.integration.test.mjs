@@ -14,7 +14,7 @@ import { promisify } from "node:util";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright-core";
 
-const executablePath = process.env.ADE_TEST_CHROMIUM || "/usr/bin/chromium";
+const executablePath = process.env.FSF_TEST_CHROMIUM || "/usr/bin/chromium";
 const built = path.resolve(".output/public/_shell.html");
 // CSS px a label or icon may sit off its control's centre: sub-pixel snapping, not a lift.
 const TOLERANCE = 0.6;
@@ -170,12 +170,12 @@ const agentRow = (id, name) => ({
   harness: { install: "", update: "" },
 });
 
-/** Starts the built ADE on a free port with HOME in a temp folder, never ~/.ade. */
+/** Starts the built ADE on a free port with HOME in a temp folder, never ~/.fsf. */
 async function startAde(t) {
   const sandbox = await mkdtemp(path.join(os.tmpdir(), "ade-ui-alignment-"));
   const home = path.join(sandbox, "home");
   const project = path.join(sandbox, "demo");
-  await mkdir(path.join(home, ".ade"), { recursive: true });
+  await mkdir(path.join(home, ".fsf"), { recursive: true });
   await mkdir(project);
   await writeFile(path.join(project, "README.md"), "# demo\n");
   const git = (...args) => promisify(execFile)("git", args, { cwd: project });
@@ -192,10 +192,10 @@ async function startAde(t) {
   );
   // An uncommitted edit, so the diff and change views have something to show.
   await writeFile(path.join(project, "README.md"), "# Demo\n\nRun `npm run dev`.\n");
-  await writeFile(path.join(home, ".ade", "workspace.json"), JSON.stringify(seed(project)));
+  await writeFile(path.join(home, ".fsf", "workspace.json"), JSON.stringify(seed(project)));
   // A fresh probe result, so ADE never runs the real agent CLIs on this machine.
   await writeFile(
-    path.join(home, ".ade", "agents-status.json"),
+    path.join(home, ".fsf", "agents-status.json"),
     JSON.stringify({
       fetchedAt: Date.now(),
       agents: [agentRow("codex", "OpenAI Codex"), agentRow("claude", "Claude Code")],

@@ -8,7 +8,7 @@ import path from "node:path";
 const home = mkdtempSync(path.join(os.tmpdir(), "ade-bootstrap-refresh-"));
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
 const projectPath = path.join(home, "project");
-mkdirSync(path.join(home, ".ade"), { recursive: true });
+mkdirSync(path.join(home, ".fsf"), { recursive: true });
 mkdirSync(projectPath, { recursive: true });
 execFileSync("git", ["init", "-q", "-b", "main", projectPath]);
 writeFileSync(path.join(projectPath, "readme.txt"), "base\n");
@@ -28,7 +28,7 @@ writeFileSync(path.join(projectPath, "readme.txt"), "changed\n");
 
 const createdAt = Date.now() - 5_000;
 writeFileSync(
-  path.join(home, ".ade", "workspace.json"),
+  path.join(home, ".fsf", "workspace.json"),
   JSON.stringify({
     projects: [
       {

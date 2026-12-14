@@ -65,11 +65,11 @@ if (bad) { console.error("x".repeat(5000) + " build exploded"); process.exit(1);
     existsSync(log) ? readFileSync(log, "utf8").split("\n").filter(Boolean) : [];
   const make = (extra = {}) =>
     createSelfUpdate({
-      dataDir: path.join(base, ".ade"),
+      dataDir: path.join(base, ".fsf"),
       sessions: () => [],
       root: ade,
       version: "1.0.0",
-      env: { ...process.env, ADE_UPDATE_NPM: npm },
+      env: { ...process.env, FSF_UPDATE_NPM: npm },
       poll: 10,
       ...extra,
     });

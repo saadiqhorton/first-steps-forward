@@ -22,7 +22,7 @@ import path from "node:path";
 export const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/[\]\-+~]{0,255}$/;
 
 const CACHE_TTL_MS = 60_000;
-// Persistent catalog cache (per agent, under ~/.ade, private 0600). TTL 300s
+// Persistent catalog cache (per agent, under ~/.fsf, private 0600). TTL 300s
 // mirrors OpenCode's own catalog freshness window. Rows are only ever what a
 // probe returned; a corrupt or mismatched file is ignored, never merged.
 // Schema 3: rows may carry efforts/defaultEffort/speeds from verbose/catalog
@@ -189,7 +189,7 @@ export const MANUAL_HINT =
  * layers, both keyed by agent plus the CLI's reported version, so an upgraded
  * or replaced binary never sees a stale catalog:
  *  - in-memory, 60s TTL (hot path for the UI's polling);
- *  - file under opts.cacheDir (~/.ade, 0600), 300s TTL, survives restarts.
+ *  - file under opts.cacheDir (~/.fsf, 0600), 300s TTL, survives restarts.
  * Cache hits carry `cached: true`. Failures are never cached into a list;
  * only successful probes are stored.
  * @param {string} agentId

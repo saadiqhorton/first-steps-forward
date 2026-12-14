@@ -256,7 +256,7 @@ async function initialize(call, name, clientVersion, acpAuth) {
   const init = await call("initialize", {
     protocolVersion: ACP_PROTOCOL_VERSION,
     clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
-    clientInfo: { name: "ade", title: "ADE", version: clientVersion ?? "0" },
+    clientInfo: { name: "fsf", title: "First Steps Forward", version: clientVersion ?? "0" },
   });
   if (init?.protocolVersion !== ACP_PROTOCOL_VERSION)
     throw new AcpError(

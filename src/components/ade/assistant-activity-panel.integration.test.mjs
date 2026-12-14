@@ -8,7 +8,7 @@ import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 
-const executablePath = process.env.ADE_TEST_CHROMIUM || "/usr/bin/chromium";
+const executablePath = process.env.FSF_TEST_CHROMIUM || "/usr/bin/chromium";
 
 /**
  * Luna's activity is the Shell's right pane, in the same shape as a project conversation's
@@ -41,7 +41,7 @@ test(
       { id: 'l2', type: 'log', text: '{"type":"tool_execution_end","toolCallId":"c1","toolName":"mcp__parallel__web_search","result":{"content":[{"type":"text","text":"InsForge is an open-source backend."}]},"isError":false}', at },
       { id: 'e1', type: 'error', text: 'The Parallel connector closed before the search finished.', at },
     ];
-    const thread = { workspacePath: '/home/me/.ade/luna/abc' };
+    const thread = { workspacePath: '/home/me/.fsf/luna/abc' };
     const panel = (empty) => (
       <AssistantActivityPanel
         agentId="pi"
@@ -95,7 +95,7 @@ test(
     assert.match(context, /Agent\s+Pi Agent/);
     assert.match(context, /Model\s+ollama-cloud\/glm-5\.3/);
     assert.match(context, /Mode\s+Chat/);
-    assert.match(context, /Workspace\s+\/home\/me\/\.ade\/luna\/abc/);
+    assert.match(context, /Workspace\s+\/home\/me\/\.fsf\/luna\/abc/);
     assert.match(context, /Status\s+Ready/);
     assert.equal(await aside.getByText("Checks", { exact: true }).count(), 0);
 

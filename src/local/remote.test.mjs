@@ -68,7 +68,7 @@ const interfaces = {
 };
 
 test("the access token is made once, private, and shared by concurrent starts", async () => {
-  const dir = path.join(tmp(), ".ade");
+  const dir = path.join(tmp(), ".fsf");
   const tokens = await Promise.all(Array.from({ length: 5 }, () => remoteToken(dir)));
   assert.match(tokens[0], /^[0-9a-f]{32}$/);
   assert.deepEqual(new Set(tokens).size, 1);
@@ -137,7 +137,7 @@ async function remote({
   const result = await launchRemote({
     staticDir: "/static",
     port: 3000,
-    dataDir: path.join(tmp(), ".ade"),
+    dataDir: path.join(tmp(), ".fsf"),
     env,
     log: (line) => lines.push(line),
     run,
@@ -161,8 +161,8 @@ test("without Tailscale, ADE prints a Wi-Fi sign-in link and nothing about Tails
     interfaces: { wlan0: interfaces.wlan0 },
   });
   assert.equal(launched[0].host, "0.0.0.0");
-  assert.match(env.ADE_TOKEN, /^[0-9a-f]{32}$/);
-  assert.deepEqual(result.links, [`http://192.168.1.20:3000/?token=${env.ADE_TOKEN}`]);
+  assert.match(env.FSF_TOKEN, /^[0-9a-f]{32}$/);
+  assert.deepEqual(result.links, [`http://192.168.1.20:3000/?token=${env.FSF_TOKEN}`]);
   assert.equal(result.url, "http://127.0.0.1:3000");
   assert.match(output, /\(same Wi-Fi\)/);
   assert.match(output, /plain HTTP/);
@@ -173,30 +173,30 @@ test("with Tailscale connected, the Wi-Fi link comes first and an HTTPS tailnet 
   const { result, launched, env } = await remote({ run: status() });
   assert.equal(launched[0].host, "0.0.0.0", "Wi-Fi devices without Tailscale still reach ADE");
   assert.deepEqual(result.links, [
-    `http://192.168.1.20:3000/?token=${env.ADE_TOKEN}`,
-    `https://box.tail1234.ts.net/?token=${env.ADE_TOKEN}`,
+    `http://192.168.1.20:3000/?token=${env.FSF_TOKEN}`,
+    `https://box.tail1234.ts.net/?token=${env.FSF_TOKEN}`,
   ]);
 });
 
 test("when Tailscale cannot serve HTTPS, its devices get the plain tailnet address", async () => {
   for (const options of [{ run: status(), script: denied }, { run: status({ CertDomains: [] }) }]) {
     const { result, env, tailscale } = await remote(options);
-    assert.equal(result.links[1], `http://100.64.0.7:3000/?token=${env.ADE_TOKEN}`);
+    assert.equal(result.links[1], `http://100.64.0.7:3000/?token=${env.FSF_TOKEN}`);
     assert.equal(result.links.length, 2);
     if (!options.script) assert.equal(tailscale.spawned.length, 0, "no HTTPS, so no serve");
   }
 });
 
 test("a token the user set is kept, and a failed start ends the share", async () => {
-  const { env } = await remote({ run: status(), env: { ADE_TOKEN: " mine " } });
-  assert.equal(env.ADE_TOKEN, "mine");
+  const { env } = await remote({ run: status(), env: { FSF_TOKEN: " mine " } });
+  assert.equal(env.FSF_TOKEN, "mine");
   const tailscale = fakeTailscale(sharing);
   const inUse = Object.assign(new Error("listen EADDRINUSE"), { code: "EADDRINUSE" });
   await assert.rejects(
     launchRemote({
       staticDir: "/static",
       port: 3000,
-      dataDir: path.join(tmp(), ".ade"),
+      dataDir: path.join(tmp(), ".fsf"),
       env: {},
       log() {},
       run: status(),

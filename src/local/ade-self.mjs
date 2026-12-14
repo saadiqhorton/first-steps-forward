@@ -1,6 +1,8 @@
 import { realpathSync } from "node:fs";
 import path from "node:path";
 
+import { isProductTitle } from "../shared/product-name.mjs";
+
 /** Two project folders are the same folder, following symlinks when possible. */
 export function samePath(a, b) {
   if (!a || !b) return false;
@@ -17,9 +19,9 @@ export function isAdeProjectPath(projectPath, appRoot) {
 }
 
 /**
- * Other ADE instances on loopback, as unmanaged rows. A candidate must serve an HTML
- * page titled ADE and answer `/api/bootstrap` with this workspace's project, so an
- * unrelated app on another port is never called ADE.
+ * Other FSF instances on loopback, as unmanaged rows. A candidate must serve an HTML
+ * page titled First Steps Forward (isProductTitle) and answer `/api/bootstrap` with this
+ * workspace's project, so an unrelated app on another port is never called FSF.
  * @param {{
  *   scan: (excludePorts: number[]) => Promise<Array<{url?: string, port?: number, title?: string}>>,
  *   excludePorts?: number[],
@@ -38,7 +40,7 @@ export async function findUnmanagedAdeInstances({
   const servers = await scan(excludePorts).catch(() => []);
   const found = [];
   for (const server of servers) {
-    if (!server?.url || !/ADE/i.test(server.title ?? "")) continue;
+    if (!server?.url || !isProductTitle(server.title)) continue;
     try {
       const response = await fetchImpl(`${server.url}api/bootstrap`, {
         signal: AbortSignal.timeout(timeoutMs),

@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { lunaBrief } from "./luna-brief.mjs";
 
 test("work brief names the folder and allows edits there", () => {
-  const brief = lunaBrief({ mode: "work", folder: "/home/me/.ade/luna/t1" });
+  const brief = lunaBrief({ mode: "work", folder: "/home/me/.fsf/luna/t1" });
   assert.match(brief, /You are Luna/);
-  assert.match(brief, /\/home\/me\/\.ade\/luna\/t1/);
+  assert.match(brief, /\/home\/me\/\.fsf\/luna\/t1/);
   assert.match(brief, /create and edit files/);
 });
 
 test("chat brief is read-only and does not claim the folder is writable", () => {
-  const brief = lunaBrief({ mode: "chat", folder: "/home/me/.ade/luna" });
+  const brief = lunaBrief({ mode: "chat", folder: "/home/me/.fsf/luna" });
   assert.match(brief, /read-only/);
   assert.doesNotMatch(brief, /create and edit files/);
 });

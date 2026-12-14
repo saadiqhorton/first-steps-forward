@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 const skip = process.platform === "win32" ? "the fake agent is a POSIX shell shim" : false;
 const FAKE = fileURLToPath(new URL("./acp-fake-agent.test-helper.mjs", import.meta.url));
 const home = mkdtempSync(path.join(os.tmpdir(), "ade-acp-api-"));
-mkdirSync(path.join(home, ".ade"), { mode: 0o700 });
+mkdirSync(path.join(home, ".fsf"), { mode: 0o700 });
 const projectDir = path.join(home, "proj");
 mkdirSync(projectDir);
 writeFileSync(path.join(projectDir, "package.json"), JSON.stringify({ name: "proj" }));
@@ -39,11 +39,11 @@ const claudeAgent = {
   harness: { install: "x", update: "x" },
 };
 writeFileSync(
-  path.join(home, ".ade", "agents-status.json"),
+  path.join(home, ".fsf", "agents-status.json"),
   JSON.stringify({ fetchedAt: Date.now(), agents: [claudeAgent] }),
 );
 writeFileSync(
-  path.join(home, ".ade", "workspace.json"),
+  path.join(home, ".fsf", "workspace.json"),
   JSON.stringify({
     projects: [
       {

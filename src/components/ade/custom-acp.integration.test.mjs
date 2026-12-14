@@ -9,13 +9,13 @@ import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 
 const executablePath =
-  process.env.ADE_TEST_CHROMIUM ||
+  process.env.FSF_TEST_CHROMIUM ||
   ["/usr/bin/chromium", "/usr/local/bin/google-chrome", "/usr/bin/google-chrome-stable"].find(
     (bin) => existsSync(bin),
   ) ||
   "/usr/bin/chromium";
 const screenshotDir =
-  process.env.ADE_CUSTOM_ACP_SCREENSHOT_DIR ||
+  process.env.FSF_CUSTOM_ACP_SCREENSHOT_DIR ||
   (existsSync("/opt/cursor/artifacts") ? "/opt/cursor/artifacts" : "");
 
 const SAVED = {

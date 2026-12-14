@@ -88,7 +88,7 @@ export async function startAdeServer({
   let server = plain;
   let fingerprint = null;
   if (tls) {
-    const made = await ensureCertificate(path.join(os.homedir(), ".ade"));
+    const made = await ensureCertificate(path.join(os.homedir(), ".fsf"));
     fingerprint = made.fingerprint;
     const secure = https.createServer(
       { key: made.key, cert: made.cert, minVersion: "TLSv1.2" },

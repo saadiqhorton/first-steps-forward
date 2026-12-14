@@ -13,7 +13,7 @@ test("Node support check follows the package engine floor", () => {
 
 test("doctor reports core checks without writing the ADE data directory", async () => {
   const temp = await mkdtemp(path.join(os.tmpdir(), "ade-doctor-test-"));
-  const dataDir = path.join(temp, ".ade");
+  const dataDir = path.join(temp, ".fsf");
   try {
     const checks = await runDoctor({
       dataDir,

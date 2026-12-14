@@ -129,7 +129,7 @@ test("an oversized body is refused with 413 over a real socket", async () => {
 
 test("agents get the address the server actually listens on", () => {
   const context = computerContext({ id: "p", name: "p", path: home });
-  assert.equal(context.env.ADE_API, origin);
+  assert.equal(context.env.FSF_API, origin);
 });
 
 // The published `ade` runs from wherever the user typed `npx`, not from the package.
@@ -146,7 +146,7 @@ test("agent tool scripts resolve from ADE's own files, whatever the working dire
     // Context itself only carries node + env; adapters resolve scripts.
     const context = computerContext({ id: "p", name: "p", path: home });
     assert.equal(context.node, process.execPath);
-    assert.ok(context.env.ADE_API);
+    assert.ok(context.env.FSF_API);
     assert.equal("mcpScript" in context, false);
     assert.equal("piExtension" in context, false);
   } finally {
@@ -175,12 +175,12 @@ test("/preview-stream upgrades reach the stream; other upgrades are refused", as
 test("a page link with ?token= signs the browser in and leaves the token off the address", async () => {
   // Not shared: the query is the app's business.
   assert.equal((await raw("/?token=anything")).status, 200);
-  process.env.ADE_TOKEN = "link-secret";
+  process.env.FSF_TOKEN = "link-secret";
   try {
     const link = await raw("/?token=link-secret");
     assert.equal(link.status, 303);
     assert.equal(link.headers.location, "/");
-    assert.match(String(link.headers["set-cookie"]), /ade_auth=link-secret; HttpOnly/);
+    assert.match(String(link.headers["set-cookie"]), /fsf_auth=link-secret; HttpOnly/);
     const stale = await raw("/p/one/conversations?tab=2&token=old");
     assert.equal(stale.status, 303, "a wrong token still lands on the page, to unlock there");
     assert.equal(stale.headers.location, "/p/one/conversations?tab=2");
@@ -190,14 +190,14 @@ test("a page link with ?token= signs the browser in and leaves the token off the
     // The API ignores the link form.
     assert.notEqual((await raw("/api/bootstrap?token=link-secret")).status, 303);
   } finally {
-    delete process.env.ADE_TOKEN;
+    delete process.env.FSF_TOKEN;
   }
 });
 
 // Last: each launch re-records the listen address the earlier tests check.
 test("a host given on the command line reaches the request guard", async () => {
   const { launchAde } = await import("./launch.mjs");
-  const env = { ADE_TOKEN: "secret" };
+  const env = { FSF_TOKEN: "secret" };
   const { server: given } = await launchAde({
     staticDir,
     port: 0,
@@ -206,9 +206,9 @@ test("a host given on the command line reaches the request guard", async () => {
     log() {},
   });
   given.close();
-  assert.equal(env.ADE_HOST, "127.0.0.1", "ade --host must set what the guard reads");
+  assert.equal(env.FSF_HOST, "127.0.0.1", "ade --host must set what the guard reads");
   const untouched = {};
   const { server: plain } = await launchAde({ staticDir, port: 0, env: untouched, log() {} });
   plain.close();
-  assert.equal(untouched.ADE_HOST, undefined);
+  assert.equal(untouched.FSF_HOST, undefined);
 });

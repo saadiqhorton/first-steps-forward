@@ -101,8 +101,8 @@ test("fsf update --check reports the newer version from the registry and writes 
     USERPROFILE: home,
     // Never probe the developer's own FSF on 3100.
     PORT: "0",
-    ADE_STOCK_ROOT: root,
-    ADE_UPDATE_REGISTRY: `http://127.0.0.1:${port}`,
+    FSF_STOCK_ROOT: root,
+    FSF_UPDATE_REGISTRY: `http://127.0.0.1:${port}`,
   });
   assert.equal(res.status, 0, res.stderr || res.stdout);
   assert.match(res.stdout, /FSF 0\.1\.31 \(installed in a project\)\./);
@@ -111,7 +111,7 @@ test("fsf update --check reports the newer version from the registry and writes 
   assert.deepEqual(asked, ["/@dezignerdrugz%2ffirst-steps-forward/latest"]);
   // --check never installs: the version on disk and the data folder are untouched.
   assert.equal(JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).version, "0.1.31");
-  assert.equal(existsSync(path.join(home, ".ade")), false);
+  assert.equal(existsSync(path.join(home, ".fsf")), false);
 });
 
 test("fsf update asks an FSF that is already running instead of installing on its own", async () => {
@@ -159,8 +159,8 @@ test("fsf update asks an FSF that is already running instead of installing on it
     HOME: home,
     USERPROFILE: home,
     PORT: "0",
-    ADE_STOCK_ROOT: root,
-    ADE_UPDATE_REGISTRY: `http://127.0.0.1:${port}`,
+    FSF_STOCK_ROOT: root,
+    FSF_UPDATE_REGISTRY: `http://127.0.0.1:${port}`,
   };
 
   const checked = await runCli(["update", "--check", "--port", String(port)], env);
@@ -178,5 +178,5 @@ test("fsf update asks an FSF that is already running instead of installing on it
   assert.deepEqual(calls, ["GET /api/hello", "POST /api/update/check", "POST /api/update/start"]);
   // The running server does the install, so nothing was replaced here.
   assert.equal(JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).version, "0.1.31");
-  assert.equal(existsSync(path.join(home, ".ade")), false);
+  assert.equal(existsSync(path.join(home, ".fsf")), false);
 });

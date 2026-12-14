@@ -40,7 +40,7 @@ async function open(opts: { engine?: "fake" | "real"; root?: string; mic?: boole
     root,
     args: opts.mic === false ? [] : MIC,
     env: {
-      ...(opts.engine === "real" ? {} : { ADE_DESKTOP_SPEECH_ENGINE: "fake", ADE_DESKTOP_SPEECH_MANIFEST: fixture.manifestPath }),
+      ...(opts.engine === "real" ? {} : { FSF_DESKTOP_SPEECH_ENGINE: "fake", FSF_DESKTOP_SPEECH_MANIFEST: fixture.manifestPath }),
     },
   });
   await connectByAddress(l.shell, fixture.origin);
@@ -226,11 +226,11 @@ test("a downloaded model is still there after a restart, with no new download", 
 
 // The real thing: the English model in the utility process, fed by Chromium's fake microphone.
 // Off by default (it needs the 73 MB model). Run it with
-//   ADE_DESKTOP_REAL_SPEECH_MODEL=<folder with encoder/decoder/joiner .int8.onnx and tokens.txt as
+//   FSF_DESKTOP_REAL_SPEECH_MODEL=<folder with encoder/decoder/joiner .int8.onnx and tokens.txt as
 //   downloaded from the manifest in main/speech/manifest.ts> npm run e2e -- speech
-const REAL = process.env["ADE_DESKTOP_REAL_SPEECH_MODEL"];
+const REAL = process.env["FSF_DESKTOP_REAL_SPEECH_MODEL"];
 test("real model: the sample sentence is recognized on this computer", async () => {
-  test.skip(!REAL || !existsSync(REAL), "set ADE_DESKTOP_REAL_SPEECH_MODEL to run the real-model test");
+  test.skip(!REAL || !existsSync(REAL), "set FSF_DESKTOP_REAL_SPEECH_MODEL to run the real-model test");
   test.setTimeout(120_000);
   const root = tmpRoot();
   const target = path.join(root, "u", "speech", "zipformer-en-2023-06-26-int8");

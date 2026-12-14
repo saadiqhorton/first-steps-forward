@@ -28,7 +28,7 @@ test("ADE's composer: ask, download with progress, dictate into the message box 
   fixture = await startSpeechFixture(root);
   l = await launch({
     args: ["--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${WAV}`],
-    env: { ADE_DESKTOP_SPEECH_ENGINE: "fake", ADE_DESKTOP_SPEECH_MANIFEST: fixture.manifestPath },
+    env: { FSF_DESKTOP_SPEECH_ENGINE: "fake", FSF_DESKTOP_SPEECH_MANIFEST: fixture.manifestPath },
   });
   await l.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1280, 900));
   await connectByAddress(l.shell, `${fsf.origin}/?token=${fsf.token}`);

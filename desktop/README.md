@@ -50,7 +50,7 @@ To build an installer yourself, see [Desktop development](../docs/desktop.md).
 
 **Update.** The info button in the title bar opens **About / Updates**. The app checks for its own updates when it starts and every 6 hours (switch this off there; **Check now** always works). Nothing downloads or installs without a click. The Linux AppImage and the Windows installer update themselves, a signed macOS app can, and an unsigned macOS app cannot. A pacman install updates with `yay -Syu`, and a development build says to `git pull`. The same panel lists each connected FSF server that has a newer version and can update it. [How updates work](../docs/internals/desktop.md#updates-in-detail).
 
-**Environment.** `ADE_DESKTOP_LOCAL_PORT` changes the port used for "This computer" (default 3100). `ADE_DESKTOP_USER_DATA` changes where the app keeps its saved servers and settings.
+**Environment.** `FSF_DESKTOP_LOCAL_PORT` changes the port used for "This computer" (default 3100). `FSF_DESKTOP_USER_DATA` changes where the app keeps its saved servers and settings.
 
 **Linux keyring.** Remembering a paired device needs a Secret Service keyring (gnome-keyring, KeePassXC or kwallet's bridge). Without one, device keys stay in memory and you pair again on the next launch.
 

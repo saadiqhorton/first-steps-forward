@@ -391,7 +391,7 @@ test("a chosen skill is downloaded with every file and written into ADE's folder
   assert.equal(stored.name, "pdf");
   assert.equal(stored.scope, "ade");
   const written = await fs.readFile(
-    path.join(project, ".ade", "skills", "pdf", "references", "FORMS.md"),
+    path.join(project, ".fsf", "skills", "pdf", "references", "FORMS.md"),
     "utf8",
   );
   assert.equal(written, "# Forms\n");

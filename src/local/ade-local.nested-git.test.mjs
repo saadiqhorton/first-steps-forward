@@ -8,7 +8,7 @@ import path from "node:path";
 const home = mkdtempSync(path.join(os.tmpdir(), "ade-nested-git-test-"));
 const projectPath = path.join(home, "project");
 const repoPath = path.join(projectPath, "code");
-mkdirSync(path.join(home, ".ade"));
+mkdirSync(path.join(home, ".fsf"));
 mkdirSync(path.join(repoPath, "src"), { recursive: true });
 mkdirSync(path.join(repoPath, "tests"));
 execFileSync("git", ["init", "-q", "-b", "main", repoPath]);
@@ -30,7 +30,7 @@ writeFileSync(path.join(repoPath, "src", "ui.py"), "after\n");
 writeFileSync(path.join(repoPath, "tests", "test_ui.py"), "def test_ui(): pass\n");
 const completedAt = Date.now();
 writeFileSync(
-  path.join(home, ".ade", "workspace.json"),
+  path.join(home, ".fsf", "workspace.json"),
   JSON.stringify({
     projects: [
       {
@@ -67,7 +67,7 @@ writeFileSync(
 );
 process.env.HOME = home;
 // os.homedir() reads USERPROFILE on Windows, not HOME; without this the
-// tests would write into the real ~/.ade workspace.
+// tests would write into the real ~/.fsf workspace.
 process.env.USERPROFILE = home;
 const { handle, start } = await import("./ade-local.mjs");
 const { callApi } = await import("./api-request.test-helper.mjs");

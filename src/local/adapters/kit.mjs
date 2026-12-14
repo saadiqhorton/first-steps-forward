@@ -70,7 +70,7 @@ export { JSONL_MAX_LINE, jsonObject, lines } from "../jsonl.mjs";
  * @property {string} prompt the full prompt: safety preamble, context manifest and task
  * @property {{ id: string, agentSessionId?: string, agentSessionKey?: string }} session ADE's session id, the agent's own conversation id, and an optional provider-local session key
  * @property {boolean} continuing a follow-up in the same conversation
- * @property {string} dataDir ADE's data folder (~/.ade)
+ * @property {string} dataDir ADE's data folder (~/.fsf)
  * @property {string[]} [providers] providers the agent reported ready
  * @property {string} version the agent's version
  * @property {string} [model]
@@ -400,7 +400,7 @@ export function defineAcpAgent(spec) {
         onInstall: () =>
           io.emit({
             type: "notice",
-            text: `Setting up ${spec.name} for FSF, once: installing its ACP bridge (${spec.bridge?.pkg}@${spec.bridge?.version}) under ~/.ade/acp. Your own \`${spec.bin}\` stays the one that runs.`,
+            text: `Setting up ${spec.name} for FSF, once: installing its ACP bridge (${spec.bridge?.pkg}@${spec.bridge?.version}) under ~/.fsf/acp. Your own \`${spec.bin}\` stays the one that runs.`,
           }),
       });
       const [bin, args, env = {}] = spec.command(launch);
@@ -459,9 +459,9 @@ export function defineAcpAgent(spec) {
                     command: process.execPath,
                     args: [workspaceMcpScript()],
                     env: [
-                      { name: "ADE_WORKSPACE_TOOL_URL", value: input.workspaceAssistant.url },
-                      { name: "ADE_WORKSPACE_TOOL_TOKEN", value: input.workspaceAssistant.token },
-                      { name: "ADE_WORKSPACE_THREAD_ID", value: input.workspaceAssistant.threadId },
+                      { name: "FSF_WORKSPACE_TOOL_URL", value: input.workspaceAssistant.url },
+                      { name: "FSF_WORKSPACE_TOOL_TOKEN", value: input.workspaceAssistant.token },
+                      { name: "FSF_WORKSPACE_THREAD_ID", value: input.workspaceAssistant.threadId },
                     ],
                   },
                 ]

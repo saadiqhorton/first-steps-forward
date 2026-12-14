@@ -10,7 +10,7 @@ import { tempDir, git, makeStockRepo } from "./fixture.test-helper.mjs";
 const skip = process.platform === "win32" ? "the fake CLIs are POSIX shell shims" : false;
 const FAKE = fileURLToPath(new URL("../cli-fake-agent.test-helper.mjs", import.meta.url));
 const home = tempDir("ade-customize-routes-");
-mkdirSync(path.join(home, ".ade"), { mode: 0o700 });
+mkdirSync(path.join(home, ".fsf"), { mode: 0o700 });
 const binDir = path.join(home, "bin");
 mkdirSync(binDir);
 for (const name of ["codex", "opencode", "pi"]) {
@@ -37,7 +37,7 @@ const agentRow = (id, name) => ({
 });
 const agents = [agentRow("codex", "OpenAI Codex")];
 writeFileSync(
-  path.join(home, ".ade", "agents-status.json"),
+  path.join(home, ".fsf", "agents-status.json"),
   JSON.stringify({ fetchedAt: Date.now(), agents }),
 );
 // A normal project, plus a ready private copy (a clone of a fixture checkout).
@@ -45,7 +45,7 @@ const normal = path.join(home, "normal");
 mkdirSync(normal);
 writeFileSync(path.join(normal, "package.json"), JSON.stringify({ name: "normal" }));
 writeFileSync(
-  path.join(home, ".ade", "workspace.json"),
+  path.join(home, ".fsf", "workspace.json"),
   JSON.stringify({
     projects: [
       {
@@ -64,13 +64,13 @@ writeFileSync(
   }),
 );
 const stock = makeStockRepo();
-const source = path.join(home, ".ade", "self", "source");
+const source = path.join(home, ".fsf", "self", "source");
 mkdirSync(path.dirname(source), { recursive: true });
 git(path.dirname(source), "clone", "-q", stock, source);
 git(source, "branch", "stock");
 git(source, "checkout", "-q", "-b", "mine");
 writeFileSync(
-  path.join(home, ".ade", "self", "state.json"),
+  path.join(home, ".fsf", "self", "state.json"),
   JSON.stringify({ version: 1, setup: { status: "ready" }, changes: [] }),
 );
 
@@ -202,7 +202,7 @@ test(
     }, "preview running");
     assert.notEqual(new URL(running.url).port, "3100");
     const answer = await (await fetch(`${running.url}api/bootstrap`)).json();
-    assert.ok(answer.home.startsWith(path.join(home, ".ade", "self", "homes", "preview-")));
+    assert.ok(answer.home.startsWith(path.join(home, ".fsf", "self", "homes", "preview-")));
     const stopped = await preview("stop");
     assert.equal(stopped.status, 200);
     assert.equal(stopped.json.change.preview.status, "stopped");

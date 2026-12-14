@@ -13,7 +13,7 @@ const STEPS: { id: SetupStep; label: string }[] = [
 ];
 
 const SETUP_FACTS = [
-  "Copies FSF's source into your ~/.ade folder",
+  "Copies FSF's source into your ~/.fsf folder",
   "Downloads build tools once, about 0.7 GB",
   "Your projects are not touched",
 ];

@@ -39,7 +39,7 @@ export const COVERED = Object.freeze([
 /** pin key → sha256 of normalize(extract(name)) at the Sync commit. */
 export const PINNED = Object.freeze({
   "src/local/self-update.mjs#createSelfUpdate":
-    "b755ce39bbf96e450358124407f08a960be1d8ac76bacc52b9c2512e3ceb2fe3",
+    "2d6f5c86940b4d5d41f74a6584e32b401fb39276f093e60fd84732d69e81f294",
   "src/local/self-update.mjs#afterInstall":
     "f6b31da159e1ecf1465922305e87e49c68def3bf667d2484a850d005760f2afa",
   "src/local/self-update.mjs#restartWhenIdle":

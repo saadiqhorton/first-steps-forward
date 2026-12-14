@@ -32,12 +32,12 @@ const EXPLORER_MAX_PX = 420;
 /** The editor keeps at least this share of the split. */
 const MAIN_MIN_FRACTION = 0.4;
 const SEAM_PX = 1;
-const EXPLORER_WIDTH_KEY = "ade-files-explorer-width";
+const EXPLORER_WIDTH_KEY = "fsf-files-explorer-width";
 
 type TabsState = { open: string[]; active: "home" | string };
 
 function tabsStorageKey(projectId: string) {
-  return `ade-files-tabs:${projectId}`;
+  return `fsf-files-tabs:${projectId}`;
 }
 
 function readTabs(projectId: string): TabsState {

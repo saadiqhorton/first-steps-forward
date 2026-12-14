@@ -128,7 +128,7 @@ export function createSelfUpdate({
   flush = async () => {},
   launcher = () => ({ restart: null }),
   customize = null,
-  root = process.env.ADE_STOCK_ROOT || fileURLToPath(new URL("../../", import.meta.url)),
+  root = process.env.FSF_STOCK_ROOT || fileURLToPath(new URL("../../", import.meta.url)),
   version,
   env = process.env,
   fetchImpl = fetch,
@@ -139,8 +139,8 @@ export function createSelfUpdate({
   smoke,
   smokeTimeout = 30_000,
 }) {
-  const npm = env.ADE_UPDATE_NPM || "npm";
-  const registry = (env.ADE_UPDATE_REGISTRY || DEFAULT_REGISTRY).replace(/\/+$/, "");
+  const npm = env.FSF_UPDATE_NPM || "npm";
+  const registry = (env.FSF_UPDATE_REGISTRY || DEFAULT_REGISTRY).replace(/\/+$/, "");
   // Really start the new install's server on an ephemeral loopback port (never 3100) with a
   // throwaway HOME, wait for /api/hello to name the target version, then stop it.
   const checkSmoke =
@@ -171,10 +171,10 @@ export function createSelfUpdate({
               HOME: scratch,
               USERPROFILE: scratch,
               PORT: String(port),
-              ADE_LAUNCH_QUIET: "1",
-              ADE_SUPERVISED: "",
-              ADE_HOST: "",
-              ADE_TOKEN: "",
+              FSF_LAUNCH_QUIET: "1",
+              FSF_SUPERVISED: "",
+              FSF_HOST: "",
+              FSF_TOKEN: "",
             },
             stdio: ["ignore", "pipe", "pipe"],
             shell: false,
@@ -225,8 +225,8 @@ export function createSelfUpdate({
   const kind = async () => (install ??= await detectInstall({ root, npm, run, env }));
   const restartHint = (info) =>
     info.kind === "checkout"
-      ? `cd "${root}" && ${env.ADE_COMMAND || "node scripts/start-local.mjs"}`
-      : env.ADE_COMMAND || "fsf";
+      ? `cd "${root}" && ${env.FSF_COMMAND || "node scripts/start-local.mjs"}`
+      : env.FSF_COMMAND || "fsf";
 
   async function fetchLatest() {
     const response = await fetchImpl(`${registry}/${PACKAGE.replace("/", "%2f")}/latest`, {
@@ -437,7 +437,7 @@ export function createSelfUpdate({
     "install",
     ...(info.kind === "npm" ? ["-g"] : []),
     `${PACKAGE}@${v}`,
-    ...(env.ADE_UPDATE_REGISTRY ? ["--registry", registry] : []),
+    ...(env.FSF_UPDATE_REGISTRY ? ["--registry", registry] : []),
   ];
 
   async function runNpmJob(info, target, previous) {

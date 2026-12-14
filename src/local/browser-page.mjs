@@ -2203,9 +2203,9 @@ const DEFAULT_IDLE_MS = 15 * 60_000;
 /** How long a browser goes unused and unwatched before its pages stop animating. */
 const REST_MS = 60_000;
 
-/** `ADE_BROWSER_IDLE_MS` overrides the idle timeout, for tests. */
+/** `FSF_BROWSER_IDLE_MS` overrides the idle timeout, for tests. */
 function browserIdleMs() {
-  const override = Number(process.env.ADE_BROWSER_IDLE_MS);
+  const override = Number(process.env.FSF_BROWSER_IDLE_MS);
   return override > 0 ? override : DEFAULT_IDLE_MS;
 }
 

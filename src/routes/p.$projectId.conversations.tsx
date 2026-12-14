@@ -46,7 +46,7 @@ const LIST_MAX_PX = 440;
 const MAIN_MIN_PX = 360;
 const SEAM_PX = 1;
 const AUTO_COLLAPSE_THRESHOLD = 720;
-const LIST_WIDTH_KEY = "ade-conversations-list-width";
+const LIST_WIDTH_KEY = "fsf-conversations-list-width";
 
 /** Below the auto-collapse breakpoint the split becomes one-pane-at-a-time. */
 function useIsNarrow(): boolean {

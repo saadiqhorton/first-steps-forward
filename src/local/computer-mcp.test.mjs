@@ -241,7 +241,7 @@ const SCRIPT = fileURLToPath(new URL("./computer-mcp.mjs", import.meta.url));
 /** Runs the stdio server at `script` through initialize and tools/list. Stops early if it exits. */
 async function handshake(script) {
   const child = spawn(process.execPath, [script], {
-    env: { ...process.env, ADE_API: "http://127.0.0.1:1", ADE_PROJECT_ID: "p1" },
+    env: { ...process.env, FSF_API: "http://127.0.0.1:1", FSF_PROJECT_ID: "p1" },
     stdio: ["pipe", "pipe", "inherit"],
   });
   const responses = [];

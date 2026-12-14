@@ -43,7 +43,7 @@ export function nodeSupported(version = process.versions.node) {
 export async function runDoctor({
   run = runCommand,
   loadTerminalModule = loadTerminal,
-  dataDir = path.join(os.homedir(), ".ade"),
+  dataDir = path.join(os.homedir(), ".fsf"),
   nodeVersion = process.versions.node,
   platform = process.platform,
   arch = process.arch,

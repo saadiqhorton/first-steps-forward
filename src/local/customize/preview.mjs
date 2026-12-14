@@ -1,6 +1,6 @@
 // "Try it": run the change's built ADE on a free loopback port with a
 // throwaway HOME, so the user can use it before keeping it. Test data only:
-// the preview never sees the user's ~/.ade.
+// the preview never sees the user's ~/.fsf.
 import { existsSync, promises as fs, readFileSync } from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -16,18 +16,18 @@ const SHOWN_LINES = 40;
 const tail = (lines, n = SHOWN_LINES) => lines.slice(-n).join("\n").trim();
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** The environment the preview runs with: no ADE_* settings of this ADE, a throwaway HOME. */
+/** The environment the preview runs with: no FSF_* settings of this ADE, a throwaway HOME. */
 export function previewEnv(home, base = process.env) {
   const env = {};
   for (const [key, value] of Object.entries(base))
-    if (!key.startsWith("ADE_") && key !== "PORT" && value !== undefined) env[key] = value;
+    if (!key.startsWith("FSF_") && key !== "PORT" && value !== undefined) env[key] = value;
   return { ...env, HOME: home, USERPROFILE: home };
 }
 
 /** Create disposable, local content to explore without inventing agent activity. */
 export async function seedPreview(home) {
   const project = path.join(home, "sample-project");
-  const data = path.join(home, ".ade");
+  const data = path.join(home, ".fsf");
   await fs.mkdir(project, { recursive: true, mode: 0o700 });
   await fs.mkdir(data, { recursive: true, mode: 0o700 });
   await fs.writeFile(
@@ -217,7 +217,7 @@ export function createPreviews(
       shell: false,
       // Under the `ade` supervisor the preview stays in this server's process
       // group, so it stops with it even when this server is killed outright.
-      detached: process.platform !== "win32" && process.env.ADE_SUPERVISED !== "1",
+      detached: process.platform !== "win32" && process.env.FSF_SUPERVISED !== "1",
     });
     let exited = null;
     const closed = new Promise((resolve) => {

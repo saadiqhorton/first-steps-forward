@@ -34,7 +34,7 @@ export interface BrowserSettings {
 }
 
 const settingsKey = (projectId: string, tabId: string, conversationId?: string | null) =>
-  `ade.browser.settings.${encodeURIComponent(projectId)}.${encodeURIComponent(conversationId ?? "")}.${encodeURIComponent(tabId)}`;
+  `fsf.browser.settings.${encodeURIComponent(projectId)}.${encodeURIComponent(conversationId ?? "")}.${encodeURIComponent(tabId)}`;
 
 function savedBrowserSettings(
   projectId: string,

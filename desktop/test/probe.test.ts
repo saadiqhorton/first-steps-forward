@@ -5,13 +5,13 @@ import test from "node:test";
 import { isAdeTitle, probeFsf, titleOf } from "../main/probe.ts";
 import { deadPort, startFixture } from "./fixtures/fsf-fixture.ts";
 
-test("an HTML page titled ADE is FSF (auth or not; the page is public)", async () => {
+test("an HTML page titled First Steps Forward is FSF (auth or not; the page is public)", async () => {
   for (const auth of [false, true]) {
     const fx = await startFixture({ name: "alpha", auth });
     try {
       const r = await probeFsf(fx.origin);
       assert.equal(r.kind, "fsf");
-      assert.equal(r.kind === "fsf" && r.title, "ADE — alpha");
+      assert.equal(r.kind === "fsf" && r.title, "alpha · First Steps Forward");
       assert.equal(r.kind === "fsf" && r.hello, null);
     } finally {
       await fx.close();
@@ -20,17 +20,24 @@ test("an HTML page titled ADE is FSF (auth or not; the page is public)", async (
 });
 
 test("hello is tried first and carries name, version, pairing and tls", async () => {
-  const fx = await startFixture({ name: "alpha", hello: { name: "Alpha Mac", version: "0.2.0", pairing: true, tls: true } });
+  const fx = await startFixture({
+    name: "alpha",
+    hello: { name: "Alpha Mac", version: "0.2.0", pairing: true, tls: true },
+  });
   try {
     const r = await probeFsf(fx.origin);
-    assert.deepEqual(r, { kind: "fsf", title: "", hello: { name: "Alpha Mac", version: "0.2.0", pairing: true, tls: true } });
+    assert.deepEqual(r, {
+      kind: "fsf",
+      title: "",
+      hello: { name: "Alpha Mac", version: "0.2.0", pairing: true, tls: true },
+    });
     assert.deepEqual(fx.hits, ["GET /api/hello"]); // the page was never fetched
   } finally {
     await fx.close();
   }
 });
 
-test("an older FSF (404 or 401 at /api/hello) falls back to the page-title probe", async () => {
+test("a server with no /api/hello (404 or 401) falls back to the page-title probe", async () => {
   for (const status of [404, 401]) {
     const server = http.createServer((req, res) => {
       if (req.url === "/api/hello") {
@@ -39,12 +46,16 @@ test("an older FSF (404 or 401 at /api/hello) falls back to the page-title probe
         return;
       }
       res.writeHead(200, { "content-type": "text/html" });
-      res.end("<title>ADE</title>");
+      res.end("<title>Project home · First Steps Forward</title>");
     });
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
     try {
       const r = await probeFsf(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
-      assert.deepEqual(r, { kind: "fsf", title: "ADE", hello: null });
+      assert.deepEqual(r, {
+        kind: "fsf",
+        title: "Project home · First Steps Forward",
+        hello: null,
+      });
     } finally {
       server.close();
     }
@@ -52,9 +63,15 @@ test("an older FSF (404 or 401 at /api/hello) falls back to the page-title probe
 });
 
 test("a hello that isn't FSF's (ade not true, or not JSON) doesn't make it FSF", async () => {
-  for (const body of [JSON.stringify({ ade: false, name: "x" }), "<title>Router</title>", "{broken"]) {
+  for (const body of [
+    JSON.stringify({ ade: false, name: "x" }),
+    "<title>Router</title>",
+    "{broken",
+  ]) {
     const server = http.createServer((req, res) => {
-      res.writeHead(200, { "content-type": req.url === "/api/hello" ? "application/json" : "text/html" });
+      res.writeHead(200, {
+        "content-type": req.url === "/api/hello" ? "application/json" : "text/html",
+      });
       res.end(req.url === "/api/hello" ? body : "<title>Router</title>");
     });
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
@@ -104,7 +121,9 @@ test("a server that never answers times out quickly", async () => {
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   try {
     const started = Date.now();
-    const r = await probeFsf(`http://127.0.0.1:${(server.address() as AddressInfo).port}`, { timeoutMs: 300 });
+    const r = await probeFsf(`http://127.0.0.1:${(server.address() as AddressInfo).port}`, {
+      timeoutMs: 300,
+    });
     assert.deepEqual(r, { kind: "unreachable", reason: "timeout" });
     assert.ok(Date.now() - started < 2000);
   } finally {
@@ -113,9 +132,13 @@ test("a server that never answers times out quickly", async () => {
   }
 });
 
-test("title parsing matches ADE's own rule", () => {
-  assert.equal(titleOf("<html><TITLE data-x> ADE —\n Project home </TITLE>"), "ADE — Project home");
-  assert.equal(isAdeTitle("Agents — ADE"), true);
+test("title parsing matches the product's own rule", () => {
+  assert.equal(
+    titleOf("<html><TITLE data-x> Project home —\n First Steps Forward </TITLE>"),
+    "Project home — First Steps Forward",
+  );
+  assert.equal(isAdeTitle("Agents · First Steps Forward"), true);
+  assert.equal(isAdeTitle("Agents — ADE"), false, "the old name is not this product any more");
   assert.equal(isAdeTitle("Vite App"), false);
   assert.equal(titleOf("no title"), "");
 });

@@ -242,7 +242,7 @@ test("release notes: arrays per version, HTML stripped, capped", () => {
 });
 
 test("the settings file: missing or garbage means on, off round-trips, and the source override is kept", () => {
-  const dir = mkdtempSync(path.join(process.env["ADE_DESKTOP_TEST_TMP"] ?? process.cwd(), "u"));
+  const dir = mkdtempSync(path.join(process.env["FSF_DESKTOP_TEST_TMP"] ?? process.cwd(), "u"));
   try {
     assert.equal(loadAutoUpdate(dir), true);
     writeFileSync(path.join(dir, "settings.json"), "{nope");
@@ -293,7 +293,7 @@ test("download is refused while the feed is unconfirmed; a github override is co
 });
 
 test("confirmed feed hosts are saved beside the other settings and survive toggling auto-update", () => {
-  const dir = mkdtempSync(path.join(process.env["ADE_DESKTOP_TEST_TMP"] ?? process.cwd(), "u"));
+  const dir = mkdtempSync(path.join(process.env["FSF_DESKTOP_TEST_TMP"] ?? process.cwd(), "u"));
   try {
     saveConfirmedFeed(dir, "updates.example.test");
     saveConfirmedFeed(dir, "updates.example.test");
@@ -306,7 +306,7 @@ test("confirmed feed hosts are saved beside the other settings and survive toggl
 });
 
 test("isPacmanInstall: the AUR package's marker file or /opt/fsf-desktop, nothing else", () => {
-  const dir = mkdtempSync(path.join(process.env["ADE_DESKTOP_TEST_TMP"] ?? tmpdir(), "pk-"));
+  const dir = mkdtempSync(path.join(process.env["FSF_DESKTOP_TEST_TMP"] ?? tmpdir(), "pk-"));
   try {
     assert.equal(isPacmanInstall(dir, "/home/x/FSF-Desktop.AppImage"), false);
     assert.equal(isPacmanInstall(undefined, "/home/x/fsf-desktop"), false);

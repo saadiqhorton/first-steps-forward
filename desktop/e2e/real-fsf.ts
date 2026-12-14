@@ -65,7 +65,7 @@ export async function startRealFsf({
   const tmp = path.join(root, "t");
   mkdirSync(tmp, { recursive: true });
   mkdirSync(home, { recursive: true });
-  const dataDir = path.join(home, ".ade");
+  const dataDir = path.join(home, ".fsf");
   if (project) {
     const folder = path.join(root, "project");
     mkdirSync(folder, { recursive: true });
@@ -123,13 +123,13 @@ export async function startRealFsf({
 
   const setPassword = (pw = PASSWORD) =>
     run(path.join(import.meta.dirname, "fixtures/set-password.mjs"), [dataDir], {
-      ADE_E2E_PASSWORD: pw,
+      FSF_E2E_PASSWORD: pw,
     });
 
   async function start() {
     const p = spawn(process.execPath, [path.join(REPO, "scripts/start-local.mjs")], {
       cwd: REPO,
-      env: { ...env, PORT: String(port), ADE_HOST: host, ADE_TOKEN: token },
+      env: { ...env, PORT: String(port), FSF_HOST: host, FSF_TOKEN: token },
       stdio: ["ignore", "pipe", "pipe"],
     });
     child = p;

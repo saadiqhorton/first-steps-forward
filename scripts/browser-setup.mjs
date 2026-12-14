@@ -38,13 +38,13 @@ function runStep(step, command, args) {
   });
 }
 
-/** Under sudo the process home is root's, so it falls back to the invoking user's ~/.ade. */
+/** Under sudo the process home is root's, so it falls back to the invoking user's ~/.fsf. */
 async function adeHome() {
   const sudoUser = process.env.SUDO_USER;
-  if (!sudoUser) return path.join(os.homedir(), ".ade");
+  if (!sudoUser) return path.join(os.homedir(), ".fsf");
   const entry = await runCapture("getent", ["passwd", sudoUser]);
   const home = entry.trim().split(":")[5];
-  return path.join(home || os.homedir(), ".ade");
+  return path.join(home || os.homedir(), ".fsf");
 }
 
 async function installedBrowser(baseDir) {

@@ -33,8 +33,8 @@ http
     res.setHeader("content-type", "application/json");
     res.end(JSON.stringify({
       who, pid: process.pid, grandchild: sleeper.pid,
-      running: process.env.ADE_RUNNING_SHA, supervised: process.env.ADE_SUPERVISED,
-      quiet: process.env.ADE_LAUNCH_QUIET ?? null, stockRoot: process.env.ADE_STOCK_ROOT ?? null, args: process.argv.slice(2),
+      running: process.env.FSF_RUNNING_SHA, supervised: process.env.FSF_SUPERVISED,
+      quiet: process.env.FSF_LAUNCH_QUIET ?? null, stockRoot: process.env.FSF_STOCK_ROOT ?? null, args: process.argv.slice(2),
     }));
   })
   .listen(port, "127.0.0.1", () => console.log("ADE is running: " + who));
@@ -241,7 +241,7 @@ test(
   { skip },
   async () => {
     const userHome = mkdtempSync(path.join(os.tmpdir(), "ade-supervisor-user-"));
-    const f = { dataDir: path.join(userHome, ".ade") };
+    const f = { dataDir: path.join(userHome, ".fsf") };
     const build = path.join(f.dataDir, "self", "builds", SHA1);
     mkdirSync(path.join(build, "bin"), { recursive: true });
     mkdirSync(path.join(build, ".output", "public"), { recursive: true });
@@ -292,7 +292,7 @@ test(
         "-e",
         `const { spawn } = require("node:child_process");
          const c = spawn(process.execPath, [${JSON.stringify(bin)}, "--port", "${port}"], {
-           env: { ...process.env, ADE_SUPERVISED: "1" }, stdio: ["ignore", "ignore", "ignore", "ipc"], detached: true });
+           env: { ...process.env, FSF_SUPERVISED: "1" }, stdio: ["ignore", "ignore", "ignore", "ipc"], detached: true });
          console.log(c.pid);
          setInterval(() => {}, 1000);`,
       ],
@@ -328,12 +328,12 @@ test(
   { skip },
   async () => {
     const userHome = mkdtempSync(path.join(os.tmpdir(), "ade-supervisor-stock-"));
-    const build = path.join(userHome, ".ade", "self", "builds", SHA1);
+    const build = path.join(userHome, ".fsf", "self", "builds", SHA1);
     mkdirSync(path.join(build, "bin"), { recursive: true });
     mkdirSync(path.join(build, ".output", "public"), { recursive: true });
     writeFileSync(path.join(build, "bin", "fsf.mjs"), SERVER);
     writeFileSync(
-      path.join(userHome, ".ade", "self", "current.json"),
+      path.join(userHome, ".fsf", "self", "current.json"),
       JSON.stringify({ sha: SHA1, version: "1", previous: null }),
     );
     const port = await ephemeralPort();

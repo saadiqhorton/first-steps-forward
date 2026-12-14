@@ -1,7 +1,9 @@
 // "Is it FSF?" Newer servers answer the public GET /api/hello ({ ade: true, name, version,
 // pairing, tls }). Older ones return 404 or 401 there, so the probe falls back to the page
 // rule FSF itself uses to recognise other FSF instances (src/local/ade-self.mjs): GET /
-// serves an HTML page whose title contains ADE. The page is public; FSF's API needs sign-in.
+// serves an HTML page whose title names the product (src/shared/product-name.mjs). The page
+// is public; FSF's API needs sign-in.
+import { isProductTitle } from "../../src/shared/product-name.mjs";
 import { parseHello, type Hello } from "../shared/discovery.ts";
 
 export type ProbeResult =
@@ -31,8 +33,9 @@ export function titleOf(html: string): string {
   return (/<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ?? "").replace(/\s+/g, " ").trim();
 }
 
+/** Does this page title name this product? The rule is shared with src/shared/product-name.mjs. */
 export function isAdeTitle(title: string): boolean {
-  return /ADE/i.test(title);
+  return isProductTitle(title);
 }
 
 export type ProbeFn = (origin: string, options?: { timeoutMs?: number }) => Promise<ProbeResult>;

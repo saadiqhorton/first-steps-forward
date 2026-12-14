@@ -46,14 +46,14 @@ export function skillRoots(projectPath, userHome = home()) {
       label: "This project",
       scope: "ade",
       editable: true,
-      paths: [path.join(projectPath, ".ade", "skills")],
+      paths: [path.join(projectPath, ".fsf", "skills")],
     },
     {
       id: "ade-user",
       label: "My FSF",
       scope: "ade",
       editable: true,
-      paths: [path.join(userHome, ".ade", "skills")],
+      paths: [path.join(userHome, ".fsf", "skills")],
     },
     {
       id: "detected-project",

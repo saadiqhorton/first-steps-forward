@@ -8,9 +8,9 @@ import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 
-const executablePath = process.env.ADE_TEST_CHROMIUM || "/usr/bin/chromium";
+const executablePath = process.env.FSF_TEST_CHROMIUM || "/usr/bin/chromium";
 // Set to a folder to also save light/dark, desktop/phone screenshots of the page and dialogs.
-const screenshotDir = process.env.ADE_CONNECTORS_SCREENSHOT_DIR;
+const screenshotDir = process.env.FSF_CONNECTORS_SCREENSHOT_DIR;
 const SECRET = "exa-live-key-7f3c9a";
 
 const PRESETS = [

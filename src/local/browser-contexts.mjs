@@ -76,7 +76,7 @@ export function createBrowserContexts({
   onContextClose,
   launcher = chromium,
 }) {
-  const headed = env.ADE_BROWSER_HEADED === "1";
+  const headed = env.FSF_BROWSER_HEADED === "1";
   /** @type {Map<string, Promise<import("playwright-core").BrowserContext>>} */
   const contexts = new Map();
   /** @type {Map<string, Promise<void>>} */

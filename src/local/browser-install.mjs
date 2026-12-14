@@ -3,7 +3,7 @@
 // THIRD_PARTY_NOTICES.md.
 //
 // ADE's agent browser is Chrome for Testing's headless shell, pinned to one release and
-// installed into ~/.ade on first use. Every byte is checked against the pinned size and
+// installed into ~/.fsf on first use. Every byte is checked against the pinned size and
 // SHA-256 before anything is unpacked. Versus T3 this is a plain module: no Effect runtime.
 import { createHash } from "node:crypto";
 import { createWriteStream, promises as fs } from "node:fs";
@@ -109,8 +109,8 @@ export function createBrowserInstaller({
 }) {
   // Never discover or connect to the user's ordinary browser profile. A headed browser is
   // explicitly selected by the operator and still uses ADE's own isolated profiles.
-  const headed = env.ADE_BROWSER_HEADED === "1";
-  const configuredExecutable = (env.ADE_BROWSER_EXECUTABLE ?? "").trim();
+  const headed = env.FSF_BROWSER_HEADED === "1";
+  const configuredExecutable = (env.FSF_BROWSER_EXECUTABLE ?? "").trim();
   const installRoot = path.join(
     baseDir,
     "tools",
@@ -126,7 +126,7 @@ export function createBrowserInstaller({
 
   async function systemExecutable() {
     const help =
-      "Set ADE_BROWSER_EXECUTABLE to the absolute path of a full Chrome or Chromium executable.";
+      "Set FSF_BROWSER_EXECUTABLE to the absolute path of a full Chrome or Chromium executable.";
     if (!configuredExecutable || !path.isAbsolute(configuredExecutable)) {
       throw coded(
         "browser_unsupported",

@@ -35,7 +35,7 @@ export function isCredential(value: unknown): value is Credential {
   );
 }
 
-/** The `ade_device` cookie / `x-ade-device` header value. */
+/** The `fsf_device` cookie / `x-fsf-device` header value. */
 export const credentialValue = (c: Credential): string => `${c.deviceId}.${c.key}`;
 
 type FileShape = { version: 1; entries: Record<string, string> };

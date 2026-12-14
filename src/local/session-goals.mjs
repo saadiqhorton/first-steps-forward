@@ -35,7 +35,7 @@ export function pauseGoal(session, reason) {
 
 /** @param {Goal} goal */
 export function goalTurn(goal) {
-  const marker = "ADE_GOAL_RESULT_" + randomUUID();
+  const marker = "FSF_GOAL_RESULT_" + randomUUID();
   const prompt = [
     "Work toward the explicit session goal below within this project. Use the current session permissions and surface any blocker or need for input.",
     "Check the condition against concrete evidence before deciding the outcome. Use progress only for a newly verified result with an actionable next step. Use blocked when you need human input, permission, or cannot demonstrate progress.",

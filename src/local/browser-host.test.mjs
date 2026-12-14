@@ -11,7 +11,7 @@ import {
 } from "./browser-host.mjs";
 
 const fakeRun = (outputs) => async (command, args) => outputs[`${command} ${args.join(" ")}`] ?? "";
-const EXE = "/home/u/.ade/tools/chrome-headless-shell/linux64/154/chrome-headless-shell";
+const EXE = "/home/u/.fsf/tools/chrome-headless-shell/linux64/154/chrome-headless-shell";
 
 test("missing libraries come from ldd only after the browser's own loader fails", async () => {
   assert.deepEqual(
@@ -44,7 +44,7 @@ test("a sandbox failure reads as AppArmor for users and as root for root", async
   assert.equal(user.setupCommand, SETUP_COMMAND);
   const root = await diagnoseLaunchFailure({ executable: EXE, cause, platform: "linux", uid: 0 });
   assert.equal(root.code, "browser_root");
-  assert.match(root.message, /ADE_BROWSER_SANDBOX=0/);
+  assert.match(root.message, /FSF_BROWSER_SANDBOX=0/);
 });
 
 test("other launch failures name missing libraries on Linux and stay as they are elsewhere", async () => {
@@ -99,7 +99,7 @@ test("the AppArmor profile matches the installed headless shell and only an expl
     /\/\*\*\/tools\/chrome-headless-shell\/\*\/\*\/chrome-headless-shell/,
   );
   assert.match(APPARMOR_PROFILE, /userns,/);
-  assert.equal(sandboxDisabled({ ADE_BROWSER_SANDBOX: "0" }), true);
-  assert.equal(sandboxDisabled({ ADE_BROWSER_SANDBOX: "false" }), false);
+  assert.equal(sandboxDisabled({ FSF_BROWSER_SANDBOX: "0" }), true);
+  assert.equal(sandboxDisabled({ FSF_BROWSER_SANDBOX: "false" }), false);
   assert.equal(sandboxDisabled({}), false);
 });

@@ -12,7 +12,7 @@ import { formatSessionLogs } from "../../lib/ade/formatLogs.mjs";
 import { groupActivityTurns } from "../../lib/ade/activityTurns.mjs";
 
 const executablePath =
-  process.env.ADE_TEST_CHROMIUM ||
+  process.env.FSF_TEST_CHROMIUM ||
   ["/usr/bin/chromium", "/usr/local/bin/google-chrome", "/usr/bin/google-chrome-stable"].find(
     (file) => existsSync(file),
   );

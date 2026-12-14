@@ -22,7 +22,7 @@ const MAX_ARGS = 100;
 const MAX_ENV = 30;
 const HANDSHAKE_MS = 15_000;
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
-const RESERVED_ENV = /^(ADE_|CODEX_|LD_|DYLD_)|^(PATH|HOME|USERPROFILE|SHELL|NODE_OPTIONS)$/;
+const RESERVED_ENV = /^(FSF_|CODEX_|LD_|DYLD_)|^(PATH|HOME|USERPROFILE|SHELL|NODE_OPTIONS)$/;
 const METHOD_NOT_FOUND = -32601;
 
 /**
@@ -302,7 +302,7 @@ export async function handshakeAcpAgent(launch, deps = {}) {
     const init = await rpc.request("initialize", {
       protocolVersion: ACP_PROTOCOL_VERSION,
       clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
-      clientInfo: { name: "ade", title: "ADE", version: deps.clientVersion ?? "0" },
+      clientInfo: { name: "fsf", title: "First Steps Forward", version: deps.clientVersion ?? "0" },
     });
     finished = true;
     if (init?.protocolVersion !== ACP_PROTOCOL_VERSION)
@@ -609,7 +609,7 @@ export function createCustomAcpStore({
 
 const stores = new Map();
 
-/** One store per data directory (production: ~/.ade). */
+/** One store per data directory (production: ~/.fsf). */
 export function customAcpStore(dataDir) {
   let store = stores.get(dataDir);
   if (!store) {

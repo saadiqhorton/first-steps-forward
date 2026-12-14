@@ -342,7 +342,7 @@ export function createAgentStatus({ state, dataDir, emit, harnessOverrides }) {
 
   /**
    * Fast path for the UI's 2-second bootstrap poll: return the last probed
-   * agent status immediately (persisted under ~/.ade) and refresh the real
+   * agent status immediately (persisted under ~/.fsf) and refresh the real
    * probes in the background — the next poll picks them up. Only the very
    * first bootstrap after the store is wiped pays the full probe latency.
    * A single background probe runs at a time, and none starts within

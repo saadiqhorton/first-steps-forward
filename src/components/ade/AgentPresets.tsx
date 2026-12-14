@@ -4,7 +4,7 @@ import { agentModels, optionCapabilities } from "@/lib/ade/store";
 import type { Agent } from "@/lib/ade/types";
 import type { AgentSelection } from "./AgentPicker";
 
-const PRESETS_KEY = "ade-agent-presets";
+const PRESETS_KEY = "fsf-agent-presets";
 type Preset = { id: string; name: string; selection: AgentSelection };
 
 function readPresets(): Preset[] {

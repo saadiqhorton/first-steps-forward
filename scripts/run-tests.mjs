@@ -33,9 +33,9 @@ export function ensureTestTmp(repo = REPO) {
   return root;
 }
 
-/** Trace screenshots under gitignored test-tmp/. Override with ADE_TRACE_ARTIFACTS. */
+/** Trace screenshots under gitignored test-tmp/. Override with FSF_TRACE_ARTIFACTS. */
 export function artifactsDir(repo = REPO) {
-  return process.env.ADE_TRACE_ARTIFACTS || path.join(testTmpRoot(repo), "trace-shots");
+  return process.env.FSF_TRACE_ARTIFACTS || path.join(testTmpRoot(repo), "trace-shots");
 }
 
 /** Remove run folders left by crashed runs; recent ones may belong to a concurrent run. */
@@ -72,12 +72,12 @@ function isolate(root) {
 }
 
 /**
- * Build `node --test` argv. When ADE_JUNIT_OUT (or options.junitOut) is set, emit
+ * Build `node --test` argv. When FSF_JUNIT_OUT (or options.junitOut) is set, emit
  * both the spec reporter (stdout) and a JUnit file for the Earlier PR failures job.
  * @param {string[]} patterns
  * @param {string | null} [junitOut]
  */
-export function testArgv(patterns, junitOut = process.env.ADE_JUNIT_OUT || null) {
+export function testArgv(patterns, junitOut = process.env.FSF_JUNIT_OUT || null) {
   const files = patterns.length ? patterns : DEFAULT_PATTERNS;
   if (!junitOut) return ["--test", ...files];
   mkdirSync(path.dirname(junitOut), { recursive: true });
@@ -101,7 +101,7 @@ export function runTests(
     root = testTmpRoot(),
     stdio = "inherit",
     fits = socketPathFits,
-    junitOut = process.env.ADE_JUNIT_OUT || null,
+    junitOut = process.env.FSF_JUNIT_OUT || null,
   } = {},
 ) {
   mkdirSync(root, { recursive: true });

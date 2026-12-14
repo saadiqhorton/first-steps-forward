@@ -13,7 +13,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { ensureTestTmp } from "../../../../scripts/run-tests.mjs";
 
 const executablePath =
-  process.env.ADE_TEST_CHROMIUM ||
+  process.env.FSF_TEST_CHROMIUM ||
   ["/usr/bin/chromium", "/usr/local/bin/google-chrome", "/usr/bin/google-chrome"].find((file) =>
     existsSync(file),
   );

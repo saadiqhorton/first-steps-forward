@@ -1,8 +1,8 @@
 // Serves the production build (`npm run build`) on one port: the UI, the
-// local API and the agent-browser stream. Loopback unless ADE_HOST opts into a
-// LAN/Tailscale address, which then REQUIRES a non-empty ADE_TOKEN: every /api
+// local API and the agent-browser stream. Loopback unless FSF_HOST opts into a
+// LAN/Tailscale address, which then REQUIRES a non-empty FSF_TOKEN: every /api
 // request from a non-loopback peer must present it (Authorization: Bearer …,
-// or the ade_auth cookie POST /api/auth sets), so an exposed ADE is never
+// or the fsf_auth cookie POST /api/auth sets), so an exposed ADE is never
 // unauthenticated. Loopback clients (the agent CLIs, local curls) stay exempt
 // from the token either way.
 import { fileURLToPath } from "node:url";

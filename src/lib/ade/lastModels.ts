@@ -1,6 +1,6 @@
 import type { AgentId } from "@/lib/ade/types";
 
-const LAST_MODEL_KEY = "ade-last-model-by-agent";
+const LAST_MODEL_KEY = "fsf-last-model-by-agent";
 
 type LastModelMap = Partial<Record<AgentId, string>>;
 

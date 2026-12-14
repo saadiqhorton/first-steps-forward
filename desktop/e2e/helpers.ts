@@ -11,7 +11,7 @@ export const DESKTOP = path.resolve(import.meta.dirname, "..");
 const REPO = path.dirname(DESKTOP);
 
 export function tmpRoot(): string {
-  const base = process.env["ADE_DESKTOP_TEST_TMP"] ?? path.join(REPO, "test-tmp");
+  const base = process.env["FSF_DESKTOP_TEST_TMP"] ?? path.join(REPO, "test-tmp");
   mkdirSync(base, { recursive: true });
   return mkdtempSync(path.join(base, "e"));
 }
@@ -80,12 +80,12 @@ export async function launch(opts: LaunchOptions = {}): Promise<Launched> {
     TMPDIR: tmp,
     TMP: tmp,
     TEMP: tmp,
-    ADE_DESKTOP_USER_DATA: path.join(root, "u"),
-    ADE_DESKTOP_LOCAL_PORT: String(localPort),
-    ADE_DESKTOP_E2E: "1",
-    ...(opts.tailscale ? {} : { ADE_DESKTOP_TAILSCALE_CLI: "none" }),
-    ADE_DESKTOP_FAKE_MDNS: opts.fakeMdns === false ? "0" : "1",
-    ...(opts.maxLive ? { ADE_DESKTOP_MAX_LIVE: String(opts.maxLive) } : {}),
+    FSF_DESKTOP_USER_DATA: path.join(root, "u"),
+    FSF_DESKTOP_LOCAL_PORT: String(localPort),
+    FSF_DESKTOP_E2E: "1",
+    ...(opts.tailscale ? {} : { FSF_DESKTOP_TAILSCALE_CLI: "none" }),
+    FSF_DESKTOP_FAKE_MDNS: opts.fakeMdns === false ? "0" : "1",
+    ...(opts.maxLive ? { FSF_DESKTOP_MAX_LIVE: String(opts.maxLive) } : {}),
     ...(process.env["electron_config_cache"] ? { electron_config_cache: process.env["electron_config_cache"] } : {}),
     ...opts.env,
   };
@@ -144,7 +144,7 @@ export type TestApi = {
   };
 };
 
-/** Call the main process's test API (only present with ADE_DESKTOP_E2E=1). */
+/** Call the main process's test API (only present with FSF_DESKTOP_E2E=1). */
 export async function main<T, A = undefined>(
   app: ElectronApplication,
   fn: (api: TestApi, arg: A) => T | Promise<T>,

@@ -8,7 +8,7 @@ import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 
-const executablePath = process.env.ADE_TEST_CHROMIUM || "/usr/bin/chromium";
+const executablePath = process.env.FSF_TEST_CHROMIUM || "/usr/bin/chromium";
 const FINGERPRINT =
   "AA:BB:CC:DD:11:22:33:44:55:66:77:88:99:00:EE:FF:01:02:03:04:05:06:07:08:09:0A:0B:0C:0D:0E:0F:10";
 const DEVICES = [

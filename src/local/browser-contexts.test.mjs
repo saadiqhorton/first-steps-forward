@@ -132,7 +132,7 @@ test("persistent profiles launch headless and sandboxed in their own directory, 
 });
 
 test("visible mode keeps profiles isolated and allows native keychain integration", async () => {
-  const { profilesDir, launcher, contexts } = setup({ env: { ADE_BROWSER_HEADED: "1" } });
+  const { profilesDir, launcher, contexts } = setup({ env: { FSF_BROWSER_HEADED: "1" } });
   await contexts.contextFor("project-1");
   await contexts.contextFor(INCOGNITO_PROFILE_ID, "project-1");
   const [{ directory, options }] = launcher.calls.persistent;
@@ -192,8 +192,8 @@ test("a persistent profile's context does not hold the shared browser open", asy
   assert.equal(persistent.closed, false);
 });
 
-test("an explicit ADE_BROWSER_SANDBOX=0 is the only way to drop the sandbox", async () => {
-  const { launcher, contexts } = setup({ env: { ADE_BROWSER_SANDBOX: "0" } });
+test("an explicit FSF_BROWSER_SANDBOX=0 is the only way to drop the sandbox", async () => {
+  const { launcher, contexts } = setup({ env: { FSF_BROWSER_SANDBOX: "0" } });
   await contexts.contextFor("p");
   assert.equal(launcher.calls.persistent[0].options.chromiumSandbox, false);
 });

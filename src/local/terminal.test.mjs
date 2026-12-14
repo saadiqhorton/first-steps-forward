@@ -6,10 +6,10 @@ import path from "node:path";
 
 const home = mkdtempSync(path.join(os.tmpdir(), "ade-terminal-test-"));
 const projectPath = path.join(home, "project");
-mkdirSync(path.join(home, ".ade"));
+mkdirSync(path.join(home, ".fsf"));
 mkdirSync(projectPath);
 writeFileSync(
-  path.join(home, ".ade", "workspace.json"),
+  path.join(home, ".fsf", "workspace.json"),
   JSON.stringify({
     projects: [
       {
@@ -29,7 +29,7 @@ writeFileSync(
 );
 process.env.HOME = home;
 // os.homedir() reads USERPROFILE on Windows, not HOME; without this the
-// tests would write into the real ~/.ade workspace.
+// tests would write into the real ~/.fsf workspace.
 process.env.USERPROFILE = home;
 const { handle, start } = await import("./ade-local.mjs");
 const { callApi } = await import("./api-request.test-helper.mjs");
@@ -262,8 +262,8 @@ test("host terminal rejects non-loopback peers even when the API is otherwise ex
 });
 
 test("host terminal rejects private-LAN peers when no token gate is configured", async () => {
-  delete process.env.ADE_HOST;
-  delete process.env.ADE_TOKEN;
+  delete process.env.FSF_HOST;
+  delete process.env.FSF_TOKEN;
   // No Origin header, so only the peer/Host rule can refuse these.
   const lanCall = async (remoteAddress) => {
     const response = await callApi(handle, {

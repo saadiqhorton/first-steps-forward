@@ -17,7 +17,7 @@ import { StockHint } from "./StockHint";
 
 export type PanelTab = "preview" | "checks" | "changes";
 
-const COLLAPSED_KEY = "ade-customize-panel-collapsed";
+const COLLAPSED_KEY = "fsf-customize-panel-collapsed";
 
 const TABS: { id: PanelTab; label: string; Icon: typeof Eye }[] = [
   { id: "preview", label: "Preview", Icon: Eye },

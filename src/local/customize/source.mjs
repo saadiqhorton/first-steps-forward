@@ -16,7 +16,7 @@ const exists = (p) =>
 export async function resolveStock({ sourceRoot, run, env = process.env }) {
   let version = "";
   // Test and dev hook: a folder with a newer package.json stands in for the stock source and version.
-  const override = env.ADE_SELF_STOCK_SOURCE;
+  const override = env.FSF_SELF_STOCK_SOURCE;
   if (override) {
     try {
       const manifest = JSON.parse(await fs.readFile(path.join(override, "package.json"), "utf8"));
@@ -25,7 +25,7 @@ export async function resolveStock({ sourceRoot, run, env = process.env }) {
       return {
         available: false,
         version,
-        reason: "ADE_SELF_STOCK_SOURCE does not hold a readable package.json.",
+        reason: "FSF_SELF_STOCK_SOURCE does not hold a readable package.json.",
       };
     }
   }

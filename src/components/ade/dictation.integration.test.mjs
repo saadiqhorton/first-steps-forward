@@ -8,10 +8,10 @@ import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 
-const executablePath = process.env.ADE_TEST_CHROMIUM || "/usr/bin/chromium";
+const executablePath = process.env.FSF_TEST_CHROMIUM || "/usr/bin/chromium";
 // Set to a speech WAV to drive the browser's real speech engine instead of the stub.
-const realSpeechWav = process.env.ADE_REAL_SPEECH_WAV;
-const screenshotDir = process.env.ADE_DICTATION_SCREENSHOT_DIR;
+const realSpeechWav = process.env.FSF_REAL_SPEECH_WAV;
+const screenshotDir = process.env.FSF_DICTATION_SCREENSHOT_DIR;
 
 /**
  * Runs in the page before the app. Records getUserMedia constraints and chimes, and installs a
@@ -220,7 +220,7 @@ test(
       return devices.find((d) => d.kind === "audioinput" && d.label === "Fake Audio Input 2")
         .deviceId;
     });
-    assert.equal(await page.evaluate(() => localStorage.getItem("ade:dictation-mic")), chosen);
+    assert.equal(await page.evaluate(() => localStorage.getItem("fsf:dictation-mic")), chosen);
 
     // The chosen device reaches getUserMedia, and its track reaches recognition.start().
     await textarea(page).fill("Hello world");
@@ -305,7 +305,7 @@ test(
     await valueIs(page, "");
 
     // A saved mic that is no longer connected falls back to the system default, and says so.
-    await page.evaluate(() => localStorage.setItem("ade:dictation-mic", "unplugged-mic"));
+    await page.evaluate(() => localStorage.setItem("fsf:dictation-mic", "unplugged-mic"));
     await page.reload();
     await mic.click();
     await page.waitForFunction(() => window.__speech?.starts.length === 1);

@@ -127,8 +127,8 @@ test("--off deletes the pairing file and keeps the devices", async () => {
 
 test("the fsf command: password needs a terminal, --off works, and --off is not for other commands", () => {
   const home = fresh();
-  mkdirSync(path.join(home, ".ade"), { recursive: true });
-  writeFileSync(path.join(home, ".ade", "pairing.json"), "{}");
+  mkdirSync(path.join(home, ".fsf"), { recursive: true });
+  writeFileSync(path.join(home, ".fsf", "pairing.json"), "{}");
   const bin = path.join(
     path.dirname(new URL(import.meta.url).pathname),
     "..",
@@ -142,10 +142,10 @@ test("the fsf command: password needs a terminal, --off works, and --off is not 
   const piped = spawn("password");
   assert.equal(piped.status, 1);
   assert.match(piped.stderr, /needs a terminal/);
-  assert.equal(existsSync(path.join(home, ".ade", "pairing.json")), true);
+  assert.equal(existsSync(path.join(home, ".fsf", "pairing.json")), true);
   const off = spawn("password", "--off");
   assert.equal(off.status, 0, off.stderr);
-  assert.equal(existsSync(path.join(home, ".ade", "pairing.json")), false);
+  assert.equal(existsSync(path.join(home, ".fsf", "pairing.json")), false);
   const misuse = spawn("doctor", "--off");
   assert.equal(misuse.status, 1);
   assert.match(misuse.stderr, /fsf password/);

@@ -30,7 +30,7 @@ if (args[0] === "app-server" || args[0] === "acp") process.exit(2);
 if (env.FAKE_CLI_LOG)
   appendFileSync(
     env.FAKE_CLI_LOG,
-    `${JSON.stringify({ agent, args, cwd: process.cwd(), adeApi: env.ADE_API ?? null })}\n`,
+    `${JSON.stringify({ agent, args, cwd: process.cwd(), adeApi: env.FSF_API ?? null })}\n`,
   );
 const out = (event) => process.stdout.write(`${JSON.stringify(event)}\n`);
 const has = (...words) => words.every((word) => args.includes(word));

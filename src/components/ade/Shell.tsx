@@ -50,10 +50,10 @@ import { ResizeHandle } from "./resize/ResizeHandle";
 import { paneBounds } from "./resize/resizeMath.mjs";
 import { useElementSize, useResizablePane, type ResizablePane } from "./resize/useResizablePane";
 
-const DOCK_PREF_KEY = "ade-right-dock";
-const RIGHT_WIDTH_KEY = "ade-right-pane-width";
-const BOTTOM_HEIGHT_KEY = "ade-right-pane-height";
-const RIGHT_COLLAPSED_KEY = "ade-right-pane-collapsed";
+const DOCK_PREF_KEY = "fsf-right-dock";
+const RIGHT_WIDTH_KEY = "fsf-right-pane-width";
+const BOTTOM_HEIGHT_KEY = "fsf-right-pane-height";
+const RIGHT_COLLAPSED_KEY = "fsf-right-pane-collapsed";
 
 // Split desk: give the live computer a useful starting size beside the task.
 // A stored size (set by dragging) takes precedence.

@@ -251,16 +251,16 @@ test("every get() restarts the idle clock", async () => {
   await waitFor(() => hub.peek("busy") === null, "unused session to close");
 });
 
-test("ADE_BROWSER_IDLE_MS sets the idle timeout", async () => {
-  const before = process.env.ADE_BROWSER_IDLE_MS;
-  process.env.ADE_BROWSER_IDLE_MS = "40";
+test("FSF_BROWSER_IDLE_MS sets the idle timeout", async () => {
+  const before = process.env.FSF_BROWSER_IDLE_MS;
+  process.env.FSF_BROWSER_IDLE_MS = "40";
   try {
     const { hub } = fakeHub();
     await hub.get("p");
     await waitFor(() => hub.peek("p") === null, "configured idle timeout");
   } finally {
-    if (before === undefined) delete process.env.ADE_BROWSER_IDLE_MS;
-    else process.env.ADE_BROWSER_IDLE_MS = before;
+    if (before === undefined) delete process.env.FSF_BROWSER_IDLE_MS;
+    else process.env.FSF_BROWSER_IDLE_MS = before;
   }
 });
 

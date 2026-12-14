@@ -11,7 +11,7 @@ Repo root is the working directory for every command below. Invoke helpers from 
 
 ## Launch
 
-Production UI + local API, isolated from the operator's `~/.ade`. Default port `3100` is the live ADE bind — verification **must** use another port (`PORT=0` lets the kernel pick).
+Production UI + local API, isolated from the operator's `~/.fsf`. Default port `3100` is the live ADE bind — verification **must** use another port (`PORT=0` lets the kernel pick).
 
 Needs `npm run build` first so `scripts/start-local.mjs` can serve `.output/public`.
 
@@ -21,7 +21,7 @@ node .agents/skills/verify-ade-harnesses/bin/verify-ade-harnesses.mjs launch
 
 What that does:
 
-1. Creates `test-tmp/verify-ade-harnesses/home` and sets `HOME` and `USERPROFILE` to it (never the real home). ADE data lands in `test-tmp/verify-ade-harnesses/home/.ade`.
+1. Creates `test-tmp/verify-ade-harnesses/home` and sets `HOME` and `USERPROFILE` to it (never the real home). ADE data lands in `test-tmp/verify-ade-harnesses/home/.fsf`.
 2. Seeds a git project at `$HOME/demo` (`p-demo`) and writes `workspace.json`.
 3. Restricts `PATH` to sandbox bins (`$HOME/.npm-global/bin`, `$HOME/.local/bin`, `$HOME/.bun/bin`, Node's bin) plus the host system bin dirs that exist.
 4. Spawns `node scripts/start-local.mjs` with `PORT=0`.
@@ -30,7 +30,7 @@ What that does:
 
 Teardown: `node .agents/skills/verify-ade-harnesses/bin/verify-ade-harnesses.mjs cleanup`.
 
-Desktop: `desktop/main/index.ts` calls `applyHarnessPath({ login: true })` in `app.whenReady` before LocalAde starts, so Hyprland/uwsm sessions pick up `~/.local/bin` and `~/.bun/bin`. Desktop is not this helper's launch target; prove PATH there with `ADE_DESKTOP_LOCAL_PORT` not `3100` and `ADE_DESKTOP_USER_DATA` under `test-tmp/`.
+Desktop: `desktop/main/index.ts` calls `applyHarnessPath({ login: true })` in `app.whenReady` before LocalAde starts, so Hyprland/uwsm sessions pick up `~/.local/bin` and `~/.bun/bin`. Desktop is not this helper's launch target; prove PATH there with `FSF_DESKTOP_LOCAL_PORT` not `3100` and `FSF_DESKTOP_USER_DATA` under `test-tmp/`.
 
 ## Doctor
 
@@ -50,7 +50,7 @@ If doctor fails, launch a new instance. Never drive a foreign ADE.
 
 ## Drive
 
-Playwright (`playwright-core`) against Chrome (`ADE_TEST_CHROMIUM`, then common Chrome/Chromium paths on this OS). Prefer roles, accessible names, and `data-testid`.
+Playwright (`playwright-core`) against Chrome (`FSF_TEST_CHROMIUM`, then common Chrome/Chromium paths on this OS). Prefer roles, accessible names, and `data-testid`.
 
 ```sh
 node .agents/skills/verify-ade-harnesses/bin/verify-ade-harnesses.mjs drive harness-picker
@@ -80,7 +80,7 @@ Routes: `/p/p-demo/conversations` (picker, new task), `/p/p-demo/conversations/<
 
 ## Evidence
 
-`test-tmp/verify-ade-harnesses/evidence/` (under gitignored `test-tmp/`, **not** deleted by cleanup). Optional extra copy: set `ADE_VERIFY_ARTIFACTS` to a directory.
+`test-tmp/verify-ade-harnesses/evidence/` (under gitignored `test-tmp/`, **not** deleted by cleanup). Optional extra copy: set `FSF_VERIFY_ARTIFACTS` to a directory.
 
 Proof standards:
 

@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 
 const home = mkdtempSync(path.join(os.tmpdir(), "ade-sources-test-"));
-mkdirSync(path.join(home, ".ade"), { mode: 0o700 });
+mkdirSync(path.join(home, ".fsf"), { mode: 0o700 });
 const workspace = path.join(home, "work");
 mkdirSync(workspace);
 
@@ -34,7 +34,7 @@ execFileSync("git", ["clone", "-q", "--bare", origin, bare]);
 
 process.env.HOME = home;
 // os.homedir() reads USERPROFILE on Windows, not HOME; without this the
-// tests would write into the real ~/.ade workspace.
+// tests would write into the real ~/.fsf workspace.
 process.env.USERPROFILE = home;
 process.env.GIT_CONFIG_COUNT = "1";
 process.env.GIT_CONFIG_KEY_0 = `url.${path.join(home, "remote")}/.insteadOf`;

@@ -4,15 +4,15 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-// A throwaway HOME before ade-local is imported, so no real ~/.ade is read or written.
+// A throwaway HOME before ade-local is imported, so no real ~/.fsf is read or written.
 const home = mkdtempSync(path.join(os.tmpdir(), "ade-hello-"));
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
-mkdirSync(path.join(home, ".ade"), { mode: 0o700 });
+mkdirSync(path.join(home, ".fsf"), { mode: 0o700 });
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 // Exposed mode with a token: the case where a remote peer is refused.
-process.env.ADE_HOST = "0.0.0.0";
-process.env.ADE_TOKEN = "hello-test-token";
+process.env.FSF_HOST = "0.0.0.0";
+process.env.FSF_TOKEN = "hello-test-token";
 const { handle, start } = await import("./ade-local.mjs");
 const { callApi } = await import("./api-request.test-helper.mjs");
 await start();

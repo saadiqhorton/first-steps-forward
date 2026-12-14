@@ -152,11 +152,11 @@ test("formatAttachmentPrompt includes absPath and empty for none", async () => {
       name: "shot.png",
       mime: "image/png",
       size: 2048,
-      absPath: "/home/u/.ade/attachments/id/file",
+      absPath: "/home/u/.fsf/attachments/id/file",
     },
   ]);
   assert.match(prompt, /shot\.png/);
-  assert.match(prompt, /\/home\/u\/\.ade\/attachments\/id\/file/);
+  assert.match(prompt, /\/home\/u\/\.fsf\/attachments\/id\/file/);
   assert.doesNotMatch(prompt, /—/);
 });
 

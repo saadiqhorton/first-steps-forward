@@ -16,7 +16,7 @@ test.afterEach(async () => {
 });
 
 // Pretend to be an AppImage (its path is only read by the updater; nothing is ever run).
-const FORCED = { ADE_DESKTOP_E2E_INSTALL: "appimage", APPIMAGE: path.join(DESKTOP, "..", "test-tmp", "never-run.AppImage") };
+const FORCED = { FSF_DESKTOP_E2E_INSTALL: "appimage", APPIMAGE: path.join(DESKTOP, "..", "test-tmp", "never-run.AppImage") };
 
 test("an install that can't update says how to update and has no update buttons", async () => {
   l = await launch();
@@ -40,7 +40,7 @@ test("no update source configured is said honestly, with nothing to press", asyn
 
 test("check, version available with notes, download with progress, restart to update", async () => {
   feed = await startUpdateFeed();
-  l = await launch({ env: { ...FORCED, ADE_DESKTOP_UPDATE_URL: feed.url } });
+  l = await launch({ env: { ...FORCED, FSF_DESKTOP_UPDATE_URL: feed.url } });
   await l.shell.getByRole("button", { name: "About and updates" }).click();
   const panel = l.shell.locator("[data-role=about]");
   const status = panel.locator("[data-role=updates-status]");
@@ -76,7 +76,7 @@ test("with automatic checks off, nothing is fetched until the feed host is confi
   const root = tmpRoot();
   mkdirSync(path.join(root, "u"), { recursive: true });
   writeFileSync(path.join(root, "u", "settings.json"), JSON.stringify({ autoUpdate: false }));
-  l = await launch({ root, env: { ...FORCED, ADE_DESKTOP_UPDATE_URL: feed.url } });
+  l = await launch({ root, env: { ...FORCED, FSF_DESKTOP_UPDATE_URL: feed.url } });
   await l.shell.getByRole("button", { name: "About and updates" }).click();
   const panel = l.shell.locator("[data-role=about]");
   const toggle = panel.getByRole("checkbox", { name: /Check for updates automatically/ });

@@ -26,7 +26,7 @@ async function ade(options?: Parameters<typeof startRealFsf>[0]) {
   return a;
 }
 async function app(options: Parameters<typeof launch>[0] = {}) {
-  const l = await launch({ ...options, env: { ADE_DESKTOP_TEST_KEYRING: "ok", ...options.env } });
+  const l = await launch({ ...options, env: { FSF_DESKTOP_TEST_KEYRING: "ok", ...options.env } });
   launched.push(l);
   return l;
 }
@@ -109,7 +109,7 @@ test("pairs with the right password: ADE loads over https and host tools work; t
   expect(withCookie).toMatchObject({ devices: 200, current: true, editor: 404, sse: "open", ws: "open", visible: "" });
   expect(withCookie["terminal"]).not.toBe(403); // host tools are allowed for a paired device
   const cookies = await main(l.app, (api, sid) => api.cookiesOf(sid), id);
-  expect(cookies.find((c) => c.name === "ade_device")).toMatchObject({ httpOnly: true, secure: true, sameSite: "strict", session: true });
+  expect(cookies.find((c) => c.name === "fsf_device")).toMatchObject({ httpOnly: true, secure: true, sameSite: "strict", session: true });
 
   // Control: without the cookie the same requests are refused, so the cookie is what carried them.
   await main(l.app, (api, args) => api.removeDeviceCookie(args.id, args.origin), { id, origin: a.httpsOrigin });
@@ -247,7 +247,7 @@ test("remember on survives an app restart; remember off does not", async () => {
 
 test("no keyring (basic_text): remember on still keeps the key in memory only, and says so", async () => {
   const a = await ade();
-  let l = await app({ env: { ADE_DESKTOP_TEST_KEYRING: "none" } });
+  let l = await app({ env: { FSF_DESKTOP_TEST_KEYRING: "none" } });
   await expect(l.shell.locator('[data-role="keyring-warning"]')).toHaveText(NO_KEYRING);
   await openStep(l, a.origin, a.fingerprint());
   await expect(card(l).locator('[data-role="keyring-warning"]')).toHaveText(NO_KEYRING);
@@ -261,7 +261,7 @@ test("no keyring (basic_text): remember on still keeps the key in memory only, a
   expect(existsSync(await main(l.app, (api) => api.credentialsFile()))).toBe(false);
   const root = l.root;
   await l.quit();
-  l = await app({ root, env: { ADE_DESKTOP_TEST_KEYRING: "none" } });
+  l = await app({ root, env: { FSF_DESKTOP_TEST_KEYRING: "none" } });
   await l.shell.evaluate((sid) => window.adeDesktop.open(sid), id);
   await expect(card(l)).toBeVisible();
 });
@@ -369,7 +369,7 @@ test("a pinned partition refuses another certificate for the same host and accep
   expect(good).toMatchObject({ ok: true, status: 200 });
   const bad = await main(l.app, (api, args) => api.partitionFetch(args.id, `${args.origin}/api/hello`), { id, origin: `https://127.0.0.2:${(mitm as MitmProxy).port}` });
   expect(bad.ok).toBe(false);
-  expect(mitm.seen()).not.toContain("ade_device"); // the key never reached the impostor
+  expect(mitm.seen()).not.toContain("fsf_device"); // the key never reached the impostor
 });
 
 test("a pinned server whose certificate changes: 'This isn't the server you paired with', never auto-accepted; forget and pair again recovers", async () => {

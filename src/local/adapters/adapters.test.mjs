@@ -910,7 +910,7 @@ test("Pi maps effort to --thinking and plan to a read-only tools allowlist", () 
 
 const computer = {
   node: "/usr/bin/node",
-  env: { ADE_API: "http://127.0.0.1:3000", ADE_PROJECT_ID: "p1" },
+  env: { FSF_API: "http://127.0.0.1:3000", FSF_PROJECT_ID: "p1" },
 };
 const mcpScript = computerMcpScript();
 const piExtension = computerPiExtension();
@@ -922,7 +922,7 @@ test("every agent gets the computer: Codex MCP overrides, OpenCode inline config
   assert.ok(codexArgs.includes(`mcp_servers.ade_computer.args=${JSON.stringify([mcpScript])}`));
   assert.ok(
     codexArgs.includes(
-      'mcp_servers.ade_computer.env={ADE_API="http://127.0.0.1:3000",ADE_PROJECT_ID="p1"}',
+      'mcp_servers.ade_computer.env={FSF_API="http://127.0.0.1:3000",FSF_PROJECT_ID="p1"}',
     ),
   );
   // `codex exec` runs with approval policy "never", which denies MCP tools
@@ -988,7 +988,7 @@ test("connectors alone reach Codex, OpenCode and Pi without leaking a secret int
   const [, codexArgs, codexEnv] = codex.command(base);
   assert.ok(codexArgs.includes('mcp_servers.exa.url="https://mcp.exa.ai/mcp"'));
   assert.ok(!codexArgs.join("\n").includes("sk-argv-secret"));
-  assert.equal(codexEnv.ADE_MCP_EXA_0, "sk-argv-secret");
+  assert.equal(codexEnv.FSF_MCP_EXA_0, "sk-argv-secret");
 
   const [, openCodeArgs, openCodeEnv] = opencode.command(base);
   assert.ok(!openCodeArgs.join("\n").includes("sk-argv-secret"));
@@ -1007,11 +1007,11 @@ test("connectors alone reach Codex, OpenCode and Pi without leaking a secret int
   // it the --tools allowlist silently drops every MCP tool.
   assert.equal(piArgs[piArgs.indexOf("--tools") + 1], "read,edit,write,grep,find,ls,mcp__exa__*");
   assert.ok(!piArgs.includes("--no-mcp"));
-  assert.equal(piEnv.ADE_MCP_EXA_0, "sk-argv-secret");
-  assert.deepEqual(JSON.parse(piEnv.ADE_CONNECTORS), [
-    { name: "exa", url: "https://mcp.exa.ai/mcp", headers: { "x-api-key": "${ADE_MCP_EXA_0}" } },
+  assert.equal(piEnv.FSF_MCP_EXA_0, "sk-argv-secret");
+  assert.deepEqual(JSON.parse(piEnv.FSF_CONNECTORS), [
+    { name: "exa", url: "https://mcp.exa.ai/mcp", headers: { "x-api-key": "${FSF_MCP_EXA_0}" } },
   ]);
-  assert.ok(!piEnv.ADE_CONNECTORS.includes("sk-argv-secret"));
+  assert.ok(!piEnv.FSF_CONNECTORS.includes("sk-argv-secret"));
 });
 
 test("without a computer context nothing extra is passed", () => {
@@ -1027,12 +1027,12 @@ test("Claude Code runs over ACP: the bridge drives the user's own claude", async
   assert.equal(claude.bin, "claude");
   assert.deepEqual(
     claude.command({
-      bridge: ["/usr/bin/node", ["/home/u/.ade/acp/claude-agent-acp-0.99.0/index.js"]],
+      bridge: ["/usr/bin/node", ["/home/u/.fsf/acp/claude-agent-acp-0.99.0/index.js"]],
       executable: "/home/u/.local/bin/claude",
     }),
     [
       "/usr/bin/node",
-      ["/home/u/.ade/acp/claude-agent-acp-0.99.0/index.js"],
+      ["/home/u/.fsf/acp/claude-agent-acp-0.99.0/index.js"],
       { CLAUDE_CODE_EXECUTABLE: "/home/u/.local/bin/claude" },
     ],
   );
@@ -1101,7 +1101,7 @@ test("Claude pre-allows only ADE's own MCP server and enables bypass only when c
 test("ACP agents receive the agent computer as a stdio MCP server", () => {
   const computer = {
     node: "/usr/bin/node",
-    env: { ADE_API: "http://127.0.0.1:3000", ADE_PROJECT_ID: "p1" },
+    env: { FSF_API: "http://127.0.0.1:3000", FSF_PROJECT_ID: "p1" },
   };
   assert.deepEqual(claude.wireComputer(computer), {
     mcpServers: [
@@ -1110,8 +1110,8 @@ test("ACP agents receive the agent computer as a stdio MCP server", () => {
         command: "/usr/bin/node",
         args: [mcpScript],
         env: [
-          { name: "ADE_API", value: "http://127.0.0.1:3000" },
-          { name: "ADE_PROJECT_ID", value: "p1" },
+          { name: "FSF_API", value: "http://127.0.0.1:3000" },
+          { name: "FSF_PROJECT_ID", value: "p1" },
         ],
       },
     ],
@@ -1139,7 +1139,7 @@ test("every CLI adapter receives the one-turn workspace capability", () => {
   for (const name of [
     "ade_workspace",
     "workspace-mcp.mjs",
-    "ADE_WORKSPACE_THREAD_ID",
+    "FSF_WORKSPACE_THREAD_ID",
     "turn-token",
   ])
     assert.ok(
@@ -1158,7 +1158,7 @@ test("every CLI adapter receives the one-turn workspace capability", () => {
   const config = JSON.parse(opencodeEnv.OPENCODE_CONFIG_CONTENT);
   assert.equal(config.mcp.ade_workspace.enabled, true);
   assert.ok(config.mcp.ade_workspace.command[1].endsWith("workspace-mcp.mjs"));
-  assert.equal(config.mcp.ade_workspace.environment.ADE_WORKSPACE_TOOL_TOKEN, "turn-token");
+  assert.equal(config.mcp.ade_workspace.environment.FSF_WORKSPACE_TOOL_TOKEN, "turn-token");
 
   const piArgs = pi.command({
     prompt: "Work",

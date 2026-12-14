@@ -13,7 +13,7 @@ const home = tempDir("ade-preview-home-");
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 // The preview must not inherit this ADE's bind settings.
-process.env.ADE_HOST = "0.0.0.0";
+process.env.FSF_HOST = "0.0.0.0";
 
 const skip = process.platform === "win32" ? "process groups are POSIX" : false;
 const { createCustomize } = await import("./index.mjs");
@@ -135,7 +135,7 @@ test(
     const previewHome = path.join(h.dataDir, "self", "homes", `preview-${h.id}`);
     assert.equal(answer.home, previewHome);
     const workspace = JSON.parse(
-      readFileSync(path.join(previewHome, ".ade", "workspace.json"), "utf8"),
+      readFileSync(path.join(previewHome, ".fsf", "workspace.json"), "utf8"),
     );
     assert.equal(workspace.projects.length, 1);
     const sample = workspace.projects[0];
@@ -361,13 +361,13 @@ test(
   },
 );
 
-test("ports: never ADE's default port; the preview env drops ADE_* and PORT", async () => {
+test("ports: never ADE's default port; the preview env drops FSF_* and PORT", async () => {
   const asks = [3100, 3100];
   const port = await allocatePort({
     ask: async () => asks.shift() ?? (await import("../ports.mjs")).ephemeralPort(),
   });
   assert.notEqual(port, 3100);
-  assert.deepEqual(previewEnv("/h", { ADE_TOKEN: "t", ADE_HOST: "x", PORT: "1", PATH: "/bin" }), {
+  assert.deepEqual(previewEnv("/h", { FSF_TOKEN: "t", FSF_HOST: "x", PORT: "1", PATH: "/bin" }), {
     PATH: "/bin",
     HOME: "/h",
     USERPROFILE: "/h",

@@ -80,8 +80,8 @@ if (a[0] === "install") {
   await new Promise((r) => registry.listen(0, "127.0.0.1", r));
   const env = {
     ...process.env,
-    ADE_UPDATE_NPM: npm,
-    ADE_UPDATE_REGISTRY: `http://127.0.0.1:${registry.address().port}`,
+    FSF_UPDATE_NPM: npm,
+    FSF_UPDATE_REGISTRY: `http://127.0.0.1:${registry.address().port}`,
   };
   test.after(() => registry.close());
   return {
@@ -98,7 +98,7 @@ if (a[0] === "install") {
 
 const make = (f, extra = {}) =>
   createSelfUpdate({
-    dataDir: path.join(f.dir, ".ade"),
+    dataDir: path.join(f.dir, ".fsf"),
     sessions: () => [],
     root: f.root,
     version: "0.1.17",
@@ -156,7 +156,7 @@ test("up to date: no update offered, and starting says so", async () => {
 
 test("registry failure is reported, not hidden", async () => {
   const f = await fixture();
-  f.env.ADE_UPDATE_REGISTRY = "http://127.0.0.1:1";
+  f.env.FSF_UPDATE_REGISTRY = "http://127.0.0.1:1";
   const s = await make(f).refresh();
   assert.match(s.checkError, /Couldn't check for a newer FSF/);
   assert.equal(s.updateAvailable, false);

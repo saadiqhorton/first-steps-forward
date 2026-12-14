@@ -46,7 +46,7 @@ const IGNORED_SEGMENTS = new Set([
 const COLLECTION_DIRS = new Set(["skills", "agent-skills", "agent_skills"]);
 
 /** Dot-directories that are a client's own skill home. */
-const CLIENT_DIRS = new Set([".agents", ".claude", ".ade"]);
+const CLIENT_DIRS = new Set([".agents", ".claude", ".fsf"]);
 
 export class GithubSkillsError extends Error {
   constructor(status, message) {
@@ -308,7 +308,7 @@ async function requestJson(url, { token, fetchImpl }) {
   if (response.status === 403 || response.status === 429)
     throw new GithubSkillsError(
       429,
-      "GitHub's rate limit was reached. Try again shortly, or set ADE_GITHUB_TOKEN for a higher limit.",
+      "GitHub's rate limit was reached. Try again shortly, or set FSF_GITHUB_TOKEN for a higher limit.",
     );
   if (!response.ok) throw new GithubSkillsError(502, `GitHub answered ${response.status}.`);
   return response.json();

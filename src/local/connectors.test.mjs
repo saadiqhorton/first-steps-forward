@@ -269,14 +269,14 @@ test("Codex wiring keeps every secret out of argv and puts it in the spawn env",
   assert.ok(args.includes('mcp_servers.exa.url="https://mcp.exa.ai/mcp"'));
   assert.ok(
     args.includes(
-      'mcp_servers.exa.env_http_headers={"x-api-key"="ADE_MCP_EXA_0","Authorization"="ADE_MCP_EXA_1"}',
+      'mcp_servers.exa.env_http_headers={"x-api-key"="FSF_MCP_EXA_0","Authorization"="FSF_MCP_EXA_1"}',
     ),
   );
   assert.ok(args.includes('mcp_servers.local_tool.env_vars=["TOOL_TOKEN"]'));
   assert.ok(args.includes('mcp_servers.local_tool.args=["-y","tool"]'));
   assert.ok(args.includes("mcp_servers.exa.tool_timeout_sec=300"));
-  assert.equal(env.ADE_MCP_EXA_0, "sk-secret-1");
-  assert.equal(env.ADE_MCP_EXA_1, "Bearer tok-2");
+  assert.equal(env.FSF_MCP_EXA_0, "sk-secret-1");
+  assert.equal(env.FSF_MCP_EXA_1, "Bearer tok-2");
   assert.equal(env.TOOL_TOKEN, "env-secret-3");
 });
 
@@ -292,7 +292,7 @@ test("Codex command carries connectors on exec and resume, with secrets only in 
     assert.equal(bin, "codex");
     assert.ok(args.some((a) => a.startsWith("mcp_servers.exa.url=")));
     assert.equal(args.join("\n").includes("sk-secret-1"), false);
-    assert.equal(env.ADE_MCP_EXA_0, "sk-secret-1");
+    assert.equal(env.FSF_MCP_EXA_0, "sk-secret-1");
   }
   assert.equal(codex.command({ ...base, connectors: [], continuing: false })[2], undefined);
 });
@@ -337,13 +337,13 @@ test("Pi declares each connector's MCP tools in its --tools allowlist", () => {
 test("Pi wiring references secrets by name; the secrets live only in env", () => {
   const { env, servers } = piConnectorWiring([http(), stdio()]);
   assert.deepEqual(servers[0].headers, {
-    "x-api-key": "${ADE_MCP_EXA_0}",
-    Authorization: "${ADE_MCP_EXA_1}",
+    "x-api-key": "${FSF_MCP_EXA_0}",
+    Authorization: "${FSF_MCP_EXA_1}",
   });
-  assert.deepEqual(servers[1].env, { TOOL_TOKEN: "${ADE_MCP_LOCAL_TOOL_0}" });
-  assert.equal(env.ADE_MCP_EXA_0, "sk-secret-1");
-  assert.equal(env.ADE_MCP_LOCAL_TOOL_0, "env-secret-3");
-  const listing = env.ADE_CONNECTORS;
+  assert.deepEqual(servers[1].env, { TOOL_TOKEN: "${FSF_MCP_LOCAL_TOOL_0}" });
+  assert.equal(env.FSF_MCP_EXA_0, "sk-secret-1");
+  assert.equal(env.FSF_MCP_LOCAL_TOOL_0, "env-secret-3");
+  const listing = env.FSF_CONNECTORS;
   for (const secret of ["sk-secret-1", "tok-2", "env-secret-3"])
     assert.equal(listing.includes(secret), false);
 });
@@ -352,12 +352,12 @@ test("the Pi extension registers connectors with pi.registerMcpServer, secrets o
   const wiring = piConnectorWiring([http(), stdio()]);
   const registered = [];
   const pi = { registerMcpServer: (name, config) => registered.push([name, config]) };
-  const names = registerConnectors(pi, connectorServers(wiring.env.ADE_CONNECTORS));
+  const names = registerConnectors(pi, connectorServers(wiring.env.FSF_CONNECTORS));
   assert.deepEqual(names, ["exa", "local_tool"]);
   assert.equal(registered[0][1].url, "https://mcp.exa.ai/mcp");
-  assert.equal(registered[0][1].headers["x-api-key"], "${ADE_MCP_EXA_0}");
+  assert.equal(registered[0][1].headers["x-api-key"], "${FSF_MCP_EXA_0}");
   assert.equal(registered[1][1].command, "npx");
-  assert.equal(registered[1][1].env.TOOL_TOKEN, "${ADE_MCP_LOCAL_TOOL_0}");
+  assert.equal(registered[1][1].env.TOOL_TOKEN, "${FSF_MCP_LOCAL_TOOL_0}");
   assert.equal(JSON.stringify(registered).includes("sk-secret-1"), false);
   assert.deepEqual(registerConnectors({}, [{ name: "x" }]), []);
   assert.deepEqual(connectorServers("not json"), []);

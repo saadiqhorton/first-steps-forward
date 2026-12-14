@@ -8,13 +8,13 @@ const TARGETS = [
   {
     id: "ade-project",
     label: "This project",
-    path: ".ade/skills",
+    path: ".fsf/skills",
     hint: "Travels with the repository, so the whole team gets it.",
   },
   {
     id: "ade-user",
     label: "My FSF",
-    path: "~/.ade/skills",
+    path: "~/.fsf/skills",
     hint: "Available in every project on this machine.",
   },
 ];
@@ -101,7 +101,7 @@ export function SkillTransferDialog({ projectId, skill, onClose, onDone }: Props
               </>
             ) : (
               <>
-                This skill lives outside the .ade folders, so it can be copied but not moved — FSF
+                This skill lives outside the .fsf folders, so it can be copied but not moved — FSF
                 will not delete another client&apos;s files.
               </>
             )}
