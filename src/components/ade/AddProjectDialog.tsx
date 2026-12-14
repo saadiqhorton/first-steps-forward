@@ -21,7 +21,7 @@ export function AddProjectDialog({
       <DialogContent className="flex max-h-[min(90vh,40rem)] max-w-xl flex-col gap-0 overflow-hidden border-border bg-background p-0 sm:rounded-md">
         <DialogHeader className="sr-only">
           <DialogTitle>Add project</DialogTitle>
-          <DialogDescription>Point ADE at a local folder on this machine.</DialogDescription>
+          <DialogDescription>Point FSF at a local folder on this machine.</DialogDescription>
         </DialogHeader>
         <AddProjectForm
           onCancel={() => onOpenChange(false)}

@@ -35,11 +35,11 @@ const ROOTS = [
     id: DEFAULT_ROOT,
     label: "This project",
     path: ".ade/skills",
-    hint: "Kept with the repository, in ADE's own folder.",
+    hint: "Kept with the repository, in its .ade folder.",
   },
   {
     id: "ade-user",
-    label: "My ADE",
+    label: "My FSF",
     path: "~/.ade/skills",
     hint: "Available in every project on this machine.",
   },
@@ -274,7 +274,7 @@ export function SkillImportDialog({ projectId, onClose, onImported }: Props) {
                 </button>
               </form>
               <p className="mt-1.5 text-caption text-muted-foreground">
-                Paste a repository, or a link to one folder. ADE finds every SKILL.md, including in
+                Paste a repository, or a link to one folder. FSF finds every SKILL.md, including in
                 monorepos and nested skill collections, then checks each one.
               </p>
 

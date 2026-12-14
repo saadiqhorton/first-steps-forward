@@ -131,7 +131,7 @@ function ListLoading() {
         Reading saved harnesses
       </TextShimmer>
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-        ADE is loading the custom ACP commands stored on this machine.
+        FSF is loading the custom ACP commands stored on this machine.
       </p>
     </div>
   );
@@ -159,7 +159,7 @@ function ListEmpty({ onAdd }: { onAdd: () => void }) {
       <div>
         <p className="text-ui font-medium">No custom ACP harnesses yet</p>
         <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
-          Add a local command that speaks the Agent Client Protocol on stdin and stdout. ADE starts
+          Add a local command that speaks the Agent Client Protocol on stdin and stdout. FSF starts
           it with an argument array, never a shell.
         </p>
       </div>

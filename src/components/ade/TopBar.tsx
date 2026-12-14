@@ -12,6 +12,7 @@ import { useAdeState } from "@/lib/ade/store";
 import { projectIdFromPath } from "@/lib/ade/navigation";
 import { useAppPathname } from "@/lib/ade/useAppPathname";
 import { useTheme } from "@/lib/theme";
+import { PRODUCT_NAME } from "@/shared/product-name.mjs";
 
 const ICON_BUTTON =
   "grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary";
@@ -65,11 +66,22 @@ export function TopBar({ isDesktop }: { isDesktop: boolean }) {
     <header className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-surface px-3 sm:px-4">
       <Link
         to="/workspace"
-        className="heading-display shrink-0 text-xl text-foreground hover:text-foreground"
-        aria-label="ADE home"
+        className="flex h-7 shrink-0 items-center"
+        aria-label={`${PRODUCT_NAME} home`}
         suppressHydrationWarning
       >
-        ADE
+        <img
+          src="/fsf-mark-ink.svg"
+          alt=""
+          className="h-6 w-auto dark:hidden"
+          data-role="brand-mark"
+        />
+        <img
+          src="/fsf-mark-cream.svg"
+          alt=""
+          className="hidden h-6 w-auto dark:block"
+          data-role="brand-mark"
+        />
       </Link>
 
       <nav className="hidden items-center gap-1 sm:flex" aria-label="Workspace">
@@ -107,7 +119,7 @@ export function TopBar({ isDesktop }: { isDesktop: boolean }) {
           className={workspaceLinkClass(pathname, "/workspace/customize")}
           suppressHydrationWarning
         >
-          <Wrench className="size-4" strokeWidth={1.5} aria-hidden /> Customize ADE
+          <Wrench className="size-4" strokeWidth={1.5} aria-hidden /> Customize FSF
           {customizeState && (
             <span
               className={`topbar-assistant-dot ${customizeState === "working" ? "working" : ""}`}

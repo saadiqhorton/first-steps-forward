@@ -688,7 +688,7 @@ export function BrowserChromeRow({
           </summary>
           <div className="absolute right-0 top-8 z-20 grid max-h-[min(32rem,80vh)] min-w-44 gap-1 overflow-y-auto rounded-md border border-border bg-surface p-1.5 shadow-floating">
             <p className="px-2 py-1 text-xs text-muted-foreground">
-              Page audio plays on the ADE host computer.
+              Page audio plays on the FSF host computer.
             </p>
             <button
               type="button"
@@ -780,7 +780,7 @@ export function BrowserChromeRow({
               }
               onClick={() => {
                 if (!canvas) return;
-                void openBrowserPictureInPicture(canvas, "ADE browser").catch((error: unknown) =>
+                void openBrowserPictureInPicture(canvas, "FSF browser").catch((error: unknown) =>
                   setBrowserError(
                     error instanceof Error ? error.message : "Could not open the preview window.",
                   ),

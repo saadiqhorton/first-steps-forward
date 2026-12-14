@@ -1030,7 +1030,7 @@ function ProjectSettingsPanel({ projectId, onClose }: { projectId: string; onClo
       ) : (
         <div className="project-settings-grid">
           <label className="grid gap-1.5 text-xs font-medium">
-            ADE-managed instructions
+            FSF-managed instructions
             <textarea
               rows={5}
               value={instructions}

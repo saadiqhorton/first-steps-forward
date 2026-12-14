@@ -4,13 +4,13 @@ import type { AgentId, AgentModelsResult } from "@/lib/ade/types";
 
 const OTHER = "__other__";
 export const REASON_TEXT: Record<string, string> = {
-  "not-installed": "This CLI is not installed, so ADE cannot list its models.",
+  "not-installed": "This CLI is not installed, so FSF cannot list its models.",
   "cli-failed": "The CLI's model listing command failed or printed something unexpected.",
   "no-providers-configured": "This CLI returned no models in its catalog.",
   empty: "The CLI returned an empty model list.",
   "unknown-agent": "Model listing is not supported for this agent.",
   "acp-not-reported": "This agent has not listed its models yet.",
-  "acp-probe-failed": "ADE could not read this agent's model list.",
+  "acp-probe-failed": "FSF could not read this agent's model list.",
   "acp-no-models": "This agent offers no model choice.",
 };
 
@@ -128,7 +128,7 @@ export function ModelPicker({
             {result.note ??
               (result.completeCatalog ? (
                 <>
-                  The models {agentName} itself reports offering. ADE applies the one you pick
+                  The models {agentName} itself reports offering. FSF applies the one you pick
                   through the agent's own model setting.
                 </>
               ) : (

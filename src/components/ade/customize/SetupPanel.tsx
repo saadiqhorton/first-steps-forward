@@ -7,13 +7,13 @@ import {
 } from "@/lib/ade/customizeApi";
 
 const STEPS: { id: SetupStep; label: string }[] = [
-  { id: "copy", label: "Copy ADE's source into your private copy" },
+  { id: "copy", label: "Copy FSF's source into your private copy" },
   { id: "install", label: "Download build tools" },
   { id: "save", label: "Save the starting point" },
 ];
 
 const SETUP_FACTS = [
-  "Copies ADE's source into your ADE folder",
+  "Copies FSF's source into your ~/.ade folder",
   "Downloads build tools once, about 0.7 GB",
   "Your projects are not touched",
 ];
@@ -30,10 +30,10 @@ export function SetupPanel({ setup }: { setup: CustomizeSetup }) {
       <span className="grid size-10 place-items-center rounded-lg border border-border bg-background text-muted-foreground">
         <Wrench className="size-4" strokeWidth={1.5} aria-hidden />
       </span>
-      <h2 className="mt-4 text-base font-medium text-foreground">Make ADE work the way you do</h2>
+      <h2 className="mt-4 text-base font-medium text-foreground">Make FSF work the way you do</h2>
       <p className="mt-2 text-ui leading-5 text-[color:var(--text-secondary)]">
         Describe a feature, a tool or a behavior change and an agent builds it in a private copy of
-        ADE. You try it first, and keep it only if you like it. Colors and layout stay as designed.
+        FSF. You try it first, and keep it only if you like it. Colors and layout stay as designed.
       </p>
 
       {setup.status === "none" && (

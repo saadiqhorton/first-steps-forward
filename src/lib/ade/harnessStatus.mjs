@@ -70,7 +70,7 @@ export function pickerHarnessStatus(agent) {
       kind: "other-update",
       label:
         agent.updateHint ||
-        `Update available. ADE cannot tell how ${agent.installPath ?? "this custom harness"} was installed. Add an update command when you edit it.`,
+        `Update available. FSF cannot tell how ${agent.installPath ?? "this custom harness"} was installed. Add an update command when you edit it.`,
     };
   }
   // Custom harnesses have no registry latest-version check. If the user set an

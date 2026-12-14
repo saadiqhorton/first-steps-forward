@@ -335,10 +335,10 @@ export function AgentComputerPane({
             : "Browser is off";
   const screenDescription = !computer
     ? error
-      ? "ADE could not reach its local service. Check again to refresh the browser's status."
+      ? "FSF could not reach its local service. Check again to refresh the browser's status."
       : "Checking this project's browser."
     : status === "unavailable"
-      ? (computer.detail ?? "ADE's headless browser cannot run on this system.")
+      ? (computer.detail ?? "FSF's headless browser cannot run on this system.")
       : status === "stopped"
         ? "Start this project's browser when you want to watch the agent run and test its work."
         : status === "error"
@@ -346,7 +346,7 @@ export function AgentComputerPane({
           : status === "installing"
             ? progress?.unpacking
               ? "Unpacking Chrome for Testing. This happens once."
-              : "ADE downloads its own copy of Chrome for Testing once, then reuses it for every project."
+              : "FSF downloads its own copy of Chrome for Testing once, then reuses it for every project."
             : (computer.detail ?? "The browser will appear here in a moment.");
   const changes = sessionDetail?.changes ?? [];
   const checks = sessionDetail ? summarizeChecks(sessionDetail.checks ?? []) : null;
@@ -767,15 +767,15 @@ export function AgentComputerPane({
               <details className="rounded border border-border px-2 py-1.5 text-xs text-muted-foreground">
                 <summary className="cursor-pointer text-foreground">Use system passkeys</summary>
                 <p className="mt-2 leading-relaxed">
-                  For native passkey prompts, restart ADE with <code>ADE_BROWSER_HEADED=1</code> and
+                  For native passkey prompts, restart FSF with <code>ADE_BROWSER_HEADED=1</code> and
                   <code> ADE_BROWSER_EXECUTABLE</code> set to the absolute path of an installed full
                   Chrome or Chromium browser. A desktop must be available on the computer running
-                  ADE.
+                  FSF.
                 </p>
                 <p className="mt-2 leading-relaxed">
                   The browser opens a separate window for system prompts. Its profiles and sign-ins
                   are separate from the default preview; import cookies if needed. Unset both
-                  settings and restart ADE to return to the default preview. Clearing a profile
+                  settings and restart FSF to return to the default preview. Clearing a profile
                   removes its stored data in both modes.
                 </p>
               </details>
@@ -912,7 +912,7 @@ export function AgentComputerPane({
                   type="button"
                   onClick={() => void forgetCommand()}
                   disabled={forgetting}
-                  title="ADE asks you again before the next start; a running server keeps running"
+                  title="FSF asks you again before the next start; a running server keeps running"
                   className="h-6 shrink-0 rounded-xs px-2 text-xs text-muted-foreground transition-colors hover:text-foreground  focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   Forget

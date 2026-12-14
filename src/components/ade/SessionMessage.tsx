@@ -212,7 +212,7 @@ export const SessionMessage = memo(function SessionMessage({
   if (role === "system") {
     return (
       <div className="min-w-0 max-w-[min(85%,100%)] border-l-2 border-border pl-3 text-ui leading-5 text-[color:var(--text-secondary)] [overflow-wrap:anywhere]">
-        <div className="label-section mb-1 text-muted-foreground">ADE</div>
+        <div className="label-section mb-1 text-muted-foreground">FSF</div>
         {content}
         {attachmentRow}
       </div>

@@ -317,7 +317,7 @@ export function useDictation() {
         setStatus({
           kind: "error",
           message: desktopBridge()
-            ? "ADE Desktop's speech recognition keeps stopping right away. Try again, or pick another microphone."
+            ? "FSF Desktop's speech recognition keeps stopping right away. Try again, or pick another microphone."
             : "The browser's speech service keeps stopping right away. Try again, or pick another microphone.",
         });
         fatalRef.current = true;

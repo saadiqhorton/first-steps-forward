@@ -60,8 +60,8 @@ export function AgentsPanel() {
       <div className="px-4 @lg:px-7 pt-6 pb-4 @container" data-testid="agents-panel">
         <h1 className="heading-display text-2xl @lg:text-3xl">Agents & accounts</h1>
         <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted-foreground">
-          ADE starts the installed agent CLIs in the selected project. Sign-in belongs to each agent
-          and stays in its user-level credential store. ADE never stores provider tokens. Model
+          FSF starts the installed agent CLIs in the selected project. Sign-in belongs to each agent
+          and stays in its user-level credential store. FSF never stores provider tokens. Model
           usage may have provider costs.
         </p>
         <button
@@ -231,13 +231,13 @@ export function AgentsPanel() {
         </div>
         <div className="card-panel p-4 text-xs leading-relaxed text-muted-foreground">
           <strong className="text-foreground">Sign-in limitations are explicit:</strong> Codex
-          offers a browser/device sign-in that ADE can start. OpenCode's interactive provider
-          selector and Pi's `/login` require their own terminal UI; ADE does not fake these flows.
+          offers a browser/device sign-in that FSF can start. OpenCode's interactive provider
+          selector and Pi's `/login` require their own terminal UI; FSF does not fake these flows.
           Claude Code signs in through its own CLI. A custom ACP harness uses its own sign-in or the
           environment variables you set here.
         </div>
         <p className="font-mono text-2xs text-muted-foreground">
-          Loopback only · No ADE account · No hosted service
+          Loopback only · No FSF account · No hosted service
         </p>
         <div className="sticky bottom-0 mt-4 border-t border-border bg-background py-3">
           <a href="#custom-acp" className="btn-quiet btn-sm">

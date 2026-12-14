@@ -258,7 +258,7 @@ export function NewTaskForm({
           </div>
           <p className="mt-1 text-ui leading-5 text-[color:var(--text-secondary)]">
             The agent is told to work around these files and never revert, stash, commit or
-            overwrite them. They're marked as yours in the diff, and ADE never stashes, resets or
+            overwrite them. They're marked as yours in the diff, and FSF never stashes, resets or
             restores files on its own.
           </p>
           <ul className="mt-3 max-h-40 overflow-y-auto font-mono text-xs text-muted-foreground">

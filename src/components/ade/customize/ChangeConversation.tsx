@@ -11,6 +11,7 @@ import { scrollToEnd } from "@/lib/ade/scrollToEnd";
 import { useAde, useAdeState, useSession, useSessionLogs } from "@/lib/ade/store";
 import type { Message } from "@/lib/ade/types";
 import { FilesList } from "./FilesPanel";
+import { isFixOpening, isFixSentNotice } from "./fixPrompt.mjs";
 import { threadItems } from "./thread.mjs";
 
 const MAX_FIX_ATTEMPTS = 2;
@@ -34,9 +35,9 @@ function fixPromptInfo(
   if (message.role !== "user") return null;
   const p = message.presentation as (Message["presentation"] & FixPresentation) | undefined;
   const meta = p?.fix ?? (p?.kind && /fix/i.test(p.kind) ? p : null);
-  const opening = /^ADE ran (its|the) checks/.test(message.text);
+  const opening = isFixOpening(message.text);
   const line =
-    p?.kind === "ade" || p?.text?.startsWith("ADE sent")
+    p && (p.kind === "ade" || isFixSentNotice(p.text))
       ? p.text.replace(/\s*\(attempt (\d+) of (\d+)\)$/, " · attempt $1 of $2")
       : undefined;
   if (!meta && !opening && !line) return null;
@@ -68,7 +69,7 @@ function FixPromptRow({
   const n = info.attempt ?? attempt;
   const line =
     info.line ??
-    `ADE sent the failing ${names(info.checks)} output to the agent · attempt ${n} of ${info.max ?? MAX_FIX_ATTEMPTS}`;
+    `FSF sent the failing ${names(info.checks)} output to the agent · attempt ${n} of ${info.max ?? MAX_FIX_ATTEMPTS}`;
   return (
     <div className="py-1">
       <button

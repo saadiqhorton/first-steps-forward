@@ -38,7 +38,7 @@ function ProjectHome() {
           + Add your first project
         </Link>
         <p className="mt-4 font-mono text-2xs text-muted-foreground">
-          Everything stays on this machine. No ADE account or hosted relay.
+          Everything stays on this machine. No FSF account or hosted relay.
         </p>
       </main>
     );

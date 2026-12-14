@@ -53,7 +53,7 @@ export const ADE_SKILL_ROOTS = [ROOT_IDS.adeProject, ROOT_IDS.adeUser];
 
 export const SKILL_ROOT_LABELS: Record<string, string> = {
   [ROOT_IDS.adeProject]: "This project",
-  [ROOT_IDS.adeUser]: "My ADE",
+  [ROOT_IDS.adeUser]: "My FSF",
   [ROOT_IDS.detectedProject]: "Found in the project",
   [ROOT_IDS.detectedUser]: "Found in your home",
 };

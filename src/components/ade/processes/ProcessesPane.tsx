@@ -159,7 +159,7 @@ function ExpandedProcess({
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      void warnUser("ADE could not copy the address to the clipboard.");
+      void warnUser("FSF could not copy the address to the clipboard.");
     }
   };
 
@@ -248,7 +248,7 @@ function ExpandedProcess({
 
       {proc.status === "unverified" ? (
         <div className="flex items-center justify-between gap-2 rounded-lg border-l-2 border-primary bg-surface-muted px-2 py-1.5 text-caption text-muted-foreground">
-          <span>ADE can't confirm this is still running</span>
+          <span>FSF can't confirm this is still running</span>
           <button
             type="button"
             onClick={acknowledge}
@@ -263,7 +263,7 @@ function ExpandedProcess({
       {proc.status === "failed" ? (
         <div className="flex items-start gap-1.5 rounded-lg border-l-2 border-danger bg-surface-muted px-2 py-1.5 text-caption text-danger">
           <AlertTriangle className="mt-0.5 size-3 shrink-0" strokeWidth={1.75} aria-hidden />
-          <span>{proc.stopError ?? "ADE could not stop this process"}</span>
+          <span>{proc.stopError ?? "FSF could not stop this process"}</span>
         </div>
       ) : null}
 
@@ -459,7 +459,7 @@ export function ProcessesPane({
                       : "Started outside a conversation"}
                   </span>
                   <span className="ml-auto shrink-0 font-mono text-caption capitalize tracking-normal">
-                    {conversation ? conversation.agentId : "ADE"}
+                    {conversation ? conversation.agentId : "FSF"}
                   </span>
                 </div>
                 {group.items.map((proc) => {

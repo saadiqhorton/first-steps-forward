@@ -324,7 +324,7 @@ test("ACP plan and permission lines read as plain steps", () => {
   assert.equal(
     formatLogLine(JSON.stringify({ type: "permission", decision: "declined", title: "Edit a" }))
       .title,
-    "Declined by ADE (Plan is read-only)",
+    "Declined by FSF (Plan is read-only)",
   );
   assert.equal(
     currentActivity([JSON.stringify({ type: "permission", decision: "asked", title: "x" })]),

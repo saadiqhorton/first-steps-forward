@@ -51,7 +51,7 @@ export function SignInDialog({ agent, onClose }: { agent: Agent; onClose: () => 
           {agent.authNote}
         </DialogDescription>
         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-          ADE does not receive or store credentials. Provider/model usage may be billed by your
+          FSF does not receive or store credentials. Provider/model usage may be billed by your
           provider.
         </p>
         {agent.signIn?.device ? (

@@ -449,7 +449,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
               {session.failureKind === "provider_quota" ? (
                 <>
                   <strong>Provider limit reached.</strong> The agent could not start: your provider
-                  reports no usage left (a billing/rate matter, not an ADE fault). Nothing in the
+                  reports no usage left (a billing/rate matter, not an FSF fault). Nothing in the
                   project changed; your task is kept. Wait for the limit to reset, upgrade with your
                   provider, or switch agents on this session.
                 </>
@@ -464,14 +464,14 @@ export function SessionView({ sessionId }: { sessionId: string }) {
               ) : session.failureKind === "provider_unavailable" ? (
                 <>
                   <strong>Provider unavailable.</strong> The agent reported that its provider could
-                  not be used. ADE does not manage provider credentials: check this CLI's own
+                  not be used. FSF does not manage provider credentials: check this CLI's own
                   provider setup in Agents settings. Nothing in the project changed.
                 </>
               ) : session.failureKind === "auth_expired" ? (
                 <>
                   <strong>Sign-in rejected.</strong> The agent's credentials were refused or
                   expired. Re-authenticate with this CLI's own sign-in flow (Agents settings, then
-                  Set up). ADE never collects tokens. Nothing in the project changed; your task is
+                  Set up). FSF never collects tokens. Nothing in the project changed; your task is
                   kept.
                 </>
               ) : session.failureKind === "context_overflow" ? (
@@ -496,7 +496,7 @@ export function SessionView({ sessionId }: { sessionId: string }) {
                 Ready to review
               </div>
               <p className="mt-1 text-ui leading-5 text-[color:var(--text-secondary)]">
-                The CLI has exited. Inspect the project diff, then run checks explicitly — ADE does
+                The CLI has exited. Inspect the project diff, then run checks explicitly — FSF does
                 not run them automatically.
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">

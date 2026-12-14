@@ -53,7 +53,7 @@ export function HarnessCommandsDialog({ agent, onClose }: { agent: Agent; onClos
             Commands for {agent.name}
           </DialogTitle>
           <DialogDescription className="mt-2 text-ui! leading-normal text-muted-foreground">
-            Optional. ADE already knows how to install and update this harness. Set argv here only
+            Optional. FSF already knows how to install and update this harness. Set argv here only
             to override that. First item is the executable, one item per argument. Nothing is
             expanded by a shell.
           </DialogDescription>
@@ -64,7 +64,7 @@ export function HarnessCommandsDialog({ agent, onClose }: { agent: Agent; onClos
               disabled={saving}
               label="Install command"
               itemName="Install command"
-              help="Optional argv ADE runs to install this harness. Used when the CLI is missing."
+              help="Optional argv FSF runs to install this harness. Used when the CLI is missing."
               firstPlaceholder="npm"
             />
             <ArgvFields
@@ -73,7 +73,7 @@ export function HarnessCommandsDialog({ agent, onClose }: { agent: Agent; onClos
               disabled={saving}
               label="Update command"
               itemName="Update command"
-              help="Optional argv ADE runs to update this harness. Overrides the detected source."
+              help="Optional argv FSF runs to update this harness. Overrides the detected source."
               firstPlaceholder="npm"
             />
             <ArgvFields

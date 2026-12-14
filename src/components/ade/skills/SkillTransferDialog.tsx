@@ -13,7 +13,7 @@ const TARGETS = [
   },
   {
     id: "ade-user",
-    label: "My ADE",
+    label: "My FSF",
     path: "~/.ade/skills",
     hint: "Available in every project on this machine.",
   },
@@ -101,8 +101,8 @@ export function SkillTransferDialog({ projectId, skill, onClose, onDone }: Props
               </>
             ) : (
               <>
-                This skill lives outside ADE&apos;s own folders, so it can be copied but not moved —
-                ADE will not delete another client&apos;s files.
+                This skill lives outside the .ade folders, so it can be copied but not moved — FSF
+                will not delete another client&apos;s files.
               </>
             )}
           </p>
@@ -132,7 +132,7 @@ export function SkillTransferDialog({ projectId, skill, onClose, onDone }: Props
             className="btn-amber btn-md "
             onClick={() => move.mutate()}
             disabled={!rootId || busy || !movable}
-            title={movable ? undefined : "ADE will not delete a folder it does not own"}
+            title={movable ? undefined : "FSF will not delete a folder it does not own"}
           >
             {move.isPending ? "Moving…" : "Move"}
           </button>

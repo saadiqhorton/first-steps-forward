@@ -56,7 +56,7 @@ export function ActivityPanel({ session }: { session: Session }) {
                 <dt className="text-muted-foreground">Dev server at turn start</dt>
                 <dd>{session.manifest.devServer ?? "Not recorded"}</dd>
                 <dt className="text-muted-foreground">Other services at turn start</dt>
-                <dd>{session.manifest.otherServices ?? "Not verified by ADE"}</dd>
+                <dd>{session.manifest.otherServices ?? "Not verified by FSF"}</dd>
               </dl>
               <details className="mt-3 border-t border-border pt-2">
                 <summary className="cursor-pointer text-muted-foreground">

@@ -64,7 +64,7 @@ function KeptCard({ change, state }: { change: Change; state: CustomizeState }) 
           className={`btn-quiet shrink-0 text-muted-foreground hover:text-foreground ${BUTTON}`}
         >
           <Trash2 className="size-3.5" strokeWidth={1.5} aria-hidden />
-          Remove from my ADE
+          Remove from my FSF
         </button>
       </div>
     </div>
@@ -110,8 +110,8 @@ export function ChangeActions({
         <p className="text-ui text-foreground">Undo “{change.title}”?</p>
         <p className="mt-1 text-xs leading-5 text-[color:var(--text-secondary)]">
           {change.status === "working"
-            ? "The agent stops and its work on this change is thrown away. Your ADE stays as it is."
-            : "The agent's work on this change is thrown away. Your ADE stays as it is."}
+            ? "The agent stops and its work on this change is thrown away. Your FSF stays as it is."
+            : "The agent's work on this change is thrown away. Your FSF stays as it is."}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
@@ -155,7 +155,7 @@ export function ChangeActions({
     <button
       type="button"
       disabled={!!blocked || keep.isPending}
-      title={blocked ?? "Add this change to your ADE"}
+      title={blocked ?? "Add this change to your FSF"}
       onClick={() => keep.mutate(change.id)}
       className={`${blocked ? "btn-quiet text-muted-foreground" : "btn-amber font-medium"} ${BUTTON} disabled:cursor-not-allowed `}
     >
@@ -193,7 +193,7 @@ export function ChangeActions({
                 : previewOn
                   ? "Expand the running preview"
                   : canTry(change)
-                    ? "Run this change in a separate ADE with a sample project"
+                    ? "Run this change in a separate FSF with a sample project"
                     : "You can try it when the agent and the checks finish"
             }
             onClick={tryIt}

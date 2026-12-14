@@ -50,7 +50,7 @@ export function WorkflowDetailsPane({
       return;
     }
     const reason = isInsecureOrigin()
-      ? " Your browser only allows clipboard writes on secure origins, so open the ADE at 127.0.0.1 or over HTTPS."
+      ? " Your browser only allows clipboard writes on secure origins, so open FSF at 127.0.0.1 or over HTTPS."
       : "";
     void warnUser(`Could not copy the prompt. Select the text and copy it manually.${reason}`);
   };

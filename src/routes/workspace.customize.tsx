@@ -36,7 +36,7 @@ function CustomizeLayout() {
         {/* Phones: one pane at a time, picked from a plain underline tab row (as in Luna). */}
         <div
           role="tablist"
-          aria-label="Customize ADE"
+          aria-label="Customize FSF"
           className="flex shrink-0 items-stretch gap-1 border-b border-border bg-background px-2 lg:hidden"
         >
           {PANES.map((tab) => {

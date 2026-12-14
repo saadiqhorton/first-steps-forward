@@ -48,7 +48,7 @@ export function DevCommandRequestCard({
         )}
       </dl>
       <p className="mt-2 text-xs leading-snug text-muted-foreground">
-        ADE runs it outside the agent&apos;s sandbox, as you, whenever the agent starts this
+        FSF runs it outside the agent&apos;s sandbox, as you, whenever the agent starts this
         project&apos;s dev server
       </p>
       <div className="mt-3 flex flex-wrap gap-2">

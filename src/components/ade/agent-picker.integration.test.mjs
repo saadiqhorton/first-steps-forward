@@ -403,7 +403,7 @@ test(
     await page.getByRole("button", { name: "Commands for OpenAI Codex" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("heading", { name: "Commands for OpenAI Codex" }).waitFor();
-    await dialog.getByText(/Optional. ADE already knows how to install and update/).waitFor();
+    await dialog.getByText(/Optional. FSF already knows how to install and update/).waitFor();
     await dialog.getByRole("textbox", { name: "Install command 1" }).waitFor();
     await dialog.getByRole("textbox", { name: "Update command 1" }).waitFor();
     await dialog.getByRole("textbox", { name: "Version command 1" }).waitFor();
