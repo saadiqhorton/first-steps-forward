@@ -170,7 +170,7 @@ test("dictation end to end: the page's microphone audio reaches the recognizer a
   const state = await speech(page);
   expect(state.errors).toEqual([]);
   expect(state.events).toEqual(["start", "audiostart", "audioend", "end"]);
-  expect(state.results.at(-1)).toEqual([["Hello world from ADE Desktop", true]]);
+  expect(state.results.at(-1)).toEqual([["Hello world from FSF Desktop", true]]);
   expect(state.micLabel).toMatch(/fake/i);
   // The recognizer heard the fixture's audio, 16 kHz, through the page's own capture.
   const heard = await l!.app.evaluate(() => {

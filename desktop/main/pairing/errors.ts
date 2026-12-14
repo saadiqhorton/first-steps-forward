@@ -47,5 +47,5 @@ export function failureFor(status: number, body: unknown): PairError | null {
 /** A transport failure (nothing answered, timeout, reset), said honestly. */
 export function unreachableError(display: string, cause: unknown): PairError {
   const code = (cause as { code?: string } | null)?.code;
-  return new PairError("unreachable", `Couldn't reach ${display}${code ? ` (${code})` : ""}. Check ADE is running there with \`ade --remote\`.`);
+  return new PairError("unreachable", `Couldn't reach ${display}${code ? ` (${code})` : ""}. Check FSF is running there with \`ade --remote\`.`);
 }

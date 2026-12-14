@@ -194,7 +194,7 @@ export class LocalAde {
         this.#set({
           status: "failed",
           via: "npx",
-          error: "npx isn't on PATH, so ADE can't be run with it. Install Node.js 22 or later.",
+          error: "npx isn't on PATH, so FSF can't be run with it. Install Node.js 22 or later.",
           log: [],
         });
       else
@@ -257,7 +257,7 @@ export class LocalAde {
         this.#set({
           status: "failed",
           owned: false,
-          error: `ADE ${how} before it was ready.`,
+          error: `FSF ${how} before it was ready.`,
           log: this.#tail(),
         });
       } else if (this.#state.owned) {
@@ -282,7 +282,7 @@ export class LocalAde {
         this.#set({
           status: "failed",
           owned: false,
-          error: `ADE didn't answer on ${this.#state.display} within ${Math.round(timeoutMs / 1000)} seconds, so it was stopped.`,
+          error: `FSF didn't answer on ${this.#state.display} within ${Math.round(timeoutMs / 1000)} seconds, so it was stopped.`,
           log: this.#tail(),
         });
         break;
@@ -362,7 +362,7 @@ export class LocalAde {
     if (this.#state.owned && this.#child) {
       const st = await this.stop();
       if (st.status === "running")
-        return this.#fail(`ADE still answers on ${st.display} after its process was stopped.`);
+        return this.#fail(`FSF still answers on ${st.display} after its process was stopped.`);
       return { ok: true };
     }
     const found = await this.#opts.probe(this.origin);
@@ -380,7 +380,7 @@ export class LocalAde {
         });
       } catch (error) {
         return this.#fail(
-          `Couldn't ask ADE on ${this.#state.display} to stop: ${(error as Error).message}`,
+          `Couldn't ask FSF on ${this.#state.display} to stop: ${(error as Error).message}`,
         );
       }
       let answer: { error?: unknown; working?: unknown } = {};
@@ -392,17 +392,17 @@ export class LocalAde {
       const said =
         typeof answer.error === "string" && answer.error
           ? answer.error
-          : `ADE answered ${res.status}.`;
+          : `FSF answered ${res.status}.`;
       if (res.status === 409 && typeof answer.working === "number")
         return { ok: false, kind: "busy", working: answer.working, message: said };
-      if (!res.ok) return this.#fail(`ADE on ${this.#state.display} didn't stop: ${said}`);
+      if (!res.ok) return this.#fail(`FSF on ${this.#state.display} didn't stop: ${said}`);
     } else {
       const stopped = await this.#opts.stopPortOwner(this.#opts.port);
       if (!stopped.ok) return this.#fail(stopped.message);
     }
     if (!(await this.#waitGone()))
       return this.#fail(
-        `ADE still answers on ${this.#state.display} ${Math.round(this.#opts.stopTimeoutMs / 1000)} seconds after it was asked to stop.`,
+        `FSF still answers on ${this.#state.display} ${Math.round(this.#opts.stopTimeoutMs / 1000)} seconds after it was asked to stop.`,
       );
     this.#set({ status: "stopped", owned: false, error: null });
     await this.refresh();

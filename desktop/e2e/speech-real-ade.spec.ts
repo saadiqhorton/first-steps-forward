@@ -72,7 +72,7 @@ test("ADE's composer: ask, download with progress, dictate into the message box 
   await expect(box).toHaveValue(/Hello/, { timeout: 15_000 }); // interim text shows while you speak
   await page.screenshot({ path: "test-results/screens/speech-ade-listening.png" });
   await page.getByRole("button", { name: "Stop dictation" }).click();
-  await expect(box).toHaveValue("Hello world from ADE Desktop", { timeout: 15_000 });
+  await expect(box).toHaveValue("Hello world from FSF Desktop", { timeout: 15_000 });
   await expect(page.getByRole("button", { name: "Start dictation" })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 

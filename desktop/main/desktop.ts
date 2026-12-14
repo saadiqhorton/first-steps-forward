@@ -29,6 +29,7 @@ import { pinVerifyProc } from "./pairing/pin.ts";
 import { PairingService } from "./pairing/service.ts";
 import { endpointOf, pinnedRequest, type ObservedCertificate } from "./pairing/tls.ts";
 import { probeAde } from "./probe.ts";
+import { DESKTOP_NAME } from "../shared/product-name.ts";
 import type { SpeechService } from "./speech/service.ts";
 import { CHECK_EVERY_MS, type Updater } from "./updater.ts";
 import { requestOf, ServerUpdates } from "./server-update.ts";
@@ -73,7 +74,7 @@ type LiveView = {
   failed: boolean;
 };
 
-const UNREACHABLE = (display: string) => `Couldn't reach ${display}. Check ADE is running there with \`ade --remote\`.`;
+const UNREACHABLE = (display: string) => `Couldn't reach ${display}. Check FSF is running there with \`ade --remote\`.`;
 
 export const partitionFor = (id: string) => `persist:server-${id}`;
 
@@ -159,7 +160,7 @@ export class Desktop {
       minWidth: 720,
       minHeight: 480,
       show: false,
-      title: "ADE Desktop",
+      title: DESKTOP_NAME,
       ...(platform === "darwin" ? { titleBarStyle: "hiddenInset" as const } : {}),
       ...(platform === "win32" ? { titleBarStyle: "hidden" as const, titleBarOverlay: true } : {}),
       webPreferences: { ...SECURE_PREFERENCES, preload: this.opts.preload },
@@ -742,7 +743,7 @@ export class Desktop {
           ok: false,
           kind: "local-stopped",
           display: parsed.display,
-          message: `Nothing is running on \`${this.local.state.display}\`. Start ADE on this computer first.`,
+          message: `Nothing is running on \`${this.local.state.display}\`. Start FSF on this computer first.`,
         };
       this.#ensureLocalServer();
       this.openServer(LOCAL_ID, parsed.hasToken ? parsed.loadUrl.replace(parsed.origin, this.local.origin) : undefined);
@@ -761,8 +762,8 @@ export class Desktop {
         display: parsed.display,
         message:
           result.status === 200
-            ? `${parsed.display} answered, but it isn't ADE${result.title ? ` (its page is “${result.title}”)` : ""}.`
-            : `${parsed.display} answered with HTTP ${result.status}, not ADE's page.`,
+            ? `${parsed.display} answered, but it isn't FSF${result.title ? ` (its page is “${result.title}”)` : ""}.`
+            : `${parsed.display} answered with HTTP ${result.status}, not FSF's page.`,
       };
     const hello = result.hello;
     // An ADE that answers TLS on its port, and has a password or is already paired, is paired
@@ -835,7 +836,7 @@ export class Desktop {
       const stopped = await this.local.stopAny({ force });
       if (!stopped.ok) return stopped.kind === "busy" ? { ok: false, working: stopped.working, error: stopped.message } : { ok: false, error: stopped.message };
       const st = await this.local.start({ useNpx: true });
-      if (st.status !== "running") return { ok: false, error: st.error ?? "ADE didn't start again." };
+      if (st.status !== "running") return { ok: false, error: st.error ?? "FSF didn't start again." };
       const found = await probeAde(this.local.origin);
       if (this.#views.has(LOCAL_ID)) this.retry(LOCAL_ID);
       return { ok: true, version: found.kind === "ade" ? (found.hello?.version ?? null) : null };
@@ -862,7 +863,7 @@ export class Desktop {
   #registerIpc() {
     const handle = (channel: string, fn: (...args: unknown[]) => unknown) =>
       ipcMain.handle(channel, (event, ...args) => {
-        if (!this.#fromShell(event)) throw new Error("Refused: not the ADE Desktop shell.");
+        if (!this.#fromShell(event)) throw new Error("Refused: not the FSF Desktop shell.");
         return fn(...args);
       });
     const on = (channel: string, fn: (...args: unknown[]) => void) =>

@@ -30,7 +30,7 @@ test("a server with a newer ADE shows a quiet marker and an Update entry; updati
   await expect(item).toHaveAttribute("aria-label", /Update available: 0\.1\.18/);
   // The server's "…" menu in the title bar.
   await shell.getByRole("button", { name: /alpha menu/ }).click();
-  await shell.getByRole("menuitem", { name: /Update ADE on / }).click();
+  await shell.getByRole("menuitem", { name: /Update FSF on / }).click();
   const panel = shell.locator("[data-role=about]");
   const status = panel.locator("[data-role=server-update-status]");
   const seen = new Set<string>();
@@ -65,7 +65,7 @@ test("a source checkout says to git pull and has no update button, marker or men
   await expect(panel.locator("[data-role=server-update-start]")).toHaveCount(0);
   await shell.keyboard.press("Escape");
   await shell.getByRole("button", { name: /dev menu/ }).click();
-  await expect(shell.getByRole("menuitem", { name: /Update ADE on/ })).toHaveCount(0);
+  await expect(shell.getByRole("menuitem", { name: /Update FSF on/ })).toHaveCount(0);
 });
 
 test("a server that doesn't trust this device (403) shows nothing", async () => {

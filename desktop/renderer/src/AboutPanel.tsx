@@ -12,6 +12,7 @@ import type {
   UpdateState,
 } from "../../shared/types.ts";
 import { api } from "./api.ts";
+import { DESKTOP_NAME } from "../../shared/product-name.ts";
 import { Dot, Rich } from "./parts.tsx";
 
 function statusLine(u: UpdateState): string {
@@ -208,7 +209,7 @@ function ServerRow({ v, local, onUpdate, onRestartLocal }: { v: ServerInfo; loca
         <>
           <b data-role="update-needs-you">Update needs you on {v.name}</b>
           <span className="note">
-            Your Customize changes couldn't all be re-applied to ADE {u.needsYou.to}. ADE keeps
+            Your Customize changes couldn't all be re-applied to FSF {u.needsYou.to}. FSF keeps
             running the version you have until you choose.
           </span>
           {u.needsYou.changes.map((c) => (
@@ -266,7 +267,7 @@ function ServerRow({ v, local, onUpdate, onRestartLocal }: { v: ServerInfo; loca
                 data-role="server-update-start"
                 onClick={() => onUpdate(v.id)}
               >
-                Update ADE on {v.name}
+                Update FSF on {v.name}
               </button>
             </div>
           )}
@@ -278,7 +279,7 @@ function ServerRow({ v, local, onUpdate, onRestartLocal }: { v: ServerInfo; loca
                 data-role="server-restart-local"
                 onClick={onRestartLocal}
               >
-                Restart ADE
+                Restart FSF
               </button>
             </div>
           )}
@@ -312,10 +313,10 @@ export function AboutPanel({
       role="group"
       data-menu
       data-role="about"
-      aria-label="About ADE Desktop"
+      aria-label={`About ${DESKTOP_NAME}`}
     >
       <div className="about-head">
-        <b>ADE Desktop</b>
+        <b>{DESKTOP_NAME}</b>
         <span className="note" data-role="about-version">
           Version {u.version}
         </span>
@@ -424,7 +425,7 @@ export function AboutPanel({
       </div>
       {withInfo.length > 0 && (
         <div className="about-sec" data-role="server-updates">
-          <span className="about-label">ADE servers</span>
+          <span className="about-label">FSF servers</span>
           {withInfo.map((v) => (
             <ServerRow key={v.id} v={v} local={local} onUpdate={onUpdate} onRestartLocal={onRestartLocal} />
           ))}

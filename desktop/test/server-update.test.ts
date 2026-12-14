@@ -85,7 +85,7 @@ test("update: installing, waiting for agents, reconnecting, then Updated to 0.1.
   await run;
   clearInterval(timer);
   const messages = [...new Set(seen.filter(Boolean))];
-  assert.ok(messages.includes("Updating… ADE will restart when agents are idle (2 working)."), messages.join(" | "));
+  assert.ok(messages.includes("Updating… FSF will restart when agents are idle (2 working)."), messages.join(" | "));
   assert.ok(messages.includes("Reconnecting…"), messages.join(" | "));
   assert.equal(u.info("a")?.message, "Updated to 0.1.18");
   assert.equal(u.info("a")?.phase, "done");
@@ -117,7 +117,7 @@ test("installed with nothing to restart it: says to restart ADE there", async ()
   const { u } = make((_p, method) => (method === "POST" ? json(202, { ...base, state: "installing", target: "0.1.18" }) : json(200, { ...base, installedVersion: "0.1.18", state: "installed", target: "0.1.18", canRestart: false })));
   await u.start("a");
   assert.equal(u.info("a")?.phase, "installed");
-  assert.match(u.info("a")?.message ?? "", /Restart ADE on that computer/);
+  assert.match(u.info("a")?.message ?? "", /Restart FSF on that computer/);
 });
 
 test("a server that never comes back is reported after the wait", async () => {
@@ -271,7 +271,7 @@ test("an npx ADE: on this computer it offers the update; elsewhere it says where
   assert.deepEqual(infoFromStatus(npxStatus, true), { available: "0.1.21", note: null, phase: "idle", target: null, message: null, needsYou: null, npx: true });
   const remote = infoFromStatus(npxStatus, false);
   assert.equal(remote.available, null, "no button for a server on another computer");
-  assert.equal(remote.note, `ADE 0.1.21 is available. ${npxStatus.message}`);
+  assert.equal(remote.note, `FSF 0.1.21 is available. ${npxStatus.message}`);
   assert.equal(infoFromStatus({ ...npxStatus, updateAvailable: false }, true).available, null);
 });
 
@@ -289,7 +289,7 @@ test("an npx ADE here is updated by restarting it: Updated to X, the real error,
   await u.check("local");
   const stale = await u.restartNpx("local", async () => ({ ok: true, version: "0.1.20" }));
   assert.deepEqual(stale, { ok: true });
-  assert.equal(u.info("local")?.message, "ADE restarted but is still on 0.1.20.");
+  assert.equal(u.info("local")?.message, "FSF restarted but is still on 0.1.20.");
   await u.check("local");
   assert.deepEqual(await u.restartNpx("local", async () => ({ ok: true, version: "0.1.21" })), { ok: true });
   assert.equal(u.info("local")?.message, "Updated to 0.1.21");

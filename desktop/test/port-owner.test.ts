@@ -151,7 +151,7 @@ test("a process that isn't ADE is left alone and named", async () => {
   const p = fakeProcess();
   const r = await stopPortOwner(3100, { platform: "linux", run, readCmdline: () => "node\0/home/me/app/node_modules/.bin/vite\0dev\0", ...p });
   assert.equal(r.ok, false);
-  assert.match((r as { message: string }).message, /Port 3100 is used by `node \/home\/me\/app\/node_modules\/\.bin\/vite dev` \(process 4242\), which isn't ADE/);
+  assert.match((r as { message: string }).message, /Port 3100 is used by `node \/home\/me\/app\/node_modules\/\.bin\/vite dev` \(process 4242\), which isn't FSF, so FSF Desktop left it alone/);
   assert.deepEqual(p.signals, [], "nothing was signalled");
 });
 
