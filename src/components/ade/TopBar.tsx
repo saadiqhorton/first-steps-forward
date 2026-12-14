@@ -12,7 +12,7 @@ import { useAdeState } from "@/lib/ade/store";
 import { projectIdFromPath } from "@/lib/ade/navigation";
 import { useAppPathname } from "@/lib/ade/useAppPathname";
 import { useTheme } from "@/lib/theme";
-import { PRODUCT_NAME, PRODUCT_SHORT_NAME } from "@/shared/product-name.mjs";
+import { PRODUCT_NAME } from "@/shared/product-name.mjs";
 
 const ICON_BUTTON =
   "grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary";
@@ -66,11 +66,22 @@ export function TopBar({ isDesktop }: { isDesktop: boolean }) {
     <header className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-surface px-3 sm:px-4">
       <Link
         to="/workspace"
-        className="heading-display shrink-0 text-xl text-foreground hover:text-foreground"
+        className="flex h-7 shrink-0 items-center"
         aria-label={`${PRODUCT_NAME} home`}
         suppressHydrationWarning
       >
-        {PRODUCT_SHORT_NAME}
+        <img
+          src="/fsf-mark-ink.svg"
+          alt=""
+          className="h-6 w-auto dark:hidden"
+          data-role="brand-mark"
+        />
+        <img
+          src="/fsf-mark-cream.svg"
+          alt=""
+          className="hidden h-6 w-auto dark:block"
+          data-role="brand-mark"
+        />
       </Link>
 
       <nav className="hidden items-center gap-1 sm:flex" aria-label="Workspace">
