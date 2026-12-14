@@ -11,7 +11,7 @@ import react from "@vitejs/plugin-react";
 const executablePath = process.env.ADE_TEST_CHROMIUM || "/usr/bin/chromium";
 
 test(
-  "Customize ADE's composer exposes workflows and file references for its private copy",
+  "Customize FSF's composer exposes workflows and file references for its private copy",
   { skip: !existsSync(executablePath) },
   async (t) => {
     const root = await mkdtemp(path.join(os.tmpdir(), "ade-customize-start-"));
@@ -120,7 +120,7 @@ test(
         console.error("CustomizeStart console error:", message.text());
     });
     await page.goto(server.resolvedUrls.local[0]);
-    await page.getByRole("heading", { name: "What should ADE do differently?" }).waitFor();
+    await page.getByRole("heading", { name: "What should FSF do differently?" }).waitFor();
     await page.getByLabel("Insert workflow or skill").waitFor();
     await page.getByLabel("Reference a project file or folder").waitFor();
     assert.equal(await page.getByLabel("Insert workflow or skill").isVisible(), true);

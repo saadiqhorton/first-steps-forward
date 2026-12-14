@@ -124,7 +124,7 @@ test("slop leftovers stay out of product overlays and empty states", () => {
   assert.doesNotMatch(read("src/routes/__root.tsx"), /you're looking for/);
   assert.match(read("src/routes/__root.tsx"), /not a project, session, or workspace page/);
   const processes = read("src/routes/p.$projectId.processes.tsx");
-  assert.doesNotMatch(processes, /font-mono text-\(length:--text-xs\) text-muted-foreground">ADE/);
+  assert.doesNotMatch(processes, /font-mono text-\(length:--text-xs\) text-muted-foreground">(ADE|FSF)/);
   assert.doesNotMatch(read("src/components/ade/CustomAcpSection.tsx"), /SquareTerminal/);
   assert.doesNotMatch(read("src/components/ade/AgentsPanel.tsx"), />\s*Add ACP harness\s*</);
   assert.doesNotMatch(

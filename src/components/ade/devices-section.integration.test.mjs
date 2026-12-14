@@ -137,7 +137,7 @@ test(
   async (t) => {
     const open = await startFixture(t);
     const page = await open({});
-    await page.getByText("ADE password is on. ADE Desktop asks for it once per device.").waitFor();
+    await page.getByText("FSF password is on. FSF Desktop asks for it once per device.").waitFor();
     const studio = page.locator('[data-device="d1"]');
     await studio.getByText("Studio Mac").waitFor();
     await studio.getByText("This device").waitFor();
@@ -167,7 +167,7 @@ test(
     const own = page.getByRole("alertdialog");
     await own
       .getByText(
-        "This is the device you're using. It will be disconnected and need the ADE password again.",
+        "This is the device you're using. It will be disconnected and need the FSF password again.",
       )
       .waitFor();
     await own.getByRole("button", { name: "Cancel" }).click();
@@ -177,7 +177,7 @@ test(
     await page.getByRole("button", { name: "Remove Work laptop" }).click();
     const dialog = page.getByRole("alertdialog");
     await dialog.getByText("Remove Work laptop?").waitFor();
-    await dialog.getByText("It will need the ADE password to connect again.").waitFor();
+    await dialog.getByText("It will need the FSF password to connect again.").waitFor();
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await dialog.waitFor({ state: "detached" });
     assert.equal(
@@ -224,14 +224,14 @@ test("Devices shows server errors and the empty state honestly", { skip }, async
 });
 
 test(
-  "Devices tells the user how to turn the ADE password on and copies the command",
+  "Devices tells the user how to turn the FSF password on and copies the command",
   { skip },
   async (t) => {
     const open = await startFixture(t);
     const page = await open({
       hello: { ade: true, name: "box", version: "1", pairing: false, tls: false },
     });
-    await page.getByText(/No ADE password yet\. Run/).waitFor();
+    await page.getByText(/No FSF password yet\. Run/).waitFor();
     await page.getByText("ade password", { exact: true }).waitFor();
     assert.equal(await page.getByTestId("fingerprint").count(), 0);
     await page.getByRole("button", { name: "Copy command" }).click();
