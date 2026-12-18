@@ -31,9 +31,11 @@ export type SkillDrawerView = "details" | "edit" | "files";
 type Props = {
   projectId: string;
   skill: Skill;
+  isNew: boolean;
   view: SkillDrawerView;
   openFile: string | null;
   onClose: () => void;
+  onSaved: () => void;
   onView: (view: SkillDrawerView) => void;
   onOpenFile: (path: string) => void;
   onRemoved: () => void;
@@ -82,9 +84,11 @@ function metadataValue(rows: MetadataRow[]): Record<string, string> {
 export function SkillDrawer({
   projectId,
   skill,
+  isNew,
   view,
   openFile,
   onClose,
+  onSaved,
   onView,
   onOpenFile,
   onRemoved,
@@ -157,6 +161,16 @@ export function SkillDrawer({
     await queryClient.invalidateQueries({ queryKey: skillsQuery(projectId).queryKey });
   };
 
+  const resetDraft = () => {
+    setName(skill.name);
+    setDescription(skill.description);
+    setBody(skill.body);
+    setLicense(skill.license);
+    setCompatibility(skill.compatibility);
+    setAllowedTools(skill.allowedTools);
+    setMetadataRows(rowsFor(skill.metadata));
+  };
+
   const save = useMutation({
     mutationFn: () =>
       saveSkill(projectId, {
@@ -172,7 +186,23 @@ export function SkillDrawer({
       }),
     onSuccess: async () => {
       await refresh();
+      onSaved();
       onView("details");
+    },
+  });
+
+  const cancelEdit = useMutation({
+    mutationFn: async () => {
+      if (isNew) await deleteSkill(projectId, skill.rootId, skill.folder);
+    },
+    onSuccess: async () => {
+      resetDraft();
+      if (isNew) {
+        await refresh();
+        onRemoved();
+      } else {
+        onView("details");
+      }
     },
   });
 
@@ -195,7 +225,7 @@ export function SkillDrawer({
     },
   });
 
-  const error = save.error ?? copy.error ?? remove.error;
+  const error = save.error ?? cancelEdit.error ?? copy.error ?? remove.error;
 
   return (
     <aside
@@ -212,7 +242,7 @@ export function SkillDrawer({
         <button
           type="button"
           className="grid size-7 shrink-0 place-items-center rounded-lg text-dim transition hover:bg-ink/[0.04] hover:text-ink"
-          onClick={onClose}
+          onClick={() => (isNew ? cancelEdit.mutate() : onClose())}
           aria-label="Close skill"
         >
           <X className="size-4" aria-hidden />
@@ -515,7 +545,12 @@ export function SkillDrawer({
               <Check className="size-3.5" aria-hidden />
               {save.isPending ? "Saving…" : "Save changes"}
             </button>
-            <button type="button" className="btn-quiet btn-md" onClick={() => onView("details")}>
+            <button
+              type="button"
+              className="btn-quiet btn-md"
+              disabled={cancelEdit.isPending}
+              onClick={() => cancelEdit.mutate()}
+            >
               Cancel
             </button>
           </>

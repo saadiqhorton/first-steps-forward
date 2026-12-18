@@ -215,7 +215,9 @@ export function ConversationList() {
           })}
         </AnimatePresence>
         {filtered.length === 0 && (
-          <p className="px-3 py-6 text-center text-xs text-dim">No conversations match.</p>
+          <p className="px-3 py-6 text-center text-xs text-dim">
+            {query.trim() || filter !== "all" ? "No conversations match." : "No conversations yet."}
+          </p>
         )}
       </div>
 

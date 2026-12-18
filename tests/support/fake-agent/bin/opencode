@@ -1,0 +1,72 @@
+#!/usr/bin/env node
+// Deterministic stand-in for the `opencode` CLI, on PATH only in the e2e server (see
+// scripts/e2e-server.mjs). It answers ADE's probes (version, auth list, models) and
+// speaks just enough ACP (`opencode acp`) to stream one canned reply. No model, no account.
+import { writeFileSync } from "node:fs";
+import path from "node:path";
+import { createInterface } from "node:readline";
+
+const args = process.argv.slice(2);
+if (args.includes("--version")) {
+  console.log("2.0.0");
+  process.exit(0);
+}
+if (args[0] === "auth") {
+  console.log(JSON.stringify([{ id: "fake", connections: [{ id: "c1" }] }]));
+  process.exit(0);
+}
+if (args[0] === "models") {
+  console.log("fake/e2e-model");
+  process.exit(0);
+}
+if (args[0] !== "acp") {
+  console.error(`fake opencode: unsupported command: ${args.join(" ")}`);
+  process.exit(2);
+}
+
+const REPLY = ["E2E fake agent: ", "canned reply."];
+// A prompt containing this token makes the fake write a file into the session's folder first.
+const WRITE_TOKEN = "[write-file]";
+let projectCwd = process.cwd();
+const send = (message) =>
+  process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
+const modes = {
+  currentModeId: "build",
+  availableModes: [
+    { id: "build", name: "Build" },
+    { id: "plan", name: "Plan" },
+  ],
+};
+createInterface({ input: process.stdin }).on("line", (line) => {
+  if (!line.trim()) return;
+  const { id, method, params } = JSON.parse(line);
+  if (id == null || method === undefined) return;
+  const reply = (result) => send({ id, result });
+  switch (method) {
+    case "initialize":
+      return reply({ protocolVersion: 1, agentCapabilities: {}, authMethods: [] });
+    case "session/new":
+      projectCwd = params?.cwd ?? projectCwd;
+      return reply({ sessionId: "fake-session", modes });
+    case "session/set_mode":
+    case "session/set_config_option":
+      return reply({});
+    case "session/prompt":
+      if (params.prompt?.some((block) => block.type === "text" && block.text.includes(WRITE_TOKEN)))
+        writeFileSync(
+          path.join(projectCwd, "fake-agent-output.txt"),
+          "written by the fake agent\n",
+        );
+      for (const text of REPLY)
+        send({
+          method: "session/update",
+          params: {
+            sessionId: params.sessionId,
+            update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text } },
+          },
+        });
+      return reply({ stopReason: "end_turn" });
+    default:
+      return send({ id, error: { code: -32601, message: `Method not found: ${method}` } });
+  }
+});

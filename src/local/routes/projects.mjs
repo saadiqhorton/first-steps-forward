@@ -108,8 +108,18 @@ export async function projects(ctx) {
     const data = await body(req);
     const requested = String(data.path ?? "").trim();
     if (!requested) return json(res, 400, { error: "Choose a local folder path." });
-    const real = await fs.realpath(expandUserPath(requested, os.homedir()));
-    const stat = await fs.stat(real);
+    let real;
+    let stat;
+    try {
+      real = await fs.realpath(expandUserPath(requested, os.homedir()));
+      stat = await fs.stat(real);
+    } catch (error) {
+      const message =
+        error?.code === "ENOENT" || error?.code === "ENAMETOOLONG"
+          ? "That folder does not exist. Check the path and try again."
+          : "ADE cannot open that folder. Check the path and its permissions.";
+      return json(res, 400, { error: message });
+    }
     if (!stat.isDirectory()) return json(res, 400, { error: "That path is not a directory." });
     return registerProject(ctx, real, data.name);
   }

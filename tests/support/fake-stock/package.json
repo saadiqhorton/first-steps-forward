@@ -1,0 +1,12 @@
+{
+  "name": "ade-e2e-stock",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "typecheck": "node -e \"\"",
+    "lint": "node -e \"\"",
+    "build": "node -e \"\"",
+    "token-audit": "node -e \"\"",
+    "test": "node -e \"console.log('# pass 1')\""
+  }
+}

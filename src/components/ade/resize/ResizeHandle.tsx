@@ -103,7 +103,8 @@ export function ResizeHandle({
       aria-valuenow={now === null ? undefined : Math.round(now)}
       aria-valuemin={pane.collapsible ? pane.collapsedSize : pane.min}
       aria-valuemax={Number.isFinite(pane.max) ? Math.round(pane.max) : undefined}
-      aria-disabled={pane.disabled || undefined}
+      // A disabled seam must not mark its child collapse button disabled too.
+      aria-disabled={pane.disabled && !children ? true : undefined}
       tabIndex={pane.disabled ? -1 : 0}
       className={className}
       style={style}
