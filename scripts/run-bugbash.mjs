@@ -3,10 +3,10 @@
 // fixture repo. Needs OLLAMA_API_KEY in the environment or in a gitignored .env.e2e (never printed here).
 // Output goes to .e2e/bugbash/<slug>/ (report.json, summary.md) and <slug>.log. Triage and
 // repro tests follow `npx e2e guide bug-bash`, steps 4 to 7.
-import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, createWriteStream } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { spawnCommand } from "../src/local/spawn.mjs";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
 const out = path.join(repo, ".e2e", "bugbash");
@@ -46,7 +46,7 @@ const runCharter = ({ slug, agent, text }) =>
   new Promise((resolve) => {
     const fixture = createFixtureRepo(`bb-proj-${slug}-`);
     const log = createWriteStream(path.join(out, `${slug}.log`));
-    const child = spawn(
+    const child = spawnCommand(
       "npx",
       [
         "e2e",
@@ -71,7 +71,6 @@ const runCharter = ({ slug, agent, text }) =>
         cwd: repo,
         stdio: ["ignore", "pipe", "pipe"],
         env: { ...process.env, E2E_TELEMETRY_DISABLED: process.env.E2E_TELEMETRY_DISABLED ?? "1" },
-        shell: process.platform === "win32",
       },
     );
     child.stdout.pipe(log);
