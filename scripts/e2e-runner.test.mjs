@@ -31,5 +31,8 @@ test("bug-bash runner delegates argv arrays to the shared spawn helper", () => {
   const script = source("./run-bugbash.mjs");
   assert.match(script, /import \{ spawnCommand \} from ["']\.\.\/src\/local\/spawn\.mjs["']/);
   assert.match(script, /spawnCommand\(/);
+  assert.match(script, /child\.once\(["']error["'], \(error\) => finish\(null, error\)\)/);
+  assert.match(script, /const finish = \(code, error\) =>/);
+  assert.match(script, /rmSync\(fixture\.dir, \{ recursive: true, force: true \}\)/);
   assert.doesNotMatch(script, /shell\s*:/);
 });

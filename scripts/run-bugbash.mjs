@@ -46,6 +46,23 @@ const runCharter = ({ slug, agent, text }) =>
   new Promise((resolve) => {
     const fixture = createFixtureRepo(`bb-proj-${slug}-`);
     const log = createWriteStream(path.join(out, `${slug}.log`));
+    let settled = false;
+    const finish = (code, error) => {
+      if (settled) return;
+      settled = true;
+      rmSync(fixture.dir, { recursive: true, force: true });
+      if (error) {
+        log.end(`${slug}: spawn failed: ${error.message}\n`);
+        console.error(`${slug}: spawn failed: ${error.message}`);
+        resolve(2);
+        return;
+      }
+      const exitCode = Number.isInteger(code) ? code : 1;
+      console.log(
+        `${slug}: exit ${exitCode} (1 = issues reported, 2/3 = setup problem), see .e2e/bugbash/${slug}.log`,
+      );
+      resolve(exitCode);
+    };
     const child = spawnCommand(
       "npx",
       [
@@ -75,13 +92,8 @@ const runCharter = ({ slug, agent, text }) =>
     );
     child.stdout.pipe(log);
     child.stderr.pipe(log);
-    child.on("close", (code) => {
-      rmSync(fixture.dir, { recursive: true, force: true });
-      console.log(
-        `${slug}: exit ${code} (1 = issues reported, 2/3 = setup problem), see .e2e/bugbash/${slug}.log`,
-      );
-      resolve(code);
-    });
+    child.once("error", (error) => finish(null, error));
+    child.once("close", (code) => finish(code));
   });
 
 const queue = [...charters];
