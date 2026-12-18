@@ -18,7 +18,7 @@ const SCRIPT_LISTEN_MS = 10_000;
 const COMMAND_LISTEN_MS = 30_000;
 
 /**
- * Each project's single ADE-managed dev server: the records in
+ * Each project's single FSF-managed dev server: the records in
  * `state.processes`, the child processes behind them, and their launch.
  * @param {{ state: { projects: any[], processes: any[] }, save: () => Promise<void> }} deps
  */
@@ -102,12 +102,12 @@ export function createDevServers({ state, save }) {
         throw new DevCommandError("this project has no approved dev command any more");
       resolved = await resolveDevCommand(project.devCommand, project.path);
     } catch (error) {
-      return refuse(`ADE did not run the dev command: ${error.message}`);
+      return refuse(`FSF did not run the dev command: ${error.message}`);
     }
     if (resolved.port) {
       if (await probeConnection(resolved.port))
         return refuse(
-          `Port ${resolved.port} is already in use, so ADE did not start \`${resolved.command}\`. Stop whatever listens there first.`,
+          `Port ${resolved.port} is already in use, so FSF did not start \`${resolved.command}\`. Stop whatever listens there first.`,
         );
       proc.port = resolved.port;
     } else proc.port = await allocatePort();
@@ -117,7 +117,7 @@ export function createDevServers({ state, save }) {
       port: proc.port,
     });
     const [bin, ...args] = withPort(resolved.argv, proc.port);
-    // Where the process runs: how ADE recognises it after a restart (see processRunsIn).
+    // Where the process runs: how FSF recognises it after a restart (see processRunsIn).
     proc.dir = resolved.dir;
     spawnProcess(proc, project, { bin, args, env, cwd: resolved.dir });
     return settleStart(proc, COMMAND_LISTEN_MS);
@@ -140,7 +140,7 @@ export function createDevServers({ state, save }) {
       proc.port = 0;
       proc.output.push(
         alive
-          ? `The dev server did not accept a connection on port ${allocatedPort} within ${timeoutMs / 1000} seconds; ADE stopped it. Its output is above.`
+          ? `The dev server did not accept a connection on port ${allocatedPort} within ${timeoutMs / 1000} seconds; FSF stopped it. Its output is above.`
           : "The dev server exited before it could listen; its error output is above.",
       );
       proc.status = "stopped";
@@ -150,7 +150,7 @@ export function createDevServers({ state, save }) {
     return proc;
   }
   /**
-   * Current dev-server state from the ADE-managed process record, rebuilt on
+   * Current dev-server state from the FSF-managed process record, rebuilt on
    * every manifest so start/stop between turns is always reflected. Awareness
    * only: the agent is told the workspace owns start/stop (see constraints).
    */
@@ -181,7 +181,7 @@ export function createDevServers({ state, save }) {
   }
   /**
    * Strip dev-server flags an earlier start may have left in the stored base
-   * args (an older ADE persisted them into proc.args): the flags themselves
+   * args (an older FSF persisted them into proc.args): the flags themselves
    * plus the value each one was appended with, so restarts never stack them.
    */
   function baseLaunchArgs(args) {
@@ -197,7 +197,7 @@ export function createDevServers({ state, save }) {
     }
     return out;
   }
-  /** Children whose exit ADE has fully seen (see stopAndWait). */
+  /** Children whose exit FSF has fully seen (see stopAndWait). */
   const closed = new WeakSet();
   /**
    * Stop a child and wait until it is gone (SIGKILL for its group after 5 s), so the stop has
@@ -297,7 +297,7 @@ export function createDevServers({ state, save }) {
   }
   /**
    * Re-evaluate scripts.dev for a project — called on every bootstrap poll —
-   * and create or refresh its single ADE-managed dev-server record, keeping
+   * and create or refresh its single FSF-managed dev-server record, keeping
    * the record id stable across rescans. Returns whether state changed so
    * the caller can persist cheaply.
    */
@@ -445,7 +445,7 @@ export function createDevServers({ state, save }) {
   }
 
   /**
-   * Confirm what ADE can: a process whose child is gone or whose port no longer answers
+   * Confirm what FSF can: a process whose child is gone or whose port no longer answers
    * twice in a row is "unverified" rather than a stale "running". A process that starts
    * answering again returns to "running"; marking it good is for when you know better.
    */

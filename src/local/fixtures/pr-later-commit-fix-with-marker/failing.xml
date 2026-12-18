@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testcase name="dictation records from the chosen mic and writes speech at the caret" time="1" classname="t">
+    <failure message="timed out">timed out</failure>
+  </testcase>
+</testsuites>

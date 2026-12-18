@@ -2,8 +2,8 @@ import { busySessions } from "../customize/switch.mjs";
 import { body } from "../http.mjs";
 
 /**
- * `POST /api/shutdown`: stop ADE on this computer (ADE Desktop's Stop on "This computer").
- * Host tool: ade-local.mjs lets only this machine or a paired device over TLS reach it (the
+ * `POST /api/shutdown`: stop FSF on this computer (FSF Desktop's Stop on "This computer").
+ * Host tool: fsf-local.mjs lets only this machine or a paired device over TLS reach it (the
  * shared token alone gets 403). While agents are working it answers 409 with how many, unless
  * the body says `{ "force": true }`. It answers first, then stops (ctx.shutdown).
  */
@@ -19,7 +19,7 @@ export async function shutdown(ctx) {
   const working = busySessions(state.sessions);
   if (working > 0 && data?.force !== true)
     return json(res, 409, {
-      error: `${working} agent${working === 1 ? " is" : "s are"} working. Stopping ADE stops ${working === 1 ? "it" : "them"}.`,
+      error: `${working} agent${working === 1 ? " is" : "s are"} working. Stopping FSF stops ${working === 1 ? "it" : "them"}.`,
       working,
     });
   res.once("finish", () => setImmediate(() => void ctx.shutdown()));

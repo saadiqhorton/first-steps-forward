@@ -35,25 +35,25 @@ const toPosix = (value) => value.split(path.sep).join("/");
 const home = () => os.homedir();
 
 /**
- * Where skills live. ADE keeps its own sets in its data dir — one for the
+ * Where skills live. FSF keeps its own sets in its data dir — one for the
  * machine and one per project — so it never depends on `.agents` or `.claude`.
  * Those folders are still read, but only as a source you can import from.
  */
 export function skillRoots(projectPath, userHome = home()) {
   return [
     {
-      id: "ade-project",
+      id: "fsf-project",
       label: "This project",
-      scope: "ade",
+      scope: "fsf",
       editable: true,
-      paths: [path.join(projectPath, ".ade", "skills")],
+      paths: [path.join(projectPath, ".fsf", "skills")],
     },
     {
-      id: "ade-user",
-      label: "My ADE",
-      scope: "ade",
+      id: "fsf-user",
+      label: "My FSF",
+      scope: "fsf",
       editable: true,
-      paths: [path.join(userHome, ".ade", "skills")],
+      paths: [path.join(userHome, ".fsf", "skills")],
     },
     {
       id: "detected-project",
@@ -82,7 +82,7 @@ function writableRoot(projectPath, rootId, userHome = home()) {
   const root = rootById(skillRoots(projectPath, userHome), rootId);
   if (!root) throw new SkillsError(404, "Unknown skills folder.");
   if (!root.editable)
-    throw new SkillsError(400, "That folder is read-only. Copy the skill into ADE first.");
+    throw new SkillsError(400, "That folder is read-only. Copy the skill into FSF first.");
   return root;
 }
 
@@ -189,7 +189,7 @@ async function readSkill(root, skillPath, projectPath, userHome) {
   };
 }
 
-/** Every skill ADE can see for this project. */
+/** Every skill FSF can see for this project. */
 export async function listSkills(projectPath, userHome = home()) {
   const roots = skillRoots(projectPath, userHome);
   const skills = [];
@@ -309,7 +309,7 @@ export async function writeSkillFile(
   const stat = await fs.stat(filePath);
   const staged = path.join(
     path.dirname(filePath),
-    `.${path.basename(filePath)}.ade-${randomUUID()}.tmp`,
+    `.${path.basename(filePath)}.fsf-${randomUUID()}.tmp`,
   );
   try {
     await fs.writeFile(staged, content, { mode: stat.mode & 0o777 });
@@ -383,7 +383,7 @@ async function readExistingFrontmatter(skillPath) {
   };
 }
 
-/** Write a skill made of already-fetched files into one of ADE's own folders. */
+/** Write a skill made of already-fetched files into one of FSF's own folders. */
 export async function writeSkillFromFiles(
   projectPath,
   { rootId, folder, files },
@@ -429,7 +429,7 @@ export async function saveSkill(projectPath, input, userHome = home()) {
   const previous = typeof input?.folder === "string" ? input.folder.trim() : "";
 
   // The frontmatter a skill already carries — a license, a compatibility note, a
-  // client's own keys — is kept unless the caller sets it. ADE only edits the
+  // client's own keys — is kept unless the caller sets it. FSF only edits the
   // name, the description and the body.
   const existing = await readExistingFrontmatter(path.join(rootPath, previous || name));
   const document = buildSkillDocument({
@@ -449,7 +449,7 @@ export async function saveSkill(projectPath, input, userHome = home()) {
   if (renaming) {
     const from = path.join(rootPath, previous);
     if (!from.startsWith(rootPath + path.sep))
-      throw new SkillsError(400, "Choose a skill inside ADE.");
+      throw new SkillsError(400, "Choose a skill inside FSF.");
     if (!(await statOrNull(from))?.isDirectory()) throw new SkillsError(404, "Skill not found.");
     if (await statOrNull(target))
       throw new SkillsError(409, "A skill with that name already exists.");
@@ -472,7 +472,7 @@ export async function deleteSkill(projectPath, rootId, folder, userHome = home()
   return { ok: true, folder };
 }
 
-/** Copy a skill ADE only found into one of ADE's own folders. */
+/** Copy a skill FSF only found into one of FSF's own folders. */
 export async function copySkill(projectPath, rootId, sourceRootId, folder, userHome = home()) {
   const target = writableRoot(projectPath, rootId, userHome);
   const source = await resolveSkillPath(projectPath, sourceRootId, folder, userHome);
@@ -624,7 +624,7 @@ export function skillsFromEntries(entries) {
   return skills;
 }
 
-/** Write the skills of a package into one of ADE's own folders. */
+/** Write the skills of a package into one of FSF's own folders. */
 export async function importPackage(projectPath, { rootId, bytes }, userHome = home()) {
   const root = writableRoot(projectPath, rootId, userHome);
   if (!Buffer.isBuffer(bytes) || bytes.length === 0)
@@ -660,8 +660,8 @@ export async function importPackage(projectPath, { rootId, bytes }, userHome = h
 }
 
 /**
- * Move a skill into another of ADE's folders: copy it, then remove the
- * original. A skill ADE only found is never removed from its own folder, so
+ * Move a skill into another of FSF's folders: copy it, then remove the
+ * original. A skill FSF only found is never removed from its own folder, so
  * moving one is refused rather than quietly turning into a copy.
  */
 export async function moveSkill(projectPath, rootId, sourceRootId, folder, userHome = home()) {
@@ -669,7 +669,7 @@ export async function moveSkill(projectPath, rootId, sourceRootId, folder, userH
   if (!source?.editable)
     throw new SkillsError(
       400,
-      "This skill lives outside ADE's own folders. Copy it instead — ADE will not delete another client's files.",
+      "This skill lives outside FSF's own folders. Copy it instead — FSF will not delete another client's files.",
     );
   const moved = await copySkill(projectPath, rootId, sourceRootId, folder, userHome);
   await deleteSkill(projectPath, sourceRootId, folder, userHome);

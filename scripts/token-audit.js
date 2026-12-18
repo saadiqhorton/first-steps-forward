@@ -6,14 +6,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { tokensJson } from "./export-tokens.mjs";
 
 const SKIP_PREFIXES = [
   "node_modules/",
   ".output/",
   ".pack/",
+  ".worktrees/",
   ".claude/worktrees/",
   "artifacts/shell-regression/static/assets/",
-  // ADE Desktop build and test output (its source under desktop/renderer/ is audited).
+  // FSF Desktop build and test output (its source under desktop/renderer/ is audited).
   "desktop/out/",
   "desktop/dist/",
   "desktop/.cache/",
@@ -24,8 +26,8 @@ const DEFINITION_ALLOWLIST_FILES = new Set([
   "src/components/arc/foundation.css",
   "src/tokens.css",
   "src/styles.css",
-  // Generated from src/styles.css by desktop/scripts/ade-colors.mjs (definitions only).
-  "desktop/renderer/generated/ade-colors.css",
+  // Generated from src/styles.css by desktop/scripts/fsf-colors.mjs (definitions only).
+  "desktop/renderer/generated/fsf-colors.css",
 ]);
 
 const CUSTOM_PROP_DEF = /^\s*--[\w-]+\s*:/;
@@ -33,12 +35,20 @@ const CUSTOM_PROP_DEF = /^\s*--[\w-]+\s*:/;
 /** @type {Record<string, Array<[string, string]>>} */
 const SUGGESTION_MAPS = {
   color: [
-    ["#7747ff", "--accent"],
-    ["#5528ce", "--accent-strong"],
     ["#0562ef", "--teal-deep"],
     ["#f15f55", "--danger"],
     ["#0db879", "--success"],
     ["#f3ad20", "--warning"],
+    ["#171715", "--color-terminal-track"],
+    ["#e9ece3", "--color-terminal-fg"],
+    ["#e1ad61", "--color-terminal-prompt"],
+    ["#8dc4b7", "--color-terminal-thumb-hover"],
+    ["#5a8179", "--color-terminal-thumb"],
+    ["#1d2928", "--color-terminal-bg"],
+    ["#282320", "--color-terminal-alert"],
+    ["#080909", "--color-screen-bg"],
+    ["#79aaa455", "--color-terminal-selection"],
+    ["#9fb0aa", "--color-terminal-bright"],
   ],
   spacing: [
     ["0", "--space-0"],
@@ -94,16 +104,26 @@ const SUGGESTION_MAPS = {
     ["0.48s", "--duration-considered"],
     ["580ms", "--duration-spring"],
     ["0.58s", "--duration-spring"],
+    ["1.6s", "--duration-pulse"],
+    ["1600ms", "--duration-pulse"],
   ],
   "z-index": [
+    ["-1", "--z-recessed"],
     ["1", "--z-raised"],
+    ["2", "--z-chrome-pointer"],
+    ["3", "--z-chrome-ui"],
+    ["4", "--z-chrome-float"],
+    ["5", "--z-workspace-menu"],
+    ["6", "--z-chrome-front"],
+    ["7", "--z-chrome-notice"],
+    ["48", "--z-chrome-player"],
     ["50", "--z-dropdown"],
+    ["60", "--z-chrome-sheet"],
     ["2147483647", "--z-veil"],
   ],
   "font-weight": [
     ["400", "--font-weight-regular"],
     ["500", "--font-weight-medium"],
-    ["600", "--font-weight-semibold"],
   ],
   "font-size": [
     ["0.75rem", "--text-xs"],
@@ -164,7 +184,7 @@ const TSX_FONT_SIZE_SCALE = [
 export const TSX_RULES = [
   {
     id: "tsx-arbitrary-font-size",
-    severity: "warning",
+    severity: "error",
     patterns: [/(?<![\w-])text-\[(?:length:)?(\d*\.?\d+)(px|rem)\]/g],
     describe: (m) => {
       const px = Number(m[1]) * (m[2] === "rem" ? 16 : 1);
@@ -181,7 +201,7 @@ export const TSX_RULES = [
   },
   {
     id: "tsx-raw-color",
-    severity: "warning",
+    severity: "error",
     patterns: [
       /(?<![\w-])(?:bg|text|border|ring|ring-offset|fill|stroke|from|to|via|outline|shadow|decoration|divide|caret|accent|placeholder)(?:-[trblxyse])?-\[((?:#[0-9a-fA-F]{3,8}\b|(?:rgba?|hsla?|oklch)\()[^\]]*)\]/g,
       /(?<![\w-])(?:color|background|backgroundColor|borderColor|fill|stroke)\s*:\s*["'`]((?:#[0-9a-fA-F]{3,8}\b|(?:rgba?|hsla?|oklch)\()[^"'`]*)["'`]/g,
@@ -190,13 +210,13 @@ export const TSX_RULES = [
   },
   {
     id: "tsx-arbitrary-radius",
-    severity: "warning",
+    severity: "error",
     patterns: [/(?<![\w-])rounded(?:-[trblse]{1,2})?-\[(\d*\.?\d+)(px|rem)\]/g],
     describe: (m) => ({ value: m[0], suggestion: suggestToken("radius", `${m[1]}${m[2]}`) }),
   },
   {
     id: "tsx-arbitrary-shadow",
-    severity: "warning",
+    severity: "error",
     patterns: [/(?<![\w-])shadow-\[([^\]]*)\]/g],
     describe: (m) => {
       // Only a literal (digits, hex, colour function) outside var() is a raw shadow.
@@ -210,15 +230,83 @@ export const TSX_RULES = [
   },
   {
     id: "tsx-arbitrary-z",
-    severity: "warning",
+    severity: "error",
     patterns: [/(?<![\w-])z-\[(-?\d+)\]/g],
     describe: (m) => ({ value: m[0], suggestion: suggestToken("z-index", m[1]) }),
   },
   {
     id: "tsx-arbitrary-duration",
-    severity: "warning",
+    severity: "error",
     patterns: [/(?<![\w-])duration-\[(\d*\.?\d+)(ms|s)\]/g],
     describe: (m) => ({ value: m[0], suggestion: suggestToken("duration", `${m[1]}${m[2]}`) }),
+  },
+  {
+    id: "tsx-layer1-name",
+    severity: "error",
+    patterns: [
+      /(?<![\w-])(?:text|bg|border|ring|outline|from|to|via|fill|stroke|decoration|caret|placeholder|divide)(?:-[trblxyse]{1,2})?-(?:ink|paper|panel|line|dim)(?:\/[\d.]+)?(?![\w-])/g,
+      /(?<![\w-])(?<!btn-)(?:bg|text|border|ring|outline|from|to|via|fill|stroke)-amber(?:\/[\d.]+)?(?![\w-])/g,
+    ],
+    describe: (m) => {
+      const value = m[0];
+      let suggestion =
+        "semantic role (text-foreground, bg-background, bg-surface, border-border, text-muted-foreground)";
+      if (value.includes("ink")) suggestion = "text-foreground / bg-foreground";
+      else if (value.includes("paper")) suggestion = "bg-background / text-background";
+      else if (value.includes("panel")) suggestion = "bg-surface";
+      else if (value.includes("line")) suggestion = "border-border / bg-border";
+      else if (value.includes("dim")) suggestion = "text-muted-foreground";
+      else if (value.includes("amber"))
+        suggestion = "bg-primary / text-primary / ring-primary (FSF --accent)";
+      return { value, suggestion };
+    },
+  },
+  {
+    id: "tsx-shadcn-motion",
+    severity: "error",
+    patterns: [
+      /(?<![\w-])(?:zoom-in-95|zoom-out-95|animate-in|animate-out|fade-in-0|fade-out-0|slide-in-from-(?:top|bottom|left|right)-\d+)/g,
+    ],
+    describe: (m) => ({
+      value: m[0],
+      suggestion: "animate-rise or no enter animation (Arc --duration-* / reduced-motion)",
+    }),
+  },
+  {
+    id: "tsx-glass-blur",
+    severity: "error",
+    patterns: [/(?<![\w-])backdrop-blur(?:-(?:none|sm|md|lg|xl|2xl|3xl))?(?![\w-])/g],
+    describe: (m) => ({
+      value: m[0],
+      suggestion: "opaque bg-surface / bg-scrim; FSF has no glass material",
+    }),
+  },
+  {
+    id: "tsx-tracking-widest",
+    severity: "error",
+    patterns: [/(?<![\w-])tracking-widest(?![\w-])/g],
+    describe: (m) => ({
+      value: m[0],
+      suggestion: "font-mono text-2xs text-muted-foreground (normal tracking)",
+    }),
+  },
+  {
+    id: "tsx-shadow-scale",
+    severity: "error",
+    patterns: [/(?<![\w-])shadow-(?:lg|xl|2xl)(?![\w-])/g],
+    describe: (m) => ({
+      value: m[0],
+      suggestion: "shadow-floating (lg/xl/2xl all map to --shadow-floating)",
+    }),
+  },
+  {
+    id: "tsx-arc-kit",
+    severity: "error",
+    patterns: [/--arc-gradient/g, /data-accent=["']violet["']/g],
+    describe: (m) => ({
+      value: m[0],
+      suggestion: "FSF accent is amber-only; do not use Arc violet or --arc-gradient*",
+    }),
   },
 ];
 
@@ -253,7 +341,7 @@ export function isDefinitionAllowlisted(relPath, line) {
   const normalized = relPath.replaceAll("\\", "/");
   if (!DEFINITION_ALLOWLIST_FILES.has(normalized)) return false;
   if (CUSTOM_PROP_DEF.test(line)) return true;
-  // Single-line token maps: `:root[data-accent="violet"] { --accent: #7747ff; … }`
+  // Single-line token maps: `:root[data-accent="amber"] { --accent: #f3ad20; … }`
   if (
     (/^\s*:root(?:\[[^\]]*\])*\s*\{/.test(line) || /^\s*@theme\b[^{]*\{/.test(line)) &&
     /--[\w-]+\s*:/.test(line)
@@ -306,7 +394,8 @@ export function suggestToken(kind, rawValue) {
   }
 
   if (kind === "color") {
-    if (raw.includes("7747ff") || raw === "#7747ff") return "--accent";
+    const nearest = nearestColorToken(raw, map);
+    if (nearest) return nearest;
     return "--accent";
   }
   if (kind === "shadow") return "--shadow-resting";
@@ -317,6 +406,55 @@ export function suggestToken(kind, rawValue) {
  * @param {string} value
  * @returns {number | null} normalized to px when possible (rem≈16px, ms as-is, unitless as-is)
  */
+/**
+ * @param {string} hex
+ * @returns {[number, number, number] | null}
+ */
+function hexToRgb(hex) {
+  let h = hex.replace("#", "").toLowerCase();
+  if (h.length === 3 || h.length === 4) {
+    h = [...h].map((c) => c + c).join("");
+  }
+  if (h.length === 8) h = h.slice(0, 6);
+  if (!/^[0-9a-f]{6}$/.test(h)) return null;
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+
+/**
+ * @param {string} raw
+ * @returns {[number, number, number] | null}
+ */
+function colorToRgb(raw) {
+  const value = String(raw).trim().toLowerCase();
+  if (value.startsWith("#")) return hexToRgb(value);
+  const rgb = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(value);
+  if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+  const hexIn = value.match(/#([0-9a-f]{3,8})\b/);
+  if (hexIn) return hexToRgb(`#${hexIn[1]}`);
+  return null;
+}
+
+/**
+ * @param {string} raw
+ * @param {Array<[string, string]>} map
+ */
+function nearestColorToken(raw, map) {
+  const target = colorToRgb(raw);
+  if (!target) return null;
+  let best = null;
+  let bestDist = Infinity;
+  for (const [value, token] of map) {
+    const rgb = colorToRgb(value);
+    if (!rgb) continue;
+    const dist = (rgb[0] - target[0]) ** 2 + (rgb[1] - target[1]) ** 2 + (rgb[2] - target[2]) ** 2;
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = token;
+    }
+  }
+  return best;
+}
+
 function parseCssLength(value) {
   const v = value.trim().toLowerCase();
   const m = /^(-?\d*\.?\d+)(px|rem|em|ms|s)?$/.exec(v);
@@ -408,6 +546,27 @@ export function classifyLineAll(line, ctx) {
     /^\*(?:\s|\/|$)/.test(trimmed)
   ) {
     return findings;
+  }
+
+  if (/@import\s+["']tw-animate-css["']/.test(line)) {
+    findings.push({
+      severity: "error",
+      violation: "tw-animate-css import",
+      suggestion: "product motion is animate-rise / --duration-*; do not import shadcn zoom/fade",
+    });
+  }
+
+  const file = String(ctx.file || "").replaceAll("\\", "/");
+  if (
+    /--arc-gradient/.test(line) &&
+    file !== "src/components/arc/foundation.css" &&
+    !ctx.inCustomPropDef
+  ) {
+    findings.push({
+      severity: "error",
+      violation: "Arc brand gradient in product CSS",
+      suggestion: "FSF accent is amber-only; do not use --arc-gradient*",
+    });
   }
 
   if (ctx.inCustomPropDef || isDefinitionAllowlisted(ctx.file, line)) {
@@ -653,6 +812,7 @@ export function auditFiles(rootDir) {
           entry.name === ".output" ||
           entry.name === ".pack" ||
           entry.name === ".git" ||
+          entry.name === ".worktrees" ||
           (entry.name === "worktrees" && rel.includes(".claude/"))
         ) {
           skipped.push(rel + "/");
@@ -880,6 +1040,59 @@ export function countTsxByRule(findings) {
 /**
  * @param {{ file: string, line: number, severity: string, violation: string, suggestion: string }} f
  */
+/**
+ * `--z-*` and `--font-weight-*` in tokens.css must be referenced as var(--name)
+ * in product CSS/TSX. Catches defined-but-never-used leftovers like a stray
+ * `--font-weight-semibold`. Frozen workshop aliases (`--space-px-*`, etc.) are
+ * out of scope: they are documented as deprecated, not product vocabulary.
+ * @param {string} rootDir
+ * @returns {string[]}
+ */
+export function findUnusedStackingAndWeightTokens(rootDir) {
+  const cssPath = path.join(rootDir, "src", "tokens.css");
+  let css = "";
+  try {
+    css = fs.readFileSync(cssPath, "utf8");
+  } catch {
+    return [];
+  }
+  const names = [...css.matchAll(/^\s*(--(?:z|font-weight)-[\w-]+)\s*:/gm)].map(
+    (match) => match[1],
+  );
+  /** @type {string[]} */
+  const blobs = [];
+  /**
+   * @param {string} dir
+   */
+  function walk(dir) {
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const abs = path.join(dir, entry.name);
+      const rel = path.relative(rootDir, abs).replaceAll("\\", "/");
+      if (entry.isDirectory()) {
+        if (entry.name === "node_modules" || entry.name === ".git" || isSkippedPath(rel + "/")) {
+          continue;
+        }
+        walk(abs);
+        continue;
+      }
+      if (abs === cssPath) continue;
+      if (!/\.(?:css|tsx|ts|mjs|js)$/.test(entry.name)) continue;
+      if (entry.name.includes(".test.") || entry.name.endsWith(".d.ts")) continue;
+      blobs.push(fs.readFileSync(abs, "utf8"));
+    }
+  }
+  walk(path.join(rootDir, "src"));
+  walk(path.join(rootDir, "desktop", "renderer"));
+  const blob = blobs.join("\n");
+  return names.filter((name) => !blob.includes(`var(${name})`));
+}
+
 function formatFinding(f) {
   return `${f.file}:${f.line}: ${f.severity}: ${f.violation} → ${f.suggestion}`;
 }
@@ -887,6 +1100,31 @@ function formatFinding(f) {
 function main() {
   const rootDir = process.cwd();
   const { errors, warnings } = auditFiles(rootDir);
+  const tokensPath = path.join(rootDir, "design", "tokens.json");
+  let dumped = "";
+  try {
+    dumped = fs.readFileSync(tokensPath, "utf8");
+  } catch {
+    dumped = "";
+  }
+  if (dumped !== tokensJson(rootDir)) {
+    errors.push({
+      file: "design/tokens.json",
+      line: 1,
+      severity: "error",
+      violation: "tokens.json dump is stale or missing",
+      suggestion: "node scripts/export-tokens.mjs",
+    });
+  }
+  for (const name of findUnusedStackingAndWeightTokens(rootDir)) {
+    errors.push({
+      file: "src/tokens.css",
+      line: 1,
+      severity: "error",
+      violation: `defined but unused stacking/weight token ${name}`,
+      suggestion: `reference var(${name}) in product CSS/TSX or delete the token`,
+    });
+  }
   for (const f of [...errors, ...warnings]) {
     console.log(formatFinding(f));
   }

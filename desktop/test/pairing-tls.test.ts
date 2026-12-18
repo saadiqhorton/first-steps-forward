@@ -18,7 +18,7 @@ async function tlsServer() {
   const made = (await ensureCertificate(dir)) as { key: string; cert: string; fingerprint: string };
   const hits: string[] = [];
   const server = https.createServer({ key: made.key, cert: made.cert }, (req, res) => {
-    hits.push(`${req.method} ${req.url} ${req.headers["x-ade-device"] ?? ""}`);
+    hits.push(`${req.method} ${req.url} ${req.headers["x-fsf-device"] ?? ""}`);
     res.setHeader("content-type", "application/json");
     res.end(JSON.stringify({ ok: true }));
   });
@@ -55,11 +55,11 @@ test("a pinned request reaches the pinned certificate, and only that one", async
   const b = await tlsServer();
   try {
     const cert = await observeCertificate({ hostname: "127.0.0.1", port: a.port });
-    const ok = await pinnedRequest(a.origin, cert, { method: "GET", path: "/x", headers: { "x-ade-device": "id.key" } });
+    const ok = await pinnedRequest(a.origin, cert, { method: "GET", path: "/x", headers: { "x-fsf-device": "id.key" } });
     assert.equal(ok.status, 200);
     assert.deepEqual(a.hits, ["GET /x id.key"]);
     // The same pin pointed at a different server (another certificate): refused, nothing delivered.
-    await assert.rejects(() => pinnedRequest(b.origin, cert, { method: "GET", path: "/steal", headers: { "x-ade-device": "id.key" } }), PinMismatchError);
+    await assert.rejects(() => pinnedRequest(b.origin, cert, { method: "GET", path: "/steal", headers: { "x-fsf-device": "id.key" } }), PinMismatchError);
     assert.deepEqual(b.hits, []);
     // A wrong claimed fingerprint with the right certificate is refused too.
     await assert.rejects(() => pinnedRequest(a.origin, { fingerprint: "00".repeat(32) }, { method: "GET", path: "/y" }), PinMismatchError);
@@ -104,7 +104,7 @@ test("certificate-error is always denied", () => {
   assert.equal(trusted, false);
 });
 
-test("the short fingerprint is the first 8 groups of 4, like ADE's Devices section", () => {
+test("the short fingerprint is the first 8 groups of 4, like FSF's Devices section", () => {
   const hex = "0123456789abcdef".repeat(4);
   assert.equal(shortFingerprint(hex), "0123 4567 89ab cdef 0123 4567 89ab cdef …");
   assert.equal(shortFingerprint("abcd"), "abcd");

@@ -15,7 +15,7 @@ import path from "node:path";
 import { needsPasswordTip, runPasswordCommand } from "./password-cli.mjs";
 import { readPairing } from "./pairing.mjs";
 
-const root = mkdtempSync(path.join(os.tmpdir(), "ade-pwcli-"));
+const root = mkdtempSync(path.join(os.tmpdir(), "fsf-pwcli-"));
 process.once("exit", () => rmSync(root, { recursive: true, force: true }));
 let n = 0;
 const fresh = () => path.join(root, `d${n++}`);
@@ -50,7 +50,7 @@ test("sets the password: record contents, mode, and no password on disk", async 
   });
   assert.equal(code, 0);
   assert.equal(asked.length, 2);
-  assert.match(out.join("\n"), /Pairing is on\..*ade --remote.*connect to this computer's address/);
+  assert.match(out.join("\n"), /Pairing is on\..*fsf --remote.*connect to this computer's address/);
   const file = path.join(dataDir, "pairing.json");
   assert.equal(statSync(file).mode & 0o777, 0o600);
   const record = JSON.parse(readFileSync(file, "utf8"));
@@ -61,7 +61,7 @@ test("sets the password: record contents, mode, and no password on disk", async 
     "serverSetup",
     "userIdentifier",
   ]);
-  assert.equal(record.userIdentifier, "ade");
+  assert.equal(record.userIdentifier, "fsf");
   assert.equal(record.certFingerprint, FP);
   assert.ok(record.serverSetup.length > 100 && record.registrationRecord.length > 100);
   assert.equal(readFileSync(file, "utf8").includes("a long password"), false);
@@ -122,19 +122,19 @@ test("--off deletes the pairing file and keeps the devices", async () => {
   assert.equal(existsSync(path.join(dataDir, "devices.json")), true);
   const again = await run(dataDir, { off: true });
   assert.equal(again.code, 0);
-  assert.match(again.out.join(), /No ADE password was set/);
+  assert.match(again.out.join(), /No FSF password was set/);
 });
 
-test("the ade command: password needs a terminal, --off works, and --off is not for other commands", () => {
+test("the fsf command: password needs a terminal, --off works, and --off is not for other commands", () => {
   const home = fresh();
-  mkdirSync(path.join(home, ".ade"), { recursive: true });
-  writeFileSync(path.join(home, ".ade", "pairing.json"), "{}");
+  mkdirSync(path.join(home, ".fsf"), { recursive: true });
+  writeFileSync(path.join(home, ".fsf", "pairing.json"), "{}");
   const bin = path.join(
     path.dirname(new URL(import.meta.url).pathname),
     "..",
     "..",
     "bin",
-    "ade.mjs",
+    "fsf.mjs",
   );
   const env = { ...process.env, HOME: home, USERPROFILE: home };
   const spawn = (...args) =>
@@ -142,13 +142,13 @@ test("the ade command: password needs a terminal, --off works, and --off is not 
   const piped = spawn("password");
   assert.equal(piped.status, 1);
   assert.match(piped.stderr, /needs a terminal/);
-  assert.equal(existsSync(path.join(home, ".ade", "pairing.json")), true);
+  assert.equal(existsSync(path.join(home, ".fsf", "pairing.json")), true);
   const off = spawn("password", "--off");
   assert.equal(off.status, 0, off.stderr);
-  assert.equal(existsSync(path.join(home, ".ade", "pairing.json")), false);
+  assert.equal(existsSync(path.join(home, ".fsf", "pairing.json")), false);
   const misuse = spawn("doctor", "--off");
   assert.equal(misuse.status, 1);
-  assert.match(misuse.stderr, /ade password/);
+  assert.match(misuse.stderr, /fsf password/);
 });
 
 test("readSecret never echoes what is typed, handles backspace, and Ctrl-C cancels", async () => {

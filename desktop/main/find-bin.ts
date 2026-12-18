@@ -1,6 +1,6 @@
 // Find a command on PATH the way a shell would, without running a shell. On Windows,
 // PATH is `Path` (any case), entries are split on `;`, and a name without an extension
-// is tried with each PATHEXT extension (npm installs `ade.cmd`). Elsewhere a hit must be
+// is tried with each PATHEXT extension (npm installs `fsf.cmd`). Elsewhere a hit must be
 // an executable regular file.
 import { accessSync, constants, statSync } from "node:fs";
 import path from "node:path";

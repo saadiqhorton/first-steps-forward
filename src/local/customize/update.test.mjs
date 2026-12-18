@@ -1,7 +1,7 @@
-// Updates: a newer stock ADE is imported, kept changes are re-applied one by one
+// Updates: a newer stock FSF is imported, kept changes are re-applied one by one
 // (the agent resolves conflicts and failing checks), and the old build keeps
 // running until the user restarts. Real git and checks, scripted agent, stubbed
-// `npm ci`, no network. A folder named by ADE_SELF_STOCK_SOURCE stands in for the new release.
+// `npm ci`, no network. A folder named by FSF_SELF_STOCK_SOURCE stands in for the new release.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -9,7 +9,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from "n
 import path from "node:path";
 import { tempDir, git, makeStockRepo } from "./fixture.test-helper.mjs";
 
-const home = tempDir("ade-update-home-");
+const home = tempDir("fsf-update-home-");
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 
@@ -33,7 +33,7 @@ const write = (rel, text) => (dir) => {
 
 /** A fresh release of the stock fixture: its files at HEAD, a new version, then `edit`. */
 function release(root, version, edit) {
-  const dir = tempDir("ade-release-");
+  const dir = tempDir("fsf-release-");
   execFileSync("sh", ["-c", 'git -C "$1" archive HEAD | tar -x -C "$2"', "sh", root, dir]);
   const manifest = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
   writeFileSync(path.join(dir, "package.json"), JSON.stringify({ ...manifest, version }));
@@ -43,7 +43,7 @@ function release(root, version, edit) {
 
 /** A ready service with one kept change (a fourth line in src/feature.txt). */
 async function keptHarness({ scripts, launcher, keepLine = "four", dataDir, depsExtra } = {}) {
-  dataDir ??= tempDir("ade-update-data-");
+  dataDir ??= tempDir("fsf-update-data-");
   const root = makeStockRepo({ scripts });
   const env = {};
   const installs = [];
@@ -116,7 +116,7 @@ async function keptHarness({ scripts, launcher, keepLine = "four", dataDir, deps
   /** The agent for a re-apply session finishes its turn after `edit(dir)`. */
   const finishUpdateTurn = async (edit, index = 0) => {
     const live = await waitFor(
-      () => [...sessions.values()].filter((s) => s.projectId === "ade-self-update")[index],
+      () => [...sessions.values()].filter((s) => s.projectId === "fsf-self-update")[index],
       "an update session",
     );
     edit?.(service.paths.updateWork);
@@ -148,7 +148,7 @@ async function keptHarness({ scripts, launcher, keepLine = "four", dataDir, deps
     make,
     source,
     /** Agent sessions the update started (not the kept change's own). */
-    upStarted: () => started.filter((input) => input.projectId === "ade-self-update"),
+    upStarted: () => started.filter((input) => input.projectId === "fsf-self-update"),
   };
 }
 
@@ -161,10 +161,10 @@ test("versions compare numerically", () => {
 
 test("the same version is not an update, and stock source overrides are honoured", async () => {
   const h = await keptHarness();
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.2.3");
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.2.3");
   assert.deepEqual(await h.service.checkForUpdate(), { started: false, reason: "up to date" });
   assert.equal((await h.service.status()).update, null);
-  h.env.ADE_SELF_STOCK_SOURCE = path.join(home, "nowhere");
+  h.env.FSF_SELF_STOCK_SOURCE = path.join(home, "nowhere");
   assert.equal((await h.service.checkForUpdate()).started, false);
 });
 
@@ -173,7 +173,7 @@ test("a clean update applies kept changes onto the new stock, checks, and waits 
   const oldBuild = JSON.parse(
     readFileSync(path.join(h.service.paths.root, "current.json"), "utf8"),
   );
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0", write("src/other.txt", "new in 1.3.0\n"));
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0", write("src/other.txt", "new in 1.3.0\n"));
   const first = await h.service.checkForUpdate();
   assert.equal(first.started, true);
   assert.deepEqual(await h.service.checkForUpdate().then((r) => r.started), false, "no second run");
@@ -185,7 +185,8 @@ test("a clean update applies kept changes onto the new stock, checks, and waits 
   assert.ok(done.checks.every((c) => ["passed", "skipped"].includes(c.status)));
   await h.service.idle();
   const source = h.service.paths.source;
-  assert.equal(git(source, "log", "-1", "--format=%s", "stock"), "ADE 1.3.0");
+  assert.equal(git(source, "log", "-1", "--format=%s", "stock"), "FSF 1.3.0");
+  assert.equal(git(source, "log", "-1", "--format=%an <%ae>", "stock"), "FSF <fsf@localhost>");
   assert.equal(git(source, "rev-list", "--count", "stock..mine"), "1");
   assert.equal(
     readFileSync(path.join(source, "src", "feature.txt"), "utf8"),
@@ -204,7 +205,7 @@ test("a clean update applies kept changes onto the new stock, checks, and waits 
     status.switch.target,
   );
   assert.equal(
-    h.started.filter((s) => s.projectId === "ade-self-update").length,
+    h.started.filter((s) => s.projectId === "fsf-self-update").length,
     0,
     "no agent needed",
   );
@@ -217,9 +218,54 @@ test("a clean update applies kept changes onto the new stock, checks, and waits 
   assert.equal((await next.checkForUpdate()).reason, "up to date");
 });
 
+test("the copy's own commit reads FSF <version> with the FSF identity; an ADE commit is not it", async () => {
+  const h = await keptHarness();
+  const source = h.service.paths.source;
+  assert.equal(git(source, "log", "-1", "--format=%s", "stock"), "FSF 1.2.3");
+  assert.equal(git(source, "log", "-1", "--format=%an <%ae>", "stock"), "FSF <fsf@localhost>");
+
+  // With no saved version, the copy reads the commit line itself.
+  const stateFile = path.join(h.dataDir, "self", "state.json");
+  const saved = JSON.parse(readFileSync(stateFile, "utf8"));
+  writeFileSync(stateFile, JSON.stringify({ ...saved, stockVersion: null }));
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0");
+  const next = h.make();
+  await next.init();
+  assert.equal((await next.checkForUpdate()).started, true);
+  assert.equal((await next.status()).update.from, "1.2.3");
+  await next.stayOnCurrent();
+  await next.idle();
+
+  // A commit left behind by the old name is no longer the copy's version.
+  git(source, "checkout", "-q", "stock");
+  git(source, "commit", "-q", "--amend", "-m", "ADE 1.2.3");
+  git(source, "checkout", "-q", "mine");
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.4.0");
+  const stale = h.make();
+  await stale.init();
+  assert.deepEqual(await stale.checkForUpdate(), { started: false, reason: "up to date" });
+});
+
+test("stay wins over a check that is still reading the stock source", async () => {
+  const h = await keptHarness();
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0");
+  const checking = h.service.checkForUpdate();
+  // "Stay on the current version" arrives while that check is still reading the source.
+  await h.service.stayOnCurrent();
+  assert.equal((await checking).started, true, "the check did find the update");
+  await h.service.idle();
+  assert.equal((await h.service.status()).update, null, "the stay cleared it");
+  // Clearing the update must survive a restart too, not only this instance's memory.
+  const restarted = h.make();
+  await restarted.init();
+  await restarted.idle();
+  assert.equal((await restarted.status()).update, null, "nothing was left in flight in state.json");
+  assert.deepEqual(await restarted.checkForUpdate(), { started: false, reason: "staying" });
+});
+
 test("a conflict goes to the agent with the change's request; its resolution is kept", async () => {
   const h = await keptHarness();
-  h.env.ADE_SELF_STOCK_SOURCE = release(
+  h.env.FSF_SELF_STOCK_SOURCE = release(
     h.root,
     "1.3.0",
     write("src/feature.txt", "one\ntwo\nthree\nfour but different\n"),
@@ -232,14 +278,15 @@ test("a conflict goes to the agent with the change's request; its resolution is 
     ["applied"],
   );
   const [input] = h.upStarted();
-  assert.equal(input.projectId, "ade-self-update");
+  assert.equal(input.projectId, "fsf-self-update");
   assert.equal(input.permission, "build");
   assert.match(
     input.request,
-    /Re-apply this change to ADE 1\.3\.0: Add a fourth line\. Original request: Add a fourth line/,
+    /Re-apply this change to FSF 1\.3\.0: Add a fourth line\. Original request: Add a fourth line/,
   );
   assert.match(input.request, /src\/feature\.txt/);
-  assert.equal(h.appState.projects.find((p) => p.id === "ade-self-update").hidden, true);
+  assert.equal(h.appState.projects.find((p) => p.id === "fsf-self-update").hidden, true);
+  assert.equal(h.appState.projects.find((p) => p.id === "fsf-self-update").name, "FSF (update)");
   await h.service.idle();
   assert.equal(
     readFileSync(path.join(h.service.paths.source, "src", "feature.txt"), "utf8"),
@@ -249,7 +296,7 @@ test("a conflict goes to the agent with the change's request; its resolution is 
 
 /** A conflicting update whose first agent turns leave markers behind, until the change needs you. */
 async function stuckOnConflict(h) {
-  h.env.ADE_SELF_STOCK_SOURCE = release(
+  h.env.FSF_SELF_STOCK_SOURCE = release(
     h.root,
     "1.3.0",
     write("src/feature.txt", "one\ntwo\nthree\nfour but different\n"),
@@ -257,7 +304,7 @@ async function stuckOnConflict(h) {
   await h.service.checkForUpdate();
   await h.finishUpdateTurn();
   await waitFor(() => h.sent.length === 1, "the second attempt");
-  const live = [...h.sessions.values()].find((s) => s.projectId === "ade-self-update");
+  const live = [...h.sessions.values()].find((s) => s.projectId === "fsf-self-update");
   live.status = "ready";
   h.service.onTurnEnd(live);
   return (await h.reach("needs-you")).changes[0].id;
@@ -299,11 +346,11 @@ test("Retry with an agent and model starts a fresh session on them and records t
   assert.equal(second.model, "opus");
   // The attempt counter starts over, so the new agent gets all of its attempts.
   assert.equal((await h.update()).changes[0].status, "applying");
-  const live = [...h.sessions.values()].filter((s) => s.projectId === "ade-self-update").at(-1);
+  const live = [...h.sessions.values()].filter((s) => s.projectId === "fsf-self-update").at(-1);
   assert.equal(live.agentId, "claude");
 });
 
-test("Retry refuses an agent or model ADE cannot run, and changes nothing", async () => {
+test("Retry refuses an agent or model FSF cannot run, and changes nothing", async () => {
   const h = await keptHarness({ depsExtra: choices });
   const changeId = await stuckOnConflict(h);
   for (const [choice, message] of [
@@ -344,7 +391,7 @@ test("Retry shows the real error when the chosen agent cannot start", async () =
 
 test("two failed attempts need you; Retry starts the agent again, Update without it drops the change", async () => {
   const h = await keptHarness();
-  h.env.ADE_SELF_STOCK_SOURCE = release(
+  h.env.FSF_SELF_STOCK_SOURCE = release(
     h.root,
     "1.3.0",
     write("src/feature.txt", "one\ntwo\nthree\nfour but different\n"),
@@ -354,17 +401,17 @@ test("two failed attempts need you; Retry starts the agent again, Update without
   await h.finishUpdateTurn();
   await waitFor(() => h.sent.length === 1, "the second attempt");
   assert.match(h.sent[0].text, /still has conflict markers/);
-  assert.equal(h.sent[0].presentation.kind, "ade");
-  const live = [...h.sessions.values()].find((s) => s.projectId === "ade-self-update");
+  assert.equal(h.sent[0].presentation.kind, "fsf");
+  const live = [...h.sessions.values()].find((s) => s.projectId === "fsf-self-update");
   live.status = "ready";
   h.service.onTurnEnd(live);
   const stuck = await h.reach("needs-you");
   assert.equal(stuck.changes[0].status, "needs-you");
-  assert.match(stuck.changes[0].reason, /conflicts with ADE 1\.3\.0 in src\/feature\.txt/);
+  assert.match(stuck.changes[0].reason, /conflicts with FSF 1\.3\.0 in src\/feature\.txt/);
   assert.equal(h.upStarted().length, 1);
   assert.equal(
     git(h.service.paths.source, "log", "-1", "--format=%s", "stock"),
-    "ADE 1.2.3",
+    "FSF 1.2.3",
     "stock not moved yet",
   );
 
@@ -377,7 +424,7 @@ test("two failed attempts need you; Retry starts the agent again, Update without
   );
   assert.match(second.request, /Re-apply this change/);
   // It leaves the markers again (two turns), so the change needs you again; give up on it: skip.
-  const live2 = [...h.sessions.values()].filter((s) => s.projectId === "ade-self-update").at(-1);
+  const live2 = [...h.sessions.values()].filter((s) => s.projectId === "fsf-self-update").at(-1);
   for (const turns of [1, 2]) {
     if (turns === 2) await waitFor(() => h.sent.length === 2, "the second attempt");
     live2.status = "ready";
@@ -385,16 +432,18 @@ test("two failed attempts need you; Retry starts the agent again, Update without
   }
   await waitFor(async () => (await h.update())?.status === "needs-you", "needs you again");
   await h.service.skipUpdate(changeId);
-  const done = await h.reach("done");
-  assert.deepEqual(
-    done.changes.map((c) => c.status),
-    ["dropped"],
-  );
+  // Skip of the only kept change lands on stock: settleDone may clear `update`
+  // in the same tick as "done", so wait for finished-or-gone rather than that
+  // transient status.
+  await waitFor(async () => {
+    const now = await h.update();
+    return now === null || now.status === "done";
+  }, "update finished");
   await h.service.idle();
   const changes = (await h.service.status()).changes;
   assert.equal(changes[0].status, "removed");
-  assert.match(changes[0].reason, /Left out of the update to ADE 1\.3\.0/);
-  assert.equal(git(h.service.paths.source, "log", "-1", "--format=%s", "stock"), "ADE 1.3.0");
+  assert.match(changes[0].reason, /Left out of the update to FSF 1\.3\.0/);
+  assert.equal(git(h.service.paths.source, "log", "-1", "--format=%s", "stock"), "FSF 1.3.0");
   assert.equal(
     readFileSync(path.join(h.service.paths.source, "src", "feature.txt"), "utf8"),
     "one\ntwo\nthree\nfour but different\n",
@@ -405,7 +454,7 @@ test("a check that fails after a clean apply goes to the agent for the change it
   const h = await keptHarness();
   // 1.3.0 refuses a feature file with a fourth line; the kept change applies cleanly but breaks it.
   const script = `node -e "const t=require('fs').readFileSync('src/feature.txt','utf8');if(t.includes('four')){console.error('src/feature.txt has four lines');process.exit(1)}"`;
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
     const manifest = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
     manifest.scripts.test = script;
     writeFileSync(path.join(dir, "package.json"), JSON.stringify(manifest));
@@ -425,14 +474,14 @@ test("a check that fails after a clean apply goes to the agent for the change it
 
 test("changes survive successive updates and can then be removed", async () => {
   const h = await keptHarness({ launcher: () => ({ running: null, restart: () => {} }) });
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0");
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0");
   await h.service.checkForUpdate();
   await h.reach("done");
   await h.service.idle();
   const target = (await h.service.status()).switch.target;
   const next = h.make({ launcher: () => ({ running: target, restart: () => {} }) });
   await next.init();
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.4.0");
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.4.0");
   await next.checkForUpdate();
   await waitFor(async () => (await next.status()).update?.status === "done", "second update");
   await next.idle();
@@ -444,7 +493,7 @@ test("changes survive successive updates and can then be removed", async () => {
 
 test("a conflict during a multi-commit removal restores every reverted commit", async () => {
   const h = await keptHarness();
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
     const manifest = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
     manifest.scripts.test = `node -e "const f=require('fs');if(f.readFileSync('src/feature.txt','utf8').includes('four')&&!f.existsSync('fixed.txt'))process.exit(1)"`;
     writeFileSync(path.join(dir, "package.json"), JSON.stringify(manifest));
@@ -488,7 +537,7 @@ test("skipping one change then staying preserves its kept status", async () => {
   );
   await h.service.keep(second.id);
   await h.service.idle();
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
     write("src/feature.txt", "conflict\n")(dir);
     write("src/other.txt", "stock\n")(dir);
   });
@@ -508,7 +557,7 @@ test("skipping one change then staying preserves its kept status", async () => {
 
 test("checks that still fail after two attempts need you", async () => {
   const h = await keptHarness();
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
     const manifest = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
     manifest.scripts.lint = `node -e "console.error('src/feature.txt: always wrong');process.exit(1)"`;
     writeFileSync(path.join(dir, "package.json"), JSON.stringify(manifest));
@@ -519,32 +568,32 @@ test("checks that still fail after two attempts need you", async () => {
   live.status = "ready";
   h.service.onTurnEnd(live);
   const stuck = await h.reach("needs-you");
-  assert.match(stuck.changes[0].reason, /Lint did not pass on ADE 1\.3\.0/);
+  assert.match(stuck.changes[0].reason, /Lint did not pass on FSF 1\.3\.0/);
   assert.equal(h.upStarted().length, 1, "attempt two reused the session");
 });
 
 test("Stay on the current version abandons the attempt and does not nag again", async () => {
   const h = await keptHarness();
   const before = git(h.service.paths.source, "rev-parse", "mine");
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0", write("src/feature.txt", "other\n"));
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0", write("src/feature.txt", "other\n"));
   await h.service.checkForUpdate();
   await waitFor(() => h.upStarted().length === 1, "the agent");
   await h.service.stayOnCurrent();
   assert.equal((await h.service.status()).update, null);
   assert.equal(h.stopped.length, 1);
   assert.equal(git(h.service.paths.source, "rev-parse", "mine"), before);
-  assert.equal(git(h.service.paths.source, "log", "-1", "--format=%s", "stock"), "ADE 1.2.3");
+  assert.equal(git(h.service.paths.source, "log", "-1", "--format=%s", "stock"), "FSF 1.2.3");
   assert.ok(!existsSync(h.service.paths.updateWork));
   assert.equal((await h.service.checkForUpdate()).reason, "staying");
   // The next version is offered again.
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.4.0", write("src/other.txt", "x\n"));
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.4.0", write("src/other.txt", "x\n"));
   assert.equal((await h.service.checkForUpdate()).started, true);
   await h.service.idle();
 });
 
 test("an update waits while a change is in progress, and blocks new changes while it runs", async () => {
   const h = await keptHarness();
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0", write("src/feature.txt", "other\n"));
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0", write("src/feature.txt", "other\n"));
   await h.service.checkForUpdate();
   await assert.rejects(
     h.service.createChange({ request: "Something else", agentId: "codex" }),
@@ -552,13 +601,13 @@ test("an update waits while a change is in progress, and blocks new changes whil
   );
   await h.service.stayOnCurrent();
   const open = await h.service.createChange({ request: "Something else", agentId: "codex" });
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.5.0");
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.5.0");
   assert.match((await h.service.checkForUpdate()).reason, /change in progress/);
   await h.service.undo(open.id);
 });
 
 test("with no kept changes an update moves quietly to the new stock", async () => {
-  const dataDir = tempDir("ade-update-quiet-");
+  const dataDir = tempDir("fsf-update-quiet-");
   const root = makeStockRepo();
   const env = {};
   const run = async (bin, args, opts = {}) => {
@@ -580,7 +629,7 @@ test("with no kept changes an update moves quietly to the new stock", async () =
   await service.init();
   await service.startSetup();
   await service.idle();
-  env.ADE_SELF_STOCK_SOURCE = release(root, "1.3.0", write("src/other.txt", "x\n"));
+  env.FSF_SELF_STOCK_SOURCE = release(root, "1.3.0", write("src/other.txt", "x\n"));
   assert.equal((await service.checkForUpdate()).started, true);
   await service.idle();
   assert.equal((await service.status()).update, null);
@@ -595,7 +644,7 @@ test("with no kept changes an update moves quietly to the new stock", async () =
 test("a new version with different dependencies gets its own install, then the copy follows", async () => {
   const h = await keptHarness({ launcher: () => ({ running: null, restart: () => {} }) });
   const installsBefore = h.installs.length;
-  h.env.ADE_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
+  h.env.FSF_SELF_STOCK_SOURCE = release(h.root, "1.3.0", (dir) => {
     const manifest = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
     writeFileSync(
       path.join(dir, "package.json"),
@@ -638,14 +687,14 @@ test("a build links the copy's dependencies unless its change touched them", asy
 
 test("a version-only release keeps the dependency hash, a dependency change does not", async () => {
   const { hashDeps } = await import("./builds.mjs");
-  const pkg = (version, deps) => JSON.stringify({ name: "ade", version, dependencies: deps });
+  const pkg = (version, deps) => JSON.stringify({ name: "fsf", version, dependencies: deps });
   const lock = (version, deps) =>
     JSON.stringify({
-      name: "ade",
+      name: "fsf",
       version,
       lockfileVersion: 3,
       packages: {
-        "": { name: "ade", version, dependencies: deps },
+        "": { name: "fsf", version, dependencies: deps },
         "node_modules/ws": { version: "8.21.1" },
       },
     });

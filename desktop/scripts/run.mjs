@@ -44,7 +44,7 @@ if (useTestTmp) {
   const root = path.join(REPO, "test-tmp");
   mkdirSync(root, { recursive: true });
   tmp = mkdtempSync(path.join(root, "d"));
-  Object.assign(env, { TMPDIR: tmp, TMP: tmp, TEMP: tmp, ADE_DESKTOP_TEST_TMP: tmp });
+  Object.assign(env, { TMPDIR: tmp, TMP: tmp, TEMP: tmp, FSF_DESKTOP_TEST_TMP: tmp });
 }
 
 const child = spawn(command, rest, { stdio: "inherit", env, cwd: DESKTOP });

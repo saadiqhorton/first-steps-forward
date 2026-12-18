@@ -12,8 +12,8 @@ import {
   toolResultFields,
 } from "./acp-activity.mjs";
 import { runAcpTurn } from "./acp.mjs";
-import { currentActivity, formatSessionLogs } from "../lib/ade/formatLogs.mjs";
-import { groupActivityTurns } from "../lib/ade/activityTurns.mjs";
+import { currentActivity, formatSessionLogs } from "../lib/fsf/formatLogs.mjs";
+import { groupActivityTurns } from "../lib/fsf/activityTurns.mjs";
 
 const FAKE = fileURLToPath(new URL("./acp-fake-agent.test-helper.mjs", import.meta.url));
 
@@ -216,7 +216,7 @@ test("a late report corrects a result only when its diff says something differen
   assert.equal(late({ shown: {} }, [diff("same", "same")]), undefined);
 });
 
-/** A scripted ACP agent's tool calls, run through ADE's turn and then the Activity pane. */
+/** A scripted ACP agent's tool calls, run through FSF's turn and then the Activity pane. */
 async function activityOf(scenario) {
   const child = spawn(process.execPath, [FAKE], {
     stdio: ["pipe", "pipe", "pipe"],

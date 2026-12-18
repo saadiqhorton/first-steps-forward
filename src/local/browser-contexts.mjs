@@ -4,7 +4,7 @@
 // Owns the headless browser's Playwright resources. Persistent profiles each get their own
 // launchPersistentContext under `profilesDir`; isolated (incognito) contexts share one launched
 // browser. Playwright launches Chrome over a pipe, so no DevTools port is opened and Chrome exits
-// with ADE.
+// with FSF.
 import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -76,7 +76,7 @@ export function createBrowserContexts({
   onContextClose,
   launcher = chromium,
 }) {
-  const headed = env.ADE_BROWSER_HEADED === "1";
+  const headed = env.FSF_BROWSER_HEADED === "1";
   /** @type {Map<string, Promise<import("playwright-core").BrowserContext>>} */
   const contexts = new Map();
   /** @type {Map<string, Promise<void>>} */
@@ -119,7 +119,7 @@ export function createBrowserContexts({
             ]
           : []),
       ],
-      // Playwright mutes headless Chromium by default. The browser runs on the ADE host,
+      // Playwright mutes headless Chromium by default. The browser runs on the FSF host,
       // so removing that flag lets page audio play through that machine's audio devices.
       ignoreDefaultArgs: headed
         ? [

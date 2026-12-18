@@ -26,7 +26,7 @@ export function nativeProblem(): string | null {
     createRequire(import.meta.url).resolve(`${name}/sherpa-onnx.node`);
     return null;
   } catch {
-    return `Dictation isn't available in this build of ADE Desktop: its speech engine for ${platform} ${process.arch} is missing.`;
+    return `Dictation isn't available in this build of FSF Desktop: its speech engine for ${platform} ${process.arch} is missing.`;
   }
 }
 
@@ -51,9 +51,9 @@ export class SpeechService {
   constructor(opts: SpeechServiceOptions) {
     let manifest: ModelManifest = DEFAULT_MANIFEST;
     // E2E only: a tiny model served by a test server, so the download runs without the network.
-    const manifestFile = opts.e2e ? process.env["ADE_DESKTOP_SPEECH_MANIFEST"] : undefined;
+    const manifestFile = opts.e2e ? process.env["FSF_DESKTOP_SPEECH_MANIFEST"] : undefined;
     if (manifestFile) manifest = parseManifest(JSON.parse(readFileSync(manifestFile, "utf8")));
-    const useFake = opts.e2e && process.env["ADE_DESKTOP_SPEECH_ENGINE"] === "fake";
+    const useFake = opts.e2e && process.env["FSF_DESKTOP_SPEECH_ENGINE"] === "fake";
     this.fake = useFake ? new FakeEngine() : null;
 
     this.store = new ModelStore({
@@ -117,13 +117,13 @@ function forkWorker(workerPath: string, lib: string | undefined): ProcessLike {
     if (process.platform === "linux") env["LD_LIBRARY_PATH"] = lib;
     if (process.platform === "darwin") env["DYLD_LIBRARY_PATH"] = lib;
   }
-  const child = utilityProcess.fork(workerPath, [], { serviceName: "ADE speech", stdio: "pipe", env });
+  const child = utilityProcess.fork(workerPath, [], { serviceName: "FSF speech", stdio: "pipe", env });
   let tail = "";
   child.stderr?.on("data", (chunk: Buffer) => {
     tail = (tail + chunk.toString()).slice(-2000);
   });
   child.once("exit", (code) => {
-    if (code !== 0 && tail) console.error(`ade speech worker exited ${code}: ${tail.trim()}`);
+    if (code !== 0 && tail) console.error(`fsf speech worker exited ${code}: ${tail.trim()}`);
   });
   child.stdout?.on("data", () => undefined);
   return child as unknown as ProcessLike;

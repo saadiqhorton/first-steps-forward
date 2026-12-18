@@ -6,11 +6,12 @@
 // gets its own screencast from the browser session; frames are binary JPEG and
 // are acked to Chromium only after the viewer acks them. Project-level state
 // (nav, viewport, pointer, dialog, control) is shared by all viewers of a project.
-// It has no listener of its own: the server that serves ADE hands it the
-// /preview-stream upgrades (see handleUpgrade in ade-local.mjs).
+// It has no listener of its own: the server that serves FSF hands it the
+// /preview-stream upgrades (see handleUpgrade in fsf-local.mjs).
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { WebSocket, WebSocketServer } from "ws";
 import { browserScope } from "./browser-scope.mjs";
+import { handleStreamErrors } from "./peer-gone-errors.mjs";
 import {
   CLIENT_STREAM_MESSAGE_TYPES,
   DEFAULT_VIEWPORT,
@@ -570,8 +571,16 @@ export function createBrowserStreamServer({ hub, controls, originAllowed }) {
   }
 
   wss.on("connection", (ws, req) => {
-    // Errors end the socket through its close event, so there is nothing else to do here.
-    ws.on("error", () => {});
+    // Peer-gone write errors end the socket through close. Anything else force-closes.
+    handleStreamErrors(ws, {
+      onError: () => {
+        try {
+          ws.close(1011, "stream error");
+        } catch {
+          /* already closed */
+        }
+      },
+    });
     const rec = { ws, viewerId: null, room: null, unacked: [], stop: null, closed: false };
     ws.on("close", () => detach(rec));
     const attached = attach(rec, req).catch(() => false);

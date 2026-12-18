@@ -34,7 +34,7 @@ const workspaces = [];
 
 /** A throwaway project and home directory. Every test gets its own. */
 async function workspace() {
-  const base = await fs.mkdtemp(path.join(os.tmpdir(), "ade-skills-"));
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), "fsf-skills-"));
   const project = path.join(base, "project");
   const home = path.join(base, "home");
   await fs.mkdir(project, { recursive: true });
@@ -113,22 +113,22 @@ function crc32(buffer) {
   return (crc ^ -1) >>> 0;
 }
 
-test("ADE keeps its own folders and treats other clients' folders as read-only", async () => {
+test("FSF keeps its own folders and treats other clients' folders as read-only", async () => {
   const { project, home } = await workspace();
   const roots = skillRoots(project, home);
   assert.deepEqual(
     roots.map((root) => root.id),
-    ["ade-project", "ade-user", "detected-project", "detected-user"],
+    ["fsf-project", "fsf-user", "detected-project", "detected-user"],
   );
-  assert.equal(roots[0].paths[0], path.join(project, ".ade", "skills"));
-  assert.equal(roots[1].paths[0], path.join(home, ".ade", "skills"));
+  assert.equal(roots[0].paths[0], path.join(project, ".fsf", "skills"));
+  assert.equal(roots[1].paths[0], path.join(home, ".fsf", "skills"));
   assert.equal(roots[0].editable, true);
   assert.equal(roots[2].editable, false);
 });
 
-test("listing finds ADE skills, project skills and user skills", async () => {
+test("listing finds FSF skills, project skills and user skills", async () => {
   const { project, home } = await workspace();
-  await writeSkillFolder(path.join(project, ".ade", "skills"), "my-skill", {
+  await writeSkillFolder(path.join(project, ".fsf", "skills"), "my-skill", {
     "SKILL.md": SKILL_MD,
   });
   await writeSkillFolder(path.join(project, ".agents", "skills"), "found-skill", {
@@ -146,12 +146,12 @@ test("listing finds ADE skills, project skills and user skills", async () => {
   assert.equal(found.scope, "detected");
   const mine = skills.find((skill) => skill.name === "release-checklist");
   assert.equal(mine.editable, true);
-  assert.equal(mine.location, ".ade/skills/my-skill");
+  assert.equal(mine.location, ".fsf/skills/my-skill");
 });
 
 test("a skill lists its bundled files with the kind the format gives them", async () => {
   const { project, home } = await workspace();
-  await writeSkillFolder(path.join(project, ".ade", "skills"), "my-skill", {
+  await writeSkillFolder(path.join(project, ".fsf", "skills"), "my-skill", {
     "SKILL.md": SKILL_MD,
     "references/NOTE.md": "notes",
     "scripts/run.sh": "echo hi",
@@ -170,7 +170,7 @@ test("saving a skill writes SKILL.md and keeps the frontmatter in order", async 
   const skill = await saveSkill(
     project,
     {
-      rootId: "ade-project",
+      rootId: "fsf-project",
       name: "release-checklist",
       description: "Use this skill when a release is cut.",
       body: "## Steps\n\n1. Check the notes.\n",
@@ -180,7 +180,7 @@ test("saving a skill writes SKILL.md and keeps the frontmatter in order", async 
   );
   assert.equal(skill.name, "release-checklist");
   const written = await fs.readFile(
-    path.join(project, ".ade", "skills", "release-checklist", "SKILL.md"),
+    path.join(project, ".fsf", "skills", "release-checklist", "SKILL.md"),
     "utf8",
   );
   assert.match(written, /^---\nname: release-checklist\ndescription: Use this skill/);
@@ -191,12 +191,12 @@ test("saving a skill writes SKILL.md and keeps the frontmatter in order", async 
 test("a skill name that breaks the format rules is refused", async () => {
   const { project, home } = await workspace();
   await assert.rejects(
-    () => saveSkill(project, { rootId: "ade-project", name: "Bad Name", description: "x" }, home),
+    () => saveSkill(project, { rootId: "fsf-project", name: "Bad Name", description: "x" }, home),
     (error) => error instanceof SkillsError && error.status === 400,
   );
 });
 
-test("a detected skill is read-only until it is copied into ADE", async () => {
+test("a detected skill is read-only until it is copied into FSF", async () => {
   const { project, home } = await workspace();
   await writeSkillFolder(path.join(project, ".agents", "skills"), "found-skill", {
     "SKILL.md": SKILL_MD.replace("release-checklist", "found-skill"),
@@ -206,11 +206,11 @@ test("a detected skill is read-only until it is copied into ADE", async () => {
     (error) => error instanceof SkillsError && error.status === 400,
   );
 
-  const copied = await copySkill(project, "ade-project", "detected-project", "found-skill", home);
-  assert.equal(copied.scope, "ade");
+  const copied = await copySkill(project, "fsf-project", "detected-project", "found-skill", home);
+  assert.equal(copied.scope, "fsf");
   assert.equal(copied.editable, true);
   const inside = await fs.readFile(
-    path.join(project, ".ade", "skills", "found-skill", "SKILL.md"),
+    path.join(project, ".fsf", "skills", "found-skill", "SKILL.md"),
     "utf8",
   );
   assert.match(inside, /name: found-skill/);
@@ -218,16 +218,16 @@ test("a detected skill is read-only until it is copied into ADE", async () => {
 
 test("a bundled file can be written, created and removed", async () => {
   const { project, home } = await workspace();
-  await writeSkillFolder(path.join(project, ".ade", "skills"), "my-skill", {
+  await writeSkillFolder(path.join(project, ".fsf", "skills"), "my-skill", {
     "SKILL.md": SKILL_MD,
     "references/NOTE.md": "notes",
   });
-  const file = await readSkillFile(project, "ade-project", "my-skill", "references/NOTE.md", home);
+  const file = await readSkillFile(project, "fsf-project", "my-skill", "references/NOTE.md", home);
   assert.equal(file.content, "notes");
 
   const saved = await writeSkillFile(
     project,
-    "ade-project",
+    "fsf-project",
     "my-skill",
     "references/NOTE.md",
     "changed",
@@ -235,23 +235,23 @@ test("a bundled file can be written, created and removed", async () => {
     home,
   );
   assert.match(saved.version, /^[a-f0-9]{64}$/);
-  const after = await readSkillFile(project, "ade-project", "my-skill", "references/NOTE.md", home);
+  const after = await readSkillFile(project, "fsf-project", "my-skill", "references/NOTE.md", home);
   assert.equal(after.content, "changed");
 
-  await createSkillFile(project, "ade-project", "my-skill", "scripts/run.sh", home);
-  const created = await readSkillFile(project, "ade-project", "my-skill", "scripts/run.sh", home);
+  await createSkillFile(project, "fsf-project", "my-skill", "scripts/run.sh", home);
+  const created = await readSkillFile(project, "fsf-project", "my-skill", "scripts/run.sh", home);
   assert.equal(created.content, "");
 
-  await deleteSkillFile(project, "ade-project", "my-skill", "scripts/run.sh", home);
+  await deleteSkillFile(project, "fsf-project", "my-skill", "scripts/run.sh", home);
   await assert.rejects(
-    () => readSkillFile(project, "ade-project", "my-skill", "scripts/run.sh", home),
+    () => readSkillFile(project, "fsf-project", "my-skill", "scripts/run.sh", home),
     (error) => error instanceof SkillsError && error.status === 404,
   );
 });
 
 test("a stale version is refused so a file cannot be overwritten blindly", async () => {
   const { project, home } = await workspace();
-  await writeSkillFolder(path.join(project, ".ade", "skills"), "my-skill", {
+  await writeSkillFolder(path.join(project, ".fsf", "skills"), "my-skill", {
     "SKILL.md": SKILL_MD,
     "references/NOTE.md": "notes",
   });
@@ -259,7 +259,7 @@ test("a stale version is refused so a file cannot be overwritten blindly", async
     () =>
       writeSkillFile(
         project,
-        "ade-project",
+        "fsf-project",
         "my-skill",
         "references/NOTE.md",
         "changed",
@@ -272,11 +272,11 @@ test("a stale version is refused so a file cannot be overwritten blindly", async
 
 test("a file outside the skill folder cannot be reached", async () => {
   const { project, home } = await workspace();
-  await writeSkillFolder(path.join(project, ".ade", "skills"), "my-skill", {
+  await writeSkillFolder(path.join(project, ".fsf", "skills"), "my-skill", {
     "SKILL.md": SKILL_MD,
   });
   await assert.rejects(
-    () => readSkillFile(project, "ade-project", "my-skill", "../../secrets.txt", home),
+    () => readSkillFile(project, "fsf-project", "my-skill", "../../secrets.txt", home),
     (error) => error instanceof SkillsError && error.status === 400,
   );
 });
@@ -297,17 +297,17 @@ test("a zip package is read as the skills it holds", async () => {
   ]);
 });
 
-test("importing a package writes every file into ADE's own folder", async () => {
+test("importing a package writes every file into FSF's own folder", async () => {
   const { project, home } = await workspace();
   const bytes = await zipOf({
     "code-review/SKILL.md": `---\nname: code-review\ndescription: Review a diff.\n---\n\nBody\n`,
     "code-review/references/CHECKLIST.md": "checklist",
   });
-  const imported = await importPackage(project, { rootId: "ade-project", bytes }, home);
+  const imported = await importPackage(project, { rootId: "fsf-project", bytes }, home);
   assert.equal(imported.length, 1);
-  assert.equal(imported[0].scope, "ade");
+  assert.equal(imported[0].scope, "fsf");
   const written = await fs.readFile(
-    path.join(project, ".ade", "skills", "code-review", "references", "CHECKLIST.md"),
+    path.join(project, ".fsf", "skills", "code-review", "references", "CHECKLIST.md"),
     "utf8",
   );
   assert.equal(written, "checklist");
@@ -335,35 +335,35 @@ test("the optional frontmatter fields are written and read back", async () => {
   await saveSkill(
     project,
     {
-      rootId: "ade-project",
+      rootId: "fsf-project",
       name: "with-extras",
       description: "Use this skill when a skill carries extra frontmatter.",
       body: "## Steps\n",
       license: "CC-BY-4.0",
       compatibility: "Requires git and network access.",
       allowedTools: "Bash(git:*) Read",
-      metadata: { author: "ade" },
+      metadata: { author: "fsf" },
     },
     home,
   );
   const written = await fs.readFile(
-    path.join(project, ".ade", "skills", "with-extras", "SKILL.md"),
+    path.join(project, ".fsf", "skills", "with-extras", "SKILL.md"),
     "utf8",
   );
   assert.match(written, /license: CC-BY-4\.0/);
   assert.match(written, /compatibility: Requires git and network access\./);
   assert.match(written, /allowed-tools: "Bash\(git:\*\) Read"/);
-  assert.match(written, /metadata:\n {2}author: ade/);
+  assert.match(written, /metadata:\n {2}author: fsf/);
 
   const [skill] = await listSkills(project, home);
   assert.equal(skill.license, "CC-BY-4.0");
   assert.equal(skill.allowedTools, "Bash(git:*) Read");
-  assert.deepEqual(skill.metadata, { author: "ade" });
+  assert.deepEqual(skill.metadata, { author: "fsf" });
 });
 
-test("frontmatter ADE does not edit survives a save", async () => {
+test("frontmatter FSF does not edit survives a save", async () => {
   const { project, home } = await workspace();
-  await writeSkillFolder(path.join(project, ".ade", "skills"), "kept", {
+  await writeSkillFolder(path.join(project, ".fsf", "skills"), "kept", {
     "SKILL.md": `---
 name: kept
 description: Use this skill when a skill carries more frontmatter.
@@ -377,7 +377,7 @@ Body
   await saveSkill(
     project,
     {
-      rootId: "ade-project",
+      rootId: "fsf-project",
       folder: "kept",
       name: "kept",
       description: "Use this skill when a skill carries more frontmatter.",
@@ -386,7 +386,7 @@ Body
     home,
   );
   const written = await fs.readFile(
-    path.join(project, ".ade", "skills", "kept", "SKILL.md"),
+    path.join(project, ".fsf", "skills", "kept", "SKILL.md"),
     "utf8",
   );
   assert.match(written, /license: CC-BY-4\.0/);
@@ -407,10 +407,10 @@ test("a skill found in .claude/skills is still found and copied", async () => {
   const file = await readSkillFile(project, "detected-project", "unslop", "SKILL.md", home);
   assert.match(file.content, /name: unslop/);
 
-  const copied = await copySkill(project, "ade-project", "detected-project", "unslop", home);
-  assert.equal(copied.scope, "ade");
+  const copied = await copySkill(project, "fsf-project", "detected-project", "unslop", home);
+  assert.equal(copied.scope, "fsf");
   const inside = await fs.readFile(
-    path.join(project, ".ade", "skills", "unslop", "SKILL.md"),
+    path.join(project, ".fsf", "skills", "unslop", "SKILL.md"),
     "utf8",
   );
   assert.match(inside, /name: unslop/);
@@ -418,7 +418,7 @@ test("a skill found in .claude/skills is still found and copied", async () => {
 
 test("a listing marks text files, images and other binaries", async () => {
   const { project, home } = await workspace();
-  await writeSkillFolder(path.join(project, ".ade", "skills"), "mixed", {
+  await writeSkillFolder(path.join(project, ".fsf", "skills"), "mixed", {
     "SKILL.md": SKILL_MD,
     "references/NOTES.md": "notes",
     "scripts/run.mjs": "console.log(1)",
@@ -438,70 +438,70 @@ test("a listing marks text files, images and other binaries", async () => {
 test("a bundled binary can be served without pretending it is text", async () => {
   const { project, home } = await workspace();
   const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 1, 2, 3]);
-  const target = path.join(project, ".ade", "skills", "mixed", "references");
+  const target = path.join(project, ".fsf", "skills", "mixed", "references");
   await fs.mkdir(target, { recursive: true });
-  await fs.writeFile(path.join(project, ".ade", "skills", "mixed", "SKILL.md"), SKILL_MD);
+  await fs.writeFile(path.join(project, ".fsf", "skills", "mixed", "SKILL.md"), SKILL_MD);
   await fs.writeFile(path.join(target, "hero.png"), png);
 
-  const asset = await readSkillAsset(project, "ade-project", "mixed", "references/hero.png", home);
+  const asset = await readSkillAsset(project, "fsf-project", "mixed", "references/hero.png", home);
   assert.equal(asset.contentType, "image/png");
   assert.deepEqual(asset.bytes, png);
 
   // The text reader still refuses it, so the two paths cannot be confused.
   await assert.rejects(
-    () => readSkillFile(project, "ade-project", "mixed", "references/hero.png", home),
+    () => readSkillFile(project, "fsf-project", "mixed", "references/hero.png", home),
     (error) => error instanceof SkillsError && error.status === 415,
   );
 });
 
-test("copying a project skill into My ADE leaves the original in place", async () => {
+test("copying a project skill into My FSF leaves the original in place", async () => {
   const { project, home } = await workspace();
-  await writeSkillFolder(path.join(project, ".ade", "skills"), "shared", {
+  await writeSkillFolder(path.join(project, ".fsf", "skills"), "shared", {
     "SKILL.md": SKILL_MD.replace("release-checklist", "shared"),
     "references/N.md": "notes",
   });
 
-  const copied = await copySkill(project, "ade-user", "ade-project", "shared", home);
-  assert.equal(copied.scope, "ade");
-  assert.equal(copied.location, "~/.ade/skills/shared");
+  const copied = await copySkill(project, "fsf-user", "fsf-project", "shared", home);
+  assert.equal(copied.scope, "fsf");
+  assert.equal(copied.location, "~/.fsf/skills/shared");
   assert.equal(copied.files.length, 2);
 
   // Both copies exist: the project keeps its own.
   const projectCopy = await fs.readFile(
-    path.join(project, ".ade", "skills", "shared", "references", "N.md"),
+    path.join(project, ".fsf", "skills", "shared", "references", "N.md"),
     "utf8",
   );
   const userCopy = await fs.readFile(
-    path.join(home, ".ade", "skills", "shared", "references", "N.md"),
+    path.join(home, ".fsf", "skills", "shared", "references", "N.md"),
     "utf8",
   );
   assert.equal(projectCopy, "notes");
   assert.equal(userCopy, "notes");
 });
 
-test("moving a project skill into My ADE removes it from the project", async () => {
+test("moving a project skill into My FSF removes it from the project", async () => {
   const { project, home } = await workspace();
-  await writeSkillFolder(path.join(project, ".ade", "skills"), "shared", {
+  await writeSkillFolder(path.join(project, ".fsf", "skills"), "shared", {
     "SKILL.md": SKILL_MD.replace("release-checklist", "shared"),
   });
 
-  const moved = await moveSkill(project, "ade-user", "ade-project", "shared", home);
-  assert.equal(moved.location, "~/.ade/skills/shared");
+  const moved = await moveSkill(project, "fsf-user", "fsf-project", "shared", home);
+  assert.equal(moved.location, "~/.fsf/skills/shared");
   const names = (await listSkills(project, home)).map((skill) => skill.location);
-  assert.deepEqual(names, ["~/.ade/skills/shared"]);
+  assert.deepEqual(names, ["~/.fsf/skills/shared"]);
   await assert.rejects(
-    () => fs.access(path.join(project, ".ade", "skills", "shared")),
+    () => fs.access(path.join(project, ".fsf", "skills", "shared")),
     (error) => error.code === "ENOENT",
   );
 });
 
-test("moving a skill ADE only found is refused, so no other client loses files", async () => {
+test("moving a skill FSF only found is refused, so no other client loses files", async () => {
   const { project, home } = await workspace();
   await writeSkillFolder(path.join(project, ".claude", "skills"), "theirs", {
     "SKILL.md": SKILL_MD.replace("release-checklist", "theirs"),
   });
   await assert.rejects(
-    () => moveSkill(project, "ade-user", "detected-project", "theirs", home),
+    () => moveSkill(project, "fsf-user", "detected-project", "theirs", home),
     (error) => error instanceof SkillsError && error.status === 400,
   );
   // The original is untouched.
@@ -514,13 +514,13 @@ test("moving a skill ADE only found is refused, so no other client loses files",
 
 test("copying onto an existing skill says which folder already has it", async () => {
   const { project, home } = await workspace();
-  for (const root of [path.join(project, ".ade", "skills"), path.join(home, ".ade", "skills")]) {
+  for (const root of [path.join(project, ".fsf", "skills"), path.join(home, ".fsf", "skills")]) {
     await writeSkillFolder(root, "twice", {
       "SKILL.md": SKILL_MD.replace("release-checklist", "twice"),
     });
   }
   await assert.rejects(
-    () => copySkill(project, "ade-user", "ade-project", "twice", home),
+    () => copySkill(project, "fsf-user", "fsf-project", "twice", home),
     (error) =>
       error instanceof SkillsError && error.status === 409 && /already exists/.test(error.message),
   );

@@ -1,4 +1,4 @@
-// The ADE password step (workshop Option 2): opens inline under the address bar. The main
+// The FSF password step (workshop Option 2): opens inline under the address bar. The main
 // process owns the step (`ShellState.prompt`); this draws it and sends the password once.
 import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -13,13 +13,13 @@ export const NO_KEYRING_LINE = "This computer has no keyring, so you'll be asked
 function heading(p: PairingPrompt): string {
   if (p.reason === "revoked") return `${p.name} removed this device`;
   if (p.reason === "repair") return `Pair ${p.name} again`;
-  return `${p.name} needs the ADE password`;
+  return `${p.name} needs the FSF password`;
 }
 
 function lede(p: PairingPrompt): string {
-  if (p.reason === "revoked") return "Enter the ADE password to pair this device again.";
-  if (p.reason === "repair") return "Its old certificate and device key were forgotten. Enter the ADE password to pair with it as it is now.";
-  return "The owner sets it on that computer with `ade password`. You enter it once on this device.";
+  if (p.reason === "revoked") return "Enter the FSF password to pair this device again.";
+  if (p.reason === "repair") return "Its old certificate and device key were forgotten. Enter the FSF password to pair with it as it is now.";
+  return "The owner sets it on that computer with `fsf password`. You enter it once on this device.";
 }
 
 export function PasswordStep({ prompt, keyringWarning }: { prompt: PairingPrompt; keyringWarning: boolean }) {
@@ -57,7 +57,7 @@ export function PasswordStep({ prompt, keyringWarning }: { prompt: PairingPrompt
 
   return (
     <div className="panel pw-card" data-role="pw-card" onKeyDown={onKeyDown}>
-      <div className="pw" role="group" aria-label={`ADE password for ${prompt.name}`} data-role="pw">
+      <div className="pw" role="group" aria-label={`FSF password for ${prompt.name}`} data-role="pw">
         <div>
           <h3>{heading(prompt)}</h3>
           <p className="note pw-lede">
@@ -69,7 +69,7 @@ export function PasswordStep({ prompt, keyringWarning }: { prompt: PairingPrompt
         </p>
         <div className="field">
           <label className="f" htmlFor="pw-in">
-            ADE password
+            FSF password
           </label>
           <div className="pw-wrap">
             <input

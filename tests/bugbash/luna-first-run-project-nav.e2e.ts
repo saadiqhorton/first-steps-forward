@@ -32,7 +32,7 @@ test("project identity, file contents and main sections agree across screens", a
     ["files", "Explorer"],
     ["workflows", "Workflows"],
     ["skills", "Skills"],
-    ["processes", "ADE processes"],
+    ["processes", "FSF processes"],
   ] as const) {
     await app.open(`/p/${id}/${section}`);
     await screen.getByRole("heading", heading).waitFor();

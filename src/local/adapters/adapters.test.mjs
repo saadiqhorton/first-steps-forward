@@ -4,12 +4,29 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { claude } from "./claude.agent.mjs";
+import { execItem } from "./codex-app-server.mjs";
 import { codex } from "./codex.agent.mjs";
-import { opencode, parseOpencodeAuthJson, parseOpencodeAuthText } from "./opencode.agent.mjs";
+import {
+  opencode,
+  opencodeKeepLog,
+  parseOpencodeAuthJson,
+  parseOpencodeAuthText,
+} from "./opencode.agent.mjs";
 import { pi, piKeepLog } from "./pi.agent.mjs";
+import { describeAgent } from "./kit.mjs";
 import { acpComputerServers, computerMcpScript, computerPiExtension } from "./computer-tools.mjs";
 
 const session = { id: "session-id", agentSessionId: undefined };
+
+test("each harness advertises honest steer/queue delivery", () => {
+  assert.deepEqual(describeAgent(codex).delivery.steer, "native");
+  assert.deepEqual(describeAgent(opencode).delivery.steer, "native");
+  assert.deepEqual(describeAgent(pi).delivery.steer, "native");
+  assert.deepEqual(describeAgent(claude).delivery.steer, "native");
+  assert.equal(describeAgent(pi).delivery.queue, true);
+  assert.match(describeAgent(codex).delivery.steerNote, /app server/i);
+  assert.match(describeAgent(opencode).delivery.steerNote, /ACP/i);
+});
 
 test("Codex adapter uses its workspace-write sandbox and resumes the same thread", () => {
   const [bin, args] = codex.command({
@@ -34,6 +51,31 @@ test("Codex adapter uses its workspace-write sandbox and resumes the same thread
   assert.ok(resumed.includes("thread-1"));
   assert.ok(resumed.includes("Continue"));
   assert.ok(resumed.includes('sandbox_mode="workspace-write"'));
+  assert.deepEqual(
+    codex.parse(
+      JSON.stringify({
+        type: "item.completed",
+        item: { id: "r1", type: "reasoning", text: "Looking for the logout code" },
+      }),
+    ),
+    [{ type: "thinking", text: "Looking for the logout code" }],
+  );
+  assert.deepEqual(codex.parse("null"), []);
+  assert.deepEqual(codex.parse("{"), []);
+});
+
+test("Codex app-server logs clip command output instead of dumping it", () => {
+  const item = execItem({
+    id: "i1",
+    type: "commandExecution",
+    command: "cat src/a.ts",
+    aggregatedOutput: "export const secret = 1;\n".repeat(80),
+    exitCode: 0,
+    status: "completed",
+  });
+  assert.equal(item.aggregated_output.includes("\n"), false);
+  assert.ok(item.aggregated_output.length <= 201);
+  assert.ok(!item.aggregated_output.includes("secret = 1;\nexport"));
 });
 
 test("Codex runs in project folders that are not Git repositories, first turn and follow-ups", () => {
@@ -69,14 +111,52 @@ test("OpenCode adapter never opts into automatic permission approval", () => {
       { type: "text", text: "Real response" },
     ],
   );
+  const ocStream = {};
+  assert.deepEqual(
+    opencode.parse(JSON.stringify({ type: "text", part: { text: "Hel" } }), ocStream),
+    [{ type: "text", text: "Hel" }],
+  );
+  assert.deepEqual(
+    opencode.parse(JSON.stringify({ type: "text", part: { text: "lo" } }), ocStream),
+    [{ type: "text", text: "lo", continues: true }],
+  );
+  assert.deepEqual(opencode.parse("null"), []);
+  assert.deepEqual(opencode.parse('{"type":"text","part":{"text":{"nested":"x"}}}'), []);
   // `opencode run` rejects permission requests itself; the user is told.
   assert.deepEqual(opencode.stderr("permission requested: bash (rm -rf x); auto-rejecting"), [
     {
       type: "notice",
-      text: "OpenCode requested permission for bash (rm -rf x); its non-interactive CLI rejected the request. ADE did not approve or run that action.",
+      text: "OpenCode requested permission for bash (rm -rf x); its non-interactive CLI rejected the request. FSF did not approve or run that action.",
     },
   ]);
   assert.deepEqual(opencode.stderr("some other warning"), []);
+  assert.deepEqual(
+    opencode.parse(
+      JSON.stringify({
+        type: "text",
+        sessionID: "oc-1",
+        part: { type: "reasoning", text: "Considering the tests" },
+      }),
+    ),
+    [
+      { type: "conversation", id: "oc-1" },
+      { type: "thinking", text: "Considering the tests" },
+    ],
+  );
+  const ocTurn = {};
+  const reasoningLine = JSON.stringify({
+    type: "text",
+    part: { type: "reasoning", text: "Considering the tests" },
+  });
+  assert.equal(opencodeKeepLog(reasoningLine, ocTurn), true);
+  assert.equal(opencodeKeepLog(reasoningLine, ocTurn), false);
+  const textLine = JSON.stringify({ type: "text", part: { text: "Real response" } });
+  assert.equal(opencodeKeepLog(textLine, ocTurn), true);
+  assert.equal(opencodeKeepLog(textLine, ocTurn), false);
+  assert.equal(
+    opencodeKeepLog(JSON.stringify({ type: "tool_use", part: { tool: "bash" } }), ocTurn),
+    true,
+  );
 });
 
 test("OpenCode detection reads the 2.x JSON integration listing", async () => {
@@ -160,17 +240,39 @@ test("parseOpencodeAuthJson rejects streams that are not the 2.x shape", () => {
 
 test("Pi keeps tool steps in the activity log and drops streaming deltas", () => {
   const line = (event) => JSON.stringify(event);
+  const turn = {};
   // One message_update per token would fill the 500-line log and evict the
-  // tool call/result rows the Activity pane exists to show.
+  // tool call/result rows the Activity pane exists to show. The first thinking
+  // or text marker of a turn is kept so the live status still says Thinking
+  // when a provider skips thinking_start (as real Pi sessions do).
   assert.equal(
-    piKeepLog(line({ type: "message_update", assistantMessageEvent: { type: "text_delta" } })),
+    piKeepLog(
+      line({ type: "message_update", assistantMessageEvent: { type: "thinking_delta" } }),
+      turn,
+    ),
+    true,
+  );
+  assert.equal(
+    piKeepLog(
+      line({ type: "message_update", assistantMessageEvent: { type: "thinking_delta" } }),
+      turn,
+    ),
     false,
   );
   assert.equal(
-    piKeepLog(line({ type: "message_update", assistantMessageEvent: { type: "thinking_delta" } })),
+    piKeepLog(
+      line({ type: "message_update", assistantMessageEvent: { type: "text_delta" } }),
+      turn,
+    ),
+    true,
+  );
+  assert.equal(
+    piKeepLog(
+      line({ type: "message_update", assistantMessageEvent: { type: "text_delta" } }),
+      turn,
+    ),
     false,
   );
-  // The start of a block still names what Pi is doing in the live status line.
   assert.equal(
     piKeepLog(line({ type: "message_update", assistantMessageEvent: { type: "text_start" } })),
     true,
@@ -192,6 +294,30 @@ test("Pi keeps tool steps in the activity log and drops streaming deltas", () =>
   );
   assert.equal(piKeepLog("plain stderr-style text"), true);
   assert.equal(piKeepLog("{not json"), true);
+  // After tools, Pi starts another model turn. Starts stay in the log even
+  // when earlier deltas already set the flags; turn_start also resets them.
+  assert.equal(piKeepLog(line({ type: "turn_start" }), turn), true);
+  assert.equal(
+    piKeepLog(
+      line({ type: "message_update", assistantMessageEvent: { type: "thinking_start" } }),
+      turn,
+    ),
+    true,
+  );
+  assert.equal(
+    piKeepLog(
+      line({ type: "message_update", assistantMessageEvent: { type: "thinking_delta" } }),
+      turn,
+    ),
+    true,
+  );
+  assert.equal(
+    piKeepLog(
+      line({ type: "message_update", assistantMessageEvent: { type: "thinking_delta" } }),
+      turn,
+    ),
+    false,
+  );
 });
 
 test("Pi adapter restricts shell tools and parses actual JSON events", () => {
@@ -199,7 +325,7 @@ test("Pi adapter restricts shell tools and parses actual JSON events", () => {
     prompt: "Inspect",
     session,
     continuing: false,
-    dataDir: "/tmp/ade",
+    dataDir: "/tmp/fsf",
   });
   assert.equal(bin, "pi");
   // Extensions stay enabled so package-registered providers resolve, but the
@@ -219,7 +345,7 @@ test("Pi adapter restricts shell tools and parses actual JSON events", () => {
 });
 
 test("Pi reports only auth-check READY providers, not credential or catalog counts", async () => {
-  const home = mkdtempSync(path.join(os.tmpdir(), "ade-pi-auth-"));
+  const home = mkdtempSync(path.join(os.tmpdir(), "fsf-pi-auth-"));
   const previousHome = process.env.HOME;
   // os.homedir() reads USERPROFILE on Windows, not HOME.
   const previousProfile = process.env.USERPROFILE;
@@ -318,7 +444,7 @@ test("Pi reports only assistant messages, never the echoed user prompt", () => {
   );
 });
 
-test("Pi surfaces a settled failed turn so ADE does not report success", () => {
+test("Pi surfaces a settled failed turn so FSF does not report success", () => {
   // Print mode's JSON path exits 0 even when every retry failed, so the
   // adapter's agent_end event is the only failure signal.
   const failed = pi.parse(
@@ -364,7 +490,7 @@ test("Pi surfaces a settled failed turn so ADE does not report success", () => {
 });
 
 test("Pi does not label a configured but non-READY provider as signed in", async () => {
-  const home = mkdtempSync(path.join(os.tmpdir(), "ade-pi-auth-"));
+  const home = mkdtempSync(path.join(os.tmpdir(), "fsf-pi-auth-"));
   const previousHome = process.env.HOME;
   // os.homedir() reads USERPROFILE on Windows, not HOME.
   const previousProfile = process.env.USERPROFILE;
@@ -408,20 +534,20 @@ test("adapters omit the model flag entirely when no model is chosen", () => {
     prompt: "Go",
     session,
     continuing: false,
-    dataDir: "/tmp/ade",
+    dataDir: "/tmp/fsf",
     providers: ["opencode-go"],
   })[1];
   assert.ok(!piArgs.includes("--model"));
   // With exactly one ready provider it is pinned explicitly so Pi's own
   // default cannot resolve to an unauthenticated provider.
   assert.ok(piArgs.includes("--provider") && piArgs.includes("opencode-go"));
-  // With several ready providers ADE stays out of the way and lets Pi
+  // With several ready providers FSF stays out of the way and lets Pi
   // resolve its own default across the providers the user set up.
   const piMultiArgs = pi.command({
     prompt: "Go",
     session,
     continuing: false,
-    dataDir: "/tmp/ade",
+    dataDir: "/tmp/fsf",
     providers: ["opencode-go", "anthropic"],
   })[1];
   assert.ok(!piMultiArgs.includes("--provider"));
@@ -448,7 +574,7 @@ test("adapters pass the chosen model with each CLI's own flag spelling", () => {
     prompt: "Go",
     session,
     continuing: false,
-    dataDir: "/tmp/ade",
+    dataDir: "/tmp/fsf",
     providers: ["opencode-go"],
     model: "opencode-go/gpt-5.6-luna",
   })[1];
@@ -469,7 +595,7 @@ test("Codex resume carries the model flag and Pi drops --provider when a model i
     prompt: "Continue",
     session: { id: "s", agentSessionId: "pi-1" },
     continuing: true,
-    dataDir: "/tmp/ade",
+    dataDir: "/tmp/fsf",
     providers: ["opencode-go"],
     model: "opencode-go/gpt-5.6-luna",
   })[1];
@@ -496,20 +622,18 @@ test("adapters omit effort/speed/permission flags when options are absent (byte-
     "Go",
   ]);
   // `opencode run` has no --dir option (only `attach` does); the project comes
-  // from the process cwd ADE spawns the CLI in. Passing --dir made the CLI
+  // from the process cwd FSF spawns the CLI in. Passing --dir made the CLI
   // print usage and exit 1 without ever sending the prompt.
   assert.deepEqual(opencode.command(base)[1], ["run", "--format", "json", "Go"]);
-  assert.deepEqual(pi.command({ ...base, dataDir: "/tmp/ade", providers: ["opencode-go"] })[1], [
-    "-p",
+  assert.deepEqual(pi.command({ ...base, dataDir: "/tmp/fsf", providers: ["opencode-go"] })[1], [
     "--mode",
-    "json",
+    "rpc",
     "--tools",
     "read,edit,write,grep,find,ls",
     "--provider",
     "opencode-go",
     "--session",
-    "/tmp/ade/sessions/s.jsonl",
-    "Go",
+    "/tmp/fsf/sessions/s.jsonl",
   ]);
 });
 
@@ -746,15 +870,16 @@ test("adapters pass native attachment flags when provided", () => {
     prompt: "Look",
     session: { id: "s" },
     continuing: false,
-    dataDir: "/tmp/ade",
+    dataDir: "/tmp/fsf",
     providers: ["opencode-go"],
     attachments: [imageAttachment, fileAttachment],
   })[1];
-  const promptIndex = piArgs.indexOf("Look");
-  assert.ok(piArgs.includes("@/tmp/shot.png"));
-  assert.ok(piArgs.includes("@/tmp/notes.txt"));
-  assert.ok(piArgs.indexOf("@/tmp/shot.png") < promptIndex);
-  assert.ok(piArgs.indexOf("@/tmp/notes.txt") < promptIndex);
+  // RPC rejects @file argv; images go on the prompt/steer command, other files
+  // stay in the prompt text FSF already assembled.
+  assert.ok(!piArgs.includes("Look"));
+  assert.ok(!piArgs.includes("@/tmp/shot.png"));
+  assert.ok(!piArgs.includes("@/tmp/notes.txt"));
+  assert.equal(piArgs[piArgs.indexOf("--mode") + 1], "rpc");
 });
 
 test("Pi maps effort to --thinking and plan to a read-only tools allowlist", () => {
@@ -762,7 +887,7 @@ test("Pi maps effort to --thinking and plan to a read-only tools allowlist", () 
     prompt: "Review",
     session: { id: "s" },
     continuing: false,
-    dataDir: "/tmp/ade",
+    dataDir: "/tmp/fsf",
     providers: ["opencode-go"],
     model: "opencode-go/gpt-5.6-luna",
     effort: "high",
@@ -776,7 +901,7 @@ test("Pi maps effort to --thinking and plan to a read-only tools allowlist", () 
     prompt: "Edit",
     session: { id: "s" },
     continuing: false,
-    dataDir: "/tmp/ade",
+    dataDir: "/tmp/fsf",
     providers: ["opencode-go"],
     permission: "build",
   })[1];
@@ -785,7 +910,7 @@ test("Pi maps effort to --thinking and plan to a read-only tools allowlist", () 
 
 const computer = {
   node: "/usr/bin/node",
-  env: { ADE_API: "http://127.0.0.1:3000", ADE_PROJECT_ID: "p1" },
+  env: { FSF_API: "http://127.0.0.1:3000", FSF_PROJECT_ID: "p1" },
 };
 const mcpScript = computerMcpScript();
 const piExtension = computerPiExtension();
@@ -793,16 +918,16 @@ const piExtension = computerPiExtension();
 test("every agent gets the computer: Codex MCP overrides, OpenCode inline config, Pi extension", () => {
   const base = { projectPath: "/tmp/project", prompt: "Test it", session, continuing: false };
   const [, codexArgs, codexEnv] = codex.command({ ...base, computer });
-  assert.ok(codexArgs.includes('mcp_servers.ade_computer.command="/usr/bin/node"'));
-  assert.ok(codexArgs.includes(`mcp_servers.ade_computer.args=${JSON.stringify([mcpScript])}`));
+  assert.ok(codexArgs.includes('mcp_servers.fsf_computer.command="/usr/bin/node"'));
+  assert.ok(codexArgs.includes(`mcp_servers.fsf_computer.args=${JSON.stringify([mcpScript])}`));
   assert.ok(
     codexArgs.includes(
-      'mcp_servers.ade_computer.env={ADE_API="http://127.0.0.1:3000",ADE_PROJECT_ID="p1"}',
+      'mcp_servers.fsf_computer.env={FSF_API="http://127.0.0.1:3000",FSF_PROJECT_ID="p1"}',
     ),
   );
   // `codex exec` runs with approval policy "never", which denies MCP tools
-  // unless their server pre-approves them; only ADE's own server is approved.
-  assert.ok(codexArgs.includes('mcp_servers.ade_computer.default_tools_approval_mode="approve"'));
+  // unless their server pre-approves them; only FSF's own server is approved.
+  assert.ok(codexArgs.includes('mcp_servers.fsf_computer.default_tools_approval_mode="approve"'));
   assert.ok(!codexArgs.some((a) => a.startsWith("approval_policy")));
   assert.equal(codexArgs.at(-1), "Test it");
   assert.equal(codexEnv, undefined);
@@ -812,7 +937,7 @@ test("every agent gets the computer: Codex MCP overrides, OpenCode inline config
     session: { ...session, agentSessionId: "t1" },
     computer,
   })[1];
-  assert.ok(resumed.some((a) => a.startsWith("mcp_servers.ade_computer.command=")));
+  assert.ok(resumed.some((a) => a.startsWith("mcp_servers.fsf_computer.command=")));
   assert.equal(resumed.at(-2), "t1");
   // Overrides must precede Codex's greedy --image list and the prompt.
   const withImage = codex.command({
@@ -827,8 +952,8 @@ test("every agent gets the computer: Codex MCP overrides, OpenCode inline config
 
   const [, , openCodeEnv] = opencode.command({ ...base, computer });
   const config = JSON.parse(openCodeEnv.OPENCODE_CONFIG_CONTENT);
-  assert.deepEqual(config.mcp.ade_computer.command, [computer.node, mcpScript]);
-  assert.deepEqual(config.mcp.ade_computer.environment, computer.env);
+  assert.deepEqual(config.mcp.fsf_computer.command, [computer.node, mcpScript]);
+  assert.deepEqual(config.mcp.fsf_computer.environment, computer.env);
 
   const [, piArgs, piEnv] = pi.command({ ...base, dataDir: "/data", computer });
   assert.equal(piArgs[piArgs.indexOf("-e") + 1], piExtension);
@@ -863,7 +988,7 @@ test("connectors alone reach Codex, OpenCode and Pi without leaking a secret int
   const [, codexArgs, codexEnv] = codex.command(base);
   assert.ok(codexArgs.includes('mcp_servers.exa.url="https://mcp.exa.ai/mcp"'));
   assert.ok(!codexArgs.join("\n").includes("sk-argv-secret"));
-  assert.equal(codexEnv.ADE_MCP_EXA_0, "sk-argv-secret");
+  assert.equal(codexEnv.FSF_MCP_EXA_0, "sk-argv-secret");
 
   const [, openCodeArgs, openCodeEnv] = opencode.command(base);
   assert.ok(!openCodeArgs.join("\n").includes("sk-argv-secret"));
@@ -882,16 +1007,16 @@ test("connectors alone reach Codex, OpenCode and Pi without leaking a secret int
   // it the --tools allowlist silently drops every MCP tool.
   assert.equal(piArgs[piArgs.indexOf("--tools") + 1], "read,edit,write,grep,find,ls,mcp__exa__*");
   assert.ok(!piArgs.includes("--no-mcp"));
-  assert.equal(piEnv.ADE_MCP_EXA_0, "sk-argv-secret");
-  assert.deepEqual(JSON.parse(piEnv.ADE_CONNECTORS), [
-    { name: "exa", url: "https://mcp.exa.ai/mcp", headers: { "x-api-key": "${ADE_MCP_EXA_0}" } },
+  assert.equal(piEnv.FSF_MCP_EXA_0, "sk-argv-secret");
+  assert.deepEqual(JSON.parse(piEnv.FSF_CONNECTORS), [
+    { name: "exa", url: "https://mcp.exa.ai/mcp", headers: { "x-api-key": "${FSF_MCP_EXA_0}" } },
   ]);
-  assert.ok(!piEnv.ADE_CONNECTORS.includes("sk-argv-secret"));
+  assert.ok(!piEnv.FSF_CONNECTORS.includes("sk-argv-secret"));
 });
 
 test("without a computer context nothing extra is passed", () => {
   const base = { projectPath: "/tmp/project", prompt: "x", session, continuing: false };
-  assert.ok(!codex.command(base)[1].some((a) => a.includes("ade_computer")));
+  assert.ok(!codex.command(base)[1].some((a) => a.includes("fsf_computer")));
   assert.deepEqual(opencode.command(base)[2], {});
   const piArgs = pi.command({ ...base, dataDir: "/data" })[1];
   assert.ok(!piArgs.includes("-e"));
@@ -902,12 +1027,12 @@ test("Claude Code runs over ACP: the bridge drives the user's own claude", async
   assert.equal(claude.bin, "claude");
   assert.deepEqual(
     claude.command({
-      bridge: ["/usr/bin/node", ["/home/u/.ade/acp/claude-agent-acp-0.99.0/index.js"]],
+      bridge: ["/usr/bin/node", ["/home/u/.fsf/acp/claude-agent-acp-0.99.0/index.js"]],
       executable: "/home/u/.local/bin/claude",
     }),
     [
       "/usr/bin/node",
-      ["/home/u/.ade/acp/claude-agent-acp-0.99.0/index.js"],
+      ["/home/u/.fsf/acp/claude-agent-acp-0.99.0/index.js"],
       { CLAUDE_CODE_EXECUTABLE: "/home/u/.local/bin/claude" },
     ],
   );
@@ -944,10 +1069,10 @@ test("Claude Code runs over ACP: the bridge drives the user's own claude", async
   );
 });
 
-test("Claude pre-allows only ADE's own MCP server and enables bypass only when chosen", () => {
+test("Claude pre-allows only FSF's own MCP server and enables bypass only when chosen", () => {
   assert.deepEqual(claude.sessionMeta({ computer: true }), {
     claudeCode: {
-      options: { allowDangerouslySkipPermissions: false, allowedTools: ["mcp__ade_computer"] },
+      options: { allowDangerouslySkipPermissions: false, allowedTools: ["mcp__fsf_computer"] },
     },
   });
   assert.deepEqual(claude.sessionMeta({ computer: false }), {
@@ -976,17 +1101,17 @@ test("Claude pre-allows only ADE's own MCP server and enables bypass only when c
 test("ACP agents receive the agent computer as a stdio MCP server", () => {
   const computer = {
     node: "/usr/bin/node",
-    env: { ADE_API: "http://127.0.0.1:3000", ADE_PROJECT_ID: "p1" },
+    env: { FSF_API: "http://127.0.0.1:3000", FSF_PROJECT_ID: "p1" },
   };
   assert.deepEqual(claude.wireComputer(computer), {
     mcpServers: [
       {
-        name: "ade_computer",
+        name: "fsf_computer",
         command: "/usr/bin/node",
         args: [mcpScript],
         env: [
-          { name: "ADE_API", value: "http://127.0.0.1:3000" },
-          { name: "ADE_PROJECT_ID", value: "p1" },
+          { name: "FSF_API", value: "http://127.0.0.1:3000" },
+          { name: "FSF_PROJECT_ID", value: "p1" },
         ],
       },
     ],
@@ -1012,9 +1137,9 @@ test("every CLI adapter receives the one-turn workspace capability", () => {
     workspaceAssistant: capability,
   })[1];
   for (const name of [
-    "ade_workspace",
+    "fsf_workspace",
     "workspace-mcp.mjs",
-    "ADE_WORKSPACE_THREAD_ID",
+    "FSF_WORKSPACE_THREAD_ID",
     "turn-token",
   ])
     assert.ok(
@@ -1031,15 +1156,15 @@ test("every CLI adapter receives the one-turn workspace capability", () => {
     workspaceAssistant: capability,
   });
   const config = JSON.parse(opencodeEnv.OPENCODE_CONFIG_CONTENT);
-  assert.equal(config.mcp.ade_workspace.enabled, true);
-  assert.ok(config.mcp.ade_workspace.command[1].endsWith("workspace-mcp.mjs"));
-  assert.equal(config.mcp.ade_workspace.environment.ADE_WORKSPACE_TOOL_TOKEN, "turn-token");
+  assert.equal(config.mcp.fsf_workspace.enabled, true);
+  assert.ok(config.mcp.fsf_workspace.command[1].endsWith("workspace-mcp.mjs"));
+  assert.equal(config.mcp.fsf_workspace.environment.FSF_WORKSPACE_TOOL_TOKEN, "turn-token");
 
   const piArgs = pi.command({
     prompt: "Work",
     session,
     continuing: false,
-    dataDir: mkdtempSync(path.join(os.tmpdir(), "ade-pi-workspace-")),
+    dataDir: mkdtempSync(path.join(os.tmpdir(), "fsf-pi-workspace-")),
     computer: null,
     workspaceAssistant: capability,
   })[1];
@@ -1048,6 +1173,39 @@ test("every CLI adapter receives the one-turn workspace capability", () => {
   assert.ok(tools.includes("workspace_start_project"));
   // The capability is a capability, not a permission: the token names the thread.
   assert.equal(capability.threadId, "session-1");
+});
+
+test("Pi streams thinking_delta as reasoning, including when thinking_start never arrives", () => {
+  const turn = {};
+  const parse = (event) => pi.parse(JSON.stringify(event), turn);
+  assert.deepEqual(
+    parse({
+      type: "message_update",
+      assistantMessageEvent: { type: "thinking_delta", contentIndex: 0, delta: "Checking" },
+    }),
+    [{ type: "thinking", text: "Checking" }],
+  );
+  assert.deepEqual(
+    parse({
+      type: "message_update",
+      assistantMessageEvent: { type: "thinking_delta", contentIndex: 0, delta: " the config" },
+    }),
+    [{ type: "thinking", text: " the config", continues: true }],
+  );
+  assert.deepEqual(
+    parse({
+      type: "message_update",
+      assistantMessageEvent: { type: "error", error: "model_not_found" },
+    }),
+    [{ type: "error", text: "model_not_found" }],
+  );
+  assert.deepEqual(parse({ type: "agent_settled", aborted: true }), [
+    { type: "notice", text: "Pi aborted the turn before finishing." },
+  ]);
+  assert.deepEqual(pi.parse("{"), []);
+  assert.deepEqual(pi.parse("null"), []);
+  assert.deepEqual(pi.parse("not json"), []);
+  assert.deepEqual(pi.parse('{"type":"text","text":{"nested":"x"}}'), []);
 });
 
 test("Pi's reply streams piece by piece, and its final message is not repeated", () => {

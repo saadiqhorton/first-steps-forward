@@ -123,7 +123,7 @@ test.describe("Luna bug bash: add-project, workflow and skill forms", () => {
     await expect(card).toBeVisible();
     await filters.getByRole("button", "This project").tap();
     await expect(card).toBeVisible();
-    await filters.getByRole("button", "My ADE").tap();
+    await filters.getByRole("button", "My FSF").tap();
     await expect(screen.getByText("No skills match this search.")).toBeVisible();
     await filters.getByRole("button", "Found").tap();
     await expect(screen.getByText("No skills match this search.")).toBeVisible();

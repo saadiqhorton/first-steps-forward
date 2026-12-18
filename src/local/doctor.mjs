@@ -1,4 +1,4 @@
-// `ade doctor`: one line per thing ADE needs, so "why doesn't X work here" is answered without
+// `fsf doctor`: one line per thing FSF needs, so "why doesn't X work here" is answered without
 // starting the server. Reuses the same detection the UI's agent list and browser host run.
 import { constants, promises as fs } from "node:fs";
 import os from "node:os";
@@ -43,7 +43,7 @@ export function nodeSupported(version = process.versions.node) {
 export async function runDoctor({
   run = runCommand,
   loadTerminalModule = loadTerminal,
-  dataDir = path.join(os.homedir(), ".ade"),
+  dataDir = path.join(os.homedir(), ".fsf"),
   nodeVersion = process.versions.node,
   platform = process.platform,
   arch = process.arch,
@@ -56,14 +56,14 @@ export async function runDoctor({
   checks.push(
     nodeSupported(nodeVersion)
       ? check("ok", "node", `v${nodeVersion}`)
-      : check("fail", "node", `v${nodeVersion}; ADE needs Node ${MIN_NODE_MAJOR} or newer`),
+      : check("fail", "node", `v${nodeVersion}; FSF needs Node ${MIN_NODE_MAJOR} or newer`),
   );
 
   const git = await run("git", ["--version"], { timeout: 5000 });
   checks.push(
     git.code === 0
       ? check("ok", "git", git.stdout.trim())
-      : check("fail", "git", "not found on PATH; ADE needs Git to manage projects"),
+      : check("fail", "git", "not found on PATH; FSF needs Git to manage projects"),
   );
 
   for (const adapter of Object.values(adapters)) {
@@ -120,13 +120,13 @@ async function browserCheck({ dataDir, platform, arch, env, uid, run }) {
     ? check(
         "warn",
         label,
-        `${state}; blocked: ${blockers.join("; ")}. Fix: ade browser-setup (${SETUP_COMMAND} from a clone)`,
+        `${state}; blocked: ${blockers.join("; ")}. Fix: fsf browser-setup (${SETUP_COMMAND} from a clone)`,
       )
     : check("ok", label, state);
 }
 
 async function dataDirCheck(dataDir) {
-  // Checks without creating anything: the nearest existing ancestor decides whether ADE can create it.
+  // Checks without creating anything: the nearest existing ancestor decides whether FSF can create it.
   let dir = dataDir;
   for (;;) {
     try {

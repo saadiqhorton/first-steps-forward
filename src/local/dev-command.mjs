@@ -1,6 +1,6 @@
 // Agent-proposed dev commands (docs/adr/0005-agent-proposed-dev-commands.md). A project without
-// a package.json dev script can still get an ADE-managed dev server: the agent proposes one
-// program and its arguments, the user approves it once, and ADE runs it outside the agent's
+// a package.json dev script can still get an FSF-managed dev server: the agent proposes one
+// program and its arguments, the user approves it once, and FSF runs it outside the agent's
 // sandbox, as the user. Because of that, a command is checked strictly here and never reaches a
 // shell: it is split into argv by a small quote-aware splitter that refuses shell syntax, its
 // folder must resolve inside the project, and it runs with shell: false.
@@ -12,7 +12,7 @@ export const MAX_COMMAND_LENGTH = 500;
 const ONE_PROGRAM =
   "Pass one program and its arguments, like `pyxplain-ui` or `uvicorn app:app --port {port}`, and the folder it runs in as `cwd`.";
 
-/** A proposal ADE refuses, or an answer it can no longer take; `status` is the HTTP status. */
+/** A proposal FSF refuses, or an answer it can no longer take; `status` is the HTTP status. */
 export class DevCommandError extends Error {
   /** @param {string} message @param {number} [status] */
   constructor(message, status = 400) {
@@ -23,7 +23,7 @@ export class DevCommandError extends Error {
 
 const shellSyntax = (what) =>
   new DevCommandError(
-    `ADE runs dev commands without a shell, so ${what} cannot be used. ${ONE_PROGRAM}`,
+    `FSF runs dev commands without a shell, so ${what} cannot be used. ${ONE_PROGRAM}`,
   );
 const VARIABLE_START = /[({A-Za-z_]/;
 
@@ -58,7 +58,7 @@ export function splitCommand(command) {
         i += 1;
       } else if (ch === "`") throw shellSyntax("backticks");
       else if (ch === "$" && VARIABLE_START.test(next))
-        throw shellSyntax("`$` expansions (use {port} for the port ADE picks)");
+        throw shellSyntax("`$` expansions (use {port} for the port FSF picks)");
       else word += ch;
       continue;
     }
@@ -78,7 +78,7 @@ export function splitCommand(command) {
     else if (ch === "`") throw shellSyntax("backticks");
     else if (ch === "$" && VARIABLE_START.test(next))
       throw shellSyntax(
-        next === "(" ? "`$( )`" : "`$` expansions (use {port} for the port ADE picks)",
+        next === "(" ? "`$( )`" : "`$` expansions (use {port} for the port FSF picks)",
       );
     else word += ch;
   }
@@ -141,7 +141,7 @@ export async function resolveDevCommand(input, projectPath) {
     throw new DevCommandError(`\`command\` names no program. ${ONE_PROGRAM}`);
   if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(argv[0]))
     throw shellSyntax(
-      "a leading `NAME=value` assignment (ADE already sets PORT and HOST=127.0.0.1)",
+      "a leading `NAME=value` assignment (FSF already sets PORT and HOST=127.0.0.1)",
     );
   const cwd = normalizeCwd(input.cwd);
   const port = normalizePort(input.port);
@@ -179,7 +179,7 @@ const isDirectory = (candidate) =>
   );
 
 /**
- * Environment additions for an approved command, as for a package script whose framework ADE
+ * Environment additions for an approved command, as for a package script whose framework FSF
  * does not know: PORT and HOST=127.0.0.1. A virtualenv's scripts folder (`.venv/bin`, or
  * `.venv\Scripts` on Windows) in the command's folder or the project root goes first on PATH, so
  * a console script like `pyxplain-ui` is found without activating it.
@@ -203,7 +203,7 @@ export async function devCommandEnv({ dir, root, port }) {
 }
 
 /**
- * Strip pre-demux leftovers that mixed ADE's own question into ACP permission asks.
+ * Strip pre-demux leftovers that mixed FSF's own question into ACP permission asks.
  * @param {{ pendingPermissions?: any[] }} session
  */
 function dropLegacyDevCommandPermissions(session) {
@@ -215,7 +215,7 @@ function dropLegacyDevCommandPermissions(session) {
 /**
  * The questions "Run this dev command?" waiting on the user: at most one per project. A request
  * is attached to the session whose agent proposed it (`session.pendingDevCommand`, so the session
- * shows Needs you) or, when ADE does not know the session, to the project for the right pane
+ * shows Needs you) or, when FSF does not know the session, to the project for the right pane
  * (`project.pendingDevCommand`). It outlives the turn that asked, because the answer is about
  * the project; an identical proposal joins it, a different one replaces it. Kept in memory only:
  * after a restart the agent proposes again.
@@ -266,7 +266,7 @@ export function createDevCommandApprovals({ state, save, emit = () => {}, waitMs
      * Ask the user about `proposal`, or join the identical open request.
      * @param {{ id: string }} project
      * @param {{ command: string, cwd: string, port?: number }} proposal
-     * @param {unknown} sessionId the asking agent's ADE session, when it sent one
+     * @param {unknown} sessionId the asking agent's FSF session, when it sent one
      */
     ask(project, proposal, sessionId) {
       const current = pending.get(project.id);
@@ -324,7 +324,7 @@ export function createDevCommandApprovals({ state, save, emit = () => {}, waitMs
     async answer(project, requestId, allow) {
       const entry = pending.get(project.id);
       if (!entry || entry.request.id !== requestId)
-        throw new DevCommandError("ADE is no longer waiting for this answer.", 409);
+        throw new DevCommandError("FSF is no longer waiting for this answer.", 409);
       const { command, cwd, port } = entry.request;
       if (allow)
         project.devCommand = { command, cwd, ...(port ? { port } : {}), approvedAt: Date.now() };

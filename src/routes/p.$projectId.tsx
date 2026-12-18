@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Link, Outlet, createFileRoute } from "@tanstack/react-router";
-import { writeLastProject } from "@/lib/ade/navigation";
-import { useAde, useAdeState } from "@/lib/ade/store";
+import { writeLastProject } from "@/lib/fsf/navigation";
+import { useFsf, useFsfState } from "@/lib/fsf/store";
 
 export const Route = createFileRoute("/p/$projectId")({
   component: ProjectLayout,
@@ -9,8 +9,8 @@ export const Route = createFileRoute("/p/$projectId")({
 
 function ProjectLayout() {
   const { projectId } = Route.useParams();
-  const { selectProject } = useAde();
-  const state = useAdeState((state) => ({
+  const { selectProject } = useFsf();
+  const state = useFsfState((state) => ({
     projects: state.projects,
     activeProjectId: state.activeProjectId,
     hydrated: state.hydrated,

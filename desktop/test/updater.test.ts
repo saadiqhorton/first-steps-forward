@@ -190,9 +190,9 @@ test("an install that can't update ignores checks and says why; the setting stil
 });
 
 test("an override feed is handed to electron-updater; the bundled one is left alone", () => {
-  const generic: UpdateSource = { kind: "generic", url: "https://updates.example.test/ade/" };
+  const generic: UpdateSource = { kind: "generic", url: "https://updates.example.test/fsf/" };
   const a = make({ source: generic, overrideFeed: true });
-  assert.deepEqual(a.fake.feed, { provider: "generic", url: "https://updates.example.test/ade/" });
+  assert.deepEqual(a.fake.feed, { provider: "generic", url: "https://updates.example.test/fsf/" });
   const b = make({ source: GITHUB });
   assert.equal(b.fake.feed, null);
   assert.equal(feedOf({ kind: "none" }), null);
@@ -200,26 +200,26 @@ test("an override feed is handed to electron-updater; the bundled one is left al
 
 test("detectSupport: AppImage, Windows and signed macOS update; pacman, unsigned macOS and dev say how to update", () => {
   const d = (e: Partial<Parameters<typeof detectSupport>[0]> & { platform: string }) => detectSupport({ isPackaged: true, appImage: undefined, ...e });
-  assert.equal(d({ platform: "linux", appImage: "/x/ADE.AppImage" }).ok, true);
+  assert.equal(d({ platform: "linux", appImage: "/x/FSF-Desktop.AppImage" }).ok, true);
   assert.equal(d({ platform: "win32" }).ok, true);
   assert.equal(d({ platform: "darwin", macSigned: true }).ok, true);
   const pacman = d({ platform: "linux", hasPacman: true });
   assert.deepEqual(pacman, { ok: false, reason: "Installed with pacman: update with Omarchy's Update (or `yay -Syu`)." });
   const unsigned = d({ platform: "darwin", macSigned: false });
   assert.ok(!unsigned.ok && /isn't signed/.test(unsigned.reason));
-  const dev = d({ platform: "linux", isPackaged: false, appImage: "/x/ADE.AppImage" });
+  const dev = d({ platform: "linux", isPackaged: false, appImage: "/x/FSF-Desktop.AppImage" });
   assert.ok(!dev.ok && /git pull/.test(dev.reason));
 });
 
 test("codesign output: only a real identity counts as signed", () => {
-  assert.equal(parseCodesign("ADE.app: code object is not signed at all"), false);
-  assert.equal(parseCodesign("Identifier=dev.ade.desktop\nSignature=adhoc\nTeamIdentifier=not set"), false);
-  assert.equal(parseCodesign("Identifier=dev.ade.desktop\nAuthority=Developer ID Application: X (ABC)\nTeamIdentifier=ABC"), true);
+  assert.equal(parseCodesign("FSF Desktop.app: code object is not signed at all"), false);
+  assert.equal(parseCodesign("Identifier=dev.fsf.desktop\nSignature=adhoc\nTeamIdentifier=not set"), false);
+  assert.equal(parseCodesign("Identifier=dev.fsf.desktop\nAuthority=Developer ID Application: X (ABC)\nTeamIdentifier=ABC"), true);
 });
 
 test("update source: https feeds and github:owner/repo; plain http only when allowed; junk is no source", () => {
-  assert.deepEqual(parseOverride("https://updates.example.test/ade"), { kind: "generic", url: "https://updates.example.test/ade" });
-  assert.equal(parseOverride("http://updates.example.test/ade"), null);
+  assert.deepEqual(parseOverride("https://updates.example.test/fsf"), { kind: "generic", url: "https://updates.example.test/fsf" });
+  assert.equal(parseOverride("http://updates.example.test/fsf"), null);
   assert.deepEqual(parseOverride("http://127.0.0.1:9/x", true), { kind: "generic", url: "http://127.0.0.1:9/x" });
   assert.deepEqual(parseOverride("github:saadiqhorton/first-steps-forward"), GITHUB);
   for (const bad of ["", "ftp://x/y", "github:a", "github:a/b/c", "not a url", "file:///etc/passwd", "javascript:alert(1)"]) assert.equal(parseOverride(bad), null, bad);
@@ -227,11 +227,11 @@ test("update source: https feeds and github:owner/repo; plain http only when all
 
 test("the bundled app-update.yml: GitHub and generic feeds; a template placeholder is no source", () => {
   assert.deepEqual(parseBundledSource("provider: github\nowner: saadiqhorton\nrepo: first-steps-forward\nreleaseType: release\n"), GITHUB);
-  assert.deepEqual(parseBundledSource("provider: generic\nurl: 'https://updates.example.test/ade'\n"), { kind: "generic", url: "https://updates.example.test/ade" });
-  assert.deepEqual(parseBundledSource("provider: generic\nurl: https://updates.example.invalid/ade\n"), { kind: "none" });
+  assert.deepEqual(parseBundledSource("provider: generic\nurl: 'https://updates.example.test/fsf'\n"), { kind: "generic", url: "https://updates.example.test/fsf" });
+  assert.deepEqual(parseBundledSource("provider: generic\nurl: https://updates.example.invalid/fsf\n"), { kind: "none" });
   assert.deepEqual(parseBundledSource("provider: s3\nbucket: x\n"), { kind: "none" });
   assert.equal(sourceLabel(GITHUB), "GitHub Releases, saadiqhorton/first-steps-forward");
-  assert.equal(sourceLabel({ kind: "generic", url: "https://updates.example.test/ade" }), "updates.example.test");
+  assert.equal(sourceLabel({ kind: "generic", url: "https://updates.example.test/fsf" }), "updates.example.test");
 });
 
 test("release notes: arrays per version, HTML stripped, capped", () => {
@@ -242,15 +242,15 @@ test("release notes: arrays per version, HTML stripped, capped", () => {
 });
 
 test("the settings file: missing or garbage means on, off round-trips, and the source override is kept", () => {
-  const dir = mkdtempSync(path.join(process.env["ADE_DESKTOP_TEST_TMP"] ?? process.cwd(), "u"));
+  const dir = mkdtempSync(path.join(process.env["FSF_DESKTOP_TEST_TMP"] ?? process.cwd(), "u"));
   try {
     assert.equal(loadAutoUpdate(dir), true);
     writeFileSync(path.join(dir, "settings.json"), "{nope");
     assert.equal(loadAutoUpdate(dir), true);
-    writeFileSync(path.join(dir, "settings.json"), JSON.stringify({ updateSource: "https://updates.example.test/ade" }));
+    writeFileSync(path.join(dir, "settings.json"), JSON.stringify({ updateSource: "https://updates.example.test/fsf" }));
     saveAutoUpdate(dir, false);
     assert.equal(loadAutoUpdate(dir), false);
-    assert.equal(loadSettings(dir).updateSource, "https://updates.example.test/ade");
+    assert.equal(loadSettings(dir).updateSource, "https://updates.example.test/fsf");
     assert.equal(JSON.parse(readFileSync(path.join(dir, "settings.json"), "utf8")).autoUpdate, false);
     saveAutoUpdate(dir, true);
     assert.equal(loadAutoUpdate(dir), true);
@@ -260,7 +260,7 @@ test("the settings file: missing or garbage means on, off round-trips, and the s
 });
 
 test("a feed that isn't the built-in one is never contacted until its host is confirmed, once", async () => {
-  const generic: UpdateSource = { kind: "generic", url: "https://updates.example.test/ade/" };
+  const generic: UpdateSource = { kind: "generic", url: "https://updates.example.test/fsf/" };
   const a = make({ source: generic, overrideFeed: true, feedHost: foreignFeedHost(generic, true) as string });
   await a.u.start();
   await a.u.check();
@@ -293,7 +293,7 @@ test("download is refused while the feed is unconfirmed; a github override is co
 });
 
 test("confirmed feed hosts are saved beside the other settings and survive toggling auto-update", () => {
-  const dir = mkdtempSync(path.join(process.env["ADE_DESKTOP_TEST_TMP"] ?? process.cwd(), "u"));
+  const dir = mkdtempSync(path.join(process.env["FSF_DESKTOP_TEST_TMP"] ?? process.cwd(), "u"));
   try {
     saveConfirmedFeed(dir, "updates.example.test");
     saveConfirmedFeed(dir, "updates.example.test");
@@ -305,14 +305,14 @@ test("confirmed feed hosts are saved beside the other settings and survive toggl
   }
 });
 
-test("isPacmanInstall: the AUR package's marker file or /opt/ade-desktop, nothing else", () => {
-  const dir = mkdtempSync(path.join(process.env["ADE_DESKTOP_TEST_TMP"] ?? tmpdir(), "pk-"));
+test("isPacmanInstall: the AUR package's marker file or /opt/fsf-desktop, nothing else", () => {
+  const dir = mkdtempSync(path.join(process.env["FSF_DESKTOP_TEST_TMP"] ?? tmpdir(), "pk-"));
   try {
-    assert.equal(isPacmanInstall(dir, "/home/x/ADE.AppImage"), false);
-    assert.equal(isPacmanInstall(undefined, "/home/x/ade-desktop"), false);
+    assert.equal(isPacmanInstall(dir, "/home/x/FSF-Desktop.AppImage"), false);
+    assert.equal(isPacmanInstall(undefined, "/home/x/fsf-desktop"), false);
     writeFileSync(path.join(dir, "package-type"), "pacman\n");
-    assert.equal(isPacmanInstall(dir, "/home/x/ade-desktop"), true);
-    assert.equal(isPacmanInstall(undefined, "/opt/ade-desktop/ade-desktop"), true);
+    assert.equal(isPacmanInstall(dir, "/home/x/fsf-desktop"), true);
+    assert.equal(isPacmanInstall(undefined, "/opt/fsf-desktop/fsf-desktop"), true);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -331,11 +331,11 @@ test("restart to update prepares the relaunch first, and only when an update is 
 });
 
 test("prepareRelaunch: an AppImage run with --appimage-extract-and-run relaunches the same way; nothing else changes", () => {
-  const extracted = "/tmp/appimage_extracted_a090d390deac9092df93a9fbe051ed72/ade-desktop";
+  const extracted = "/tmp/appimage_extracted_a090d390deac9092df93a9fbe051ed72/fsf-desktop";
   for (const [execPath, platform, want] of [
     [extracted, "linux", "1"],
-    ["/tmp/.mount_ADE-DeXyZ12/ade-desktop", "linux", undefined],
-    ["/opt/ade-desktop/ade-desktop", "linux", undefined],
+    ["/tmp/.mount_FSF-DesXyZ12/fsf-desktop", "linux", undefined],
+    ["/opt/fsf-desktop/fsf-desktop", "linux", undefined],
     [extracted, "win32", undefined],
   ] as const) {
     const env: NodeJS.ProcessEnv = {};

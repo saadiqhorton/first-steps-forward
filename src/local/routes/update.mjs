@@ -1,5 +1,5 @@
 /**
- * `/api/update`: update ADE itself from npm. Host tools: ade-local.mjs lets only this machine
+ * `/api/update`: update FSF itself from npm. Host tools: fsf-local.mjs lets only this machine
  * or a paired device over TLS reach it (the shared token alone gets 403).
  *   GET  /api/update        what is installed, what is newer, and the update in progress
  *   POST /api/update/check  ask the npm registry now

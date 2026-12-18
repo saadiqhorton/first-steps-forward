@@ -1,14 +1,17 @@
-// `npm run package`: stages the publishable `@dezignerdrugz/ade` package in .pack/stage and runs
+// `npm run package`: stages the publishable `@dezignerdrugz/first-steps-forward` package in .pack/stage and runs
 // `npm pack` there. The repo's package.json is the Lovable/dev manifest (the whole React
 // toolchain), so the package gets its own: only what the Node server imports at runtime, pinned
 // to the versions package-lock.json resolved. It ships the SPA build, not the Nitro server bundle.
-import { spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
+import crossSpawn from "cross-spawn";
 import { promises as fs } from "node:fs";
 import { builtinModules } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { assertNoSecrets, stageSelfSource } from "./self-source.mjs";
+import { checkMainCiGreen, resolveHeadSha } from "./check-main-ci-green.mjs";
+import { releaseTarball, tarballDigest } from "./release-artifact.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const packDir = path.join(root, ".pack");
@@ -29,7 +32,7 @@ const PACKAGE_CONTENTS = [
   { from: "LICENSE" },
   { from: "THIRD_PARTY_NOTICES.md" },
 ];
-// ADE's own source, so Customize ADE can copy this exact version (see scripts/self-source.mjs).
+// FSF's own source, so Customize FSF can copy this exact version (see scripts/self-source.mjs).
 const SELF_SOURCE = "self-source";
 
 // node-pty@1.1.0 has no Linux prebuild, so installing it compiles C++ (python3, make, g++).
@@ -68,10 +71,15 @@ async function importedPackages(dir) {
     const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
     const add = (specifier) => {
       if (!specifier || !ts.isStringLiteralLike(specifier)) return;
-      if (!specifier.text.startsWith(".") && !path.isAbsolute(specifier.text)) {
-        const name = packageName(specifier.text);
-        if (!builtins.has(name)) found.add(name);
-      }
+      // Experimental Node builtins (node:sqlite) are not always in builtinModules.
+      if (
+        specifier.text.startsWith("node:") ||
+        specifier.text.startsWith(".") ||
+        path.isAbsolute(specifier.text)
+      )
+        return;
+      const name = packageName(specifier.text);
+      if (!builtins.has(name)) found.add(name);
     };
     const visit = (node) => {
       if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) add(node.moduleSpecifier);
@@ -90,7 +98,51 @@ async function importedPackages(dir) {
   return [...found].sort();
 }
 
+function assertReleaseSource(sha) {
+  const status = execFileSync("git", ["status", "--porcelain", "--untracked-files=normal"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (status || resolveHeadSha(root) !== sha) {
+    throw new Error("Packaging requires a clean checkout at the original HEAD.");
+  }
+}
+
+export function stagedManifest(rootManifest, dependencies, optionalDependencies) {
+  return {
+    name: "@dezignerdrugz/first-steps-forward",
+    version: rootManifest.version,
+    description:
+      "First Steps Forward (FSF): a local web UI that drives coding-agent CLIs (Codex, OpenCode, Pi, Claude Code) on your machine.",
+    license: "MIT",
+    repository: {
+      type: "git",
+      url: "git+https://github.com/saadiqhorton/first-steps-forward.git",
+    },
+    homepage: "https://github.com/saadiqhorton/first-steps-forward#readme",
+    bugs: { url: "https://github.com/saadiqhorton/first-steps-forward/issues" },
+    author: "Saadiq Horton",
+    type: "module",
+    bin: { fsf: "bin/fsf.mjs" },
+    engines: rootManifest.engines,
+    files: [...new Set(PACKAGE_CONTENTS.map(({ from, to = from }) => to)), SELF_SOURCE],
+    dependencies,
+    optionalDependencies,
+    publishConfig: { access: "public" },
+  };
+}
+
 async function main() {
+  const sha = resolveHeadSha(root);
+  assertReleaseSource(sha);
+  if (!(await checkMainCiGreen(sha)).ok) {
+    throw new Error("main-ci-green:check failed; refuse to package until main CI is green.");
+  }
+
+  const build = crossSpawn.sync("npm", ["run", "build"], { cwd: root, stdio: "inherit" });
+  if (build.status !== 0) throw build.error ?? new Error("npm run build failed");
+  assertReleaseSource(sha);
+
   const rootManifest = JSON.parse(await fs.readFile(rel("package.json"), "utf8"));
   const lock = JSON.parse(await fs.readFile(rel("package-lock.json"), "utf8"));
   const client = rel(".output", "public");
@@ -121,37 +173,29 @@ async function main() {
     else dependencies[name] = resolved;
   }
 
-  const manifest = {
-    name: "@dezignerdrugz/ade",
-    version: rootManifest.version,
-    description:
-      "ADE: a local web UI that drives coding-agent CLIs (Codex, OpenCode, Pi, Claude Code) on your machine.",
-    license: "MIT",
-    type: "module",
-    bin: { ade: "bin/ade.mjs" },
-    engines: rootManifest.engines,
-    files: [...new Set(PACKAGE_CONTENTS.map(({ from, to = from }) => to)), SELF_SOURCE],
-    dependencies,
-    optionalDependencies,
-    publishConfig: { access: "public" },
-  };
+  const manifest = stagedManifest(rootManifest, dependencies, optionalDependencies);
   await fs.writeFile(path.join(stage, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
   // After the import scan above: the source's own imports are not the server's dependencies.
   await stageSelfSource(root, path.join(stage, SELF_SOURCE));
 
   // --ignore-scripts: nothing in the staged tree needs a lifecycle script to pack.
-  const pack = spawnSync("npm", ["pack", "--ignore-scripts", "--pack-destination", packDir], {
+  const pack = crossSpawn.sync("npm", ["pack", "--ignore-scripts", "--pack-destination", packDir], {
     cwd: stage,
     stdio: "inherit",
     shell: false,
   });
   if (pack.status !== 0) throw new Error("npm pack failed");
-  const tarball = (await fs.readdir(packDir)).find((name) => name.endsWith(".tgz"));
-  console.log(`\nPackage: ${path.join(".pack", tarball)}`);
+  assertReleaseSource(sha);
+  const tarball = releaseTarball(root, rootManifest.version);
+  const sha256 = await tarballDigest(tarball);
+  await fs.writeFile(`${tarball}.json`, `${JSON.stringify({ sha, sha256 })}\n`);
+  console.log(`\nPackage: ${path.relative(root, tarball)}`);
 }
 
-main().catch((error) => {
-  console.error(error.message);
-  process.exit(1);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(error.message);
+    process.exit(1);
+  });
+}

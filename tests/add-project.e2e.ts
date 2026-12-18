@@ -28,6 +28,6 @@ test.describe("add project", () => {
     await screen.getByRole("button", `Add ${repo.name}`).tap();
     await app.open("/workspace");
 
-    await expect(screen.getByRole("link", new RegExp(repo.name))).toBeVisible();
+    await expect(screen.getByRole("link", new RegExp(repo.name)).first()).toBeVisible();
   });
 });

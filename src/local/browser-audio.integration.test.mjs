@@ -9,14 +9,14 @@ import { chromium } from "playwright-core";
 import { createBrowserHub } from "./browser-page.mjs";
 import { AUDIO_EXTENSION_ID } from "./browser-audio.mjs";
 
-const executablePath = process.env.ADE_TEST_CHROMIUM || "/usr/bin/chromium";
+const executablePath = process.env.FSF_TEST_CHROMIUM || "/usr/bin/chromium";
 const extensionPath = fileURLToPath(new URL("./browser-audio-extension", import.meta.url));
 
 test(
   "full Chromium controls actual per-tab audio without modifying page media",
   { skip: !existsSync(executablePath) },
   async (t) => {
-    const directory = await mkdtemp(path.join(os.tmpdir(), "ade-audio-test-"));
+    const directory = await mkdtemp(path.join(os.tmpdir(), "fsf-audio-test-"));
     const context = await chromium.launchPersistentContext(directory, {
       executablePath,
       headless: true,

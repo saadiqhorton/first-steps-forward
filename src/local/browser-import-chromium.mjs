@@ -6,6 +6,7 @@ import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { handleStreamErrors } from "./peer-gone-errors.mjs";
 
 function browserRoots() {
   const home = os.homedir();
@@ -162,7 +163,11 @@ function readProcess(program, args, input, { nativeHelper = false, raw = false }
         resolve(raw ? output : output.toString("utf8").replace(/\r?\n$/, ""));
       }
     });
-    child.stdin.on("error", () => {});
+    handleStreamErrors(child.stdin, {
+      onError: (error) => {
+        reject(error instanceof Error ? error : new Error(String(error)));
+      },
+    });
     child.stdin.end(input ?? "");
   });
 }
@@ -325,7 +330,7 @@ export async function readChromiumImport(sourceId) {
     throw new Error("Browser import requires Node 22.13 or newer.");
   }
   const keys = await chromiumKeys(source);
-  const temp = await fs.mkdtemp(path.join(os.tmpdir(), "ade-browser-import-"));
+  const temp = await fs.mkdtemp(path.join(os.tmpdir(), "fsf-browser-import-"));
   let original;
   let snapshot;
   try {

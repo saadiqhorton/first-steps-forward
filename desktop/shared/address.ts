@@ -1,9 +1,9 @@
 // Typed server addresses. A bare IP or host becomes http://<host>:<defaultPort>
-// (ADE's port, 3100); host:port and full http/https URLs are kept as typed. The
+// (FSF's port, 3100); host:port and full http/https URLs are kept as typed. The
 // sign-in link (`…/?token=…`, ADR 0004) is accepted: the token rides on the first
 // load only and never reaches `origin`, which is the only part that is saved.
 
-export const ADE_PORT = 3100;
+export const FSF_PORT = 3100;
 
 export type ParsedAddress = {
   ok: true;
@@ -22,13 +22,13 @@ export type AddressError = { ok: false; error: string };
 
 const EMPTY = "Type an address, like `192.168.1.40` or `studio-mac:3100`.";
 
-export function parseAddress(raw: string, defaultPort: number = ADE_PORT): ParsedAddress | AddressError {
+export function parseAddress(raw: string, defaultPort: number = FSF_PORT): ParsedAddress | AddressError {
   let text = String(raw ?? "").trim();
   if (!text) return { ok: false, error: EMPTY };
   if (/\s/.test(text)) return { ok: false, error: "An address can't contain spaces." };
   const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(text)?.[1]?.toLowerCase();
   if (scheme && scheme !== "http" && scheme !== "https")
-    return { ok: false, error: `ADE Desktop opens http and https addresses, not ${scheme}://.` };
+    return { ok: false, error: `FSF Desktop opens http and https addresses, not ${scheme}://.` };
   const explicitScheme = Boolean(scheme);
   if (!explicitScheme) {
     // A bare IPv6 literal (fe80::1) has several colons and no brackets: bracket it.
@@ -44,7 +44,7 @@ export function parseAddress(raw: string, defaultPort: number = ADE_PORT): Parse
     return { ok: false, error: `That doesn't look like an address. ${EMPTY}` };
   }
   if (url.username || url.password)
-    return { ok: false, error: "Leave out the user name and password; ADE signs you in itself." };
+    return { ok: false, error: "Leave out the user name and password; FSF signs you in itself." };
   if (!url.hostname) return { ok: false, error: EMPTY };
   if (!explicitScheme && !url.port) url.port = String(defaultPort);
   const origin = url.origin;
@@ -88,12 +88,12 @@ export function displayOf(origin: string): string {
 }
 
 /** The shell renderer's custom scheme, as `URL.protocol` reports it. */
-const SHELL_PROTOCOL = "ade-shell:";
+const SHELL_PROTOCOL = "fsf-shell:";
 
 /**
  * True when `url` is on exactly `origin` (scheme, host and port). Compared field by field:
  * `URL.origin` is the string "null" for opaque origins (file:, data:, and custom schemes such as
- * ade-shell:), so two different opaque URLs would otherwise look equal. Only the app's own
+ * fsf-shell:), so two different opaque URLs would otherwise look equal. Only the app's own
  * shell scheme with a non-empty host is compared that way (`protocol` + `host`).
  */
 export function sameOrigin(url: string, origin: string): boolean {

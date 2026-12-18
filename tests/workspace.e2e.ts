@@ -35,9 +35,9 @@ test.describe("workspace navigation", () => {
     await expect(browser).toHaveURL("/workspace/connectors");
   });
 
-  test("opens Customize ADE from the rail", async ({ screen, browser }) => {
-    await screen.getByRole("link", "Customize ADE").tap();
-    await screen.getByRole("heading", "Make ADE work the way you do").waitFor();
+  test("opens Customize FSF from the rail", async ({ screen, browser }) => {
+    await screen.getByRole("link", "Customize FSF").tap();
+    await screen.getByRole("heading", "Make FSF work the way you do").waitFor();
 
     await expect(browser).toHaveURL("/workspace/customize");
   });

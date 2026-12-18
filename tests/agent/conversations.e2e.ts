@@ -47,7 +47,7 @@ test.describe("Luna threads", () => {
   });
 });
 
-test.describe("customize ADE changes", () => {
+test.describe("Customize FSF changes", () => {
   test("opens a change started with the fake agent", async ({ app, screen, browser }) => {
     await app.open("/workspace/customize");
     await screen.getByRole("button", "Set up customization").tap();

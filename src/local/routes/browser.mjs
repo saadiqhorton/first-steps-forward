@@ -167,7 +167,7 @@ export async function browser(ctx) {
             "Access to the operating system key store was denied.",
             "Install secret-tool (provided by libsecret) and unlock your system keyring to import these cookies.",
             "Install Python 3 and libsecret, or install secret-tool, and unlock your system keyring to import these cookies.",
-            "Allow Full Disk Access for the app running ADE in macOS System Settings, then try again.",
+            "Allow Full Disk Access for the app running FSF in macOS System Settings, then try again.",
           ].includes(error?.message)
             ? error.message
             : "Could not import browser cookies. Check that the source profile is available and try again.",
@@ -331,7 +331,7 @@ export async function browser(ctx) {
     if (!project) return json(res, 404, { error: "Project not found." });
     if (req.method === "GET" && parts[3] === "local-servers" && parts.length === 4) {
       // Web servers already listening on this machine, as T3's preview empty state lists.
-      // ADE's own port is the request's; a project's managed dev server is listed separately.
+      // FSF's own port is the request's; a project's managed dev server is listed separately.
       const servers = await localServerDiscovery.scan([req.socket.localPort]);
       return json(res, 200, { servers });
     }

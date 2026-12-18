@@ -4,12 +4,12 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "nod
 import os from "node:os";
 import path from "node:path";
 
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-terminal-test-"));
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-terminal-test-"));
 const projectPath = path.join(home, "project");
-mkdirSync(path.join(home, ".ade"));
+mkdirSync(path.join(home, ".fsf"));
 mkdirSync(projectPath);
 writeFileSync(
-  path.join(home, ".ade", "workspace.json"),
+  path.join(home, ".fsf", "workspace.json"),
   JSON.stringify({
     projects: [
       {
@@ -29,9 +29,9 @@ writeFileSync(
 );
 process.env.HOME = home;
 // os.homedir() reads USERPROFILE on Windows, not HOME; without this the
-// tests would write into the real ~/.ade workspace.
+// tests would write into the real ~/.fsf workspace.
 process.env.USERPROFILE = home;
-const { handle, start } = await import("./ade-local.mjs");
+const { handle, start } = await import("./fsf-local.mjs");
 const { callApi } = await import("./api-request.test-helper.mjs");
 await start();
 
@@ -60,7 +60,7 @@ test("host terminal runs a real shell in the selected project and closes cleanly
     assert.equal((await call(`/api/terminal/${id}/resize`, { cols: 100, rows: 30 })).status, 200);
     assert.equal((await call(`/api/terminal/${id}/resize`, { cols: 0, rows: 30 })).status, 400);
     assert.equal(
-      (await call(`/api/terminal/${id}/input`, { data: 'printf "__ADE_PTY_TEST__%s\\n" "$PWD"\r' }))
+      (await call(`/api/terminal/${id}/input`, { data: 'printf "__FSF_PTY_TEST__%s\\n" "$PWD"\r' }))
         .status,
       200,
     );
@@ -68,7 +68,7 @@ test("host terminal runs a real shell in the selected project and closes cleanly
     let output = "";
     for (
       let attempt = 0;
-      attempt < 30 && !output.includes(`__ADE_PTY_TEST__${projectPath}`);
+      attempt < 30 && !output.includes(`__FSF_PTY_TEST__${projectPath}`);
       attempt++
     ) {
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -77,7 +77,7 @@ test("host terminal runs a real shell in the selected project and closes cleanly
       cursor = read.body.cursor;
       output += read.body.data;
     }
-    assert.ok(output.includes(`__ADE_PTY_TEST__${projectPath}`));
+    assert.ok(output.includes(`__FSF_PTY_TEST__${projectPath}`));
   } finally {
     assert.equal((await call(`/api/terminal/${id}/close`, {})).status, 200);
   }
@@ -148,7 +148,7 @@ test(
       assert.equal(
         (
           await call(`/api/terminal/${id}/input`, {
-            data: "nohup sleep 30 >/dev/null 2>&1 & echo __ADE_JOB__$!\r",
+            data: "nohup sleep 30 >/dev/null 2>&1 & echo __FSF_JOB__$!\r",
           })
         ).status,
         200,
@@ -158,7 +158,7 @@ test(
         await new Promise((resolve) => setTimeout(resolve, 25));
         const output = await call(`/api/terminal/${id}?cursor=${cursor}`);
         cursor = output.body.cursor;
-        jobPid = Number(output.body.data.match(/__ADE_JOB__(\d+)/)?.[1] || 0);
+        jobPid = Number(output.body.data.match(/__FSF_JOB__(\d+)/)?.[1] || 0);
       }
       assert.ok(jobPid && running(jobPid), "the background job started");
       assert.equal((await call(`/api/terminal/${id}/close`, {})).status, 200);
@@ -262,8 +262,8 @@ test("host terminal rejects non-loopback peers even when the API is otherwise ex
 });
 
 test("host terminal rejects private-LAN peers when no token gate is configured", async () => {
-  delete process.env.ADE_HOST;
-  delete process.env.ADE_TOKEN;
+  delete process.env.FSF_HOST;
+  delete process.env.FSF_TOKEN;
   // No Origin header, so only the peer/Host rule can refuse these.
   const lanCall = async (remoteAddress) => {
     const response = await callApi(handle, {
@@ -277,5 +277,5 @@ test("host terminal rejects private-LAN peers when no token gate is configured",
   assert.equal(await lanCall("127.0.0.1"), 403);
 });
 
-// On exit, not in test.after(): ADE's last workspace save can land after the tests end.
+// On exit, not in test.after(): FSF's last workspace save can land after the tests end.
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));

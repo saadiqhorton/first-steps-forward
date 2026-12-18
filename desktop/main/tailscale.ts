@@ -1,11 +1,11 @@
 // Tailscale discovery: find the CLI, read `tailscale status --json` (argv array, timeout,
-// never a shell), keep the online peers, and probe each for ADE. A missing, stopped or
+// never a shell), keep the online peers, and probe each for FSF. A missing, stopped or
 // unreadable Tailscale is "no peers", not an error: the On Tailscale group just stays hidden.
 import { execFile } from "node:child_process";
 import { accessSync, constants, statSync } from "node:fs";
 import { findOnPath, type FindOptions } from "./find-bin.ts";
 import { mapLimit } from "./pool.ts";
-import { probeAde, type ProbeFn } from "./probe.ts";
+import { probeFsf, type ProbeFn } from "./probe.ts";
 import type { DiscoveredServer } from "../shared/types.ts";
 import { displayOf } from "../shared/address.ts";
 
@@ -95,7 +95,7 @@ export type TailscaleOptions = {
   port?: number;
 };
 
-/** Origins to probe for one peer: its tailnet IP on ADE's port, and its https name (`tailscale serve`). */
+/** Origins to probe for one peer: its tailnet IP on FSF's port, and its https name (`tailscale serve`). */
 export function peerOrigins(peer: TailscalePeer, port: number): string[] {
   const host = peer.ip.includes(":") ? `[${peer.ip}]` : peer.ip;
   return [...(peer.dnsName ? [`https://${peer.dnsName}`] : []), `http://${host}:${port}`];
@@ -103,13 +103,13 @@ export function peerOrigins(peer: TailscalePeer, port: number): string[] {
 
 const peerKey = (p: TailscalePeer) => `${p.dnsName}|${p.ip}`;
 
-/** Find ADE on the tailnet. Quiet by design: any failure is an empty list. */
+/** Find FSF on the tailnet. Quiet by design: any failure is an empty list. */
 export async function scanTailscale({
   env = process.env,
   platform = process.platform,
   cli = resolveTailscaleCli({ env, platform }),
   run = runTailscaleStatus,
-  probe = probeAde,
+  probe = probeFsf,
   port = TAILSCALE_PORT,
 }: TailscaleOptions = {}): Promise<DiscoveredServer[]> {
   if (!cli) return [];
@@ -123,7 +123,7 @@ export async function scanTailscale({
   const jobs = peers.flatMap((peer) => peerOrigins(peer, port).map((origin) => ({ peer, origin })));
   const results = await mapLimit(jobs, TAILSCALE_CONCURRENCY, async ({ peer, origin }) => {
     const r = await probe(origin, { timeoutMs: TAILSCALE_PROBE_MS }).catch(() => null);
-    return r?.kind === "ade" ? { peer, origin, hello: r.hello } : null;
+    return r?.kind === "fsf" ? { peer, origin, hello: r.hello } : null;
   });
   // One entry per peer; its https name wins over the plain tailnet address (jobs list it first).
   const found = new Map<string, DiscoveredServer>();

@@ -76,7 +76,7 @@ const HEADER_NAME = /^[A-Za-z0-9-]{1,64}$/;
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 // A Codex stdio server gets its env through Codex's own environment, so these
 // must never be overridden by a connector.
-const RESERVED_ENV = /^(ADE_|CODEX_|LD_|DYLD_)|^(PATH|HOME|USERPROFILE|SHELL|NODE_OPTIONS)$/;
+const RESERVED_ENV = /^(FSF_|CODEX_|LD_|DYLD_)|^(PATH|HOME|USERPROFILE|SHELL|NODE_OPTIONS)$/;
 const MAX_ENTRIES = 30;
 
 export class ConnectorError extends Error {
@@ -96,7 +96,7 @@ export function deriveName(text, prefix = "mcp_") {
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
   if (!/^[a-z]/.test(name)) name = `${prefix}${name}`.replace(/_+$/, "");
-  if (name.startsWith("ade_")) name = `${prefix}${name}`;
+  if (name.startsWith("fsf_")) name = `${prefix}${name}`;
   return name.slice(0, 40).replace(/_+$/, "") || "mcp";
 }
 
@@ -114,8 +114,8 @@ function checkName(name, taken) {
     throw new ConnectorError(
       "The server name must start with a lowercase letter and use only lowercase letters, numbers and underscores (40 characters at most).",
     );
-  if (name.startsWith("ade_"))
-    throw new ConnectorError('Server names starting with "ade_" are reserved for ADE.');
+  if (name.startsWith("fsf_"))
+    throw new ConnectorError('Server names starting with "fsf_" are reserved for FSF.');
   if (taken.has(name)) throw new ConnectorError(`A connector named "${name}" already exists.`);
   return name;
 }
@@ -276,7 +276,7 @@ export function createConnectorStore({ dataDir, now = Date.now, id = randomUUID 
     try {
       data = JSON.parse(text);
     } catch {
-      throw new Error("connectors.json is not valid JSON; fix or remove it in ADE's data folder.");
+      throw new Error("connectors.json is not valid JSON; fix or remove it in FSF's data folder.");
     }
     return Array.isArray(data?.connectors) ? data.connectors : [];
   }
@@ -578,7 +578,7 @@ export async function testConnector(connector, { fetchImpl = fetch, timeoutMs = 
       params: {
         protocolVersion: PROTOCOL_VERSION,
         capabilities: {},
-        clientInfo: { name: "ade", version: "1" },
+        clientInfo: { name: "fsf", version: "1" },
       },
     });
     const initResult = await readRpc(init, 1);

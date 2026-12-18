@@ -6,14 +6,14 @@ import type { DiscoveredServer } from "../shared/types.ts";
 import type { ProbeResult } from "../main/probe.ts";
 
 const svc = (over: Partial<LanService> = {}): LanService => ({
-  key: "studio._ade._tcp.local",
+  key: "studio._fsf._tcp.local",
   name: "studio",
   host: "studio.local",
   port: 3100,
   addresses: ["192.168.1.40"],
   ...over,
 });
-const ade = (name: string, version = "0.1.17"): ProbeResult => ({ kind: "ade", title: "", hello: { name, version, pairing: false, tls: false } });
+const fsf = (name: string, version = "0.1.17"): ProbeResult => ({ kind: "fsf", title: "", hello: { name, version, pairing: false, tls: false } });
 const wait = (ms = 20) => new Promise((r) => setTimeout(r, ms));
 
 function setup(probe: (origin: string) => Promise<ProbeResult>, extra: Partial<ConstructorParameters<typeof Discovery>[0]> = {}) {
@@ -45,7 +45,7 @@ test("origins: IPv4 first, global IPv6 bracketed, link-local skipped, host as th
 });
 
 test("an mDNS hit is shown only once the hello confirms it", async () => {
-  const { lan, d } = setup(async (origin) => (origin.includes("192.168.1.40") ? ade("Studio Mac") : { kind: "not-ade", status: 200, title: "Printer" }));
+  const { lan, d } = setup(async (origin) => (origin.includes("192.168.1.40") ? fsf("Studio Mac") : { kind: "not-fsf", status: 200, title: "Printer" }));
   d.start();
   lan.up(svc());
   lan.up(svc({ key: "printer", name: "printer", addresses: ["192.168.1.77"] }));
@@ -55,7 +55,7 @@ test("an mDNS hit is shown only once the hello confirms it", async () => {
 });
 
 test("the next address is tried when the first doesn't answer; a withdrawn service disappears", async () => {
-  const { lan, d, changes } = setup(async (origin) => (origin.includes("10.0.0.5") ? ade("nas") : { kind: "unreachable", reason: "timeout" }));
+  const { lan, d, changes } = setup(async (origin) => (origin.includes("10.0.0.5") ? fsf("nas") : { kind: "unreachable", reason: "timeout" }));
   d.start();
   lan.up(svc({ key: "nas", name: "nas", addresses: ["192.168.9.9", "10.0.0.5"] }));
   await wait();
@@ -69,7 +69,7 @@ test("the next address is tried when the first doesn't answer; a withdrawn servi
 
 test("a hit that failed its first probe is retried by the next scan", async () => {
   let up = false;
-  const { lan, d } = setup(async () => (up ? ade("late") : { kind: "unreachable", reason: "timeout" }));
+  const { lan, d } = setup(async () => (up ? fsf("late") : { kind: "unreachable", reason: "timeout" }));
   d.start();
   lan.up(svc());
   await wait();
@@ -83,7 +83,7 @@ test("a hit that failed its first probe is retried by the next scan", async () =
 test("a server that stops answering drops after the stale window", async () => {
   let now = 0;
   let alive = true;
-  const { lan, d } = setup(async () => (alive ? ade("studio") : { kind: "unreachable", reason: "timeout" }), { now: () => now, staleMs: 60_000 });
+  const { lan, d } = setup(async () => (alive ? fsf("studio") : { kind: "unreachable", reason: "timeout" }), { now: () => now, staleMs: 60_000 });
   d.start();
   lan.up(svc());
   await wait();
@@ -100,7 +100,7 @@ test("a server that stops answering drops after the stale window", async () => {
 
 test("Tailscale results replace the group on each scan", async () => {
   let found: DiscoveredServer[] = [{ origin: "http://100.64.0.5:3100", name: "pi", version: "1", display: "100.64.0.5:3100" }];
-  const { d } = setup(async () => ade("x"), { tailscale: async () => found });
+  const { d } = setup(async () => fsf("x"), { tailscale: async () => found });
   d.start();
   await d.scan();
   assert.deepEqual(d.tailscale.map((s) => s.name), ["pi"]);
@@ -111,7 +111,7 @@ test("Tailscale results replace the group on each scan", async () => {
 });
 
 test("blocked multicast is logged once and nothing else happens", async () => {
-  const { lan, d, logs } = setup(async () => ade("x"));
+  const { lan, d, logs } = setup(async () => fsf("x"));
   d.start();
   lan.fail(new Error("addMembership EADDRNOTAVAIL"));
   lan.fail(new Error("again"));
@@ -122,7 +122,7 @@ test("blocked multicast is logged once and nothing else happens", async () => {
 });
 
 test("stop turns the browser off; start brings it back; nothing is scheduled while stopped", async () => {
-  const { lan, d } = setup(async () => ade("x"), { rescanMs: 20 });
+  const { lan, d } = setup(async () => fsf("x"), { rescanMs: 20 });
   assert.equal(lan.starts, 0);
   d.start();
   d.start(); // idempotent

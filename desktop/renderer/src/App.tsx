@@ -1,6 +1,6 @@
 // The shell: title bar, Server rail (workshop Option 6) and the main area, which shows
 // either the Address bar connect screen (Home and +) or the active server. The server's
-// own ADE is a WebContentsView the main process lays over the `.stage` element.
+// own FSF is a WebContentsView the main process lays over the `.stage` element.
 //
 // A WebContentsView always draws above this page, so when a shell menu, tooltip or
 // dialog has to draw over the server area, the shell swaps the view for a still image
@@ -11,6 +11,7 @@ import type { ServerInfo, ShellState } from "../../shared/types.ts";
 import { AboutPanel } from "./AboutPanel.tsx";
 import { AddressBar, menuKeys, type ConfirmRequest } from "./AddressBar.tsx";
 import { api } from "./api.ts";
+import { DESKTOP_NAME, DESKTOP_SHORT_NAME } from "../../shared/product-name.ts";
 import { ConfirmDialog, Rich, serverDot, serverStateText, Dot, type ConfirmSpec } from "./parts.tsx";
 
 const ICON = { className: "i", strokeWidth: 1.5 } as const;
@@ -231,20 +232,20 @@ export function App() {
         return byId(c.id)?.paired
           ? {
               title: `Forget this device for ${name}?`,
-              body: `ADE Desktop asks ${name} to remove this device, if it can reach it, then deletes this computer's device key and the certificate it pinned. To use ${name} again you'll need its ADE password.`,
+              body: `FSF Desktop asks ${name} to remove this device, if it can reach it, then deletes this computer's device key and the certificate it pinned. To use ${name} again you'll need its FSF password.`,
               ok: "Forget",
               danger: true,
             }
           : {
               title: `Forget this device for ${name}?`,
-              body: `ADE Desktop signs out of ${name} on this computer and clears what it stored for it. Next time, sign in with that ADE's sign-in link again. The server itself is not changed.`,
+              body: `FSF Desktop signs out of ${name} on this computer and clears what it stored for it. Next time, sign in with that server's sign-in link again. The server itself is not changed.`,
               ok: "Forget",
               danger: true,
             };
       case "repair":
         return {
           title: `Forget this device and pair ${name} again?`,
-          body: `${name}'s certificate is not the one this device paired with, so ADE Desktop can't ask it to remove this device. This deletes the device key and the pinned certificate here, then asks for the ADE password. Only continue if you expected the certificate to change.`,
+          body: `${name}'s certificate is not the one this device paired with, so FSF Desktop can't ask it to remove this device. This deletes the device key and the pinned certificate here, then asks for the FSF password. Only continue if you expected the certificate to change.`,
           ok: "Forget and pair again",
           danger: true,
         };
@@ -266,8 +267,8 @@ export function App() {
         };
       case "npx":
         return {
-          title: "Run ADE with npx?",
-          body: `\`ade\` isn't installed on this computer. ADE Desktop can run \`npx -y @dezignerdrugz/ade@latest --port ${st.local.port}\`, which downloads ADE from npm first. It keeps running when you quit ADE Desktop, so agents can finish.`,
+          title: "Run FSF with npx?",
+          body: `\`fsf\` isn't installed on this computer. FSF Desktop can run \`npx -y @dezignerdrugz/first-steps-forward@latest --port ${st.local.port}\`, which downloads FSF from npm first. It keeps running when you quit FSF Desktop, so agents can finish.`,
           ok: "Run with npx",
           danger: false,
         };
@@ -277,20 +278,20 @@ export function App() {
         if (c.working !== undefined)
           return {
             title: `${c.working} agent${c.working === 1 ? " is" : "s are"} working`,
-            body: `${doing} ADE on this computer now stops ${c.working === 1 ? "it" : "them"} mid-task.`,
+            body: `${doing} FSF on this computer now stops ${c.working === 1 ? "it" : "them"} mid-task.`,
             ok: `${verb} anyway`,
             danger: true,
           };
         return {
-          title: `${verb} ADE on this computer?`,
+          title: `${verb} FSF on this computer?`,
           body: "Agents that are working will stop.",
-          ok: `${verb} ADE`,
+          ok: `${verb} FSF`,
           danger: true,
         };
       }
     }
   };
-  /** Stop on "This computer" (and Restart ADE): agents working asks again before forcing. */
+  /** Stop on "This computer" (and Restart FSF): agents working asks again before forcing. */
   const stopLocal = async ({ force = false, then }: { force?: boolean; then?: "start" } = {}) => {
     const via = st.local.via;
     const res = await api.stopLocal(force);
@@ -301,12 +302,12 @@ export function App() {
     if (res.kind === "busy") return setConfirm({ kind: "stop-local", id: "local", working: res.working, ...(then ? { then } : {}) });
     setToast(res.message.replace(/`/g, ""));
   };
-  /** Update ADE on a server; an npx ADE on this computer is restarted, so working agents ask first. */
+  /** Update FSF on a server; an npx FSF on this computer is restarted, so working agents ask first. */
   const updateServer = async (id: string, force = false) => {
     const res = await api.updateServer(id, force);
     if (res && !res.ok && res.kind === "busy") setConfirm({ kind: "update-local", id, working: res.working });
   };
-  /** The Stop button and Restart ADE: one started here stops at once; any other asks first. */
+  /** The Stop button and Restart FSF: one started here stops at once; any other asks first. */
   const requestStopLocal = (then?: "start") => {
     if (st.local.owned) return void stopLocal(then ? { then } : {});
     setConfirm({ kind: "stop-local", id: "local", ...(then ? { then } : {}) });
@@ -385,7 +386,7 @@ export function App() {
 
   const homeActive = !active;
   const hasServers = rail.length > 0;
-  const titleText = active ? `${active.name} · ADE Desktop` : "ADE Desktop";
+  const titleText = active ? `${active.name} · ${DESKTOP_SHORT_NAME}` : DESKTOP_NAME;
 
   let stageBody: ReactNode = null;
   if (active) {
@@ -395,8 +396,8 @@ export function App() {
         <div className="reconn-card is-warn" role="alert" data-role="cert-changed">
           <h3>This isn't the server you paired with</h3>
           <p className="note">
-            Its certificate changed. ADE Desktop didn't open {active.name} and sent it nothing, not even the device key. If you
-            changed the certificate yourself, forget this device and pair again with the ADE password.
+            Its certificate changed. FSF Desktop didn't open {active.name} and sent it nothing, not even the device key. If you
+            changed the certificate yourself, forget this device and pair again with the FSF password.
           </p>
           <div className="row">
             <button type="button" className="btn-sm btn-danger" onClick={() => setConfirm({ kind: "repair", id: active.id })}>
@@ -588,8 +589,8 @@ export function App() {
                 title={hasServers ? "Add a server" : "Where to?"}
                 sub={
                   hasServers
-                    ? "Connect another ADE. Servers you've connected stay on the rail."
-                    : "Type an address, or start ADE on this computer."
+                    ? "Connect another FSF server. Servers you've connected stay on the rail."
+                    : "Type an address, or start FSF on this computer."
                 }
                 openSignal={openSignal}
                 autoOpen={addMode}
@@ -648,7 +649,7 @@ function ServerMenu({
       )}
       {v.connected && v.update?.available && (v.update.phase === "idle" || v.update.phase === "failed") && (
         <button type="button" className="m-mi" role="menuitem" data-role="menu-update" onClick={onUpdate}>
-          Update ADE on {v.name}
+          Update FSF on {v.name}
         </button>
       )}
       {!v.isLocal && (

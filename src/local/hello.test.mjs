@@ -4,16 +4,16 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-// A throwaway HOME before ade-local is imported, so no real ~/.ade is read or written.
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-hello-"));
+// A throwaway HOME before fsf-local is imported, so no real ~/.fsf is read or written.
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-hello-"));
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
-mkdirSync(path.join(home, ".ade"), { mode: 0o700 });
+mkdirSync(path.join(home, ".fsf"), { mode: 0o700 });
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 // Exposed mode with a token: the case where a remote peer is refused.
-process.env.ADE_HOST = "0.0.0.0";
-process.env.ADE_TOKEN = "hello-test-token";
-const { handle, start } = await import("./ade-local.mjs");
+process.env.FSF_HOST = "0.0.0.0";
+process.env.FSF_TOKEN = "hello-test-token";
+const { handle, start } = await import("./fsf-local.mjs");
 const { callApi } = await import("./api-request.test-helper.mjs");
 await start();
 
@@ -28,14 +28,16 @@ test("/api/hello returns exactly the discovery shape, with no token, from anothe
   const res = await get("/api/hello");
   assert.equal(res.status, 200);
   assert.equal(res.headers.get("cache-control"), "no-store");
-  assert.deepEqual(await res.json(), {
-    ade: true,
+  const body = await res.json();
+  assert.deepEqual(body, {
+    fsf: true,
     name: os.hostname(),
     version,
     pairing: false,
     tls: false,
     canShutdown: true,
   });
+  assert.equal("ade" in body, false, "the pre-rename ade field is gone, not aliased");
 });
 
 test("/api/hello is GET only", async () => {

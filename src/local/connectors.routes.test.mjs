@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 // The route reads only its own temp data folder, but keep HOME off the real one anyway.
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-connectors-home-"));
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-connectors-home-"));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 const { connectors } = await import("./routes/connectors.mjs");
@@ -43,7 +43,7 @@ function call(dataDir, method, parts, payload, extra = {}) {
 }
 
 test("CRUD over /api/connectors never returns a secret", async () => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "ade-connectors-routes-"));
+  const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-connectors-routes-"));
   const everything = [];
   try {
     const empty = await call(dir, "GET", ["connectors"]);
@@ -145,7 +145,7 @@ test("POST /test runs initialize, initialized and tools/list against a stub MCP 
     );
     res.end();
   });
-  const dir = mkdtempSync(path.join(os.tmpdir(), "ade-connectors-routes-"));
+  const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-connectors-routes-"));
   try {
     const added = await call(dir, "POST", ["connectors"], {
       label: "Stub",
@@ -173,7 +173,7 @@ test("POST /test reports the real reason for a 401 and never echoes the key", as
     res.writeHead(401, { "content-type": "text/plain" });
     res.end("denied for stub-secret");
   });
-  const dir = mkdtempSync(path.join(os.tmpdir(), "ade-connectors-routes-"));
+  const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-connectors-routes-"));
   try {
     const added = await call(dir, "POST", ["connectors"], {
       label: "Stub",
@@ -193,7 +193,7 @@ test("POST /test reports the real reason for a 401 and never echoes the key", as
 test("POST /test reports an unreachable server without throwing", async () => {
   const { server, url } = await stub(() => {});
   await new Promise((resolve) => server.close(resolve));
-  const dir = mkdtempSync(path.join(os.tmpdir(), "ade-connectors-routes-"));
+  const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-connectors-routes-"));
   try {
     const added = await call(dir, "POST", ["connectors"], {
       label: "Down",

@@ -1,14 +1,14 @@
-// Local-network discovery: under `ade --remote`, ADE announces `_ade._tcp` so ADE Desktop can list
-// it. The announcement is only a hint; the desktop confirms every hit with `GET /api/hello`. A
-// loopback-only ADE never calls this, and a failure here (no multicast, a firewall) is logged once
-// and never stops ADE.
+// Local-network discovery: under `fsf --remote`, FSF announces `_fsf._tcp` so First Steps
+// Forward Desktop can list it. The announcement is only a hint; the desktop confirms every hit
+// with `GET /api/hello`. A loopback-only FSF never calls this, and a failure here (no multicast,
+// a firewall) is logged once and never stops FSF.
 import os from "node:os";
 
-/** The mDNS service type, written `_ade._tcp` on the wire. */
-export const SERVICE_TYPE = "ade";
+/** The mDNS service type, written `_fsf._tcp` on the wire. */
+export const SERVICE_TYPE = "fsf";
 
 /**
- * Announces ADE on the local network. Resolves to a handle whose `stop()` withdraws the
+ * Announces FSF on the local network. Resolves to a handle whose `stop()` withdraws the
  * announcement (sending goodbye packets) and never rejects; on failure it logs once and resolves
  * to a handle whose `stop()` does nothing.
  * @param {{
@@ -20,7 +20,7 @@ export const SERVICE_TYPE = "ade";
  * }} options  `getResponder` is injectable for tests; by default it loads @homebridge/ciao.
  * @returns {Promise<{ advertised: boolean, stop: () => Promise<void> }>}
  */
-export async function advertiseAde({
+export async function advertiseFsf({
   port,
   version,
   name = os.hostname(),
@@ -48,7 +48,7 @@ export async function advertiseAde({
           .catch(() => {})),
     };
   } catch (error) {
-    log(`ADE could not announce itself on the local network: ${error?.message ?? error}`);
+    log(`FSF could not announce itself on the local network: ${error?.message ?? error}`);
     await Promise.resolve(responder?.shutdown()).catch(() => {});
     return { advertised: false, stop: async () => {} };
   }

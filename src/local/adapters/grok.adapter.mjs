@@ -1,9 +1,11 @@
 // Grok Build speaks ACP itself; no bridge or shell is needed. This module is
-// kept out of automatic registration until ADE supports Grok's ACP model
+// kept out of automatic registration until FSF supports Grok's ACP model
 // dialect (its model list is in initialize._meta.modelState).
 import { defineAcpAgent } from "./kit.mjs";
+import { npmHarnessCommand } from "../harness.mjs";
 import { acpComputerServers } from "./computer-tools.mjs";
 import { MODEL_ID } from "../models.mjs";
+import { STEER_NATIVE } from "../harness-delivery.mjs";
 
 // Grok's public source prints these exact banners in `grok models`:
 // https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-pager/src/models.rs
@@ -35,6 +37,9 @@ const agent = defineAcpAgent({
   short: "Grok",
   bin: "grok",
   order: 3,
+  steer: STEER_NATIVE,
+  steerNote:
+    "Grok injects this into the current turn when its ACP path advertises steering. Otherwise FSF stops the turn and sends your message next.",
   signIn: {
     note: "Grok Build signs in through its own browser or device flow. Credentials stay with Grok.",
     command: "grok login",
@@ -43,18 +48,18 @@ const agent = defineAcpAgent({
   },
   harness: {
     pkg: "@xai-official/grok",
-    install: ["npm", ["install", "-g", "@xai-official/grok"]],
-    update: ["npm", ["install", "-g", "@xai-official/grok@latest"]],
+    install: npmHarnessCommand("@xai-official/grok"),
+    update: npmHarnessCommand("@xai-official/grok", { latest: true }),
     selfUpdates: true,
   },
   permissionNotes: {
-    build: "Grok runs with its configured permissions and asks about actions in ADE.",
-    plan: "Grok plans without making changes; ADE declines edit and command requests.",
+    build: "Grok runs with its configured permissions and asks about actions in FSF.",
+    plan: "Grok plans without making changes; FSF declines edit and command requests.",
   },
   authMethod: "Grok account or xAI API key",
-  authNote: "Grok uses its own sign-in or XAI_API_KEY. ADE does not collect credentials.",
+  authNote: "Grok uses its own sign-in or XAI_API_KEY. FSF does not collect credentials.",
   installHint: "Install Grok Build from https://docs.x.ai/build/overview",
-  tools: "Grok Build tools and ADE's agent computer tools",
+  tools: "Grok Build tools and FSF's agent computer tools",
   modes: { build: ["default"], plan: ["plan"] },
   // Grok supports session/set_mode but does not consistently advertise modes.
   // A rejected call aborts the turn before the prompt.

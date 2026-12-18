@@ -1,6 +1,6 @@
-// Stopping an ADE this app did not start and that is too old to have POST /api/shutdown: find the
-// process listening on the local port, make sure it is ADE (node running ADE's start script or
-// `ade` bin), and only then ask it to stop, forcefully after a timeout. Anything else on the port
+// Stopping an FSF this app did not start and that is too old to have POST /api/shutdown: find the
+// process listening on the local port, make sure it is FSF (node running FSF's start script or
+// `fsf` bin), and only then ask it to stop, forcefully after a timeout. Anything else on the port
 // is left alone and named in the error. Every command is an argv array, never a shell line:
 //   Windows  powershell.exe Get-NetTCPConnection + Get-CimInstance Win32_Process (netstat -ano fallback)
 //   Linux    ss -ltnpH (lsof fallback), command line from /proc/<pid>/cmdline
@@ -144,14 +144,14 @@ export function splitWindowsCommandLine(line: string): string[] {
 
 const base = (p: string) => (p.replace(/\\/g, "/").split("/").pop() ?? "").toLowerCase();
 const norm = (p: string) => p.replace(/\\/g, "/");
-const ADE_PACKAGE = /^@dezignerdrugz\/ade(@[\w.-]+)?$/;
+const FSF_PACKAGE = /^@dezignerdrugz\/first-steps-forward(@[\w.-]+)?$/;
 
 /**
- * Is this command line ADE? node (node.exe, nodejs) running ADE's start script
- * (scripts/start-local.mjs), the `ade` bin (bin/ade.mjs, a global or node_modules/.bin `ade`
- * link), anything inside the @dezignerdrugz/ade package, or npm/npx running that package.
+ * Is this command line FSF? node (node.exe, nodejs) running FSF's start script
+ * (scripts/start-local.mjs), the `fsf` bin (bin/fsf.mjs, a global or node_modules/.bin `fsf`
+ * link), anything inside the @dezignerdrugz/first-steps-forward package, or npm/npx running that package.
  */
-export function isAdeCommand(argv: string[]): boolean {
+export function isFsfCommand(argv: string[]): boolean {
   const exe = base(argv[0] ?? "").replace(/\.exe$/, "");
   if (exe !== "node" && exe !== "nodejs") return false;
   // Node's own options come first; the script is the first argument that isn't one.
@@ -160,10 +160,10 @@ export function isAdeCommand(argv: string[]): boolean {
   const script = norm(argv[i] ?? "");
   if (!script) return false;
   if (/(^|\/)scripts\/start-local\.mjs$/.test(script)) return true;
-  if (/(^|\/)\.?bin\/ade(\.mjs|\.cmd)?$/i.test(script)) return true;
-  if (/(^|\/)node_modules\/@dezignerdrugz\/ade\//.test(script)) return true;
+  if (/(^|\/)\.?bin\/fsf(\.mjs|\.cmd)?$/i.test(script)) return true;
+  if (/(^|\/)node_modules\/@dezignerdrugz\/first-steps-forward\//.test(script)) return true;
   if (/(^|\/)(npx-cli|npm-cli)\.js$/.test(script) || /(^|\/)bin\/(npx|npm)$/.test(script))
-    return argv.slice(i + 1).some((a) => ADE_PACKAGE.test(a));
+    return argv.slice(i + 1).some((a) => FSF_PACKAGE.test(a));
   return false;
 }
 
@@ -229,7 +229,7 @@ export async function findPortOwners(port: number, opts: PortOwnerOptions = {}):
     if (raw) argv = raw.split("\0").filter(Boolean);
     else {
       const ps = await run("ps", ["-ww", "-o", "command=", "-p", String(pid)]);
-      // ps joins argv with spaces: good enough to recognise ADE, never used to run anything.
+      // ps joins argv with spaces: good enough to recognise FSF, never used to run anything.
       if (ps.code === 0 && ps.stdout.trim()) argv = ps.stdout.trim().split(/\s+/);
     }
     owners.push({ pid, argv, commandLine: argv ? argv.join(" ") : null });
@@ -247,8 +247,8 @@ const isAlive = (pid: number) => {
 };
 
 /**
- * Stop the ADE listening on `port` (an old one without POST /api/shutdown), only after its
- * command line says it is ADE. Polite first (taskkill /T, SIGTERM), forceful after `graceMs`.
+ * Stop the FSF listening on `port` (an old one without POST /api/shutdown), only after its
+ * command line says it is FSF. Polite first (taskkill /T, SIGTERM), forceful after `graceMs`.
  */
 export async function stopPortOwner(port: number, opts: PortOwnerOptions = {}): Promise<StopOwnerResult> {
   const platform = opts.platform ?? process.platform;
@@ -260,13 +260,13 @@ export async function stopPortOwner(port: number, opts: PortOwnerOptions = {}): 
   const found = await findPortOwners(port, opts);
   if ("error" in found) return { ok: false, message: found.error };
   if (found.length === 0)
-    return { ok: false, message: `Couldn't find the process listening on port ${port}${platform === "win32" ? "" : " (it may belong to another user)"}, so ADE wasn't stopped.` };
-  if (found.length > 1) return { ok: false, message: `${found.length} processes listen on port ${port}, so ADE Desktop left them alone.` };
+    return { ok: false, message: `Couldn't find the process listening on port ${port}${platform === "win32" ? "" : " (it may belong to another user)"}, so FSF wasn't stopped.` };
+  if (found.length > 1) return { ok: false, message: `${found.length} processes listen on port ${port}, so FSF Desktop left them alone.` };
   const owner = found[0]!;
   if (!owner.argv || !owner.commandLine)
-    return { ok: false, message: `Couldn't read the command line of process ${owner.pid} on port ${port}, so ADE Desktop left it alone.` };
-  if (!isAdeCommand(owner.argv))
-    return { ok: false, message: `Port ${port} is used by \`${shown(owner.commandLine)}\` (process ${owner.pid}), which isn't ADE, so ADE Desktop left it alone.` };
+    return { ok: false, message: `Couldn't read the command line of process ${owner.pid} on port ${port}, so FSF Desktop left it alone.` };
+  if (!isFsfCommand(owner.argv))
+    return { ok: false, message: `Port ${port} is used by \`${shown(owner.commandLine)}\` (process ${owner.pid}), which isn't FSF, so FSF Desktop left it alone.` };
   const pid = owner.pid;
   const gone = async (ms: number) => {
     const deadline = Date.now() + ms;
@@ -281,12 +281,12 @@ export async function stopPortOwner(port: number, opts: PortOwnerOptions = {}): 
     if (await gone(graceMs)) return { ok: true, pid };
     const forced = await run("taskkill", ["/pid", String(pid), "/T", "/F"]);
     if (await gone(graceMs)) return { ok: true, pid };
-    return { ok: false, message: `ADE (process ${pid}) didn't stop: ${(forced.stderr || forced.stdout).trim() || "taskkill failed"}.` };
+    return { ok: false, message: `FSF (process ${pid}) didn't stop: ${(forced.stderr || forced.stdout).trim() || "taskkill failed"}.` };
   }
   try {
     kill(pid, "SIGTERM");
   } catch (error) {
-    return { ok: false, message: `Couldn't stop ADE (process ${pid}): ${(error as Error).message}` };
+    return { ok: false, message: `Couldn't stop FSF (process ${pid}): ${(error as Error).message}` };
   }
   if (await gone(graceMs)) return { ok: true, pid };
   try {
@@ -295,6 +295,6 @@ export async function stopPortOwner(port: number, opts: PortOwnerOptions = {}): 
     /* gone meanwhile */
   }
   if (await gone(graceMs)) return { ok: true, pid };
-  return { ok: false, message: `ADE (process ${pid}) didn't stop.` };
+  return { ok: false, message: `FSF (process ${pid}) didn't stop.` };
 }
 

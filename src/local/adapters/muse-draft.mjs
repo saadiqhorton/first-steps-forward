@@ -1,10 +1,11 @@
-// Muse's native ACP adapter. Kept out of adapter auto-discovery until ADE can
+// Muse's native ACP adapter. Kept out of adapter auto-discovery until FSF can
 // represent its platform-specific, user-managed installation in the UI.
 import os from "node:os";
 import { createRpc } from "../acp.mjs";
 import { spawnCommand } from "../spawn.mjs";
 import { acpComputerServers } from "./computer-tools.mjs";
 import { defineAcpAgent } from "./kit.mjs";
+import { STEER_NATIVE } from "../harness-delivery.mjs";
 
 /**
  * Probe ACP itself, without starting login or sending a prompt. A successful
@@ -30,7 +31,7 @@ export async function probeMuseAuth(spawn = spawnCommand) {
     await rpc.request("initialize", {
       protocolVersion: 1,
       clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
-      clientInfo: { name: "ade", version: "1" },
+      clientInfo: { name: "fsf", version: "1" },
     });
     await rpc.request("session/new", { cwd: os.tmpdir(), mcpServers: [] });
     return { signedIn: true, account: "Muse Code account" };
@@ -44,7 +45,7 @@ export async function probeMuseAuth(spawn = spawnCommand) {
 }
 
 /**
- * The host supplies install metadata once ADE supports a manual install link.
+ * The host supplies install metadata once FSF supports a manual install link.
  * Never register this draft with an npm package or a pretend installer.
  */
 export function createMuseAdapter(harness) {
@@ -54,12 +55,15 @@ export function createMuseAdapter(harness) {
     short: "Muse",
     bin: "muse",
     order: 5,
+    steer: STEER_NATIVE,
+    steerNote:
+      "Muse injects this into the current turn when its ACP path advertises steering. Otherwise FSF stops the turn and sends your message next.",
     harness,
     signIn: { note: "Muse Code signs in in your terminal and browser.", command: "muse login" },
     authMethod: "Muse Code account",
-    authNote: "Muse Code uses its own account login; ADE never collects credentials.",
+    authNote: "Muse Code uses its own account login; FSF never collects credentials.",
     installHint: "Install Muse Code from https://dev.meta.ai/docs/muse-code",
-    tools: "Muse Code tools under its own sandbox, with permission requests shown in ADE.",
+    tools: "Muse Code tools under its own sandbox, with permission requests shown in FSF.",
     permissions: ["manual", "build", "deny"],
     permissionLabels: {
       manual: "Ask before unmatched actions",

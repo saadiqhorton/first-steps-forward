@@ -35,9 +35,9 @@ const IGNORED = ["node_modules", "dist", ".output", ".vinxi", ".tanstack", ".nit
 /** The hidden project record the agent's sessions live under. */
 export const selfProjectRecord = (ctx) => ({
   id: SELF_PROJECT_ID,
-  kind: "ade-self",
+  kind: "fsf-self",
   hidden: true,
-  name: "ADE (your copy)",
+  name: "FSF (your copy)",
   path: ctx.paths.source,
   branch: "mine",
   ahead: 0,
@@ -50,7 +50,7 @@ export async function registerSelfProject(ctx) {
   const projects = ctx.appState.projects;
   const existing = projects.find((project) => project.id === SELF_PROJECT_ID);
   if (existing) {
-    Object.assign(existing, { kind: "ade-self", hidden: true, path: ctx.paths.source });
+    Object.assign(existing, { kind: "fsf-self", hidden: true, path: ctx.paths.source });
   } else projects.push(selfProjectRecord(ctx));
   if (ctx.appState.deletedProjects) delete ctx.appState.deletedProjects[SELF_PROJECT_ID];
   await ctx.saveApp();
@@ -72,7 +72,7 @@ export async function runSetup(ctx) {
     const stock = await ctx.resolveStock();
     if (!stock.available) throw new Error(stock.reason);
 
-    step("copy", "Copying ADE's source");
+    step("copy", "Copying FSF's source");
     await exportStock(stock, paths.partial, { run });
 
     step("install", "Installing build tools");
@@ -128,7 +128,7 @@ export async function runSetup(ctx) {
       `${IGNORED.join("\n")}\n`,
     );
     await git.must(["add", "-A"]);
-    await git.must(["commit", "--allow-empty", "-m", `ADE ${stock.version || "stock"}`]);
+    await git.must(["commit", "--allow-empty", "-m", `FSF ${stock.version || "stock"}`]);
     await git.must(["branch", "mine"]);
     await git.must(["checkout", "mine"]);
     data.installedDeps = await depsHash(paths.partial);

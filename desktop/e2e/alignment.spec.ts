@@ -1,7 +1,7 @@
-// Labels stay centred at 90% zoom (the user's zoom), like ADE's ui-alignment test: every
+// Labels stay centred at 90% zoom (the user's zoom), like FSF's ui-alignment test: every
 // visible button and menu item's text sits within 0.6px of its control's vertical centre.
 import { expect, test } from "@playwright/test";
-import { startFixture } from "../test/fixtures/ade-fixture.ts";
+import { startFixture } from "../test/fixtures/fsf-fixture.ts";
 import { connectByAddress, launch, serverPage } from "./helpers.ts";
 
 const offCentre = () =>

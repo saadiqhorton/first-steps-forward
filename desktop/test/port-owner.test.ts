@@ -1,10 +1,10 @@
-// Stopping an old ADE by its pid: the listener lookups for each platform, parsed from fixture
-// output, and the rule that only ADE is ever stopped. Nothing here runs a real command.
+// Stopping an old FSF by its pid: the listener lookups for each platform, parsed from fixture
+// output, and the rule that only FSF is ever stopped. Nothing here runs a real command.
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
   findPortOwners,
-  isAdeCommand,
+  isFsfCommand,
   parseLsof,
   parseNetstat,
   parsePowerShell,
@@ -33,7 +33,7 @@ Active Connections
   UDP    0.0.0.0:3100           *:*                                    555
 `;
 
-const WIN_ADE = `"C:\\Program Files\\nodejs\\node.exe" "C:\\Users\\me\\AppData\\Roaming\\npm\\node_modules\\@dezignerdrugz\\ade\\bin\\ade.mjs" --port 3100`;
+const WIN_FSF = `"C:\\Program Files\\nodejs\\node.exe" "C:\\Users\\me\\AppData\\Roaming\\npm\\node_modules\\@dezignerdrugz\\first-steps-forward\\bin\\fsf.mjs" --port 3100`;
 
 test("ss: the pids listening on exactly this port", () => {
   assert.deepEqual(parseSs(SS, 3100), [4242]);
@@ -54,36 +54,36 @@ test("netstat -ano: listeners only (any language), not connections or UDP", () =
 });
 
 test("PowerShell JSON: one object or an array, deduplicated", () => {
-  assert.deepEqual(parsePowerShell(JSON.stringify({ pid: 9120, commandLine: WIN_ADE })), [{ pid: 9120, commandLine: WIN_ADE }]);
+  assert.deepEqual(parsePowerShell(JSON.stringify({ pid: 9120, commandLine: WIN_FSF })), [{ pid: 9120, commandLine: WIN_FSF }]);
   assert.deepEqual(
-    parsePowerShell(JSON.stringify([{ pid: 9120, commandLine: WIN_ADE }, { pid: 9120, commandLine: WIN_ADE }, { pid: 5, commandLine: null }])),
-    [{ pid: 9120, commandLine: WIN_ADE }, { pid: 5, commandLine: null }],
+    parsePowerShell(JSON.stringify([{ pid: 9120, commandLine: WIN_FSF }, { pid: 9120, commandLine: WIN_FSF }, { pid: 5, commandLine: null }])),
+    [{ pid: 9120, commandLine: WIN_FSF }, { pid: 5, commandLine: null }],
   );
   assert.deepEqual(parsePowerShell(""), []);
 });
 
 test("Windows command lines split like the C runtime", () => {
-  assert.deepEqual(splitWindowsCommandLine(WIN_ADE), [
+  assert.deepEqual(splitWindowsCommandLine(WIN_FSF), [
     "C:\\Program Files\\nodejs\\node.exe",
-    "C:\\Users\\me\\AppData\\Roaming\\npm\\node_modules\\@dezignerdrugz\\ade\\bin\\ade.mjs",
+    "C:\\Users\\me\\AppData\\Roaming\\npm\\node_modules\\@dezignerdrugz\\first-steps-forward\\bin\\fsf.mjs",
     "--port",
     "3100",
   ]);
   assert.deepEqual(splitWindowsCommandLine(`node.exe "a \\"b\\"" c\\d ""`), ["node.exe", 'a "b"', "c\\d", ""]);
 });
 
-test("ADE is node running ADE's start script, bin or package; nothing else", () => {
+test("FSF is node running FSF's start script, bin or package; nothing else", () => {
   const yes = [
     ["node", "/home/me/first-steps-forward/scripts/start-local.mjs"],
-    ["/usr/bin/node", "/usr/lib/node_modules/@dezignerdrugz/ade/bin/ade.mjs", "--port", "3100"],
-    ["node", "/home/me/.npm-global/bin/ade", "--port", "3100"],
-    ["node", "/home/me/.npm/_npx/abc/node_modules/.bin/ade", "--port", "3100"],
-    ["node", "--enable-source-maps", "/home/me/.ade/self/builds/abc/bin/ade.mjs", "--port", "3100"],
-    splitWindowsCommandLine(WIN_ADE),
-    ["C:\\nodejs\\node.exe", "C:\\nodejs\\node_modules\\npm\\bin\\npx-cli.js", "-y", "@dezignerdrugz/ade@latest", "--port", "3100"],
-    ["/usr/bin/nodejs", "/opt/ade/scripts/start-local.mjs"],
+    ["/usr/bin/node", "/usr/lib/node_modules/@dezignerdrugz/first-steps-forward/bin/fsf.mjs", "--port", "3100"],
+    ["node", "/home/me/.npm-global/bin/fsf", "--port", "3100"],
+    ["node", "/home/me/.npm/_npx/abc/node_modules/.bin/fsf", "--port", "3100"],
+    ["node", "--enable-source-maps", "/home/me/.fsf/self/builds/abc/bin/fsf.mjs", "--port", "3100"],
+    splitWindowsCommandLine(WIN_FSF),
+    ["C:\\nodejs\\node.exe", "C:\\nodejs\\node_modules\\npm\\bin\\npx-cli.js", "-y", "@dezignerdrugz/first-steps-forward@latest", "--port", "3100"],
+    ["/usr/bin/nodejs", "/opt/fsf/scripts/start-local.mjs"],
   ];
-  for (const argv of yes) assert.equal(isAdeCommand(argv), true, argv.join(" "));
+  for (const argv of yes) assert.equal(isFsfCommand(argv), true, argv.join(" "));
   const no = [
     ["node", "/home/me/app/node_modules/.bin/vite", "dev", "--port", "3100"],
     ["python3", "-m", "http.server", "3100"],
@@ -94,7 +94,7 @@ test("ADE is node running ADE's start script, bin or package; nothing else", () 
     ["C:\\Windows\\System32\\svchost.exe", "-k", "netsvcs"],
     [],
   ];
-  for (const argv of no) assert.equal(isAdeCommand(argv), false, argv.join(" "));
+  for (const argv of no) assert.equal(isFsfCommand(argv), false, argv.join(" "));
 });
 
 /** A fake `run`: answers by command name and records every call. */
@@ -122,13 +122,13 @@ function fakeProcess(stubborn: string[] = []) {
   };
 }
 
-test("Linux: ss finds ADE, its /proc cmdline says so, SIGTERM stops it", async () => {
+test("Linux: ss finds FSF, its /proc cmdline says so, SIGTERM stops it", async () => {
   const { run, calls } = fakeRun({ ss: { code: 0, stdout: SS } });
   const p = fakeProcess();
   const r = await stopPortOwner(3100, {
     platform: "linux",
     run,
-    readCmdline: (pid) => (pid === 4242 ? "node\0/usr/lib/node_modules/@dezignerdrugz/ade/bin/ade.mjs\0--port\x003100\0" : null),
+    readCmdline: (pid) => (pid === 4242 ? "node\0/usr/lib/node_modules/@dezignerdrugz/first-steps-forward/bin/fsf.mjs\0--port\x003100\0" : null),
     ...p,
     pollMs: 1,
   });
@@ -146,12 +146,12 @@ test("Linux: lsof when ss can't help; SIGKILL after the grace period", async () 
   assert.deepEqual(calls[1], ["lsof", "-nP", "-iTCP:3100", "-sTCP:LISTEN", "-Fp"]);
 });
 
-test("a process that isn't ADE is left alone and named", async () => {
+test("a process that isn't FSF is left alone and named", async () => {
   const { run } = fakeRun({ ss: { code: 0, stdout: SS } });
   const p = fakeProcess();
   const r = await stopPortOwner(3100, { platform: "linux", run, readCmdline: () => "node\0/home/me/app/node_modules/.bin/vite\0dev\0", ...p });
   assert.equal(r.ok, false);
-  assert.match((r as { message: string }).message, /Port 3100 is used by `node \/home\/me\/app\/node_modules\/\.bin\/vite dev` \(process 4242\), which isn't ADE/);
+  assert.match((r as { message: string }).message, /Port 3100 is used by `node \/home\/me\/app\/node_modules\/\.bin\/vite dev` \(process 4242\), which isn't FSF, so FSF Desktop left it alone/);
   assert.deepEqual(p.signals, [], "nothing was signalled");
 });
 
@@ -165,7 +165,7 @@ test("nothing found, or a command line that can't be read: no signal, an honest 
 });
 
 test("macOS: lsof, then ps for the command line", async () => {
-  const { run, calls } = fakeRun({ lsof: { code: 0, stdout: "p321\n" }, ps: { code: 0, stdout: "/opt/homebrew/bin/node /opt/homebrew/lib/node_modules/@dezignerdrugz/ade/bin/ade.mjs --port 3100\n" } });
+  const { run, calls } = fakeRun({ lsof: { code: 0, stdout: "p321\n" }, ps: { code: 0, stdout: "/opt/homebrew/bin/node /opt/homebrew/lib/node_modules/@dezignerdrugz/first-steps-forward/bin/fsf.mjs --port 3100\n" } });
   const p = fakeProcess();
   const r = await stopPortOwner(3100, { platform: "darwin", run, ...p, pollMs: 1 });
   assert.deepEqual(r, { ok: true, pid: 321 });
@@ -173,8 +173,8 @@ test("macOS: lsof, then ps for the command line", async () => {
   assert.deepEqual(calls[1], ["ps", "-ww", "-o", "command=", "-p", "321"]);
 });
 
-test("Windows: PowerShell finds ADE; taskkill /T, then /F when it doesn't stop", async () => {
-  const { run, calls } = fakeRun({ "powershell.exe": { code: 0, stdout: JSON.stringify({ pid: 9120, commandLine: WIN_ADE }) }, taskkill: { code: 0 } });
+test("Windows: PowerShell finds FSF; taskkill /T, then /F when it doesn't stop", async () => {
+  const { run, calls } = fakeRun({ "powershell.exe": { code: 0, stdout: JSON.stringify({ pid: 9120, commandLine: WIN_FSF }) }, taskkill: { code: 0 } });
   let alive = true;
   const r = await stopPortOwner(3100, {
     platform: "win32",
@@ -213,7 +213,7 @@ test("Windows: netstat when PowerShell fails, PowerShell only for the command li
   assert.equal(owners[0]!.pid, 9120);
   assert.match(calls[2]!.at(-1)!, /ProcessId=9120/);
   const r = await stopPortOwner(3100, { platform: "win32", run, alive: () => true });
-  assert.equal(r.ok, false, "python is not ADE");
+  assert.equal(r.ok, false, "python is not FSF");
   assert.ok(!calls.some((c) => c[0] === "taskkill"));
 });
 

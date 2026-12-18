@@ -7,8 +7,8 @@ import os from "node:os";
 import path from "node:path";
 import { WebSocket } from "ws";
 
-// A throwaway HOME before ade-local is imported, so start() loads only this workspace.
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-server-"));
+// A throwaway HOME before fsf-local is imported, so start() loads only this workspace.
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-server-"));
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
@@ -20,9 +20,9 @@ writeFileSync(path.join(staticDir, "robots.txt"), "User-agent: *");
 // A file next to (not inside) the static dir that traversal must never reach.
 writeFileSync(path.join(home, "secret.txt"), "secret");
 
-const { startAdeServer } = await import("./server.mjs");
-const { computerContext } = await import("./ade-local.mjs");
-const server = await startAdeServer({ host: "127.0.0.1", port: 0, staticDir });
+const { startFsfServer } = await import("./server.mjs");
+const { computerContext } = await import("./fsf-local.mjs");
+const server = await startFsfServer({ host: "127.0.0.1", port: 0, staticDir });
 const { port } = /** @type {import("node:net").AddressInfo} */ (server.address());
 const origin = `http://127.0.0.1:${port}`;
 test.after(() => {
@@ -129,11 +129,11 @@ test("an oversized body is refused with 413 over a real socket", async () => {
 
 test("agents get the address the server actually listens on", () => {
   const context = computerContext({ id: "p", name: "p", path: home });
-  assert.equal(context.env.ADE_API, origin);
+  assert.equal(context.env.FSF_API, origin);
 });
 
-// The published `ade` runs from wherever the user typed `npx`, not from the package.
-test("agent tool scripts resolve from ADE's own files, whatever the working directory", async () => {
+// The published `fsf` runs from wherever the user typed `npx`, not from the package.
+test("agent tool scripts resolve from FSF's own files, whatever the working directory", async () => {
   const before = process.cwd();
   process.chdir(home);
   try {
@@ -146,7 +146,7 @@ test("agent tool scripts resolve from ADE's own files, whatever the working dire
     // Context itself only carries node + env; adapters resolve scripts.
     const context = computerContext({ id: "p", name: "p", path: home });
     assert.equal(context.node, process.execPath);
-    assert.ok(context.env.ADE_API);
+    assert.ok(context.env.FSF_API);
     assert.equal("mcpScript" in context, false);
     assert.equal("piExtension" in context, false);
   } finally {
@@ -175,12 +175,12 @@ test("/preview-stream upgrades reach the stream; other upgrades are refused", as
 test("a page link with ?token= signs the browser in and leaves the token off the address", async () => {
   // Not shared: the query is the app's business.
   assert.equal((await raw("/?token=anything")).status, 200);
-  process.env.ADE_TOKEN = "link-secret";
+  process.env.FSF_TOKEN = "link-secret";
   try {
     const link = await raw("/?token=link-secret");
     assert.equal(link.status, 303);
     assert.equal(link.headers.location, "/");
-    assert.match(String(link.headers["set-cookie"]), /ade_auth=link-secret; HttpOnly/);
+    assert.match(String(link.headers["set-cookie"]), /fsf_auth=link-secret; HttpOnly/);
     const stale = await raw("/p/one/conversations?tab=2&token=old");
     assert.equal(stale.status, 303, "a wrong token still lands on the page, to unlock there");
     assert.equal(stale.headers.location, "/p/one/conversations?tab=2");
@@ -190,15 +190,15 @@ test("a page link with ?token= signs the browser in and leaves the token off the
     // The API ignores the link form.
     assert.notEqual((await raw("/api/bootstrap?token=link-secret")).status, 303);
   } finally {
-    delete process.env.ADE_TOKEN;
+    delete process.env.FSF_TOKEN;
   }
 });
 
 // Last: each launch re-records the listen address the earlier tests check.
 test("a host given on the command line reaches the request guard", async () => {
-  const { launchAde } = await import("./launch.mjs");
-  const env = { ADE_TOKEN: "secret" };
-  const { server: given } = await launchAde({
+  const { launchFsf } = await import("./launch.mjs");
+  const env = { FSF_TOKEN: "secret" };
+  const { server: given } = await launchFsf({
     staticDir,
     port: 0,
     host: "127.0.0.1",
@@ -206,9 +206,9 @@ test("a host given on the command line reaches the request guard", async () => {
     log() {},
   });
   given.close();
-  assert.equal(env.ADE_HOST, "127.0.0.1", "ade --host must set what the guard reads");
+  assert.equal(env.FSF_HOST, "127.0.0.1", "fsf --host must set what the guard reads");
   const untouched = {};
-  const { server: plain } = await launchAde({ staticDir, port: 0, env: untouched, log() {} });
+  const { server: plain } = await launchFsf({ staticDir, port: 0, env: untouched, log() {} });
   plain.close();
-  assert.equal(untouched.ADE_HOST, undefined);
+  assert.equal(untouched.FSF_HOST, undefined);
 });

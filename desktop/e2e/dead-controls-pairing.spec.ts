@@ -1,23 +1,23 @@
-// The dead-control sweep (see sweep.ts) over the pairing UI: the ADE password step, its error
+// The dead-control sweep (see sweep.ts) over the pairing UI: the FSF password step, its error
 // state, the paired-server menus and confirmations, the "removed this device" step and the
-// "isn't the server you paired with" card. Against a real ADE (see real-ade.ts).
+// "isn't the server you paired with" card. Against a real FSF (see real-fsf.ts).
 import { expect, test } from "@playwright/test";
 import { connectByAddress, launch, main, serverPage, type Launched } from "./helpers.ts";
-import { PASSWORD, removeAllDevices, startRealAde, type RealAde } from "./real-ade.ts";
+import { PASSWORD, removeAllDevices, startRealFsf, type RealFsf } from "./real-fsf.ts";
 import { sweepControls } from "./sweep.ts";
 
 let l: Launched | null = null;
-let ade: RealAde | null = null;
+let fsf: RealFsf | null = null;
 test.afterAll(async () => {
   await l?.close();
-  await ade?.stop();
+  await fsf?.stop();
 });
 
 test("every visible control in the password step and the pairing states does something", async () => {
   test.setTimeout(900_000);
-  const a = await startRealAde();
-  ade = a;
-  l = await launch({ env: { ADE_DESKTOP_TEST_KEYRING: "ok" } });
+  const a = await startRealFsf();
+  fsf = a;
+  l = await launch({ env: { FSF_DESKTOP_TEST_KEYRING: "ok" } });
   const { shell, app } = l;
   const card = shell.locator('[data-role="pw-card"]');
   const settled = () => expect.poll(() => main(app, (api) => api.views().filter((v) => v.painted).length)).toBeGreaterThan(0);
@@ -37,15 +37,15 @@ test("every visible control in the password step and the pairing states does som
   };
   const closedAndHome = async () => {
     const id = await idOf();
-    await shell.evaluate((sid) => window.adeDesktop.disconnect(sid), id);
-    await shell.evaluate(() => window.adeDesktop.home());
+    await shell.evaluate((sid) => window.fsfDesktop.disconnect(sid), id);
+    await shell.evaluate(() => window.fsfDesktop.home());
     return id;
   };
   const certChanged = async () => {
     await paired();
     const id = await closedAndHome();
     await main(app, (api, sid) => api.repin(sid, "00".repeat(32)), id);
-    await shell.evaluate((sid) => window.adeDesktop.open(sid), id);
+    await shell.evaluate((sid) => window.fsfDesktop.open(sid), id);
     await expect(shell.locator('[data-role="cert-changed"]')).toBeVisible({ timeout: 15_000 });
   };
 
@@ -59,15 +59,15 @@ test("every visible control in the password step and the pairing states does som
     ["password step for a saved server whose device was forgotten", async () => {
       await paired(false);
       const id = await closedAndHome();
-      await shell.evaluate((sid) => window.adeDesktop.forget(sid), id);
-      await shell.evaluate((sid) => window.adeDesktop.open(sid), id);
+      await shell.evaluate((sid) => window.fsfDesktop.forget(sid), id);
+      await shell.evaluate((sid) => window.fsfDesktop.open(sid), id);
       await expect(card).toBeVisible();
     }],
     ["removed from the server: the step asks again", async () => {
       await paired();
       const id = await closedAndHome();
       removeAllDevices(a);
-      await shell.evaluate((sid) => window.adeDesktop.open(sid), id);
+      await shell.evaluate((sid) => window.fsfDesktop.open(sid), id);
       await expect(card.getByRole("heading")).toContainText("removed this device", { timeout: 15_000 });
     }],
     ["a paired server open, rail menu", async () => {

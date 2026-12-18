@@ -1,4 +1,4 @@
-/* ADE's own font files (public/fonts), bundled into the shell. */
+/* FSF's own font files (public/fonts), bundled into the shell. */
 @font-face {
   font-family: "Geist";
   src: url("../../../../public/fonts/geist-latin.woff2") format("woff2");

@@ -1,14 +1,15 @@
-// A man in the middle in front of a real ADE: it terminates TLS with its OWN self-signed
-// certificate (made with ADE's own generator, in a scratch folder), opens a new TLS connection
+// A man in the middle in front of a real FSF: it terminates TLS with its OWN self-signed
+// certificate (made with FSF's own generator, in a scratch folder), opens a new TLS connection
 // to the real server and relays every byte both ways, so it reads everything the app sends.
 // Plain-HTTP connections (the hello the app asks first) are relayed untouched.
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import tls from "node:tls";
+import { handleStreamErrors } from "../../src/local/peer-gone-errors.mjs";
 import { ensureCertificate } from "../../src/local/tls-cert.mjs";
 import { tmpRoot } from "./helpers.ts";
-import { HOST, freePort } from "./real-ade.ts";
+import { HOST, freePort } from "./real-fsf.ts";
 
 export type MitmProxy = {
   port: number;
@@ -29,7 +30,11 @@ export async function startMitm(upstreamPort: number): Promise<MitmProxy> {
   const track = (s: net.Socket) => {
     sockets.add(s);
     s.on("close", () => sockets.delete(s));
-    s.on("error", () => undefined);
+    handleStreamErrors(s, {
+      onError: () => {
+        s.destroy();
+      },
+    });
   };
   const tlsServer = tls.createServer({ key: made.key, cert: made.cert }, (clear) => {
     track(clear);

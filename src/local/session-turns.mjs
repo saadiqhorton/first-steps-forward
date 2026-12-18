@@ -6,9 +6,10 @@
 // run holds it from the moment it is accepted until it has settled; every
 // entry point checks and claims the slot before its first await, so two runs
 // can never overlap. While the slot is held, a follow-up either waits in the
-// queue or ("send now") interrupts the run and goes next. When a run ends,
-// one place decides what happens next: the "send now" message, then the
-// queue, then the run's own outcome.
+// FSF-owned queue or is steered: native injection into the current run when
+// the harness supports it, otherwise interrupt-and-resend, or queue-only.
+// When a run ends, one place decides what happens next: the "send now"
+// message, then the queue, then the run's own outcome.
 import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -26,6 +27,16 @@ import {
   startGoal,
 } from "./session-goals.mjs";
 import { canAttemptAgent } from "../shared/agent-availability.mjs";
+import {
+  STEER_INTERRUPT,
+  STEER_NATIVE,
+  STEER_NONE,
+  editedQueueItem,
+  normalizeQueue,
+  queueAttachments,
+  queuePrompts,
+  steerNote,
+} from "./harness-delivery.mjs";
 
 /** @typedef {import("./adapters/kit.mjs").SessionEvent} SessionEvent */
 /** @typedef {import("./adapters/kit.mjs").TurnEnd} TurnEnd */
@@ -33,13 +44,15 @@ import { canAttemptAgent } from "../shared/agent-availability.mjs";
 /** @typedef {import("./adapters/kit.mjs").TurnIO} TurnIO */
 /** @typedef {import("./adapters/kit.mjs").ComputerContext} ComputerContext */
 /** @typedef {{ runTurn: (input: TurnInput, io: TurnIO) => Promise<TurnEnd> }} AgentAdapter */
+/** @typedef {{ steer: string, note?: string, sendSteer?: (prompt: string, attachments: object[]) => Promise<{ ok: boolean, reason?: string }> }} TurnControl */
+/** @typedef {{ controller: AbortController, child?: import("node:child_process").ChildProcess, control?: TurnControl }} SessionSlot */
 /** @typedef {{ id: string, name: string, path: string, branch?: string, uncommittedFiles?: string[], missing?: boolean, workspaceInstructions?: string, color?: string | null, icon?: { kind: string, value: string } | null }} Project */
 /** @typedef {{ id: string, name: string, short?: string, installed?: boolean, signedIn?: boolean, version?: string, providers?: string[], account?: string, tools?: string }} AgentRow */
 /** @typedef {{ id: string, name: string, mime: string, size: number, kind: string, absPath: string, recording?: boolean }} ResolvedFile */
 /** @typedef {{ id?: string, text: string, files?: ResolvedFile[], presentation?: { text: string, references: { kind: string, label: string, detail: string }[] } }} Message */
 /** @typedef {Record<string, any> & { id: string, projectId: string, agentId: string, status: string, messages: any[], logs: string[], goal?: import('./session-goals.mjs').Goal }} Session */
 /**
- * What ADE knows about a project at the start of a turn, beyond Git.
+ * What FSF knows about a project at the start of a turn, beyond Git.
  * @typedef {{ computer: ComputerContext | null, devServer: string, agentBrowser: object }} TurnContext
  */
 
@@ -100,6 +113,16 @@ export function shrinkLogLine(line) {
     if (!Array.isArray(light)) for (const key of LOG_HEAVY_KEYS) delete light[key];
     const text = JSON.stringify(shrinkValue(light, 200, 5));
     if (text.length <= LOG_LINE_LIMIT * 2) return text;
+    // Still too long after dropping known transcripts: keep a tiny valid event
+    // so the Activity pane can still parse the type and ids.
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const tiny = { type: parsed.type ?? "log", truncated: true };
+      for (const key of ["toolName", "tool", "callId", "toolCallId", "id", "isError"]) {
+        if (parsed[key] != null) tiny[key] = parsed[key];
+      }
+      return JSON.stringify(tiny);
+    }
+    return JSON.stringify({ type: "log", truncated: true });
   } catch {}
   return `${line.slice(0, LOG_LINE_LIMIT)}…[+${line.length - LOG_LINE_LIMIT} chars]`;
 }
@@ -111,10 +134,11 @@ export function addLog(session, text) {
 }
 /** Add a message; an agent's output arriving in quick succession joins its last message. Returns the message. */
 export function addMessage(session, role, text, extra = {}) {
-  if (!text.trim()) return undefined;
+  if (typeof text !== "string" || !text.trim()) return undefined;
   if (role === "user") session.lastUserMessageAt = now();
   const last = session.messages.at(-1);
-  if (role === "agent" && last?.role === "agent" && now() - last.at < 1200) {
+  const sameKind = (last?.kind ?? "") === (extra.kind ?? "");
+  if (role === "agent" && last?.role === "agent" && sameKind && now() - last.at < 1200) {
     last.text += text;
     last.at = now();
   } else session.messages.push({ id: randomUUID(), role, text, at: now(), ...extra });
@@ -155,7 +179,7 @@ const SAFETY_PREAMBLE =
  * @param {() => void} [deps.saveSoon] persists it shortly, for changes nothing waits on
  * @param {(event: string, key: string, build: () => object | null) => void} [deps.push] sends data to open pages
  * @param {Record<string, AgentAdapter>} deps.adapters agent adapters by id
- * @param {string} deps.dataDir ADE's data folder
+ * @param {string} deps.dataDir FSF's data folder
  * @param {(project: Project, session: Session) => TurnContext | Promise<TurnContext>} deps.turnContext dev server, agent browser and tool wiring for a project's turn
  * @param {{ append: (id: string, text: string) => Promise<unknown>, flush: (id: string) => Promise<void> }} [deps.logs]
  * @param {(scope: string) => void} [deps.emit]
@@ -168,7 +192,7 @@ const SAFETY_PREAMBLE =
 export function createSessionTurns({
   state,
   save,
-  saveSoon = () => void save().catch((error) => console.warn("ADE could not save:", error)),
+  saveSoon = () => void save().catch((error) => console.warn("FSF could not save:", error)),
   push = () => {},
   adapters,
   dataDir,
@@ -181,7 +205,7 @@ export function createSessionTurns({
   workspaceTools = () => undefined,
   connectors: listConnectors = () => [],
 }) {
-  /** @type {Map<string, { controller: AbortController, child?: import("node:child_process").ChildProcess }>} */
+  /** @type {Map<string, SessionSlot>} */
   const slots = new Map();
   /** Permission requests waiting on the user: request id → answer. */
   const waiters = new Map();
@@ -210,7 +234,7 @@ export function createSessionTurns({
     if (logs)
       void logs
         .append(session.id, text)
-        .catch((error) => console.warn(`ADE could not append log for ${session.id}:`, error));
+        .catch((error) => console.warn(`FSF could not append log for ${session.id}:`, error));
     else addLog(session, text);
     if (logs) session.updatedAt = now();
     // Only the log changed: the conversation and the project list are not refetched for it.
@@ -272,13 +296,129 @@ export function createSessionTurns({
     if (session.status === "complete")
       throw new TurnRefused(409, `Reopen this session before ${what}.`);
   };
-  /** "Send now": interrupt the current run; the message runs as soon as it has stopped. */
-  const steer = (session, prompt, attachmentBatches = []) => {
+  const bindControl = (session, slot, control) => {
+    slot.control = control;
+    session.steerMode = control.steer;
+    session.steerNote = control.note || steerNote(control.steer);
+    persistSoon(session);
+  };
+
+  /**
+   * @param {Session} session
+   * @param {{ text: string, prompt: string, attachments?: object[], messageId?: string, fileNote?: string }} item
+   */
+  const enqueue = (session, { text, prompt, attachments, messageId, fileNote }) => {
+    const item = {
+      id: randomUUID(),
+      text,
+      prompt,
+      attachments,
+      ...(messageId ? { messageId } : {}),
+      ...(fileNote ? { fileNote } : {}),
+    };
+    session.queuedMessages = [
+      ...normalizeQueue(session.queuedMessages, session.queuedAttachments),
+      item,
+    ];
+    delete session.queuedAttachments;
+    return item;
+  };
+
+  const clearQueue = (session) => {
+    session.queuedMessages = [];
+    delete session.queuedAttachments;
+  };
+
+  const waitingQueue = (session) =>
+    normalizeQueue(session.queuedMessages, session.queuedAttachments);
+
+  /** Interrupt-and-resend: stop the current run; the message runs as soon as it has stopped. */
+  const interruptSteer = (session, prompt, attachmentBatches = []) => {
+    // A second Send now while the first is already the next turn must not
+    // overwrite it: keep the first, queue the later one so both still send.
+    if (session.steerNow) {
+      enqueue(session, {
+        text: prompt,
+        prompt,
+        attachments: attachmentBatches.flat(),
+      });
+      return;
+    }
     session.steerNow = prompt;
     session.steerNowAttachments = attachmentBatches;
     setStatus(session, "working");
     interrupt(session);
     recordLog(session, "Switching to your message.");
+  };
+
+  /**
+   * Native inject missed or was refused. If the turn is still in the slot,
+   * interrupt it. If it already finished, start the follow-up as a new turn.
+   * Stopped/completed sessions stay that way.
+   */
+  const deliverSteerFallback = (session, prompt, attachmentBatches = []) => {
+    if (SETTLED.includes(session.status)) return;
+    const live = slots.get(session.id);
+    if (live) {
+      interruptSteer(session, prompt, attachmentBatches);
+      return;
+    }
+    const next = claim(session);
+    if (!next) {
+      interruptSteer(session, prompt, attachmentBatches);
+      return;
+    }
+    recordLog(
+      session,
+      "The current step finished before this message could be sent into it. Sending it as the next turn.",
+    );
+    void begin(session, next, {
+      prompt,
+      continuing: true,
+      attachments: attachmentBatches.flat(),
+    });
+  };
+
+  /**
+   * "Send now": inject into the current turn when the harness can, otherwise
+   * stop it and run the message next, or queue when the harness cannot steer.
+   */
+  const steer = async (session, prompt, attachmentBatches = []) => {
+    const slot = slots.get(session.id);
+    const mode = slot?.control?.steer ?? session.steerMode ?? STEER_INTERRUPT;
+    if (mode === STEER_NONE) {
+      enqueue(session, {
+        text: prompt,
+        prompt,
+        attachments: attachmentBatches.flat(),
+      });
+      recordLog(
+        session,
+        "This agent cannot take a message during the current turn. Follow-up queued until it finishes.",
+      );
+      return;
+    }
+    if (mode === STEER_NATIVE && slot?.control?.sendSteer) {
+      try {
+        const result = await slot.control.sendSteer(prompt, attachmentBatches.flat());
+        if (result?.ok) {
+          recordLog(session, "Your message was sent into the current turn.");
+          return;
+        }
+        recordLog(
+          session,
+          result?.reason
+            ? `The agent could not take this message during the current turn (${result.reason}).`
+            : "The agent could not take this message during the current turn.",
+        );
+      } catch (error) {
+        recordLog(
+          session,
+          `The agent could not take this message during the current turn (${error instanceof Error ? error.message : String(error)}).`,
+        );
+      }
+    }
+    deliverSteerFallback(session, prompt, attachmentBatches);
   };
 
   /** Add the original request to the first turn after switching providers. */
@@ -295,7 +435,7 @@ export function createSessionTurns({
    * `settle` (the run's own outcome). A stopped or completed session keeps
    * its status. The slot passes straight to a next turn, or is released.
    * @param {Session} session
-   * @param {{ controller: AbortController, child?: import("node:child_process").ChildProcess }} slot
+   * @param {SessionSlot} slot
    * @param {() => void} settle
    * @param {() => ReturnType<typeof nextGoalTurn> | undefined} [nextGoal]
    */
@@ -312,18 +452,16 @@ export function createSessionTurns({
       });
     }
     if (!SETTLED.includes(session.status)) {
-      const queue = session.queuedMessages ?? [];
+      const queue = waitingQueue(session);
       if (queue.length) {
-        session.queuedMessages = [];
-        const batches = session.queuedAttachments ?? [];
-        delete session.queuedAttachments;
-        const prompt = queue.join("\n\n");
+        clearQueue(session);
+        const prompt = queuePrompts(queue).join("\n\n");
         const fresh = session.agentStartFresh === true;
         delete session.agentStartFresh;
         return begin(session, renew(session), {
           prompt: fresh ? agentHandoffPrompt(session, prompt) : prompt,
           continuing: !fresh,
-          attachments: batches.flat(),
+          attachments: queueAttachments(queue),
         });
       }
       settle();
@@ -376,8 +514,8 @@ export function createSessionTurns({
         "Work only within the project directory",
         "No deployments, publishing, or external/shared-system changes without the user",
         "Do not revert or overwrite user changes",
-        "The devServer status is ADE's observed snapshot at turn start. If it includes a running URL, use that URL instead of asking the user which frontend port to open. Do not infer that other services are running from the frontend alone.",
-        "Start, stop, and inspect the dev server only with the dev_server_start/dev_server_stop/dev_server_status tools; never start a server yourself (no nohup, &, disown, or a foreground dev command) and never leave one running that ADE does not manage. When the project has no package.json dev script and no approved dev command, propose one: call dev_server_start with command (one program and its arguments, no shell operators; {port} becomes the port ADE picks, also in PORT) and cwd (its folder relative to the project root), and ADE asks the user to approve it once",
+        "The devServer status is FSF's observed snapshot at turn start. If it includes a running URL, use that URL instead of asking the user which frontend port to open. Do not infer that other services are running from the frontend alone.",
+        "Start, stop, and inspect the dev server only with the dev_server_start/dev_server_stop/dev_server_status tools; never start a server yourself (no nohup, &, disown, or a foreground dev command) and never leave one running that FSF does not manage. When the project has no package.json dev script and no approved dev command, propose one: call dev_server_start with command (one program and its arguments, no shell operators; {port} becomes the port FSF picks, also in PORT) and cwd (its folder relative to the project root), and FSF asks the user to approve it once",
         "After changing anything visible, verify it in your agent browser (computer_open_url, screenshots, clicks, typing) before reporting done, and say what you checked; if the browser tools fail, report the exact error instead of claiming it works",
       ],
       relevantFiles: candidates.slice(0, 60),
@@ -418,7 +556,7 @@ export function createSessionTurns({
       return `The agent rejected the selected model — no work was performed.${modelNote}${suggestion ? ` ${suggestion}` : ""} Pick a different model with Change model, or clear it to use the agent's configured default, then send a follow-up. Nothing in the project was changed; your task is kept.`;
     }
     if (kind === "provider_unavailable")
-      return `The agent reported that its provider is unavailable — no work was performed.${modelNote} Check this CLI's own provider setup (Agents page); ADE does not manage provider credentials. Nothing in the project was changed.`;
+      return `The agent reported that its provider is unavailable — no work was performed.${modelNote} Check this CLI's own provider setup (Agents page); FSF does not manage provider credentials. Nothing in the project was changed.`;
     if (kind === "auth_expired")
       return `The agent's sign-in or credentials were refused — no work was performed. Re-authenticate with this CLI's own sign-in flow from the Agents page, then retry. Nothing in the project was changed; your task is kept.`;
     if (kind === "context_overflow")
@@ -435,7 +573,7 @@ export function createSessionTurns({
    * Run one turn in the slot it was given, then hand the slot on (afterRun).
    * Never rejects: every failure ends as a blocked session with a message.
    * @param {Session} session
-   * @param {{ controller: AbortController, child?: any }} slot
+   * @param {SessionSlot} slot
    * @param {{ prompt: string, continuing: boolean, attachments: object[], goalAttempt?: GoalAttempt }} input
    */
   async function runTurn(session, slot, { prompt, continuing, attachments, goalAttempt }) {
@@ -471,12 +609,18 @@ export function createSessionTurns({
       sawError: false,
       /** @type {{ id: string, role: string, text: string, at: number } | undefined} the agent message being written */
       reply: undefined,
+      /** @type {{ id: string, role: string, text: string, at: number } | undefined} streamed reasoning */
+      thought: undefined,
     };
     /** @type {TurnIO} */
     const io = {
       signal: slot.controller.signal,
+      bind(control) {
+        bindControl(session, slot, control);
+      },
       emit(event) {
         if (event.type === "text") {
+          if (typeof event.text !== "string") return;
           // A streamed reply grows one message, however slowly its pieces come.
           if (event.continues && turn.reply) {
             turn.reply.text += event.text;
@@ -489,6 +633,17 @@ export function createSessionTurns({
             const separator = event.continues ? "" : "\n";
             turn.goalResponse = (turn.goalResponse + separator + event.text).slice(-4096);
           }
+        } else if (event.type === "thinking") {
+          if (typeof event.text !== "string") return;
+          // Reasoning is not the reply and must not count as a finished answer.
+          if (event.continues && turn.thought) {
+            turn.thought.text += event.text;
+            turn.thought.at = now();
+            session.updatedAt = now();
+          } else
+            turn.thought =
+              addMessage(session, "agent", event.text, { kind: "thinking" }) ?? turn.thought;
+          if (turn.thought) messageStream.update(session.id, turn.thought);
         } else if (event.type === "log") {
           // The adapter already parsed the raw line; what is kept only needs the failure wording,
           // which sits in short lines or in the first 500 characters of a field.
@@ -510,19 +665,21 @@ export function createSessionTurns({
           const entry = { id: randomUUID(), at: now(), ...request };
           session.pendingPermissions = [...(session.pendingPermissions ?? []), entry];
           waiters.set(entry.id, resolve);
-          addLog(
+          recordLog(
             session,
             JSON.stringify({ type: "permission", decision: "asked", title: request.title }),
           );
           persistSoon(session);
         });
       },
-      spawn(bin, args, { env = {}, stdin = "ignore" } = {}) {
+      spawn(bin, args, { env = {}, stdin = "ignore", cwd } = {}) {
+        // Default until the adapter binds a live delivery for this process.
+        if (!slot.control) bindControl(session, slot, { steer: STEER_INTERRUPT });
         // The user stopped the session (or sent a message now) while the turn
         // was being prepared: never start a CLI nobody is waiting for.
         if (slot.controller.signal.aborted) throw new Error("The turn was interrupted.");
         const child = spawnCommand(bin, args, {
-          cwd: project.path,
+          cwd: typeof cwd === "string" && cwd ? cwd : project.path,
           env: { ...process.env, ...env },
           stdio: [stdin, "pipe", "pipe"],
           shell: false,
@@ -549,7 +706,7 @@ export function createSessionTurns({
       else delete session.baselineFiles;
       const context = await turnContext(project, session);
       session.manifest = await buildManifest(session, project, agent, context);
-      addLog(
+      recordLog(
         session,
         `Context manifest: ${session.manifest.relevantFiles.length} candidate files, tools: ${session.manifest.tools}`,
       );
@@ -558,7 +715,7 @@ export function createSessionTurns({
       try {
         connectors = (await listConnectors(session, project)) ?? [];
       } catch (error) {
-        addLog(
+        recordLog(
           session,
           `Connectors could not be read, so this turn runs without them: ${error instanceof Error ? error.message : String(error)}`,
         );
@@ -572,6 +729,7 @@ export function createSessionTurns({
         await afterRun(session, slot, () => setStatus(session, "ready"));
         return;
       }
+      io.bind?.({ steer: STEER_INTERRUPT });
       end = await adapter.runTurn(
         {
           projectPath: project.path,
@@ -607,7 +765,7 @@ export function createSessionTurns({
         addMessage(
           session,
           "system",
-          `ADE could not start this turn: ${error instanceof Error ? error.message : String(error)}`,
+          `FSF could not start this turn: ${error instanceof Error ? error.message : String(error)}`,
         );
       }
     }
@@ -642,13 +800,15 @@ export function createSessionTurns({
         // A process that never started has already said why.
         if (failed && !(!end.ok && end.reason === "spawn"))
           addMessage(session, "system", failureMessage(session, agent, kind, turn.texts, end));
-        session.summary = session.messages.filter((m) => m.role === "agent").at(-1)?.text;
+        session.summary = session.messages
+          .filter((m) => m.role === "agent" && m.kind !== "thinking")
+          .at(-1)?.text;
         session.updatedAt = now();
         session.checks = [
           {
             name: "Project checks",
             status: "not_run",
-            detail: "ADE did not run checks automatically.",
+            detail: "FSF did not run checks automatically.",
           },
         ];
       },
@@ -720,7 +880,7 @@ export function createSessionTurns({
             409,
             "Resolve pending questions or permissions before starting a goal.",
           );
-        if (session.steerNow || session.queuedMessages?.length)
+        if (session.steerNow || waitingQueue(session).length)
           throw new TurnRefused(
             409,
             "Send or discard the waiting messages before starting a goal.",
@@ -835,7 +995,7 @@ export function createSessionTurns({
 
     /**
      * Send a follow-up. Idle: it runs now. Busy: it waits ("later") or
-     * interrupts the current run and goes next ("now").
+     * is steered ("now"): native injection, interrupt-and-resend, or queue.
      * @param {Session} session @param {Message & { handoffId?: string, source?: object }} message @param {"now" | "later"} [when]
      */
     async send(session, { id, text, files = [], presentation, handoffId, source }, when = "later") {
@@ -843,9 +1003,10 @@ export function createSessionTurns({
       refuseDuringAgentUpdate(session.agentId);
       pauseGoal(session, "Paused when a follow-up was sent.");
       const fresh = session.agentStartFresh === true;
-      const rawPrompt = `${text}${formatAttachmentPrompt(files)}`;
+      const fileNote = formatAttachmentPrompt(files);
+      const rawPrompt = `${text}${fileNote}`;
       const prompt = fresh ? agentHandoffPrompt(session, rawPrompt) : rawPrompt;
-      addMessage(session, "user", text, {
+      const userMessage = addMessage(session, "user", text, {
         ...(id ? { id } : {}),
         ...attachmentMeta(files),
         ...(presentation ? { presentation } : {}),
@@ -854,20 +1015,22 @@ export function createSessionTurns({
       });
       if (busy(session)) {
         const attachments = nativeAttachments(files);
-        if (when === "now") steer(session, prompt, [attachments]);
+        if (when === "now") await steer(session, prompt, [attachments]);
         else {
-          (session.queuedMessages ??= []).push(prompt);
-          (session.queuedAttachments ??= []).push(attachments);
+          enqueue(session, {
+            text,
+            prompt,
+            attachments,
+            messageId: userMessage?.id,
+            fileNote,
+          });
           recordLog(session, "Follow-up queued until the current CLI turn exits.");
         }
         await persist(session);
         return session;
       }
       const slot = /** @type {NonNullable<ReturnType<typeof claim>>} */ (claim(session));
-      if (!fresh) {
-        session.queuedMessages = [];
-        delete session.queuedAttachments;
-      }
+      if (!fresh) clearQueue(session);
       delete session.agentStartFresh;
       setStatus(session, "working");
       await persist(session);
@@ -883,13 +1046,12 @@ export function createSessionTurns({
     async release(session) {
       refuseIfComplete(session, "sending a message");
       refuseDuringAgentUpdate(session.agentId);
-      const waiting = [...(session.queuedMessages ?? [])];
-      const attachmentBatches = session.queuedAttachments ?? [];
+      const waiting = waitingQueue(session);
       if (!waiting.length) throw new TurnRefused(400, "There is no waiting message to send.");
-      session.queuedMessages = [];
-      delete session.queuedAttachments;
-      const prompt = waiting.join("\n\n");
-      if (busy(session)) steer(session, prompt, attachmentBatches);
+      clearQueue(session);
+      const prompt = queuePrompts(waiting).join("\n\n");
+      const attachments = queueAttachments(waiting);
+      if (busy(session)) await steer(session, prompt, [attachments]);
       else {
         recordLog(session, "Sending the waiting message.");
         const slot = /** @type {NonNullable<ReturnType<typeof claim>>} */ (claim(session));
@@ -901,7 +1063,7 @@ export function createSessionTurns({
         void runTurn(session, slot, {
           prompt: freshPrompt,
           continuing: !fresh,
-          attachments: attachmentBatches.flat(),
+          attachments,
         });
         return session;
       }
@@ -912,10 +1074,44 @@ export function createSessionTurns({
     /** Forget the waiting messages. */
     async drop(session) {
       refuseIfComplete(session, "sending a message");
-      const waiting = (session.queuedMessages ?? []).length;
-      session.queuedMessages = [];
-      delete session.queuedAttachments;
+      const waiting = waitingQueue(session).length;
+      clearQueue(session);
       if (waiting) addMessage(session, "system", "The waiting message will not be sent.");
+      await persist(session);
+      return session;
+    },
+
+    /** Change one waiting message before it is sent. */
+    async editQueued(session, queueId, text) {
+      refuseIfComplete(session, "editing a waiting message");
+      const queue = waitingQueue(session);
+      const index = queue.findIndex((item) => item.id === queueId);
+      if (index < 0) throw new TurnRefused(404, "That waiting message is gone.");
+      const next = editedQueueItem(queue[index], text);
+      queue[index] = next;
+      session.queuedMessages = queue;
+      delete session.queuedAttachments;
+      if (next.messageId) {
+        const message = session.messages.find((entry) => entry.id === next.messageId);
+        if (message) message.text = text;
+      }
+      recordLog(session, "Waiting message updated.");
+      await persist(session);
+      return session;
+    },
+
+    /** Drop one waiting message. */
+    async removeQueued(session, queueId) {
+      refuseIfComplete(session, "removing a waiting message");
+      const queue = waitingQueue(session);
+      const index = queue.findIndex((item) => item.id === queueId);
+      if (index < 0) throw new TurnRefused(404, "That waiting message is gone.");
+      const [removed] = queue.splice(index, 1);
+      session.queuedMessages = queue;
+      delete session.queuedAttachments;
+      if (removed.messageId)
+        session.messages = session.messages.filter((entry) => entry.id !== removed.messageId);
+      recordLog(session, "Removed a waiting message.");
       await persist(session);
       return session;
     },
@@ -947,14 +1143,14 @@ export function createSessionTurns({
       const request = (session.pendingPermissions ?? []).find((p) => p.id === requestId);
       const resolve = request && waiters.get(request.id);
       if (!resolve) throw new TurnRefused(409, "The agent is no longer waiting for this answer.");
-      // Only an option the agent itself offered; ADE never invents one.
+      // Only an option the agent itself offered; FSF never invents one.
       const option = request.options.find((o) => o.optionId === optionId);
       if (!option) throw new TurnRefused(400, "Choose one of the options the agent offered.");
       session.pendingPermissions = session.pendingPermissions.filter((p) => p !== request);
       if (!session.pendingPermissions.length) delete session.pendingPermissions;
       waiters.delete(request.id);
       resolve({ outcome: "selected", optionId: option.optionId });
-      addLog(
+      recordLog(
         session,
         JSON.stringify({
           type: "permission",
@@ -1026,7 +1222,7 @@ export function createSessionTurns({
             ? " The previous model's effort and speed settings were replaced with the new agent's selections."
             : ""),
       );
-      addLog(
+      recordLog(
         session,
         `agent switch: ${from?.short ?? session.createdBy} → ${target.short} (no agent turn started; conversation not carried)`,
       );
@@ -1109,14 +1305,14 @@ export function createSessionTurns({
     },
 
     /**
-     * After ADE restarts: stop processes left from interrupted turns (only
+     * After FSF restarts: stop processes left from interrupted turns (only
      * ones that are really ours), mark those sessions stopped, and forget what
      * died with them. Returns whether anything changed.
      */
     async recover() {
       let changed = false;
       for (const session of state.sessions) {
-        if (pauseGoal(session, "ADE restarted.")) {
+        if (pauseGoal(session, "FSF restarted.")) {
           session.updatedAt = now();
           changed = true;
         }
@@ -1128,7 +1324,7 @@ export function createSessionTurns({
           addMessage(
             session,
             "system",
-            "ADE restarted and stopped the interrupted CLI process. Any project edits made before it stopped are kept.",
+            "FSF restarted and stopped the interrupted CLI process. Any project edits made before it stopped are kept.",
           );
           changed = true;
         }

@@ -35,15 +35,15 @@ test.describe("project files and skills", () => {
     await expect(screen.getByLabel("Instructions")).toBeVisible();
   });
 
-  test("switches the skills filter to My ADE", async ({ app, screen, browser }) => {
+  test("switches the skills filter to My FSF", async ({ app, screen, browser }) => {
     const id = await addProjectThroughUi({ app, screen, browser }, createFixtureRepo());
     await app.open(`/p/${id}/skills`);
     await screen.getByRole("group", "Skill filters").waitFor();
 
-    await screen.getByRole("group", "Skill filters").getByRole("button", "My ADE").tap();
+    await screen.getByRole("group", "Skill filters").getByRole("button", "My FSF").tap();
 
     await expect(
-      screen.getByRole("group", "Skill filters").getByRole("button", "My ADE"),
+      screen.getByRole("group", "Skill filters").getByRole("button", "My FSF"),
     ).toHaveAttribute("aria-pressed", "true");
     await expect(
       screen.getByRole("group", "Skill filters").getByRole("button", "All"),

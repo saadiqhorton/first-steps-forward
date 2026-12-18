@@ -1,6 +1,6 @@
 {
   "name": "tanstack_start_ts",
-  "version": "0.1.23",
+  "version": "0.2.0",
   "private": true,
   "sideEffects": false,
   "type": "module",
@@ -12,15 +12,22 @@
     "build": "vite build",
     "start": "node scripts/start-local.mjs",
     "app": "vite build && node scripts/start-local.mjs",
-    "package": "vite build && node scripts/package.mjs",
+    "package": "node scripts/package.mjs",
+    "release": "node scripts/release.mjs",
     "browser:setup": "node scripts/browser-setup.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.local.json",
     "test": "node scripts/run-tests.mjs",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/third-party-notices.mjs --check",
     "format": "prettier --write .",
     "token-audit": "node scripts/token-audit.js",
+    "tokens:export": "node scripts/export-tokens.mjs",
+    "self-update-handoff:check": "node scripts/check-self-update-handoff.mjs",
+    "pr-failed-tests:check": "node scripts/check-pr-failed-tests.mjs",
+    "leftover-names:check": "node scripts/check-leftover-names.mjs",
+    "main-ci-green:check": "node scripts/check-main-ci-green.mjs",
+    "prepublishOnly": "node scripts/refuse-root-publish.mjs",
     "desktop": "node scripts/desktop.mjs dev",
     "desktop:dist": "node scripts/desktop.mjs dist",
     "desktop:check": "npm --prefix desktop run check",
@@ -29,7 +36,7 @@
     "test:e2e:coverage": "node scripts/e2e-coverage.mjs"
   },
   "overrides": {
-    "rolldown": "1.2.1"
+    "rolldown": "~1.4.0"
   },
   "dependencies": {
     "@chrome-devtools/devtools-app": "1.20261101.0",
@@ -50,14 +57,14 @@
     "@serenity-kit/opaque": "1.1.0",
     "@tailwindcss/vite": "^4.2.1",
     "@tanstack/react-query": "^5.101.1",
-    "@tanstack/react-router": "1.170.18",
-    "@tanstack/react-start": "1.168.32",
-    "@tanstack/router-plugin": "1.168.23",
+    "@tanstack/react-router": "1.171.0",
+    "@tanstack/react-start": "1.170.1",
+    "@tanstack/router-plugin": "1.170.1",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^5.5.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "cross-spawn": "^7.0.6",
+    "cross-spawn": "^7.1.2",
     "date-fns": "^4.1.0",
     "lucide-react": "^0.575.0",
     "motion": "^13.5.0",
@@ -65,16 +72,14 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-markdown": "^10.1.0",
-    "react-xtermjs": "^1.0.12",
     "reflect-metadata": "0.2.2",
     "remark-gfm": "^4.0.1",
     "tailwind-merge": "^3.5.0",
     "tailwindcss": "^4.2.1",
-    "tw-animate-css": "^1.3.4",
     "vite-tsconfig-paths": "^6.0.2",
-    "ws": "8.21.1",
+    "ws": "8.23.2",
     "yauzl": "^3.4.0",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@ai-sdk/openai-compatible": "^3.0.109",
@@ -92,12 +97,13 @@
     "eslint-plugin-prettier": "^5.2.6",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
+    "fast-check": "^4.11.0",
     "globals": "^15.15.0",
     "nitro": "3.0.260603-beta",
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
-    "typescript-eslint": "^8.56.1",
-    "vite": "8.1.5"
+    "typescript-eslint": "^8.75.0",
+    "vite": "8.4.2"
   },
   "optionalDependencies": {
     "node-pty": "^1.1.0"

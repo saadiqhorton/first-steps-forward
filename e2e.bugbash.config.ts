@@ -14,7 +14,7 @@ const ollama = createOpenAICompatible({
 });
 
 const context =
-  "This is ADE, a local workspace for coding agents, running on a throwaway profile with no agent CLI signed in, no network accounts and no AI keys. " +
+  "This is FSF, a local workspace for coding agents, running on a throwaway profile with no agent CLI signed in, no network accounts and no AI keys. " +
   "Not bugs: 'No installed signed-in agent is available' when starting a chat or task; the agent browser pane saying it is installing; empty lists on a fresh profile. " +
   "Never click 'Set up customization' (starts a very large download), never submit 'Clone from GitHub', never press Send in a chat or composer, and never type into a terminal. " +
   "Judge copy by the rendered screen, not by accessible-name splits around inline links. A link that opens a new tab leaves this one unchanged.";

@@ -1,0 +1,87 @@
+{
+  "about": "Lines that keep the old product name on purpose. Each entry needs a file and a one-line reason; an optional pattern (a regular expression matched against the line) narrows it to those lines, and no pattern means every line in that file. scripts/check-leftover-names.mjs prints each entry it skips and fails when an entry matches nothing.",
+  "content": [
+    {
+      "file": "src/components/fsf/customize/fixPrompt.mjs",
+      "pattern": "ADE|say ADE",
+      "reason": "the fix-prompt reader accepts a Customize prompt written before the rename"
+    },
+    {
+      "file": "src/components/fsf/customize/fixPrompt.test.mjs",
+      "pattern": "ADE",
+      "reason": "proves a pre-rename fix prompt is still recognised"
+    },
+    {
+      "file": "src/local/customize/update.test.mjs",
+      "pattern": "ADE 1\\.2\\.3|an ADE commit",
+      "reason": "proves the copy does not read a commit left behind by the old name as its own version"
+    },
+    {
+      "file": "src/shared/product-name.test.mjs",
+      "pattern": "isProductTitle\\(\"Agents — ADE\"\\)",
+      "reason": "asserts the pre-rename page title is not this product"
+    },
+    {
+      "file": "desktop/test/probe.test.ts",
+      "pattern": "isFsfTitle\\(\"Agents — ADE\"\\)",
+      "reason": "asserts the pre-rename page title is not this product"
+    },
+    {
+      "file": "desktop/test/discovery-shared.test.ts",
+      "pattern": "parseHello\\(\\{ ade: true",
+      "reason": "asserts a pre-rename hello body is refused"
+    },
+    {
+      "file": "src/local/fsf-cli.test.mjs",
+      "pattern": "old-style ade|\\{ ade: true",
+      "reason": "fsf update must never adopt a pre-rename server"
+    },
+    {
+      "file": "desktop/test/packaging.test.ts",
+      "pattern": "/opt/ade-desktop/ade-desktop",
+      "reason": "asserts the pre-rename install path is no longer a package-managed install"
+    },
+    {
+      "file": "desktop/test/pairing-flow.test.ts",
+      "pattern": "ade-device-key",
+      "reason": "asserts a device key sealed under the pre-rename info does not open"
+    },
+    {
+      "file": "src/local/hello.test.mjs",
+      "pattern": "\"ade\" in body",
+      "reason": "asserts the removed hello field is gone, not aliased"
+    },
+    {
+      "file": "src/local/pairing.test.mjs",
+      "pattern": "old ade identity|client: \"ade\"|userIdentifier: \"ade\"",
+      "reason": "asserts the pre-rename pairing identity is refused and its record unreadable"
+    },
+    {
+      "file": "src/local/self-update.test.mjs",
+      "pattern": "pre-rename `ade` field|\\? \"ade\" : \"fsf\"",
+      "reason": "the legacy-mode fake bin answers the pre-rename hello field, to prove a rollback"
+    },
+    {
+      "file": "desktop/e2e/fixtures/old-fsf/not-fsf.mjs",
+      "pattern": "old ade|ADE",
+      "reason": "impersonates a pre-rename server so the port-owner check cannot mistake it for FSF"
+    },
+    {
+      "file": "desktop/e2e/fixtures/old-fsf/scripts/start-local.mjs",
+      "pattern": "old ade|ADE",
+      "reason": "the pre-rename server local-stop.spec.ts stops"
+    },
+    {
+      "file": "scripts/check-leftover-names.mjs",
+      "reason": "the gate spells the old name in its own patterns"
+    },
+    {
+      "file": "scripts/check-leftover-names.test.mjs",
+      "reason": "plants the old name in throwaway trees to prove the gate fails"
+    },
+    {
+      "file": "scripts/leftover-names.allowlist.json",
+      "reason": "names each tolerated line, so it contains them"
+    }
+  ]
+}

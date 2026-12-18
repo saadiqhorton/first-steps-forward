@@ -1,4 +1,4 @@
-// ADE's dictation inside ADE Desktop: microphone permission, the speech preload, the model
+// FSF's dictation inside FSF Desktop: microphone permission, the speech preload, the model
 // download, and a dictation whose transcript reaches the page. Chromium's fake microphone plays
 // e2e/fixtures/speech-sample.wav (LibriSpeech utterance 1089-134686-0000, CC BY 4.0) in place
 // of a real device. The default run uses a fake recognizer and a tiny fake model served locally
@@ -40,7 +40,7 @@ async function open(opts: { engine?: "fake" | "real"; root?: string; mic?: boole
     root,
     args: opts.mic === false ? [] : MIC,
     env: {
-      ...(opts.engine === "real" ? {} : { ADE_DESKTOP_SPEECH_ENGINE: "fake", ADE_DESKTOP_SPEECH_MANIFEST: fixture.manifestPath }),
+      ...(opts.engine === "real" ? {} : { FSF_DESKTOP_SPEECH_ENGINE: "fake", FSF_DESKTOP_SPEECH_MANIFEST: fixture.manifestPath }),
     },
   });
   await connectByAddress(l.shell, fixture.origin);
@@ -49,14 +49,14 @@ async function open(opts: { engine?: "fake" | "real"; root?: string; mic?: boole
   return page;
 }
 
-test("a server view's page gets the speech bridge and nothing else from ADE Desktop", async () => {
+test("a server view's page gets the speech bridge and nothing else from FSF Desktop", async () => {
   const page = await open();
   const exposed = await page.evaluate(() => ({
-    top: Object.keys((window as unknown as { adeDesktop: object }).adeDesktop),
-    speech: Object.keys((window as unknown as { adeDesktop: { speech: object } }).adeDesktop.speech).sort(),
-    frozen: Object.isFrozen((window as unknown as { adeDesktop: { speech: object } }).adeDesktop.speech),
+    top: Object.keys((window as unknown as { fsfDesktop: object }).fsfDesktop),
+    speech: Object.keys((window as unknown as { fsfDesktop: { speech: object } }).fsfDesktop.speech).sort(),
+    frozen: Object.isFrozen((window as unknown as { fsfDesktop: { speech: object } }).fsfDesktop.speech),
     node: [typeof (window as unknown as { require?: unknown }).require, typeof (window as unknown as { process?: unknown }).process],
-    shellApi: typeof (window as unknown as { adeDesktop: { getState?: unknown } }).adeDesktop.getState,
+    shellApi: typeof (window as unknown as { fsfDesktop: { getState?: unknown } }).fsfDesktop.getState,
   }));
   expect(exposed.top).toEqual(["speech"]);
   expect(exposed.speech).toEqual(["abort", "begin", "cancelDownload", "download", "end", "onEvent", "onStatus", "push", "status"]);
@@ -104,7 +104,7 @@ test("first use: the model is absent with its size; a script alone can't start t
     .poll(async () => (await cdp.send("Runtime.evaluate", { expression: "navigator.userActivation.isActive", returnByValue: true, userGesture: false })).result.value, { timeout: 15_000 })
     .toBe(false);
   const { result } = await cdp.send("Runtime.evaluate", {
-    expression: "window.adeDesktop.speech.download()",
+    expression: "window.fsfDesktop.speech.download()",
     awaitPromise: true,
     returnByValue: true,
     userGesture: false,
@@ -170,11 +170,11 @@ test("dictation end to end: the page's microphone audio reaches the recognizer a
   const state = await speech(page);
   expect(state.errors).toEqual([]);
   expect(state.events).toEqual(["start", "audiostart", "audioend", "end"]);
-  expect(state.results.at(-1)).toEqual([["Hello world from ADE Desktop", true]]);
+  expect(state.results.at(-1)).toEqual([["Hello world from FSF Desktop", true]]);
   expect(state.micLabel).toMatch(/fake/i);
   // The recognizer heard the fixture's audio, 16 kHz, through the page's own capture.
   const heard = await l!.app.evaluate(() => {
-    const api = (globalThis as unknown as { __adeDesktop: { speechSessions(): { samples: number; audible: number; aborted: boolean }[] } }).__adeDesktop;
+    const api = (globalThis as unknown as { __fsfDesktop: { speechSessions(): { samples: number; audible: number; aborted: boolean }[] } }).__fsfDesktop;
     return api.speechSessions();
   });
   expect(heard).toHaveLength(1);
@@ -188,11 +188,11 @@ test("hiding the server's view ends its dictation session, so it can't hold the 
   await expect.poll(async () => (await lastStatus(page))?.state).toBe("ready");
   await page.locator("#dictate").click();
   await expect.poll(async () => (await speech(page)).events.includes("start"), { timeout: 15_000 }).toBe(true);
-  await l!.shell.evaluate(() => (window as unknown as { adeDesktop: { home(): Promise<void> } }).adeDesktop.home());
+  await l!.shell.evaluate(() => (window as unknown as { fsfDesktop: { home(): Promise<void> } }).fsfDesktop.home());
   await expect
     .poll(() =>
       l!.app.evaluate(() => {
-        const api = (globalThis as unknown as { __adeDesktop: { speechSessions(): { aborted: boolean }[] } }).__adeDesktop;
+        const api = (globalThis as unknown as { __fsfDesktop: { speechSessions(): { aborted: boolean }[] } }).__fsfDesktop;
         return api.speechSessions().map((x) => x.aborted);
       }),
     )
@@ -226,11 +226,11 @@ test("a downloaded model is still there after a restart, with no new download", 
 
 // The real thing: the English model in the utility process, fed by Chromium's fake microphone.
 // Off by default (it needs the 73 MB model). Run it with
-//   ADE_DESKTOP_REAL_SPEECH_MODEL=<folder with encoder/decoder/joiner .int8.onnx and tokens.txt as
+//   FSF_DESKTOP_REAL_SPEECH_MODEL=<folder with encoder/decoder/joiner .int8.onnx and tokens.txt as
 //   downloaded from the manifest in main/speech/manifest.ts> npm run e2e -- speech
-const REAL = process.env["ADE_DESKTOP_REAL_SPEECH_MODEL"];
+const REAL = process.env["FSF_DESKTOP_REAL_SPEECH_MODEL"];
 test("real model: the sample sentence is recognized on this computer", async () => {
-  test.skip(!REAL || !existsSync(REAL), "set ADE_DESKTOP_REAL_SPEECH_MODEL to run the real-model test");
+  test.skip(!REAL || !existsSync(REAL), "set FSF_DESKTOP_REAL_SPEECH_MODEL to run the real-model test");
   test.setTimeout(120_000);
   const root = tmpRoot();
   const target = path.join(root, "u", "speech", "zipformer-en-2023-06-26-int8");

@@ -9,7 +9,7 @@ type Browser = { evaluate<R, A>(fn: (arg: A) => R, arg: A): Promise<R> };
 async function rememberLastProject(browser: Browser, id: string): Promise<void> {
   await browser.evaluate(
     ({ key, value }: { key: string; value: string }) => window.localStorage.setItem(key, value),
-    { key: "ade-last-project", value: id },
+    { key: "fsf-last-project", value: id },
   );
 }
 
@@ -51,7 +51,7 @@ test.describe("route redirects", () => {
     await expect(browser).toHaveURL("/");
   });
 
-  test("shows the ADE rail links on /", async ({ app, screen }) => {
+  test("shows the FSF rail links on /", async ({ app, screen }) => {
     await app.open("/");
 
     await screen.getByRole("link", "Inbox").waitFor();
@@ -103,7 +103,7 @@ test.describe("route redirects", () => {
 
     await app.open("/processes");
 
-    await screen.getByRole("heading", "ADE processes").waitFor();
+    await screen.getByRole("heading", "FSF processes").waitFor();
 
     await expect(browser).toHaveURL(`/p/${id}/processes`);
   });

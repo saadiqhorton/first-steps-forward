@@ -37,13 +37,13 @@ function make(script: (path: string, method: string) => Response | Error) {
   return { u, calls };
 }
 
-test("a server with a newer ADE shows it; one that can't update says why; no answer shows nothing", async () => {
+test("a server with a newer FSF shows it; one that can't update says why; no answer shows nothing", async () => {
   const a = make(() => json(200, base));
   await a.u.check("a");
   assert.equal(a.u.info("a")?.available, "0.1.18");
-  const checkout = make(() => json(200, { ...base, canUpdate: false, updateAvailable: false, message: "This ADE runs from a source checkout. Update it there with `git pull`." }));
+  const checkout = make(() => json(200, { ...base, canUpdate: false, updateAvailable: false, message: "This FSF runs from a source checkout. Update it there with `git pull`." }));
   await checkout.u.check("a");
-  assert.deepEqual(checkout.u.info("a"), { available: null, note: "This ADE runs from a source checkout. Update it there with `git pull`.", phase: "idle", target: null, message: null, needsYou: null });
+  assert.deepEqual(checkout.u.info("a"), { available: null, note: "This FSF runs from a source checkout. Update it there with `git pull`.", phase: "idle", target: null, message: null, needsYou: null });
   for (const status of [401, 403]) {
     const denied = make(() => json(status, { error: "no" }));
     await denied.u.check("a");
@@ -85,7 +85,7 @@ test("update: installing, waiting for agents, reconnecting, then Updated to 0.1.
   await run;
   clearInterval(timer);
   const messages = [...new Set(seen.filter(Boolean))];
-  assert.ok(messages.includes("Updating… ADE will restart when agents are idle (2 working)."), messages.join(" | "));
+  assert.ok(messages.includes("Updating… FSF will restart when agents are idle (2 working)."), messages.join(" | "));
   assert.ok(messages.includes("Reconnecting…"), messages.join(" | "));
   assert.equal(u.info("a")?.message, "Updated to 0.1.18");
   assert.equal(u.info("a")?.phase, "done");
@@ -95,7 +95,7 @@ test("update: installing, waiting for agents, reconnecting, then Updated to 0.1.
 });
 
 test("a refused start (a source checkout) shows the server's own words and keeps no button state stuck", async () => {
-  const { u } = make((_p, method) => (method === "POST" ? json(409, { ...base, canUpdate: false, error: "This ADE runs from a source checkout. Update it there with `git pull`." }) : json(200, base)));
+  const { u } = make((_p, method) => (method === "POST" ? json(409, { ...base, canUpdate: false, error: "This FSF runs from a source checkout. Update it there with `git pull`." }) : json(200, base)));
   await u.check("a");
   await u.start("a");
   assert.equal(u.info("a")?.phase, "failed");
@@ -106,18 +106,18 @@ test("a refused start (a source checkout) shows the server's own words and keeps
 
 test("npm failing on the server is shown, not swallowed", async () => {
   const { u } = make((_p, method) =>
-    method === "POST" ? json(202, { ...base, state: "installing", target: "0.1.18" }) : json(200, { ...base, state: "failed", error: "npm could not install ADE 0.1.18.\nEACCES" }),
+    method === "POST" ? json(202, { ...base, state: "installing", target: "0.1.18" }) : json(200, { ...base, state: "failed", error: "npm could not install FSF 0.1.18.\nEACCES" }),
   );
   await u.start("a");
   assert.equal(u.info("a")?.phase, "failed");
   assert.match(u.info("a")?.message ?? "", /EACCES/);
 });
 
-test("installed with nothing to restart it: says to restart ADE there", async () => {
+test("installed with nothing to restart it: says to restart FSF there", async () => {
   const { u } = make((_p, method) => (method === "POST" ? json(202, { ...base, state: "installing", target: "0.1.18" }) : json(200, { ...base, installedVersion: "0.1.18", state: "installed", target: "0.1.18", canRestart: false })));
   await u.start("a");
   assert.equal(u.info("a")?.phase, "installed");
-  assert.match(u.info("a")?.message ?? "", /Restart ADE on that computer/);
+  assert.match(u.info("a")?.message ?? "", /Restart FSF on that computer/);
 });
 
 test("a server that never comes back is reported after the wait", async () => {
@@ -129,12 +129,12 @@ test("a server that never comes back is reported after the wait", async () => {
 
 test("requests carry the server's own origin on POST and never follow redirects", async () => {
   const seen: { url: string; init: RequestInit }[] = [];
-  const get = requestOf(async (url, init) => (seen.push({ url: String(url), init: init ?? {} }), json(200, base)), "https://ade.lan:3100/x?token=secret");
+  const get = requestOf(async (url, init) => (seen.push({ url: String(url), init: init ?? {} }), json(200, base)), "https://fsf.lan:3100/x?token=secret");
   await get("/api/update");
   await get("/api/update/start", { method: "POST" });
-  assert.equal(seen[0]?.url, "https://ade.lan:3100/api/update");
+  assert.equal(seen[0]?.url, "https://fsf.lan:3100/api/update");
   assert.equal((seen[0]?.init.headers as Record<string, string>)["origin"], undefined);
-  assert.equal((seen[1]?.init.headers as Record<string, string>)["origin"], "https://ade.lan:3100");
+  assert.equal((seen[1]?.init.headers as Record<string, string>)["origin"], "https://fsf.lan:3100");
   assert.equal(seen[1]?.init.redirect, "manual");
   assert.equal(infoFromStatus(base).available, "0.1.18");
 });
@@ -149,7 +149,7 @@ const needs: ServerUpdateStatus = {
     to: "0.1.18",
     status: "needs-you",
     changes: [
-      { id: "c1", title: "Add a fourth line", status: "needs-you", reason: "It conflicts with ADE 0.1.18 in src/feature.txt.", agentId: "codex" },
+      { id: "c1", title: "Add a fourth line", status: "needs-you", reason: "It conflicts with FSF 0.1.18 in src/feature.txt.", agentId: "codex" },
       { id: "c2", title: "Fine", status: "applied" },
     ],
   },
@@ -163,7 +163,7 @@ test("an update that needs you lists only the changes that need you, with Custom
   assert.deepEqual(info?.needsYou, {
     from: "0.1.17",
     to: "0.1.18",
-    changes: [{ id: "c1", title: "Add a fourth line", reason: "It conflicts with ADE 0.1.18 in src/feature.txt.", agentId: "codex", model: null }],
+    changes: [{ id: "c1", title: "Add a fourth line", reason: "It conflicts with FSF 0.1.18 in src/feature.txt.", agentId: "codex", model: null }],
   });
 });
 
@@ -171,7 +171,7 @@ test("git checkouts show commits behind, and their refusal as a note", async () 
   const behind = make(() => json(200, { ...base, latest: "abc1234", latestLabel: "3 new commits" }));
   await behind.u.check("a");
   assert.equal(behind.u.info("a")?.available, "3 new commits");
-  const refused = make(() => json(200, { ...base, canUpdate: false, updateAvailable: false, message: "This ADE has uncommitted changes in a.txt. Commit or stash them there, then update." }));
+  const refused = make(() => json(200, { ...base, canUpdate: false, updateAvailable: false, message: "This FSF has uncommitted changes in a.txt. Commit or stash them there, then update." }));
   await refused.u.check("a");
   assert.match(refused.u.info("a")?.note ?? "", /uncommitted changes in a\.txt/);
   assert.equal(refused.u.info("a")?.available, null);
@@ -201,9 +201,9 @@ test("a retry sends the chosen agent and model to Customize's own route, then fo
 });
 
 test("a rejected retry returns the server's own words and keeps the choices", async () => {
-  const { u } = make((path, method) => (method === "POST" ? json(400, { error: 'ADE has no agent called "nope".' }) : json(200, needs)));
+  const { u } = make((path, method) => (method === "POST" ? json(400, { error: 'FSF has no agent called "nope".' }) : json(200, needs)));
   await u.check("a");
-  assert.deepEqual(await u.choose("a", { action: "retry", changeId: "c1", agentId: "nope" }), { ok: false, error: 'ADE has no agent called "nope".' });
+  assert.deepEqual(await u.choose("a", { action: "retry", changeId: "c1", agentId: "nope" }), { ok: false, error: 'FSF has no agent called "nope".' });
   assert.equal(u.info("a")?.phase, "needs-you");
 });
 
@@ -227,7 +227,7 @@ test("stay and skip use Customize's routes; stay with the previous version put b
   assert.match(u.info("a")?.message ?? "", /Staying on 0\.17|Staying on 0\.1\.17/);
 });
 
-test("agents come from ADE's bootstrap list with the reason one isn't ready; models from /api/agents/:id/models", async () => {
+test("agents come from FSF's bootstrap list with the reason one isn't ready; models from /api/agents/:id/models", async () => {
   const paths: string[] = [];
   const u = new ServerUpdates({
     onChange: () => {},
@@ -262,20 +262,20 @@ const npxStatus: ServerUpdateStatus = {
   ...base,
   canUpdate: false,
   updateBy: "restart-npx",
-  message: "This ADE runs through npx: it updates when it starts again with `npx @dezignerdrugz/ade@latest` on its computer.",
+  message: "This FSF runs through npx: it updates when it starts again with `npx @dezignerdrugz/first-steps-forward@latest` on its computer.",
   latest: "0.1.21",
   updateAvailable: true,
 };
 
-test("an npx ADE: on this computer it offers the update; elsewhere it says where to do it", () => {
+test("an npx FSF: on this computer it offers the update; elsewhere it says where to do it", () => {
   assert.deepEqual(infoFromStatus(npxStatus, true), { available: "0.1.21", note: null, phase: "idle", target: null, message: null, needsYou: null, npx: true });
   const remote = infoFromStatus(npxStatus, false);
   assert.equal(remote.available, null, "no button for a server on another computer");
-  assert.equal(remote.note, `ADE 0.1.21 is available. ${npxStatus.message}`);
+  assert.equal(remote.note, `FSF 0.1.21 is available. ${npxStatus.message}`);
   assert.equal(infoFromStatus({ ...npxStatus, updateAvailable: false }, true).available, null);
 });
 
-test("an npx ADE here is updated by restarting it: Updated to X, the real error, or asked first while agents work", async () => {
+test("an npx FSF here is updated by restarting it: Updated to X, the real error, or asked first while agents work", async () => {
   const u = new ServerUpdates({ followMs: 1, doneMs: 5, onChange: () => {}, isLocal: (id) => id === "local", get: async () => json(200, npxStatus) });
   await u.check("local");
   assert.equal(u.info("local")?.npx, true);
@@ -289,7 +289,7 @@ test("an npx ADE here is updated by restarting it: Updated to X, the real error,
   await u.check("local");
   const stale = await u.restartNpx("local", async () => ({ ok: true, version: "0.1.20" }));
   assert.deepEqual(stale, { ok: true });
-  assert.equal(u.info("local")?.message, "ADE restarted but is still on 0.1.20.");
+  assert.equal(u.info("local")?.message, "FSF restarted but is still on 0.1.20.");
   await u.check("local");
   assert.deepEqual(await u.restartNpx("local", async () => ({ ok: true, version: "0.1.21" })), { ok: true });
   assert.equal(u.info("local")?.message, "Updated to 0.1.21");

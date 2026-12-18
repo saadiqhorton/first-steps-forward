@@ -3,7 +3,7 @@
 
 Adapted from T3 Code's native/browser-secret/main.c, copyright (c) 2026
 T3 Tools Inc., MIT License; see THIRD_PARTY_NOTICES.md. Using ctypes lets a
-single ADE npm package run on different Linux architectures without a build
+single FSF npm package run on different Linux architectures without a build
 toolchain. No secret is written to the command line, logs, or disk.
 """
 import ctypes as c
@@ -53,7 +53,7 @@ def main():
     build = bind(secret, "secret_attributes_build", ptr, [c.POINTER(Schema)])
     search = bind(secret, "secret_service_search_sync", ptr,
                   [ptr, c.POINTER(Schema), ptr, c.c_int, ptr, c.POINTER(ptr)])
-    bind(glib, "g_set_application_name", None, [c.c_char_p])(b"ADE")
+    bind(glib, "g_set_application_name", None, [c.c_char_p])(b"First Steps Forward")
     unref_table = bind(glib, "g_hash_table_unref", None, [ptr])
     free_list = bind(glib, "g_list_free_full", None, [ptr, ptr])
     error_free = bind(glib, "g_error_free", None, [ptr])

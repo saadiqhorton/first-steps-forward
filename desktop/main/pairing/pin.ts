@@ -1,5 +1,5 @@
 // Pinning a server's certificate inside its own session partition (ADR 0006). Chromium would
-// reject ADE's self-signed certificate; this accepts exactly the pinned one for that host and
+// reject FSF's self-signed certificate; this accepts exactly the pinned one for that host and
 // nothing else for it. Every other host keeps Chromium's own verification (-3).
 import { fingerprintOfPem } from "./fingerprint.ts";
 

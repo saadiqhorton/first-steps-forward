@@ -1,5 +1,5 @@
-// How each CLI receives ADE's agent-computer tools for one turn. `computer`
-// is { node, env: { ADE_API, ADE_PROJECT_ID, ADE_SESSION_ID } } or null when
+// How each CLI receives FSF's agent-computer tools for one turn. `computer`
+// is { node, env: { FSF_API, FSF_PROJECT_ID, FSF_SESSION_ID } } or null when
 // the computer can't be offered (then nothing is added). Script paths are
 // resolved here — adapters call `wireComputer` and never see mcp vs pi paths.
 import path from "node:path";
@@ -10,7 +10,7 @@ import { opencodeConnectorServers, piConnectorWiring } from "./connector-wiring.
 
 export const COMPUTER_TOOL_NAMES = TOOLS.map((tool) => tool.name);
 export const WORKSPACE_TOOL_NAMES = WORKSPACE_TOOLS.map((tool) => tool.name);
-const SERVER = "mcp_servers.ade_computer";
+const SERVER = "mcp_servers.fsf_computer";
 const LOCAL = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Absolute path to the stdio MCP server script (Codex / OpenCode / ACP). */
@@ -18,7 +18,7 @@ export function computerMcpScript() {
   return path.join(LOCAL, "computer-mcp.mjs");
 }
 
-/** Absolute path to the stdio MCP server for workspace tools (`ade_workspace`). */
+/** Absolute path to the stdio MCP server for workspace tools (`fsf_workspace`). */
 export function workspaceMcpScript() {
   return path.join(LOCAL, "workspace-mcp.mjs");
 }
@@ -34,17 +34,17 @@ export function computerPiExtension() {
 export function codexComputerArgs(computer, workspaceAssistant) {
   if (!computer && !workspaceAssistant) return [];
   const entries = computer
-    ? [["ade_computer", computer.node, computerMcpScript(), computer.env]]
+    ? [["fsf_computer", computer.node, computerMcpScript(), computer.env]]
     : [];
   if (workspaceAssistant)
     entries.push([
-      "ade_workspace",
+      "fsf_workspace",
       workspaceAssistant.node ?? process.execPath,
       workspaceMcpScript(),
       {
-        ADE_WORKSPACE_TOOL_URL: workspaceAssistant.url,
-        ADE_WORKSPACE_TOOL_TOKEN: workspaceAssistant.token,
-        ADE_WORKSPACE_THREAD_ID: workspaceAssistant.threadId,
+        FSF_WORKSPACE_TOOL_URL: workspaceAssistant.url,
+        FSF_WORKSPACE_TOOL_TOKEN: workspaceAssistant.token,
+        FSF_WORKSPACE_THREAD_ID: workspaceAssistant.threadId,
       },
     ]);
   return entries.flatMap(([name, node, script, serverEnv]) => {
@@ -74,7 +74,7 @@ export function acpComputerServers(computer) {
   if (!computer) return [];
   return [
     {
-      name: "ade_computer",
+      name: "fsf_computer",
       command: computer.node,
       args: [computerMcpScript()],
       env: Object.entries(computer.env).map(([name, value]) => ({ name, value })),
@@ -102,7 +102,7 @@ export function opencodeComputerEnv(
       ...opencodeConnectorServers(connectors),
       ...(computer
         ? {
-            ade_computer: {
+            fsf_computer: {
               type: "local",
               command: [computer.node, computerMcpScript()],
               environment: computer.env,
@@ -112,13 +112,13 @@ export function opencodeComputerEnv(
         : {}),
       ...(workspaceAssistant
         ? {
-            ade_workspace: {
+            fsf_workspace: {
               type: "local",
               command: [workspaceAssistant.node ?? process.execPath, workspaceMcpScript()],
               environment: {
-                ADE_WORKSPACE_TOOL_URL: workspaceAssistant.url,
-                ADE_WORKSPACE_TOOL_TOKEN: workspaceAssistant.token,
-                ADE_WORKSPACE_THREAD_ID: workspaceAssistant.threadId,
+                FSF_WORKSPACE_TOOL_URL: workspaceAssistant.url,
+                FSF_WORKSPACE_TOOL_TOKEN: workspaceAssistant.token,
+                FSF_WORKSPACE_THREAD_ID: workspaceAssistant.threadId,
               },
               enabled: true,
             },
@@ -149,9 +149,9 @@ export function piComputerWiring(computer, workspaceAssistant, connectors = []) 
   const connectorEnv = piConnectorWiring(connectors).env;
   const workspaceEnv = workspaceAssistant
     ? {
-        ADE_WORKSPACE_TOOL_URL: workspaceAssistant.url,
-        ADE_WORKSPACE_TOOL_TOKEN: workspaceAssistant.token,
-        ADE_WORKSPACE_THREAD_ID: workspaceAssistant.threadId,
+        FSF_WORKSPACE_TOOL_URL: workspaceAssistant.url,
+        FSF_WORKSPACE_TOOL_TOKEN: workspaceAssistant.token,
+        FSF_WORKSPACE_THREAD_ID: workspaceAssistant.threadId,
       }
     : {};
   return {

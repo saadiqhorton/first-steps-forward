@@ -51,12 +51,12 @@ test.describe("project screens", () => {
     await expect(screen.getByRole("button", "This project")).toBeVisible();
   });
 
-  test("lists ADE itself on the processes screen", async ({ app, screen, browser }) => {
+  test("lists FSF itself on the processes screen", async ({ app, screen, browser }) => {
     const id = await addProjectThroughUi({ app, screen, browser }, createFixtureRepo());
 
     await app.open(`/p/${id}/processes`);
 
-    await expect(screen.getByRole("heading", "ADE processes")).toBeVisible();
+    await expect(screen.getByRole("heading", "FSF processes")).toBeVisible();
     await expect(screen.getByText("This app")).toBeVisible();
   });
 

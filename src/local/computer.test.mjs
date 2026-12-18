@@ -196,7 +196,7 @@ test("a closed browser control lock maps to a retryable service error", async ()
 test("an install in progress answers the agent with its progress, not a stuck call", async () => {
   const hub = fakeHub({
     get: async () => {
-      throw coded("browser_installing", "ADE is installing its headless browser (5 of 120 MB).");
+      throw coded("browser_installing", "FSF is installing its headless browser (5 of 120 MB).");
     },
   });
   const computers = createComputerManager({

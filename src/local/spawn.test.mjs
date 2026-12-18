@@ -15,25 +15,25 @@ const collect = (child) =>
   });
 
 test("spawnCommand runs PATH shims (npm-style .cmd on Windows) and keeps arguments literal", async () => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "ade-spawn-"));
+  const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-spawn-"));
   try {
     // A shim that prints each argument on its own line, like npm's .cmd shims
     // forwarding to node. Metacharacters must arrive literally, never run.
     const printer = path.join(dir, "print-args.mjs");
     writeFileSync(printer, "for (const a of process.argv.slice(2)) console.log(a);\n");
     if (isWindows)
-      writeFileSync(path.join(dir, "ade-shim.cmd"), `@"${process.execPath}" "${printer}" %*\r\n`);
+      writeFileSync(path.join(dir, "fsf-shim.cmd"), `@"${process.execPath}" "${printer}" %*\r\n`);
     else {
       writeFileSync(
-        path.join(dir, "ade-shim"),
+        path.join(dir, "fsf-shim"),
         `#!/bin/sh\nexec "${process.execPath}" "${printer}" "$@"\n`,
       );
-      chmodSync(path.join(dir, "ade-shim"), 0o755);
+      chmodSync(path.join(dir, "fsf-shim"), 0o755);
     }
     const env = { ...process.env, PATH: `${dir}${path.delimiter}${process.env.PATH}` };
     const tricky = ["run", "dev", "--port", "5173", "a b", "x&echo INJECTED", "100%", 'q"uote'];
     const result = await collect(
-      spawnCommand("ade-shim", tricky, { env, stdio: ["ignore", "pipe", "pipe"] }),
+      spawnCommand("fsf-shim", tricky, { env, stdio: ["ignore", "pipe", "pipe"] }),
     );
     assert.equal(result.code, 0, result.error?.message);
     assert.deepEqual(result.out.split(/\r?\n/).filter(Boolean), tricky);
@@ -45,7 +45,7 @@ test("spawnCommand runs PATH shims (npm-style .cmd on Windows) and keeps argumen
 
 test("spawnCommand reports a missing command as ENOENT", async () => {
   const result = await collect(
-    spawnCommand("ade-definitely-not-installed", ["--version"], {
+    spawnCommand("fsf-definitely-not-installed", ["--version"], {
       stdio: ["ignore", "pipe", "pipe"],
     }),
   );
@@ -70,7 +70,7 @@ test(
   async () => {
     // The real shape: a .cmd shim (like npm.cmd) runs under cmd.exe and
     // starts node — the long-lived "dev server" is a grandchild of ours.
-    const dir = mkdtempSync(path.join(os.tmpdir(), "ade-killtree-"));
+    const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-killtree-"));
     const server = path.join(dir, "server.mjs");
     writeFileSync(server, "console.log(process.pid);\nsetInterval(() => {}, 1000);\n");
     writeFileSync(path.join(dir, "fake-dev.cmd"), `@"${process.execPath}" "${server}"\r\n`);
@@ -92,7 +92,7 @@ test(
   },
 );
 
-// Regression: a Customize ADE "Tests" check hung for 38 minutes because the
+// Regression: a Customize FSF "Tests" check hung for 38 minutes because the
 // timeout killed only `npm`, while the test runner it started kept the output
 // pipes open, so the command never ended.
 test(

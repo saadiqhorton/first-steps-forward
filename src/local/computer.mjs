@@ -1,7 +1,7 @@
 // Agent computers: each project's headless Chrome on this machine, which the coding agent drives
-// through ADE's computer_* and browser_* tools and the user watches through the browser stream.
+// through FSF's computer_* and browser_* tools and the user watches through the browser stream.
 // Chrome is T3's pinned headless shell (browser-install.mjs), launched over a pipe by
-// browser-contexts.mjs, so no port is opened and it exits with ADE. Status, start and stop are
+// browser-contexts.mjs, so no port is opened and it exits with FSF. Status, start and stop are
 // per project; the first agent tool call starts the computer itself.
 import { DEFAULT_VIEWPORT } from "../shared/browser-contract.mjs";
 
@@ -54,7 +54,7 @@ export function createComputerManager({ installer, hub }) {
       return {
         ...base,
         status: "installing",
-        detail: "Downloading ADE's headless browser. This happens once.",
+        detail: "Downloading FSF's headless browser. This happens once.",
         progress: install.progress,
       };
     const phase = phases.get(projectId);

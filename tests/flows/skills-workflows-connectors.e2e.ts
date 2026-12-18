@@ -96,10 +96,10 @@ test.describe("skills, workflows, connectors and devices", () => {
     await expect(screen.getByRole("dialog").getByRole("button", "Save connector")).toBeEnabled();
   });
 
-  test("shows the ADE password command in the Devices section", async ({ app, screen }) => {
+  test("shows the FSF password command in the Devices section", async ({ app, screen }) => {
     await app.open("/workspace/settings");
     await screen.getByRole("region", "Devices").waitFor();
 
-    await expect(screen.getByRole("region", "Devices").getByText("ade password")).toBeVisible();
+    await expect(screen.getByRole("region", "Devices").getByText("fsf password")).toBeVisible();
   });
 });

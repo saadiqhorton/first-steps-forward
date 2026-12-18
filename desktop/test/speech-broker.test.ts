@@ -54,7 +54,7 @@ test("a full session: audio in, partial then final out, end last, and the sessio
   b.end(4, id);
   assert.deepEqual(types(), ["partial", "final", "end"]);
   assert.deepEqual(events.map(([sender]) => sender), [4, 4, 4]);
-  assert.equal(events[1]![1].type === "final" && events[1]![1].text, "Hello world from ADE Desktop");
+  assert.equal(events[1]![1].type === "final" && events[1]![1].text, "Hello world from FSF Desktop");
   assert.equal(b.busy, false);
   b.audio(4, id, loud()); // after the end: ignored
   assert.equal(events.length, 3);
@@ -104,7 +104,7 @@ test("bad audio is dropped: wrong type, empty, or more than a second", async () 
   assert.equal(engine.sessions[0]!.samples, MAX_CHUNK_SAMPLES);
 });
 
-test("a very long session ends like a browser's does, so ADE starts the next one", async () => {
+test("a very long session ends like a browser's does, so FSF starts the next one", async () => {
   const { b, types } = broker(new FakeEngine(), { max: 16000 });
   const begun = await b.begin(1, "en-US");
   const id = begun.ok ? begun.id : 0;

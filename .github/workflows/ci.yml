@@ -1,0 +1,213 @@
+# Same checks AGENTS.md requires before "done". Runs on every pull request and on
+# push to main so a typecheck or test break cannot merge unseen.
+name: CI
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Cancel superseded PR runs only. Never cancel push-to-main: that hid the
+# fb4131a suite when 0.1.27 landed on top (run 48470747015).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # FAIL from check-pr-body.sh blocks; WARN is allowed. Body is only read from
+  # the PR_BODY env var (never pasted into the shell script via Actions
+  # expression interpolation). Escape hatch: HTML comment markers that map to
+  # the skill's --kind / --no-evidence flags (see AGENTS.md rule table).
+  pr-description:
+    name: PR description
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check PR body
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -eu
+          body_file="${RUNNER_TEMP}/pr-body.md"
+          # Write via env expansion only — do not paste the body into argv/YAML.
+          printf '%s\n' "${PR_BODY}" > "${body_file}"
+          checker=".agents/skills/concise-pr-description/scripts/check-pr-body.sh"
+          test -f "${checker}"
+          args=""
+          if grep -Fqx '<!-- concise-pr-description: no-evidence -->' "${body_file}"; then
+            args="${args} --no-evidence"
+          fi
+          kind="$(
+            sed -n 's/^<!-- concise-pr-description: kind=\(docs\|deps\|chore\|feature\|performance\|perf\) -->$/\1/p' \
+              "${body_file}" | head -n 1
+          )"
+          if [ -n "${kind}" ]; then
+            args="${args} --kind ${kind}"
+          fi
+          # Intentional: args are only fixed flags from the allowlist above.
+          # shellcheck disable=SC2086
+          sh "${checker}" ${args} "${body_file}"
+
+  # Fail when earlier CI on this PR hid failures by same-SHA retry, left a
+  # later-commit fix undeclared, or has unledgered unresolved failures. Body
+  # markers (`earlier-failure-fixed`) are read from PR_BODY only (same pattern
+  # as the PR description job — never interpolate the body into run:). Re-runs
+  # on pull_request edited so marker edits are checked.
+  pr-failed-tests:
+    name: Earlier PR failures
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check earlier PR test failures
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_HEAD_REF: ${{ github.head_ref }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GITHUB_PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          # Same as pr-description: body only via env, never ${{ …body }} in run:.
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: npm run pr-failed-tests:check
+
+  # The rename's final gate: no tracked path or file content may still name the
+  # old product, except the reasoned allowlist in scripts/. Runs on every pull
+  # request and on push to main, like the rest of the contract.
+  leftover-names:
+    name: Leftover names
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check leftover old names
+        run: npm run leftover-names:check
+
+  check:
+    name: Full suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Default GITHUB_WORKSPACE is too long for Chromium's Unix socket (107 bytes)
+    # once test-tmp/<run> is appended. Keep artifacts inside the repo; just move
+    # the checkout. scripts/run-tests.mjs refuses to start if the path is too long.
+    env:
+      REPO: /home/runner/s
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+
+      - name: Move checkout to a short path
+        run: |
+          mkdir -p "$REPO"
+          shopt -s dotglob
+          mv -- "$GITHUB_WORKSPACE"/* "$REPO"/
+
+      - name: Chromium socket path fits
+        working-directory: /home/runner/s
+        run: |
+          node --input-type=module -e "
+            import { socketPathFits, testTmpRoot } from './scripts/run-tests.mjs';
+            const dir = testTmpRoot() + '/aB3xYz';
+            if (!socketPathFits(dir)) {
+              console.error('test-tmp is too long for Chromium socket:', dir);
+              process.exit(1);
+            }
+          "
+
+      - name: Install root dependencies
+        working-directory: /home/runner/s
+        run: npm ci
+
+      # node-pty@1.1.0 has no Linux prebuild (needs a C++ toolchain). Packaging
+      # aliases it to @lydell/node-pty@1.2.0-beta.18 (scripts/package.mjs).
+      - name: Use prebuilt node-pty
+        working-directory: /home/runner/s
+        run: npm install --no-save --no-package-lock node-pty@npm:@lydell/node-pty@1.2.0-beta.18
+
+      - name: Install desktop dependencies
+        working-directory: /home/runner/s/desktop
+        run: npm ci
+
+      # Integration tests skip when FSF_TEST_CHROMIUM / /usr/bin/chromium is missing.
+      # Install Playwright's Chromium, export it, and fail the Test step if it is absent
+      # (FSF_REQUIRE_BROWSER=1) so a skip is not a green suite.
+      - name: Install Chromium for integration tests
+        working-directory: /home/runner/s
+        run: |
+          npx playwright-core install --with-deps chromium
+          chrome=$(node --input-type=module -e "import { chromium } from 'playwright-core'; process.stdout.write(chromium.executablePath())")
+          test -x "$chrome"
+          echo "FSF_TEST_CHROMIUM=$chrome" >> "$GITHUB_ENV"
+
+      - run: npm run typecheck
+        working-directory: /home/runner/s
+      - run: npm run lint
+        working-directory: /home/runner/s
+      - run: npm run build
+        working-directory: /home/runner/s
+      - run: npm run token-audit
+        working-directory: /home/runner/s
+
+      - name: Test
+        working-directory: /home/runner/s
+        env:
+          HOME: /home/runner/s/test-tmp/ci-home
+          USERPROFILE: /home/runner/s/test-tmp/ci-home
+          PORT: "0"
+          FSF_REQUIRE_BROWSER: "1"
+          FSF_JUNIT_OUT: /home/runner/s/test-tmp/ci-artifacts/junit.xml
+        run: |
+          mkdir -p "$HOME" "$(dirname "$FSF_JUNIT_OUT")"
+          test -n "$FSF_TEST_CHROMIUM"
+          test -x "$FSF_TEST_CHROMIUM"
+          npm test
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /home/runner/s/test-tmp/ci-artifacts/junit.xml
+          if-no-files-found: ignore
+
+      - name: Desktop check
+        working-directory: /home/runner/s
+        env:
+          HOME: /home/runner/s/test-tmp/ci-home
+          USERPROFILE: /home/runner/s/test-tmp/ci-home
+          PORT: "0"
+        run: npm run desktop:check
+
+      - name: Self-update handoff check
+        working-directory: /home/runner/s
+        run: npm run self-update-handoff:check

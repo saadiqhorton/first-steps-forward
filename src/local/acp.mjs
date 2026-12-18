@@ -1,11 +1,11 @@
-// Agent Client Protocol (ACP) client for one ADE agent turn: newline-delimited
+// Agent Client Protocol (ACP) client for one FSF agent turn: newline-delimited
 // JSON-RPC 2.0 over the agent process's stdin/stdout (protocol version 1, see
-// https://agentclientprotocol.com). ADE spawns the agent per turn like every
+// https://agentclientprotocol.com). FSF spawns the agent per turn like every
 // other CLI; this module runs initialize → resume/load/new → mode → model →
 // prompt on that process and reports through callbacks. listAcpModels reads
-// an agent's model list the same way, without a prompt. It holds no ADE state.
-// ADE advertises no fs or terminal capability, so the agent keeps using its
-// own file and shell tools — ADE only answers permission requests.
+// an agent's model list the same way, without a prompt. It holds no FSF state.
+// FSF advertises no fs or terminal capability, so the agent keeps using its
+// own file and shell tools — FSF only answers permission requests.
 import { promises as fsp } from "node:fs";
 import {
   awaitsChangeReport,
@@ -18,8 +18,12 @@ import {
   toolResultFields,
 } from "./acp-activity.mjs";
 import { splitAcpServers } from "./adapters/connector-wiring.mjs";
+import { STEER_INTERRUPT, STEER_NATIVE, steerNote } from "./harness-delivery.mjs";
+import { JSONL_MAX_LINE, lines } from "./jsonl.mjs";
+import { handleStreamErrors } from "./peer-gone-errors.mjs";
 
 export const ACP_PROTOCOL_VERSION = 1;
+export const ACP_STEER_METHOD = "_session/steering";
 const AUTH_REQUIRED = -32000;
 const METHOD_NOT_FOUND = -32601;
 const INTERNAL_ERROR = -32603;
@@ -54,11 +58,20 @@ export class AcpError extends Error {
 export function createRpc(input, output, { onRequest, onNotification, onInvalid }) {
   let nextId = 1;
   let closed = null;
-  let buffer = "";
   const pending = new Map();
-  // An agent that dies mid-write turns our next write into EPIPE; the close
-  // path reports the exit, so the write error itself is not the story.
-  output.on?.("error", () => {});
+  const close = (error) => {
+    if (closed) return;
+    closed = error;
+    for (const waiter of pending.values()) waiter.reject(error);
+    pending.clear();
+  };
+  // An agent that dies mid-write turns our next write into EPIPE; peer-gone
+  // codes are ignored. Anything else closes the RPC (rejects pending waiters).
+  handleStreamErrors(output, {
+    onError: (error) => {
+      close(error instanceof Error ? error : new Error(String(error)));
+    },
+  });
   const send = (message) => {
     if (!closed && output.writable !== false) output.write(`${JSON.stringify(message)}\n`);
   };
@@ -108,15 +121,12 @@ export function createRpc(input, output, { onRequest, onNotification, onInvalid 
     else waiter.resolve(message.result);
   };
   input.setEncoding?.("utf8");
-  input.on("data", (chunk) => {
-    buffer += chunk;
-    let newline;
-    while ((newline = buffer.indexOf("\n")) !== -1) {
-      const line = buffer.slice(0, newline).trim();
-      buffer = buffer.slice(newline + 1);
-      if (line) receive(line);
-    }
+  const stream = lines((line) => receive(line.trim()), {
+    maxLine: JSONL_MAX_LINE,
+    onDropped: (length) => onInvalid?.(`[dropped ${length}-byte JSON-RPC record]`),
   });
+  input.on("data", (chunk) => stream.push(chunk));
+  input.on("end", () => stream.flush());
   return {
     request(method, params) {
       if (closed) return Promise.reject(closed);
@@ -129,12 +139,7 @@ export function createRpc(input, output, { onRequest, onNotification, onInvalid 
     notify(method, params) {
       send({ jsonrpc: "2.0", method, params });
     },
-    close(error) {
-      if (closed) return;
-      closed = error;
-      for (const waiter of pending.values()) waiter.reject(error);
-      pending.clear();
-    },
+    close,
   };
 }
 
@@ -225,7 +230,7 @@ export function selectValues(option) {
     .filter((entry) => typeof entry?.value === "string" && entry.value);
 }
 
-/** Wraps rpc.request so an auth failure reads as ADE's auth_expired wording. */
+/** Wraps rpc.request so an auth failure reads as FSF's auth_expired wording. */
 const authAware = (rpc) => async (method, params) => {
   try {
     return await rpc.request(method, params);
@@ -246,16 +251,16 @@ function watchExit(child, rpc, name, unfinished) {
   );
 }
 
-/** The initialize handshake; resolves with the agent's capabilities. */
+/** The initialize handshake; resolves with the agent's initialize result. */
 async function initialize(call, name, clientVersion, acpAuth) {
   const init = await call("initialize", {
     protocolVersion: ACP_PROTOCOL_VERSION,
     clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
-    clientInfo: { name: "ade", title: "ADE", version: clientVersion ?? "0" },
+    clientInfo: { name: "fsf", title: "First Steps Forward", version: clientVersion ?? "0" },
   });
   if (init?.protocolVersion !== ACP_PROTOCOL_VERSION)
     throw new AcpError(
-      `${name} speaks ACP protocol version ${init?.protocolVersion ?? "(none)"}; ADE supports version ${ACP_PROTOCOL_VERSION}.`,
+      `${name} speaks ACP protocol version ${init?.protocolVersion ?? "(none)"}; FSF supports version ${ACP_PROTOCOL_VERSION}.`,
     );
   if (acpAuth) {
     const offered = new Set((init.authMethods ?? []).map((method) => method?.id));
@@ -264,7 +269,29 @@ async function initialize(call, name, clientVersion, acpAuth) {
       throw new AcpError(acpAuth.missingMessage ?? `${name} needs authentication.`, AUTH_REQUIRED);
     await call("authenticate", { methodId, ...(acpAuth.meta ? { _meta: acpAuth.meta } : {}) });
   }
+  return init ?? {};
+}
+
+function capabilitiesOf(init) {
   return init.agentCapabilities ?? {};
+}
+
+/** `_session/steering` as Claude Code and OpenCode advertise it on ACP v1. */
+export function acpSteeringAdvertised(init) {
+  const meta = init?._meta?.steering ?? init?.agentCapabilities?._meta?.steering;
+  return meta?.supported === true;
+}
+
+async function promptBlocks(text, images, allowImages) {
+  const prompt = [{ type: "text", text }];
+  if (allowImages)
+    for (const image of images ?? [])
+      prompt.push({
+        type: "image",
+        mimeType: image.mime,
+        data: (await fsp.readFile(image.path)).toString("base64"),
+      });
+  return prompt;
 }
 
 const modelOptionOf = (opened) =>
@@ -328,7 +355,7 @@ function legacyModelRows(opened) {
 export async function listAcpModels({ child, name, cwd, sessionMeta, clientVersion, acpAuth }) {
   const rpc = createRpc(child.stdout, child.stdin, {
     onRequest(method) {
-      throw new AcpError(`ADE does not implement ${method}.`, METHOD_NOT_FOUND);
+      throw new AcpError(`FSF does not implement ${method}.`, METHOD_NOT_FOUND);
     },
   });
   watchExit(child, rpc, name, "before reporting its models.");
@@ -395,9 +422,11 @@ const PLAN_VERBS = {
  *   on: {
  *     sessionId(id: string): void,
  *     text(text: string, continues?: boolean): void,
+ *     thinking?(text: string, continues?: boolean): void,
  *     log(line: string): void,
  *     notice(text: string): void,
  *     prompting?(): void,
+ *     control?(control: { steer: "native" | "interrupt" | "none", sendSteer?: Function, note?: string }): void,
  *     models?(models: { id: string, label?: string, meta?: string }[]): void,
  *     defaultModel?(value: string): void,
  *     permission(request: object): Promise<{ outcome: string, optionId?: string }>,
@@ -412,15 +441,20 @@ export async function runAcpTurn(options) {
   let sessionId = null;
   let replaying = false;
   let text = "";
+  let thought = "";
   let lastRun = "";
   let emitted = false;
+  let thoughtEmitted = false;
   /** Part of the current run of text has been sent; what follows continues it. */
   let open = false;
+  let thoughtOpen = false;
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let streamTimer;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let thoughtTimer;
   let declinedModeSwitch = false;
   let skippedUpdate = false;
-  // Text runs between tool calls are separate paragraphs; ADE's message list
+  // Text runs between tool calls are separate paragraphs; FSF's message list
   // joins an agent's consecutive output, so the break has to be in the text.
   const stream = () => {
     clearTimeout(streamTimer);
@@ -431,9 +465,25 @@ export async function runAcpTurn(options) {
     text = "";
   };
   const flush = () => {
+    // Thinking is always before the reply; flushing text first would put a
+    // buffered thought *after* Hello when a tool call arrives.
+    flushThought();
     stream();
     text = "";
     open = false;
+  };
+  const streamThought = () => {
+    clearTimeout(thoughtTimer);
+    thoughtTimer = undefined;
+    if (!on.thinking || !thought || (!thoughtOpen && !thought.trim())) return;
+    on.thinking(thoughtEmitted && !thoughtOpen ? `\n\n${thought}` : thought, thoughtOpen);
+    thoughtEmitted = thoughtOpen = true;
+    thought = "";
+  };
+  const flushThought = () => {
+    streamThought();
+    thought = "";
+    thoughtOpen = false;
   };
   const run = (kind) => {
     if (lastRun === kind) return;
@@ -569,9 +619,20 @@ export async function runAcpTurn(options) {
           streamTimer ??= setTimeout(stream, STREAM_MS);
         }
         return;
-      case "agent_thought_chunk":
+      case "agent_thought_chunk": {
         run("thinking");
+        const piece =
+          update.content?.type === "text" && typeof update.content.text === "string"
+            ? update.content.text
+            : typeof update.content?.text === "string"
+              ? update.content.text
+              : "";
+        if (piece && on.thinking) {
+          thought += piece;
+          thoughtTimer ??= setTimeout(streamThought, STREAM_MS);
+        }
         return;
+      }
       case "tool_call":
       case "tool_call_update":
         handleTool(update);
@@ -616,12 +677,12 @@ export async function runAcpTurn(options) {
       }
       on.notice(
         request.kind === "switch_mode"
-          ? `${name} asked to leave plan mode. ADE declined because this session is in Plan, which never edits files. To apply the plan, switch the session to Build and send a follow-up.`
-          : `${name} asked to ${PLAN_VERBS[request.kind] ?? "make a change"} (${request.title}). ADE declined because this session is in Plan, which is read-only.`,
+          ? `${name} asked to leave plan mode. FSF declined because this session is in Plan, which never edits files. To apply the plan, switch the session to Build and send a follow-up.`
+          : `${name} asked to ${PLAN_VERBS[request.kind] ?? "make a change"} (${request.title}). FSF declined because this session is in Plan, which is read-only.`,
       );
       return reject ? { outcome: "selected", optionId: reject.optionId } : { outcome: "cancelled" };
     }
-    // "Don't ask" means ADE answers every request itself instead of showing
+    // "Don't ask" means FSF answers every request itself instead of showing
     // it: anything that would prompt is declined, matching Claude's dontAsk.
     if (options.permission === "dont-ask") {
       const reject =
@@ -630,8 +691,8 @@ export async function runAcpTurn(options) {
       on.log(JSON.stringify({ type: "permission", decision: "declined", title: request.title }));
       on.notice(
         request.kind === "switch_mode"
-          ? `${name} asked to leave the current mode. ADE declined because this session is set to Don't ask.`
-          : `${name} asked to ${PLAN_VERBS[request.kind] ?? "make a change"} (${request.title}). ADE declined because this session is set to Don't ask.`,
+          ? `${name} asked to leave the current mode. FSF declined because this session is set to Don't ask.`
+          : `${name} asked to ${PLAN_VERBS[request.kind] ?? "make a change"} (${request.title}). FSF declined because this session is set to Don't ask.`,
       );
       return reject ? { outcome: "selected", optionId: reject.optionId } : { outcome: "cancelled" };
     }
@@ -647,14 +708,14 @@ export async function runAcpTurn(options) {
     onNotification(method, params) {
       if (method !== "session/update" || replaying || !sessionId) return;
       if (params?.sessionId !== sessionId) return;
-      // A notification that throws would take the process down with it; an update ADE cannot
+      // A notification that throws would take the process down with it; an update FSF cannot
       // read is skipped, because a turn is worth more than one line of its activity.
       try {
         handleUpdate(params.update);
       } catch {
         if (!skippedUpdate) {
           skippedUpdate = true;
-          on.log(`${name} sent an activity update ADE could not read; it was skipped.`);
+          on.log(`${name} sent an activity update FSF could not read; it was skipped.`);
         }
       }
     },
@@ -662,7 +723,7 @@ export async function runAcpTurn(options) {
       // Not gated on sessionId: an unanswerable request makes the agent deny
       // the tool, while showing it to the user is always the safe side.
       if (method === "session/request_permission") return { outcome: await decide(params) };
-      throw new AcpError(`ADE does not implement ${method}.`, METHOD_NOT_FOUND);
+      throw new AcpError(`FSF does not implement ${method}.`, METHOD_NOT_FOUND);
     },
     onInvalid(line) {
       on.log(clip(line, 500));
@@ -670,7 +731,8 @@ export async function runAcpTurn(options) {
   });
   watchExit(child, rpc, name, "before finishing the turn. See Logs for its output.");
   const call = authAware(rpc);
-  const caps = await initialize(call, name, options.clientVersion, options.acpAuth);
+  const init = await initialize(call, name, options.clientVersion, options.acpAuth);
+  const caps = capabilitiesOf(init);
   const { kept, skipped } = splitAcpServers(options.mcpServers ?? [], caps);
   if (skipped.length)
     on.notice(
@@ -691,7 +753,7 @@ export async function runAcpTurn(options) {
         : null;
     if (method) {
       sessionId = options.resumeId;
-      // session/load replays the conversation as updates; ADE already has it.
+      // session/load replays the conversation as updates; FSF already has it.
       replaying = method === "session/load";
       try {
         opened = (await call(method, { ...setup, sessionId })) ?? {};
@@ -737,8 +799,8 @@ export async function runAcpTurn(options) {
       ? call("session/set_config_option", { sessionId, configId: modeOption.id, value: mode })
       : call("session/set_mode", { sessionId, modeId: mode }));
   else if (!mode && options.permission === "plan")
-    on.log(`${name} offers no plan mode; ADE declines edit and command requests itself.`);
-  else if (!mode && wanted.length)
+    on.log(`${name} offers no plan mode; FSF declines edit and command requests itself.`);
+  else if (!mode && wanted.length && available.length)
     throw new AcpError(
       `${name} does not currently offer the selected permission mode "${options.permission}".`,
     );
@@ -803,15 +865,39 @@ export async function runAcpTurn(options) {
       );
   }
 
-  /** @type {object[]} */
-  const prompt = [{ type: "text", text: options.prompt }];
-  if (caps.promptCapabilities?.image)
-    for (const image of options.images ?? [])
-      prompt.push({
-        type: "image",
-        mimeType: image.mime,
-        data: (await fsp.readFile(image.path)).toString("base64"),
-      });
+  const prompt = await promptBlocks(options.prompt, options.images, caps.promptCapabilities?.image);
+  const canSteer = acpSteeringAdvertised(init);
+  if (canSteer) {
+    on.control?.({
+      steer: STEER_NATIVE,
+      note: steerNote(STEER_NATIVE),
+      async sendSteer(text, attachments = []) {
+        const images = attachments.filter((file) => file.kind === "image");
+        try {
+          const result = await call(ACP_STEER_METHOD, {
+            sessionId,
+            prompt: await promptBlocks(text, images, caps.promptCapabilities?.image),
+            _meta: { steering: { idleBehavior: "promptRequired" } },
+          });
+          if (result?.outcome === "injected") return { ok: true };
+          return {
+            ok: false,
+            reason:
+              result?.outcome === "promptRequired"
+                ? "the agent was idle"
+                : `the agent returned ${result?.outcome ?? "no outcome"}`,
+          };
+        } catch (error) {
+          return {
+            ok: false,
+            reason: error instanceof Error ? error.message : String(error),
+          };
+        }
+      },
+    });
+  } else {
+    on.control?.({ steer: STEER_INTERRUPT, note: steerNote(STEER_INTERRUPT) });
+  }
   on.prompting?.();
   let result;
   try {

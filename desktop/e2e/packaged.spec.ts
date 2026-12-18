@@ -1,14 +1,14 @@
 // Boots the packaged Linux app (npm run dist:linux first). Skipped when it isn't built.
 // HOME, XDG folders, TMPDIR and userData are all under the repo's test-tmp/; the keyring is
-// never touched and the local ADE port is an ephemeral one (never 3100).
+// never touched and the local FSF port is an ephemeral one (never 3100).
 import { chromium, expect, test } from "@playwright/test";
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
-import { deadPort } from "../test/fixtures/ade-fixture.ts";
+import { deadPort } from "../test/fixtures/fsf-fixture.ts";
 import { DESKTOP, tmpRoot } from "./helpers.ts";
 
-const BINARY = path.join(DESKTOP, "release", "linux-unpacked", "ade-desktop");
+const BINARY = path.join(DESKTOP, "release", "linux-unpacked", "fsf-desktop");
 
 // Playwright's _electron launcher injects --inspect, which the packaged app's fuses refuse
 // (EnableNodeCliInspectArguments is off on purpose). So the real binary is started as is and
@@ -32,8 +32,8 @@ test("the packaged app boots to the connect screen with no console errors", asyn
       TMPDIR: tmp,
       TMP: tmp,
       TEMP: tmp,
-      ADE_DESKTOP_USER_DATA: path.join(root, "u"),
-      ADE_DESKTOP_LOCAL_PORT: String(await deadPort()),
+      FSF_DESKTOP_USER_DATA: path.join(root, "u"),
+      FSF_DESKTOP_LOCAL_PORT: String(await deadPort()),
     },
     stdio: ["ignore", "ignore", "pipe"],
   });
@@ -55,8 +55,8 @@ test("the packaged app boots to the connect screen with no console errors", asyn
     const context = browser.contexts()[0];
     if (!context) throw new Error("no browser context");
     const shell =
-      context.pages().find((p) => p.url().startsWith("ade-shell://")) ??
-      (await context.waitForEvent("page", { predicate: (p) => p.url().startsWith("ade-shell://"), timeout: 15_000 }));
+      context.pages().find((p) => p.url().startsWith("fsf-shell://")) ??
+      (await context.waitForEvent("page", { predicate: (p) => p.url().startsWith("fsf-shell://"), timeout: 15_000 }));
     const errors: string[] = [];
     shell.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     shell.on("pageerror", (e) => errors.push(e.message));

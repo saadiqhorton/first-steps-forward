@@ -8,14 +8,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRpc, listAcpModels, runAcpTurn, selectValues, toolNameOf } from "./acp.mjs";
 import { classifyFailure } from "./classify.mjs";
-import { currentActivity, formatSessionLogs } from "../lib/ade/formatLogs.mjs";
-import { groupActivityTurns } from "../lib/ade/activityTurns.mjs";
+import { currentActivity, formatSessionLogs } from "../lib/fsf/formatLogs.mjs";
+import { groupActivityTurns } from "../lib/fsf/activityTurns.mjs";
 
 const FAKE = fileURLToPath(new URL("./acp-fake-agent.test-helper.mjs", import.meta.url));
 
 /** Run one turn against the scripted fake agent; `received` lists what it got. */
 async function turn(env = {}, options = {}, on = {}) {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "ade-acp-"));
+  const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-acp-"));
   const log = path.join(dir, "received.ndjson");
   const child = spawn(process.execPath, [FAKE], {
     stdio: ["pipe", "pipe", "pipe"],
@@ -23,6 +23,7 @@ async function turn(env = {}, options = {}, on = {}) {
   });
   const out = {
     texts: [],
+    thoughts: [],
     logs: [],
     notices: [],
     sessionIds: [],
@@ -54,6 +55,7 @@ async function turn(env = {}, options = {}, on = {}) {
       on: {
         sessionId: (value) => out.sessionIds.push(value),
         text: (text) => out.texts.push(text),
+        thinking: (text) => out.thoughts.push(text),
         log: (line) => out.logs.push(line),
         notice: (text) => out.notices.push(text),
         models: (models) => out.models.push(models),
@@ -81,7 +83,7 @@ const methods = (received) => received.filter((m) => m.method).map((m) => m.meth
 
 test("ACP drops remote connectors with a notice when the agent has no http MCP support", async () => {
   const remote = { type: "http", name: "exa", url: "https://mcp.exa.ai/mcp", headers: [] };
-  const local = { name: "ade_computer", command: "node", args: [], env: [] };
+  const local = { name: "fsf_computer", command: "node", args: [], env: [] };
   const sent = async (env) => {
     const { received, out } = await turn(env, { mcpServers: [local, remote] });
     const session = received.find((m) => m.method === "session/new");
@@ -91,12 +93,12 @@ test("ACP drops remote connectors with a notice when the agent has no http MCP s
     };
   };
   const without = await sent({});
-  assert.deepEqual(without.servers, ["ade_computer"]);
+  assert.deepEqual(without.servers, ["fsf_computer"]);
   assert.deepEqual(without.notices, [
     "Fake Agent can't reach remote connectors (exa); they were skipped this turn.",
   ]);
   const withHttp = await sent({ FAKE_ACP_MCP_HTTP: "1" });
-  assert.deepEqual(withHttp.servers, ["ade_computer", "exa"]);
+  assert.deepEqual(withHttp.servers, ["fsf_computer", "exa"]);
   assert.deepEqual(withHttp.notices, []);
 });
 
@@ -148,6 +150,15 @@ test("ACP applies selected advertised permission mode and fails closed when unav
   );
 });
 
+test("ACP keeps the agent's default mode when it advertises none", async () => {
+  const { received, result } = await turn({ FAKE_ACP_NO_MODES: "1" });
+  assert.equal(result.stopReason, "end_turn");
+  assert.equal(
+    received.some((message) => message.method === "session/set_mode"),
+    false,
+  );
+});
+
 test("opt-in ACP authentication runs before the session and never selects an unoffered method", async () => {
   const acpAuth = {
     methods: ["xai.api_key", "cached_token"],
@@ -171,7 +182,7 @@ test("a fresh turn: handshake, Build mode, streamed text, compact tool logs", as
   ]);
   const init = received[0].params;
   assert.equal(init.protocolVersion, 1);
-  // ADE never becomes the agent's file server or shell.
+  // FSF never becomes the agent's file server or shell.
   assert.deepEqual(init.clientCapabilities, {
     fs: { readTextFile: false, writeTextFile: false },
     terminal: false,
@@ -179,6 +190,7 @@ test("a fresh turn: handshake, Build mode, streamed text, compact tool logs", as
   assert.equal(received.find((m) => m.method === "session/set_mode").params.modeId, "acceptEdits");
   assert.deepEqual(out.sessionIds, ["s-new"]);
   // Chunks are joined into whole messages around tool calls; other sessions' updates are dropped.
+  assert.deepEqual(out.thoughts, ["Considering"]);
   assert.deepEqual(out.texts, ["Hello", "\n\nDone."]);
   const toolLine = out.logs.map((l) => JSON.parse(l)).find((e) => e.type === "tool_call");
   assert.deepEqual(toolLine, {
@@ -228,7 +240,7 @@ test("a follow-up resumes the conversation and restores the recorded default mod
   assert.deepEqual(out.defaults, [], "only a fresh session reports its default");
 });
 
-test("session/load replays history that ADE already has: it is not shown again", async () => {
+test("session/load replays history that FSF already has: it is not shown again", async () => {
   const { out, received } = await turn({ FAKE_ACP_LOAD: "1" }, { resumeId: "s-old" });
   assert.ok(methods(received).includes("session/load"));
   assert.ok(!out.texts.join("").includes("OLD"));
@@ -344,19 +356,19 @@ test("an agent that exits mid-turn rejects with its exit status", async () => {
 
 test("an unsupported protocol version is refused before any session opens", async () => {
   await assert.rejects(turn({ FAKE_ACP_PROTOCOL: "2" }), (error) => {
-    assert.match(error.message, /speaks ACP protocol version 2; ADE supports version 1/);
+    assert.match(error.message, /speaks ACP protocol version 2; FSF supports version 1/);
     assert.deepEqual(methods(error.received), ["initialize"]);
     return true;
   });
 });
 
-test("requests ADE did not advertise get Method not found", async () => {
+test("requests FSF did not advertise get Method not found", async () => {
   const { out } = await turn({ FAKE_ACP_SCENARIO: "fs" });
   assert.deepEqual(out.texts, ["fs:-32601"]);
 });
 
 test("images go as image blocks when the agent accepts them", async () => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "ade-acp-img-"));
+  const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-acp-img-"));
   const png = path.join(dir, "shot.png");
   writeFileSync(png, Buffer.from([0x89, 0x50, 0x4e, 0x47]));
   try {
@@ -372,7 +384,7 @@ test("images go as image blocks when the agent accepts them", async () => {
   }
 });
 
-test("stop reasons pass through for ADE to judge", async () => {
+test("stop reasons pass through for FSF to judge", async () => {
   const { result } = await turn({ FAKE_ACP_SCENARIO: "refusal" });
   assert.deepEqual(result, { stopReason: "refusal" });
 });
@@ -416,16 +428,38 @@ test("rpc: answers requests, reports errors, and sets aside lines that are not J
   await assert.rejects(rpc.request("later", {}), /gone/);
 });
 
+test("rpc: drops an oversized unterminated record and flushes the last line", async () => {
+  const { JSONL_MAX_LINE } = await import("./jsonl.mjs");
+  const input = new PassThrough();
+  const output = new PassThrough();
+  const invalid = [];
+  const notices = [];
+  createRpc(input, output, {
+    onRequest: async () => ({}),
+    onNotification: (method) => notices.push(method),
+    onInvalid: (line) => invalid.push(line),
+  });
+  input.write("x".repeat(JSONL_MAX_LINE + 50));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(notices.length, 0);
+  assert.match(invalid[0] ?? "", /dropped/);
+  input.write('\n{"jsonrpc":"2.0","method":"session/update"}\n');
+  input.write('{"jsonrpc":"2.0","method":"session/update"}');
+  input.end();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(notices, ["session/update", "session/update"]);
+});
+
 test("tool names come from structured fields, never the free-text title", () => {
   assert.equal(
-    toolNameOf({ name: "mcp__ade_computer__browser_click", title: "x" }),
+    toolNameOf({ name: "mcp__fsf_computer__browser_click", title: "x" }),
     "browser_click",
   );
   assert.equal(
     toolNameOf({ _meta: { claudeCode: { toolName: "Bash" } }, title: "npm test" }),
     "Bash",
   );
-  assert.equal(toolNameOf({ kind: "execute", title: "mcp__ade_computer__browser_click" }), "bash");
+  assert.equal(toolNameOf({ kind: "execute", title: "mcp__fsf_computer__browser_click" }), "bash");
   assert.deepEqual(
     selectValues({ options: [{ value: "a" }, { group: "g", options: [{ value: "b" }] }, {}] }).map(
       (v) => v.value,
@@ -701,4 +735,55 @@ test("a logging failure while reading one update is skipped and the turn goes on
   assert.ok(failed);
   assert.deepEqual(out.texts, ["Hello", "\n\nDone."]);
   assert.equal(logs.filter((line) => line.includes("could not read")).length, 1);
+});
+
+test("ACP steering injects when advertised and otherwise stays interrupt-only", async () => {
+  const waitFor = async (check) => {
+    for (let i = 0; i < 400; i++) {
+      if (check()) return;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.fail("timed out waiting for ACP control");
+  };
+  const gateDir = mkdtempSync(path.join(os.tmpdir(), "fsf-acp-steer-"));
+  const gate = path.join(gateDir, "gate");
+  try {
+    /** @type {{ steer?: string, sendSteer?: Function } | undefined} */
+    let control;
+    const pending = turn(
+      { FAKE_ACP_STEER: "1", FAKE_ACP_SCENARIO: "gate", FAKE_ACP_GATE: gate },
+      {},
+      {
+        control(next) {
+          control = next;
+        },
+      },
+    );
+    await waitFor(() => typeof control?.sendSteer === "function");
+    assert.equal(control.steer, "native");
+    const steered = await control.sendSteer("change course");
+    assert.equal(steered.ok, true);
+    writeFileSync(gate, "");
+    const { received } = await pending;
+    assert.ok(received.some((message) => message.method === "_session/steering"));
+    assert.equal(
+      received.find((message) => message.method === "_session/steering")?.params?._meta?.steering
+        ?.idleBehavior,
+      "promptRequired",
+    );
+  } finally {
+    rmSync(gateDir, { recursive: true, force: true });
+  }
+
+  const { received: without } = await turn(
+    {},
+    {},
+    {
+      control(next) {
+        assert.equal(next.steer, "interrupt");
+        assert.equal(typeof next.sendSteer, "undefined");
+      },
+    },
+  );
+  assert.ok(!without.some((message) => message.method === "_session/steering"));
 });

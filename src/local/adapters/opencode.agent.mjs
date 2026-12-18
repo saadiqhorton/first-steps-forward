@@ -1,6 +1,17 @@
 import { acpComputerServers, opencodeComputerEnv } from "./computer-tools.mjs";
 import { defineAcpAgent, defineCliAgent } from "./kit.mjs";
+import { createReplyStream } from "./reply-stream.mjs";
+import { jsonObject } from "../jsonl.mjs";
+import { npmHarnessCommand } from "../harness.mjs";
 import { MANUAL_HINT } from "../models.mjs";
+import { STEER_NATIVE } from "../harness-delivery.mjs";
+
+/** @param {import("./kit.mjs").SessionEvent[]} events */
+function asThinking(events) {
+  return events.map((event) =>
+    event.type === "text" ? { ...event, type: /** @type {const} */ ("thinking") } : event,
+  );
+}
 
 /** @param {import("./kit.mjs").ComputerContext | null} computer */
 function wireComputer(computer, workspaceAssistant = null, connectors = []) {
@@ -70,6 +81,38 @@ function authResult(parsed) {
   };
 }
 
+/**
+ * OpenCode streams one JSON line per text/reasoning chunk. Keep the first of
+ * each so the live status still says Thinking / Writing a reply without
+ * evicting tool steps from the 500-line Activity log.
+ * @param {string} line
+ * @param {{ loggedThinking?: boolean, loggedText?: boolean }} [turn]
+ */
+export function opencodeKeepLog(line, turn = {}) {
+  if (!line.trim().startsWith("{")) return true;
+  try {
+    const event = JSON.parse(line);
+    const part = event?.part;
+    const reasoning =
+      event?.type === "reasoning" ||
+      part?.type === "reasoning" ||
+      (event?.type === "text" && part?.type === "reasoning");
+    if (reasoning) {
+      if (turn.loggedThinking) return false;
+      turn.loggedThinking = true;
+      return true;
+    }
+    if (event?.type === "text") {
+      if (turn.loggedText) return false;
+      turn.loggedText = true;
+      return true;
+    }
+    return true;
+  } catch {
+    return true;
+  }
+}
+
 /** Parse `opencode models` plain lines of `provider/model`. */
 export function parseOpencodeModels(stdout) {
   const ids = stdout
@@ -133,18 +176,24 @@ const run = defineCliAgent({
   bin: "opencode",
   order: 2,
   signIn: {
-    note: "OpenCode's provider selector requires an interactive terminal. ADE cannot safely fake or capture its OAuth login; credentials are kept in OpenCode's user-level store.",
+    note: "OpenCode's provider selector requires an interactive terminal. FSF cannot safely fake or capture its OAuth login; credentials are kept in OpenCode's user-level store.",
     command: "opencode auth login",
   },
   harness: {
-    pkg: "opencode-ai",
-    install: ["npm", ["install", "-g", "opencode-ai"]],
-    update: ["npm", ["install", "-g", "opencode-ai@latest"]],
-    brews: [{ kind: "formula", name: "opencode" }],
+    // OpenCode 2's documented npm package. 1.x shipped as `opencode-ai`; FSF
+    // still recognises that tree so an existing 1.x global can be updated in place.
+    pkg: "@opencode/cli",
+    pkgs: ["opencode-ai"],
+    install: npmHarnessCommand("@opencode/cli"),
+    update: npmHarnessCommand("@opencode/cli", { latest: true }),
+    brews: [
+      { kind: "formula", name: "opencode" },
+      { kind: "formula", name: "anomalyco/tap/opencode-v2" },
+    ],
   },
   permissionNotes: {
     build: "Make changes using your configured OpenCode permissions.",
-    plan: "OpenCode plan agent: file edits and shell commands need approval, which ADE's non-interactive runs decline.",
+    plan: "OpenCode plan agent: file edits and shell commands need approval, which FSF's non-interactive runs decline.",
   },
   notes: { speed: "OpenCode has no speed setting." },
   authMethod: "Provider sign-in through OpenCode CLI",
@@ -260,7 +309,7 @@ const run = defineCliAgent({
         // `opencode run` has no --dir/--cwd option (only `attach` does), and
         // unknown flags make it print usage and exit 1 without sending the
         // prompt. The project is selected by the process working directory,
-        // which ADE sets when it spawns the CLI.
+        // which FSF sets when it spawns the CLI.
         // `-m provider/model` also works with `--session` continuation.
         ...(model
           ? ["-m", effort && Number.parseInt(version, 10) >= 2 ? `${model}#${effort}` : model]
@@ -275,18 +324,30 @@ const run = defineCliAgent({
       computerEnv,
     ];
   },
-  parse(line) {
-    let event;
-    try {
-      event = JSON.parse(line);
-    } catch {
-      return [];
-    }
-    const events = event.sessionID ? [{ type: "conversation", id: event.sessionID }] : [];
-    if (event.type === "text" && event.part?.text)
-      events.push({ type: "text", text: event.part.text });
+  keepLog: opencodeKeepLog,
+  parse(line, turn = {}) {
+    const event = jsonObject(line);
+    if (!event) return [];
+    const events =
+      typeof event.sessionID === "string" ? [{ type: "conversation", id: event.sessionID }] : [];
+    const part = event.part && typeof event.part === "object" ? event.part : null;
+    turn.reply ??= createReplyStream();
+    turn.thought ??= createReplyStream();
+    const reasoning =
+      event.type === "reasoning" ||
+      part?.type === "reasoning" ||
+      (event.type === "text" && part?.type === "reasoning");
+    if (reasoning && typeof part?.text === "string" && part.text)
+      events.push(...asThinking(turn.thought.delta(part.text)));
+    else if (event.type === "text" && typeof part?.text === "string" && part.text)
+      events.push(...turn.reply.delta(part.text));
     if (event.type === "error")
-      events.push({ type: "error", text: event.error?.message ?? "OpenCode reported an error." });
+      events.push({
+        type: "error",
+        text:
+          (typeof event.error?.message === "string" && event.error.message) ||
+          "OpenCode reported an error.",
+      });
     return events;
   },
   // `opencode run` cannot ask: it rejects a permission request on its own
@@ -297,7 +358,7 @@ const run = defineCliAgent({
       ? [
           {
             type: "notice",
-            text: `OpenCode requested permission for ${permission[1]}; its non-interactive CLI rejected the request. ADE did not approve or run that action.`,
+            text: `OpenCode requested permission for ${permission[1]}; its non-interactive CLI rejected the request. FSF did not approve or run that action.`,
           },
         ]
       : [];
@@ -308,7 +369,7 @@ const run = defineCliAgent({
 const withoutAcp = new Set();
 
 const rejectionNotice = (what) =>
-  `OpenCode requested permission for ${what}; ADE's OpenCode runs are non-interactive, so it was rejected. ADE did not approve or run that action.`;
+  `OpenCode requested permission for ${what}; FSF's OpenCode runs are non-interactive, so it was rejected. FSF did not approve or run that action.`;
 
 const acp = defineAcpAgent({
   ...run,
@@ -341,6 +402,9 @@ const acp = defineAcpAgent({
 
 export const opencode = {
   ...run,
+  steer: STEER_NATIVE,
+  steerNote:
+    "OpenCode injects this into the current turn when its ACP path advertises steering. The JSON run fallback stops the turn and sends your message next.",
   /**
    * OpenCode 2 streams its reply over ACP. `opencode run` prints it once it is finished.
    * Files other than images have a native form only there.

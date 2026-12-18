@@ -1,5 +1,5 @@
-// Switching ADE to the user's version: after Keep or Remove, prepare a kept
-// build of `mine`; on "Restart ADE", wait until no agent in the workspace is
+// Switching FSF to the user's version: after Keep or Remove, prepare a kept
+// build of `mine`; on "Restart FSF", wait until no agent in the workspace is
 // working, back up workspace.json, then ask the launcher to restart on it.
 import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
@@ -39,7 +39,7 @@ export const busySessions = (sessions = []) =>
  *   stockFlag?: boolean,
  *   command?: string,
  * }} LauncherInfo
- *   `restart` is null when nothing can restart ADE for the user (dev server, `npm start`);
+ *   `restart` is null when nothing can restart FSF for the user (dev server, `npm start`);
  *   `running` is the kept version this process runs (null = stock).
  */
 
@@ -129,7 +129,7 @@ export function createSwitch(ctx, { launcher, poll = 1000, buildTimeout = 600_00
     try {
       await info.restart();
     } catch (error) {
-      set({ status: "failed", error: `ADE could not restart: ${error?.message ?? error}` });
+      set({ status: "failed", error: `FSF could not restart: ${error?.message ?? error}` });
     }
   }
 
@@ -156,13 +156,13 @@ export function createSwitch(ctx, { launcher, poll = 1000, buildTimeout = 600_00
       void queueBuild(target, output);
     },
 
-    /** Restart ADE on the prepared version once no agent is working. */
+    /** Restart FSF on the prepared version once no agent is working. */
     async restart() {
       const info = launcher();
       if (!info.restart)
         throw new CustomizeError(
           409,
-          `Restart ADE to use your changes: stop it and run \`${info.command ?? "ade"}\`.`,
+          `Restart FSF to use your changes: stop it and run \`${info.command ?? "fsf"}\`.`,
         );
       const status = sw().status ?? "idle";
       if (["waiting", "restarting"].includes(status)) return sw();
@@ -174,7 +174,7 @@ export function createSwitch(ctx, { launcher, poll = 1000, buildTimeout = 600_00
       return sw();
     },
 
-    /** ADE started: reconcile the saved switch with what is running now. */
+    /** FSF started: reconcile the saved switch with what is running now. */
     async reconcile() {
       const info = launcher();
       const now = running();
@@ -209,7 +209,7 @@ export function createSwitch(ctx, { launcher, poll = 1000, buildTimeout = 600_00
         ...sw(),
         status: sw().status ?? "idle",
         launcher: !!info.restart,
-        ...(info.restart ? {} : { command: info.command ?? "ade" }),
+        ...(info.restart ? {} : { command: info.command ?? "fsf" }),
       };
     },
 

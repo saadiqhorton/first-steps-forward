@@ -1,9 +1,9 @@
 // Security baseline (desktop-security-electron skill):
 // - every web contents: contextIsolation, sandbox, no nodeIntegration, no <webview>;
 // - server views: the ONLY preload is the speech one (preload/speech.ts), which exposes
-//   window.adeDesktop.speech and nothing else; the main frame stays on its server's origin,
+//   window.fsfDesktop.speech and nothing else; the main frame stays on its server's origin,
 //   anything else goes to the OS browser (http/https only); no in-app windows;
-// - permissions are denied unless ADE needs them (see SERVER_PERMISSIONS), and the microphone
+// - permissions are denied unless FSF needs them (see SERVER_PERMISSIONS), and the microphone
 //   (audio only, never camera or screen) is allowed only for the view's own server origin.
 import { app, shell, systemPreferences, type Session, type WebContents, type WebPreferences } from "electron";
 import { isWebUrl, sameOrigin } from "../shared/address.ts";
@@ -14,8 +14,8 @@ import { installPermissionRules, type HardenOptions, type PermissionSession } fr
 export { mediaAllowed } from "./permissions.ts";
 
 /**
- * What ADE's web UI uses (checked in src/): `navigator.clipboard.writeText` (copy buttons)
- * and element fullscreen (the browser pane). ADE shows no web notifications. Its dictation
+ * What FSF's web UI uses (checked in src/): `navigator.clipboard.writeText` (copy buttons)
+ * and element fullscreen (the browser pane). FSF shows no web notifications. Its dictation
  * asks for the microphone, which is decided separately by `mediaAllowed` (audio only, own origin).
  */
 export const SERVER_PERMISSIONS: ReadonlySet<string> = new Set(["clipboard-sanitized-write", "fullscreen"]);
@@ -46,7 +46,7 @@ export const externalLimiter = new RateLimiter(3, 10_000);
 export function openExternal(url: string, viewKey: string | number = "app"): boolean {
   if (!isWebUrl(url)) return false;
   if (!externalLimiter.allow(viewKey)) {
-    console.warn(`ade-desktop: dropped an external open from view ${viewKey} (more than 3 in 10 seconds)`);
+    console.warn(`fsf-desktop: dropped an external open from view ${viewKey} (more than 3 in 10 seconds)`);
     return false;
   }
   // E2E runs record instead of opening the tester's real browser.
@@ -62,7 +62,7 @@ export function externalOpened(): string[] {
   return [...externalLog];
 }
 
-/** macOS asks the person once, the first time ADE Desktop uses the microphone; elsewhere there is no such step. */
+/** macOS asks the person once, the first time FSF Desktop uses the microphone; elsewhere there is no such step. */
 export async function systemMicAccess(): Promise<boolean> {
   if (process.platform !== "darwin") return true;
   const status = systemPreferences.getMediaAccessStatus("microphone");
@@ -112,7 +112,7 @@ export function hardenShellContents(contents: WebContents, shellOrigin: () => st
 export function hardenAllContents(contents: WebContents): void {
   contents.on("will-attach-webview", (event) => event.preventDefault());
   contents.on("will-frame-navigate", (event) => {
-    if (!isWebUrl(event.url) && !event.url.startsWith("about:") && !event.url.startsWith("ade-shell:") && !event.url.startsWith("data:"))
+    if (!isWebUrl(event.url) && !event.url.startsWith("about:") && !event.url.startsWith("fsf-shell:") && !event.url.startsWith("data:"))
       event.preventDefault();
   });
 }

@@ -1,4 +1,4 @@
-// ADR 0006 end to end: a real ADE server with TLS and plain HTTP on one port, the real OPAQUE
+// ADR 0006 end to end: a real FSF server with TLS and plain HTTP on one port, the real OPAQUE
 // library on both sides, and real TLS connections. Peers here connect from 127.0.0.1, so a
 // "remote" peer is one whose Host header names another machine (isLoopbackPeer needs both).
 import test from "node:test";
@@ -20,35 +20,36 @@ import os from "node:os";
 import path from "node:path";
 import tls from "node:tls";
 import { WebSocket } from "ws";
+import { handleStreamErrors } from "./peer-gone-errors.mjs";
 
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-pairtls-"));
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-pairtls-"));
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
-// Exposed mode, as under `ade --remote`.
-process.env.ADE_HOST = "0.0.0.0";
-process.env.ADE_TOKEN = "tls-test-token";
+// Exposed mode, as under `fsf --remote`.
+process.env.FSF_HOST = "0.0.0.0";
+process.env.FSF_TOKEN = "tls-test-token";
 // The update API judges this folder, never the real checkout (a plain folder: no git, no npm install).
-const adeRoot = path.join(home, "ade-root");
-mkdirSync(adeRoot, { recursive: true });
-writeFileSync(path.join(adeRoot, "package.json"), '{"version":"0.0.1"}');
-process.env.ADE_STOCK_ROOT = adeRoot;
+const fsfRoot = path.join(home, "fsf-root");
+mkdirSync(fsfRoot, { recursive: true });
+writeFileSync(path.join(fsfRoot, "package.json"), '{"version":"0.0.1"}');
+process.env.FSF_STOCK_ROOT = fsfRoot;
 const TOKEN = "tls-test-token";
-const dataDir = path.join(home, ".ade");
+const dataDir = path.join(home, ".fsf");
 const staticDir = path.join(home, "client");
 mkdirSync(staticDir, { recursive: true });
 writeFileSync(path.join(staticDir, "_shell.html"), "<!DOCTYPE html><title>shell</title>");
 
-const { startAdeServer } = await import("./server.mjs");
+const { startFsfServer } = await import("./server.mjs");
 const { ensureCertificate, certFingerprintSha256 } = await import("./tls-cert.mjs");
 const { setPassword } = await import("./pairing.mjs");
 const { finishLogin, fingerprintOfDer, startLogin, unseal } =
   await import("./pairing-client.test-helper.mjs");
 
-const PASSWORD = "an ADE password for tests";
-let server = await startAdeServer({ host: "127.0.0.1", port: 0, staticDir, tls: true });
+const PASSWORD = "an FSF password for tests";
+let server = await startFsfServer({ host: "127.0.0.1", port: 0, staticDir, tls: true });
 const port = () => /** @type {import("node:net").AddressInfo} */ (server.address()).port;
-const REMOTE = () => `ade.lan:${port()}`;
+const REMOTE = () => `fsf.lan:${port()}`;
 const realFingerprint = certFingerprintSha256((await ensureCertificate(dataDir)).cert);
 await setPassword({ dataDir, password: PASSWORD, fingerprint: realFingerprint });
 test.after(() => {
@@ -112,7 +113,7 @@ function call({
   });
 }
 
-/** ADE Desktop's pairing, against `toPort` (the real server, or a proxy in front of it). */
+/** FSF Desktop's pairing, against `toPort` (the real server, or a proxy in front of it). */
 async function pair({ password = PASSWORD, name = "Test laptop", toPort = port(), host } = {}) {
   const client = startLogin(password);
   const start = await call({
@@ -174,14 +175,14 @@ test("pairing round trip over TLS on the same port yields a key that opens host 
   const open = await call({
     secure: true,
     path: TOOLS,
-    headers: { cookie: `ade_device=${a.credential}` },
+    headers: { cookie: `fsf_device=${a.credential}` },
   });
   assert.equal(open.status, 404, "admitted: the project does not exist");
   assert.equal(open.json.error, "Select an existing project first.");
   const viaHeader = await call({
     secure: true,
     path: TOOLS,
-    headers: { "x-ade-device": a.credential },
+    headers: { "x-fsf-device": a.credential },
   });
   assert.equal(viaHeader.status, 404);
   // Only the hash is on disk.
@@ -202,14 +203,14 @@ test("/api/hello reports TLS and the fingerprint in TLS mode, on both protocols"
   for (const secure of [false, true]) {
     const res = await call({ secure, path: "/api/hello" });
     assert.equal(res.status, 200);
-    assert.equal(res.json.ade, true);
+    assert.equal(res.json.fsf, true);
     assert.equal(res.json.pairing, true);
     assert.equal(res.json.tls, true);
     assert.equal(res.json.fingerprint, realFingerprint);
     assert.deepEqual(Object.keys(res.json).sort(), [
-      "ade",
       "canShutdown",
       "fingerprint",
+      "fsf",
       "name",
       "pairing",
       "tls",
@@ -219,7 +220,7 @@ test("/api/hello reports TLS and the fingerprint in TLS mode, on both protocols"
 });
 
 test("guard matrix: loopback, token only, device over TLS, device over HTTP, wrong key", async () => {
-  const cookie = { cookie: `ade_device=${a.credential}` };
+  const cookie = { cookie: `fsf_device=${a.credential}` };
   const loopHost = `127.0.0.1:${port()}`;
   const wrongKey = `${a.deviceId}.${Buffer.alloc(32, 1).toString("base64url")}`;
   /** [label, request, expected status for normal, tools, devices] */
@@ -233,7 +234,7 @@ test("guard matrix: loopback, token only, device over TLS, device over HTTP, wro
     ["device over TLS (cookie)", { headers: cookie, secure: true }, [404, 404, 200]],
     [
       "device over TLS (header)",
-      { headers: { "x-ade-device": a.credential }, secure: true },
+      { headers: { "x-fsf-device": a.credential }, secure: true },
       [404, 404, 200],
     ],
     ["device over HTTP", { headers: cookie }, [401, 401, 401]],
@@ -254,7 +255,7 @@ test("guard matrix: loopback, token only, device over TLS, device over HTTP, wro
     ],
     [
       "wrong device key over TLS",
-      { headers: { cookie: `ade_device=${wrongKey}` }, secure: true },
+      { headers: { cookie: `fsf_device=${wrongKey}` }, secure: true },
       [401, 401, 401],
     ],
     [
@@ -282,9 +283,9 @@ test("guard matrix: loopback, token only, device over TLS, device over HTTP, wro
 });
 
 test("/api/update is a host tool: token alone 403, loopback and a device over TLS are admitted", async () => {
-  const cookie = { cookie: `ade_device=${a.credential}` };
+  const cookie = { cookie: `fsf_device=${a.credential}` };
   const loopHost = `127.0.0.1:${port()}`;
-  // ADE_STOCK_ROOT is a plain folder, so an admitted peer is told it can't update (409) and
+  // FSF_STOCK_ROOT is a plain folder, so an admitted peer is told it can't update (409) and
   // nothing asks the npm registry or git.
   const matrix = [
     ["loopback", { host: loopHost }, 200, 409],
@@ -311,7 +312,7 @@ test("the devices list marks the requesting device, and removal is refused to a 
   const list = await call({
     secure: true,
     path: DEVICES,
-    headers: { cookie: `ade_device=${a.credential}` },
+    headers: { cookie: `fsf_device=${a.credential}` },
   });
   assert.deepEqual(
     list.json.devices.map((d) => [d.name, d.current]),
@@ -354,13 +355,13 @@ test("the devices list marks the requesting device, and removal is refused to a 
 });
 
 test("a removed device is refused on its very next request", async () => {
-  const bCookie = { cookie: `ade_device=${b.credential}` };
+  const bCookie = { cookie: `fsf_device=${b.credential}` };
   assert.equal((await call({ secure: true, path: TOOLS, headers: bCookie })).status, 404);
   // A removes B from its own paired session.
   const gone = await call({
     method: "DELETE",
     path: `${DEVICES}/${b.deviceId}`,
-    headers: { cookie: `ade_device=${a.credential}` },
+    headers: { cookie: `fsf_device=${a.credential}` },
     secure: true,
   });
   assert.equal(gone.status, 204);
@@ -378,7 +379,7 @@ test("a removed device is refused on its very next request", async () => {
 });
 
 test("a device credential on a plain socket grants nothing, even with the proxy header", async () => {
-  const credentials = [{ cookie: `ade_device=${a.credential}` }, { "x-ade-device": a.credential }];
+  const credentials = [{ cookie: `fsf_device=${a.credential}` }, { "x-fsf-device": a.credential }];
   for (const creds of credentials)
     for (const extra of [{}, { "x-forwarded-proto": "https" }]) {
       const withToken = { ...creds, ...extra, ...tokenHeaders };
@@ -401,7 +402,7 @@ test("a device credential on a plain socket grants nothing, even with the proxy 
 test("removing a device ends its open SSE stream and WebSocket at once", async () => {
   const c = await pair({ name: "Revoked C" });
   assert.ok(c.credential);
-  const cookie = `ade_device=${c.credential}`;
+  const cookie = `fsf_device=${c.credential}`;
   const open = [];
   // An SSE stream over TLS.
   const sse = await new Promise((resolve, reject) => {
@@ -421,7 +422,11 @@ test("removing a device ends its open SSE stream and WebSocket at once", async (
     );
     req.on("error", reject);
   });
-  sse.res.on("error", () => {});
+  handleStreamErrors(sse.res, {
+    onError: (error) => {
+      sse.res.destroy(error instanceof Error ? error : undefined);
+    },
+  });
   const sseClosed = new Promise((resolve) => sse.res.once("close", resolve));
   // A WebSocket: the stream server closes it for the bad token but waits for our reply, which
   // this raw client never sends, so the connection stays open until the device is removed.
@@ -432,7 +437,11 @@ test("removing a device ends its open SSE stream and WebSocket at once", async (
   );
   let head = "";
   raw.on("data", (chunk) => (head += chunk.toString("latin1")));
-  raw.on("error", () => {});
+  handleStreamErrors(raw, {
+    onError: (error) => {
+      raw.destroy(error instanceof Error ? error : undefined);
+    },
+  });
   const wsClosed = new Promise((resolve) => raw.once("close", resolve));
   await new Promise((resolve) => setTimeout(resolve, 300));
   assert.match(head, /^HTTP\/1\.1 101/);
@@ -467,7 +476,7 @@ test("plain HTTP: pairing is refused and a device credential grants nothing", as
       [400, { error: "Pairing needs the encrypted connection." }],
     );
   }
-  const res = await call({ path: DEVICES, headers: { cookie: `ade_device=${a.credential}` } });
+  const res = await call({ path: DEVICES, headers: { cookie: `fsf_device=${a.credential}` } });
   assert.equal(res.status, 401);
   assert.equal(res.json.authRequired, true);
 });
@@ -514,13 +523,13 @@ test("an SSE stream and a WebSocket upgrade work over HTTP and over TLS on the s
     headers: {
       Host: REMOTE(),
       Origin: `https://${REMOTE()}`,
-      Cookie: `ade_device=${a.credential}`,
+      Cookie: `fsf_device=${a.credential}`,
     },
     rejectUnauthorized: false,
   });
   assert.equal((await once(viaDevice, "close"))[0], 4401);
   const overHttp = new WebSocket(`ws://127.0.0.1:${port()}/preview-stream?token=nope&viewer=A`, {
-    headers: { Host: REMOTE(), Origin: `http://${REMOTE()}`, Cookie: `ade_device=${a.credential}` },
+    headers: { Host: REMOTE(), Origin: `http://${REMOTE()}`, Cookie: `fsf_device=${a.credential}` },
   });
   assert.match((await once(overHttp, "error"))[0].message, /403/);
 });
@@ -543,7 +552,7 @@ test("the same port answers a connection that is neither HTTP nor TLS, and survi
 });
 
 test("man-in-the-middle: a proxy with its own certificate cannot complete pairing", async () => {
-  // The attacker terminates TLS with a certificate of its own and relays to the real ADE.
+  // The attacker terminates TLS with a certificate of its own and relays to the real FSF.
   const attackerDir = path.join(home, "attacker");
   const attacker = await ensureCertificate(attackerDir);
   const attackerFingerprint = certFingerprintSha256(attacker.cert);
@@ -553,7 +562,13 @@ test("man-in-the-middle: a proxy with its own certificate cannot complete pairin
     const upstream = tls.connect({ host: "127.0.0.1", port: port(), rejectUnauthorized: false });
     relayed.add(client).add(upstream);
     client.pipe(upstream).pipe(client);
-    for (const socket of [client, upstream]) socket.on("error", () => {});
+    for (const socket of [client, upstream]) {
+      handleStreamErrors(socket, {
+        onError: (error) => {
+          socket.destroy(error instanceof Error ? error : undefined);
+        },
+      });
+    }
     client.on("close", () => upstream.destroy());
   });
   await new Promise((resolve) => proxy.listen(0, "127.0.0.1", resolve));
@@ -579,7 +594,7 @@ test("man-in-the-middle: a proxy with its own certificate cannot complete pairin
     assert.deepEqual([forged.status, forged.json], [401, { error: "Wrong password." }]);
     assert.equal(devicesOnDisk().length, before, "no device was created");
     // And through the proxy, a client that trusts whatever fingerprint it is told is the one that loses:
-    // pairing succeeds only when the identities match, which is why ADE Desktop uses the observed certificate.
+    // pairing succeeds only when the identities match, which is why FSF Desktop uses the observed certificate.
   } finally {
     for (const socket of relayed) socket.destroy();
     proxy.close();
@@ -666,12 +681,12 @@ test("the rate limit locks an address out with 429 and Retry-After (runs last: i
 test("/api/hello without TLS: tls false, no fingerprint, pairing still reported", async () => {
   server.closeAllConnections();
   await new Promise((resolve) => server.close(resolve));
-  server = await startAdeServer({ host: "127.0.0.1", port: 0, staticDir, tls: false });
+  server = await startFsfServer({ host: "127.0.0.1", port: 0, staticDir, tls: false });
   const res = await call({ path: "/api/hello" });
   assert.equal(res.json.tls, false);
   assert.equal("fingerprint" in res.json, false);
   assert.equal(res.json.pairing, true, "the pairing file is valid, whether or not TLS is on");
-  // A loopback-only ADE is plain HTTP: a TLS handshake gets no answer.
+  // A loopback-only FSF is plain HTTP: a TLS handshake gets no answer.
   await assert.rejects(call({ secure: true, path: "/api/hello" }));
   assert.equal(existsSync(path.join(dataDir, "devices.json")), true);
 });

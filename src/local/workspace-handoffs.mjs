@@ -55,7 +55,7 @@ function comparePermission(target, source) {
 
 /**
  * @param {object} options
- * @param {any} options.state shared ADE workspace state
+ * @param {any} options.state shared FSF workspace state
  * @param {() => Promise<void>} options.save host persistence (locked, cross-process)
  * @param {(input: object) => Promise<any>} options.projectStart validated project launch
  * @param {(session: any, text: string, meta: object) => Promise<any>} options.sendToSession
@@ -116,6 +116,7 @@ export function createWorkspaceHandoffs({
     const replies = (session.messages ?? []).filter(
       (message) =>
         ["agent", "assistant"].includes(message.role) &&
+        message.kind !== "thinking" &&
         (message.at ?? 0) >= deliveredAt &&
         message.id !== record.targetMessageId,
     );
@@ -213,7 +214,7 @@ export function createWorkspaceHandoffs({
     }
     if (["failed", "error", "stopped", "complete", "ready"].includes(session.status)) {
       const last = (session.messages ?? [])
-        .filter((m) => ["agent", "system"].includes(m.role))
+        .filter((m) => ["agent", "system"].includes(m.role) && m.kind !== "thinking")
         .at(-1);
       record.status = session.status === "complete" ? "interrupted" : "interrupted";
       record.error =
@@ -319,7 +320,7 @@ export function createWorkspaceHandoffs({
         status: 400,
       });
     if (refuseRisk(request))
-      throw Object.assign(new Error("This request needs ADE's explicit project approval flow."), {
+      throw Object.assign(new Error("This request needs FSF's explicit project approval flow."), {
         status: 403,
       });
     const targetSession = target.sessionId ? sessionOf(target.sessionId) : null;

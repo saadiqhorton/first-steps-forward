@@ -1810,5 +1810,5 @@ ${o}`
       styles: st(e),
     };
   };
-  globalThis.__adeReactGrab = ut;
+  globalThis.__fsfReactGrab = ut;
 })();

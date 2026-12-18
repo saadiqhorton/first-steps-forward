@@ -1,9 +1,9 @@
-/* ADE Desktop shell: the Server rail (workshop Option 6) and the Address bar connect
+/* FSF Desktop shell: the Server rail (workshop Option 6) and the Address bar connect
  * screen (Option 2), ported from artifacts/desktop-shell-workshop/shared.css and
- * options/option-2.js / option-6.js. Tokens only: colours come from ADE's src/styles.css
- * (generated into ../../generated/ade-colors.css), sizes from tokens.css/foundation.css. */
+ * options/option-2.js / option-6.js. Tokens only: colours come from FSF's src/styles.css
+ * (generated into ../../generated/fsf-colors.css), sizes from tokens.css/foundation.css. */
 
-/* Shell-local tokens, built from ADE's. */
+/* Shell-local tokens, built from FSF's. */
 :root {
   --shell-ring-accent: inset 0 0 0 var(--border-width-thick) var(--accent);
   --shell-ring-strong: inset 0 0 0 var(--border-width-hairline) var(--border-strong);
@@ -22,8 +22,8 @@ body {
   color: var(--foreground);
   font-family: var(--font-body);
   font-size: var(--text-ui);
-  line-height: 1.45;
-  letter-spacing: 0;
+  line-height: var(--leading-body);
+  letter-spacing: var(--tracking-body);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
@@ -133,7 +133,7 @@ svg.i {
 .btn-quiet:active {
   transform: scale(0.97);
 }
-/* ADE Button variant="ghost" (src/components/arc/button/button.module.css): text at rest,
+/* FSF Button variant="ghost" (src/components/arc/button/button.module.css): text at rest,
  * pointer and highlight on hover/press. Row actions use it. */
 .btn-ghost {
   color: var(--text-secondary);
@@ -171,7 +171,7 @@ svg.i {
   opacity: var(--opacity-disabled);
   pointer-events: none;
 }
-/* ADE TopBar ICON_BUTTON */
+/* FSF TopBar ICON_BUTTON */
 .icon-btn {
   display: grid;
   place-items: center;
@@ -727,7 +727,7 @@ kbd {
   text-align: center;
 }
 
-/* ---- ADE password step (Option 2): inline under the address bar ---- */
+/* ---- FSF password step (Option 2): inline under the address bar ---- */
 .pw-card {
   margin-top: var(--space-3);
 }
@@ -884,7 +884,7 @@ kbd {
   place-items: center;
   border-radius: var(--radius-xs);
   background: var(--surface-raised);
-  box-shadow: inset 0 0 0 var(--border-width-hairline) color-mix(in oklab, var(--amber) 45%, transparent);
+  box-shadow: inset 0 0 0 var(--border-width-hairline) color-mix(in oklab, var(--accent) 45%, transparent);
   color: var(--amber-deep);
   padding: calc(var(--space-1) * 0.5) calc(var(--space-1) * 1.5);
   font-family: var(--font-mono);
@@ -1050,7 +1050,7 @@ kbd {
   width: var(--space-segment-label-gap);
   height: var(--space-segment-label-gap);
   border-radius: var(--radius-pill);
-  background: var(--amber);
+  background: var(--accent);
   box-shadow: var(--shell-dot-ring);
 }
 .about-notes {

@@ -6,7 +6,7 @@ import { failureFor, MISMATCH, PairError, WRONG_PASSWORD } from "./errors.ts";
 
 export type PairRequest = (path: "/api/pair/start" | "/api/pair/finish", json: unknown) => Promise<{ status: number; body: string; retryAfter?: string | undefined }>;
 
-export const CLIENT_IDENTITY = "ade";
+export const CLIENT_IDENTITY = "fsf";
 
 type Opaque = typeof import("@serenity-kit/opaque");
 let loading: Promise<Opaque> | null = null;
@@ -55,7 +55,7 @@ export async function pairWithServer({
   if (startFailure) throw startFailure;
   const { loginId, loginResponse } = (startBody ?? {}) as Record<string, unknown>;
   if (typeof loginId !== "string" || typeof loginResponse !== "string")
-    throw new PairError("server-error", "The server's pairing answer wasn't what ADE Desktop expects.");
+    throw new PairError("server-error", "The server's pairing answer wasn't what FSF Desktop expects.");
 
   let finished: { finishLoginRequest: string; sessionKey: string } | undefined;
   try {
@@ -81,7 +81,7 @@ export async function pairWithServer({
   if (doneFailure) throw doneFailure;
   const { deviceId, sealed } = (doneBody ?? {}) as Record<string, unknown>;
   if (typeof deviceId !== "string" || !/^[0-9a-f]{32}$/.test(deviceId) || !isSealed(sealed))
-    throw new PairError("server-error", "The server's pairing answer wasn't what ADE Desktop expects.");
+    throw new PairError("server-error", "The server's pairing answer wasn't what FSF Desktop expects.");
   let key: Buffer;
   try {
     key = unsealDeviceKey({ sessionKey: finished.sessionKey, fingerprint, sealed });

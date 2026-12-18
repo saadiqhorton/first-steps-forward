@@ -40,6 +40,10 @@ dist-ssr
 
 # npm test temp (scripts/run-tests.mjs)
 test-tmp/
+**/evidence/
+*.evidence.json
+agent-transcripts/
+scratch-logs/
 
 # Local research, captures, and working notes
 /.untangle/
@@ -52,8 +56,8 @@ test-tmp/
 /tmp/
 /unslop/
 
-# Local ADE state and credentials
-.ade/
+# Local FSF state and credentials
+.fsf/
 .env
 .env.*
 !.env.example

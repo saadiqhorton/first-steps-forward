@@ -6,7 +6,7 @@ import path from "node:path";
 import { resolveConfig } from "vite";
 
 const configFile = path.resolve("vite.config.ts");
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-vite-"));
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-vite-"));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 test.after(() => rmSync(home, { recursive: true, force: true }));
@@ -22,14 +22,14 @@ test("development servers on separate ports use separate dependency caches", asy
   );
   assert.notEqual(first.cacheDir, second.cacheDir);
   assert.equal(first.server.host, "127.0.0.1");
-  assert.ok(first.plugins.some(({ name }) => name === "ade-loopback-local-api"));
-  assert.equal(path.basename(first.cacheDir), "ade-3100");
-  assert.equal(path.basename(second.cacheDir), "ade-3212");
+  assert.ok(first.plugins.some(({ name }) => name === "fsf-loopback-local-api"));
+  assert.equal(path.basename(first.cacheDir), "fsf-3100");
+  assert.equal(path.basename(second.cacheDir), "fsf-3212");
   assert.ok(first.server.watch.ignored.includes("**/.output/**"));
   assert.ok(first.server.watch.ignored.includes("**/.pack/**"));
 });
 
-test("local Vite refuses network binds before mounting ADE's API", async () => {
+test("local Vite refuses network binds before mounting FSF's API", async () => {
   for (const [options, isPreview] of [
     [{ server: { host: true } }, false],
     [{ preview: { host: "0.0.0.0" } }, true],
@@ -47,7 +47,7 @@ test("local Vite refuses network binds before mounting ADE's API", async () => {
   }
 });
 
-test("Lovable's network-facing design sandbox never mounts ADE's local API", async (t) => {
+test("Lovable's network-facing design sandbox never mounts FSF's local API", async (t) => {
   const original = process.env.LOVABLE_SANDBOX;
   process.env.LOVABLE_SANDBOX = "1";
   t.after(() => {
@@ -56,5 +56,5 @@ test("Lovable's network-facing design sandbox never mounts ADE's local API", asy
   });
   const config = await resolveConfig({ configFile, logLevel: "silent" }, "serve");
   assert.equal(config.server.host, "::");
-  assert.ok(!config.plugins.some(({ name }) => name === "ade-loopback-local-api"));
+  assert.ok(!config.plugins.some(({ name }) => name === "fsf-loopback-local-api"));
 });

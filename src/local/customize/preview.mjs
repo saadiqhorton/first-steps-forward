@@ -1,6 +1,6 @@
-// "Try it": run the change's built ADE on a free loopback port with a
+// "Try it": run the change's built FSF on a free loopback port with a
 // throwaway HOME, so the user can use it before keeping it. Test data only:
-// the preview never sees the user's ~/.ade.
+// the preview never sees the user's ~/.fsf.
 import { existsSync, promises as fs, readFileSync } from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -16,23 +16,23 @@ const SHOWN_LINES = 40;
 const tail = (lines, n = SHOWN_LINES) => lines.slice(-n).join("\n").trim();
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** The environment the preview runs with: no ADE_* settings of this ADE, a throwaway HOME. */
+/** The environment the preview runs with: no FSF_* settings of this FSF, a throwaway HOME. */
 export function previewEnv(home, base = process.env) {
   const env = {};
   for (const [key, value] of Object.entries(base))
-    if (!key.startsWith("ADE_") && key !== "PORT" && value !== undefined) env[key] = value;
+    if (!key.startsWith("FSF_") && key !== "PORT" && value !== undefined) env[key] = value;
   return { ...env, HOME: home, USERPROFILE: home };
 }
 
 /** Create disposable, local content to explore without inventing agent activity. */
 export async function seedPreview(home) {
   const project = path.join(home, "sample-project");
-  const data = path.join(home, ".ade");
+  const data = path.join(home, ".fsf");
   await fs.mkdir(project, { recursive: true, mode: 0o700 });
   await fs.mkdir(data, { recursive: true, mode: 0o700 });
   await fs.writeFile(
     path.join(project, "README.md"),
-    "# Sample project\n\nThis disposable project is for trying ADE changes. Its files are reset when the preview restarts.\n",
+    "# Sample project\n\nThis disposable project is for trying FSF changes. Its files are reset when the preview restarts.\n",
   );
   await fs.writeFile(
     path.join(project, "notes.md"),
@@ -73,11 +73,11 @@ function answers(url) {
   });
 }
 
-/** Linux can confirm the pid still runs ADE's launcher, not some recycled process. */
+/** Linux can confirm the pid still runs FSF's launcher, not some recycled process. */
 function runsLauncher(pid) {
   if (process.platform !== "linux") return true;
   try {
-    return readFileSync(`/proc/${pid}/cmdline`, "utf8").includes("ade.mjs");
+    return readFileSync(`/proc/${pid}/cmdline`, "utf8").includes("fsf.mjs");
   } catch {
     return false;
   }
@@ -210,14 +210,14 @@ export function createPreviews(
     });
     if (!isLive(change, gen)) return;
     const output = [];
-    const child = spawn(node, [path.join(source, "bin", "ade.mjs"), "--port", String(port)], {
+    const child = spawn(node, [path.join(source, "bin", "fsf.mjs"), "--port", String(port)], {
       cwd: source,
       env: previewEnv(home),
       stdio: ["ignore", "pipe", "pipe"],
       shell: false,
-      // Under the `ade` supervisor the preview stays in this server's process
+      // Under the `fsf` supervisor the preview stays in this server's process
       // group, so it stops with it even when this server is killed outright.
-      detached: process.platform !== "win32" && process.env.ADE_SUPERVISED !== "1",
+      detached: process.platform !== "win32" && process.env.FSF_SUPERVISED !== "1",
     });
     let exited = null;
     const closed = new Promise((resolve) => {
@@ -253,8 +253,8 @@ export function createPreviews(
         status: "failed",
         ...(wasRunning ? {} : { step: "start" }),
         error: wasRunning
-          ? "Your version of ADE stopped on its own."
-          : "Your version of ADE stopped before it was ready.",
+          ? "Your version of FSF stopped on its own."
+          : "Your version of FSF stopped before it was ready.",
         output: tail(output),
       });
     });
@@ -277,7 +277,7 @@ export function createPreviews(
     set(change, {
       status: "failed",
       step: "start",
-      error: `Your version of ADE did not answer within ${Math.round(timeout / 1000)} seconds.`,
+      error: `Your version of FSF did not answer within ${Math.round(timeout / 1000)} seconds.`,
       output: tail(output),
     });
   }
@@ -332,7 +332,7 @@ export function createPreviews(
       for (const id of ids) await stop(id);
     },
 
-    /** ADE is shutting down: signal every preview now (synchronous; safe in an exit handler). */
+    /** FSF is shutting down: signal every preview now (synchronous; safe in an exit handler). */
     shutdown() {
       for (const [id, { child }] of children) {
         generations.set(id, ++generation);
@@ -346,7 +346,7 @@ export function createPreviews(
       children.clear();
     },
 
-    /** ADE started: previews from before are gone; stop any leftover of ours, never anyone else's. */
+    /** FSF started: previews from before are gone; stop any leftover of ours, never anyone else's. */
     async reset() {
       for (const change of ctx.data.changes) {
         if (!change.preview || (!ACTIVE.includes(change.preview.status) && !change.previewProcess))

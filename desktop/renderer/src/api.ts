@@ -2,8 +2,8 @@ import type { ShellApi } from "../../shared/types.ts";
 
 declare global {
   interface Window {
-    adeDesktop: ShellApi;
+    fsfDesktop: ShellApi;
   }
 }
 
-export const api: ShellApi = window.adeDesktop;
+export const api: ShellApi = window.fsfDesktop;

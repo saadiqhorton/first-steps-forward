@@ -1,10 +1,11 @@
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
-import { NewTaskForm } from "@/components/ade/NewTaskForm";
+import { NewTaskForm } from "@/components/fsf/NewTaskForm";
+import { pageTitle } from "@/shared/product-name.mjs";
 
 export const Route = createFileRoute("/p/$projectId/conversations/")({
   head: () => ({
     meta: [
-      { title: "Conversations — ADE" },
+      { title: pageTitle("Conversations") },
       { name: "description", content: "Project conversations and new tasks." },
     ],
   }),

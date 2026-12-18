@@ -1,5 +1,5 @@
 /**
- * Model listings for the ADE model picker: the rules every agent's listing
+ * Model listings for the FSF model picker: the rules every agent's listing
  * follows, and the caches they share. Each agent adapter knows how to ask
  * its own CLI (see adapters/*.agent.mjs).
  *
@@ -7,7 +7,7 @@
  * reads that CLI's local catalog cache. None of them consumes inference quota
  * and none is allowed to force a network refresh. When listing is impossible
  * the result is a structured failure with a reason; the UI then offers manual
- * entry. ADE never fabricates a list and never ships a static stand-in
+ * entry. FSF never fabricates a list and never ships a static stand-in
  * catalog: provenance is "live" (the CLI's own cached listing), "bundled"
  * (a fallback shipped with the CLI) or "acp" (reported by the agent itself).
  */
@@ -17,21 +17,21 @@ import path from "node:path";
 // Model ids are data, never flags: the first character must be alphanumeric
 // so a value can never read as a CLI option (e.g. "--something"). The rest
 // allows the shapes the CLIs actually use (provider/model, [brackets],
-// colons, dots, hyphens, plus). ADE spawns argv arrays and runs no shell.
+// colons, dots, hyphens, plus). FSF spawns argv arrays and runs no shell.
 // `~` appears in OpenCode OpenRouter alias ids (e.g. openrouter/~anthropic/…).
 export const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/[\]\-+~]{0,255}$/;
 
 const CACHE_TTL_MS = 60_000;
-// Persistent catalog cache (per agent, under ~/.ade, private 0600). TTL 300s
+// Persistent catalog cache (per agent, under ~/.fsf, private 0600). TTL 300s
 // mirrors OpenCode's own catalog freshness window. Rows are only ever what a
 // probe returned; a corrupt or mismatched file is ignored, never merged.
 // Schema 3: rows may carry efforts/defaultEffort/speeds from verbose/catalog
 // probes (schema 2 only covered extension-provider pi listings).
 const FILE_CACHE_TTL_MS = 300_000;
 const FILE_CACHE_SCHEMA = 3;
-// Process-wide, like the browser installer: when Vite loads ADE's modules
+// Process-wide, like the browser installer: when Vite loads FSF's modules
 // twice, every copy reads and clears the same cache.
-const modelsCache = (globalThis.__adeModelsCache ??= new Map());
+const modelsCache = (globalThis.__fsfModelsCache ??= new Map());
 
 async function readFileCache(cacheDir, fingerprint) {
   try {
@@ -72,12 +72,12 @@ async function writeFileCache(cacheDir, fingerprint, entry) {
 }
 
 // ACP agents have no list command: their model choices arrive in each
-// session's `configOptions`. ADE keeps the last list an agent reported, keyed
+// session's `configOptions`. FSF keeps the last list an agent reported, keyed
 // by CLI version; with none yet, `probe` asks the agent (a session that is
 // never prompted). Turns refresh the list too.
 const acpModelsFile = (cacheDir, agentId) => path.join(cacheDir, `acp-models-${agentId}.json`);
 /** @type {Map<string, Promise<object[]>>} one probe per agent and version at a time */
-const acpProbes = (globalThis.__adeAcpModelProbes ??= new Map());
+const acpProbes = (globalThis.__fsfAcpModelProbes ??= new Map());
 
 const acpListed = (agentName, models) => ({
   available: true,
@@ -189,7 +189,7 @@ export const MANUAL_HINT =
  * layers, both keyed by agent plus the CLI's reported version, so an upgraded
  * or replaced binary never sees a stale catalog:
  *  - in-memory, 60s TTL (hot path for the UI's polling);
- *  - file under opts.cacheDir (~/.ade, 0600), 300s TTL, survives restarts.
+ *  - file under opts.cacheDir (~/.fsf, 0600), 300s TTL, survives restarts.
  * Cache hits carry `cached: true`. Failures are never cached into a list;
  * only successful probes are stored.
  * @param {string} agentId

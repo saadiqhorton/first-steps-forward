@@ -1,10 +1,10 @@
-// The ADE password (ADR 0006). `ade password` registers an OPAQUE record in `<dataDir>/pairing.json`;
-// ADE Desktop proves the password against it over TLS (`POST /api/pair/start` and `/finish`) and
+// The FSF password (ADR 0006). `fsf password` registers an OPAQUE record in `<dataDir>/pairing.json`;
+// FSF Desktop proves the password against it over TLS (`POST /api/pair/start` and `/finish`) and
 // receives a device key sealed under the OPAQUE session key. The password is never stored or sent.
 //
 // Certificate binding. @serenity-kit/opaque 1.1.0 has no `context` option, only `identifiers`, so
-// ADE uses the identifiers: the server identity is the ASCII hex SHA-256 of the certificate's DER
-// and the client identity is "ade". They are fixed when the password is registered, so a client
+// FSF uses the identifiers: the server identity is the ASCII hex SHA-256 of the certificate's DER
+// and the client identity is "fsf". They are fixed when the password is registered, so a client
 // that sees any other certificate gets `undefined` from `client.finishLogin` and cannot answer.
 import { createCipheriv, hkdfSync, randomBytes } from "node:crypto";
 import { isIP } from "node:net";
@@ -21,8 +21,8 @@ import path from "node:path";
 import { deviceKeyHash } from "./devices.mjs";
 import { body, json } from "./http.mjs";
 
-export const USER_IDENTIFIER = "ade";
-export const CLIENT_IDENTITY = "ade";
+export const USER_IDENTIFIER = "fsf";
+export const CLIENT_IDENTITY = "fsf";
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 1024;
 const LOGIN_TTL_MS = 60_000;
@@ -72,7 +72,7 @@ export function readPairing(dataDir) {
 export const pairingFileExists = (dataDir) => existsSync(pairingFile(dataDir));
 
 /**
- * Sets or changes the ADE password. Runs both halves of OPAQUE registration in this process, so
+ * Sets or changes the FSF password. Runs both halves of OPAQUE registration in this process, so
  * the password never leaves it, and keeps the server setup (the server's long-term key) when one
  * already exists. Existing paired devices are not touched.
  * @param {{ dataDir: string, password: string, fingerprint: string, now?: () => number }} options
@@ -130,7 +130,7 @@ export function sealingKey(sessionKey, fingerprint) {
       "sha256",
       Buffer.from(String(sessionKey), "base64url"),
       Buffer.from(fingerprint, "utf8"),
-      Buffer.from("ade-device-key", "utf8"),
+      Buffer.from("fsf-device-key", "utf8"),
       32,
     ),
   );
@@ -319,7 +319,7 @@ export function createPairing({
       if (!record)
         return {
           status: 404,
-          body: { error: "Pairing is off here. Run `ade password` on the server." },
+          body: { error: "Pairing is off here. Run `fsf password` on the server." },
         };
       try {
         const opaque = await loadOpaque();

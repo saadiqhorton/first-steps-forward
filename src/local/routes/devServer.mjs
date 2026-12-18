@@ -27,7 +27,7 @@ export async function devServer(ctx) {
         ...extra,
         hint: project.devCommand
           ? "POST this path + /start to run the approved dev command."
-          : "No dev-server record yet: POST this path + /start to re-scan package.json and start its dev script. Without one, propose a command with dev_server_start({ command, cwd }); the user approves it once in ADE.",
+          : "No dev-server record yet: POST this path + /start to re-scan package.json and start its dev script. Without one, propose a command with dev_server_start({ command, cwd }); the user approves it once in FSF.",
       });
     return json(res, 200, {
       found: true,
@@ -104,7 +104,7 @@ export async function devServer(ctx) {
       const ignored =
         script && proposing
           ? {
-              note: "This project has a package.json dev script, so ADE ran that and ignored the command you passed.",
+              note: "This project has a package.json dev script, so FSF ran that and ignored the command you passed.",
             }
           : {};
       if (proc && (proc.status === "running" || proc.status === "starting"))
@@ -136,14 +136,14 @@ export async function devServer(ctx) {
             : "No dev script for this project, even after re-scanning package.json, and no approved dev command.",
           ...(project.devScriptNote ? { devScriptNote: project.devScriptNote } : {}),
           guidance: asked
-            ? `The user has not answered whether ADE may run \`${asked.command}\` yet. Call dev_server_start again with that same command and cwd to keep waiting, or tell the user. ${NEVER_YOURSELF}`
-            : `Find the command that starts this project's app and call dev_server_start with \`command\` (one program and its arguments; {port} becomes the port ADE picks, which is also in PORT) and \`cwd\` (its folder relative to the project root). ADE asks the user to approve it once. If you cannot tell how the app starts, tell the user. ${NEVER_YOURSELF}`,
+            ? `The user has not answered whether FSF may run \`${asked.command}\` yet. Call dev_server_start again with that same command and cwd to keep waiting, or tell the user. ${NEVER_YOURSELF}`
+            : `Find the command that starts this project's app and call dev_server_start with \`command\` (one program and its arguments; {port} becomes the port FSF picks, which is also in PORT) and \`cwd\` (its folder relative to the project root). FSF asks the user to approve it once. If you cannot tell how the app starts, tell the user. ${NEVER_YOURSELF}`,
         });
       }
       if (project.devScriptNote)
         return json(res, 404, {
           error:
-            "package.json could not be read, so ADE cannot tell whether it has a dev script; fix it before proposing a dev command.",
+            "package.json could not be read, so FSF cannot tell whether it has a dev script; fix it before proposing a dev command.",
           devScriptNote: project.devScriptNote,
         });
       const proposal = await resolveDevCommand(data, project.path);
@@ -172,7 +172,7 @@ export async function devServer(ctx) {
           status: "awaiting_approval",
           port: 0,
           ...pending,
-          message: `Still waiting for the user to approve \`${request.command}\` in ADE. Call dev_server_start again with the same command and cwd to keep waiting, or tell the user. ${NEVER_YOURSELF}`,
+          message: `Still waiting for the user to approve \`${request.command}\` in FSF. Call dev_server_start again with the same command and cwd to keep waiting, or tell the user. ${NEVER_YOURSELF}`,
         });
       if (outcome !== "allow")
         return json(res, 409, {

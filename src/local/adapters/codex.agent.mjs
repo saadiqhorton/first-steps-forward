@@ -2,7 +2,10 @@ import { codexComputerArgs } from "./computer-tools.mjs";
 import { codexConnectorWiring } from "./connector-wiring.mjs";
 import { runCodexAppServerTurn, AppServerUnavailable } from "./codex-app-server.mjs";
 import { defineCliAgent } from "./kit.mjs";
+import { jsonObject } from "../jsonl.mjs";
+import { npmHarnessCommand } from "../harness.mjs";
 import { MANUAL_HINT } from "../models.mjs";
+import { STEER_NATIVE } from "../harness-delivery.mjs";
 
 /** @param {import("./kit.mjs").ComputerContext | null} computer */
 function wireComputer(computer, workspaceAssistant = null) {
@@ -50,14 +53,14 @@ const exec = defineCliAgent({
   bin: "codex",
   order: 1,
   signIn: {
-    note: "Codex signs in with your ChatGPT account through its own device flow, which ADE can start for you.",
+    note: "Codex signs in with your ChatGPT account through its own device flow, which FSF can start for you.",
     device: ["codex", ["login", "--device-auth"]],
     waiting: "Waiting for Codex device sign-in… finish in the browser opened by Codex.",
   },
   harness: {
     pkg: "@openai/codex",
-    install: ["npm", ["install", "-g", "@openai/codex"]],
-    update: ["npm", ["install", "-g", "@openai/codex@latest"]],
+    install: npmHarnessCommand("@openai/codex"),
+    update: npmHarnessCommand("@openai/codex", { latest: true }),
     brews: [{ kind: "cask", name: "codex" }],
   },
   // Four permission choices, matching the reference surface. `build` stays
@@ -164,7 +167,7 @@ const exec = defineCliAgent({
     // "No prompt provided via stdin."
     const promptArgs = imageArgs.length ? ["--", prompt] : [prompt];
     // Codex refuses folders outside a Git repository unless told otherwise
-    // ("Not inside a trusted directory"). ADE runs it only in the project the
+    // ("Not inside a trusted directory"). FSF runs it only in the project the
     // user chose, which need not use Git, and tracks the turn's changes itself.
     const trustArgs = ["--skip-git-repo-check"];
     return continuing && session.agentSessionId
@@ -204,23 +207,34 @@ const exec = defineCliAgent({
         ];
   },
   parse(line) {
-    let event;
-    try {
-      event = JSON.parse(line);
-    } catch {
-      return [];
+    const event = jsonObject(line);
+    if (!event) return [];
+    if (event.type === "thread.started" && typeof event.thread_id === "string")
+      return [{ type: "conversation", id: event.thread_id }];
+    if (event.type === "item.completed" && event.item?.type === "agent_message") {
+      const text = event.item.text;
+      return typeof text === "string" && text ? [{ type: "text", text }] : [];
     }
-    if (event.type === "thread.started") return [{ type: "conversation", id: event.thread_id }];
-    if (event.type === "item.completed" && event.item?.type === "agent_message")
-      return [{ type: "text", text: event.item.text ?? "" }];
+    if (event.type === "item.completed" && event.item?.type === "reasoning") {
+      const text = event.item.text ?? event.item.summary;
+      return typeof text === "string" && text ? [{ type: "thinking", text }] : [];
+    }
     if (event.type === "error")
-      return [{ type: "error", text: event.message ?? "Codex reported an error." }];
+      return [
+        {
+          type: "error",
+          text: typeof event.message === "string" ? event.message : "Codex reported an error.",
+        },
+      ];
     return [];
   },
 });
 
 export const codex = {
   ...exec,
+  steer: STEER_NATIVE,
+  steerNote:
+    "Codex appends this to the current turn when its app server is in use. The JSON exec fallback stops the turn and sends your message next.",
   /**
    * The app server streams the reply. A Codex whose app server cannot open the conversation
    * runs the turn with `codex exec` instead; nothing has been sent to the model by then.

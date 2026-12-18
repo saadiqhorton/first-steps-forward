@@ -5,8 +5,8 @@
 // tooltips are left out of the comparison so hovering can't make a dead button look alive.
 import { expect, test } from "@playwright/test";
 import path from "node:path";
-import { startFixture, type Fixture } from "../test/fixtures/ade-fixture.ts";
-import { writeFakeBin } from "../test/fixtures/fake-ade.ts";
+import { startFixture, type Fixture } from "../test/fixtures/fsf-fixture.ts";
+import { writeFakeBin } from "../test/fixtures/fake-fsf.ts";
 import { statusJson } from "../test/fixtures/tailscale-status.ts";
 import { launch, main, tmpRoot, writeFakeTailscale, type Launched } from "./helpers.ts";
 import { sweepControls } from "./sweep.ts";
@@ -28,19 +28,19 @@ test("every visible control on the rail and connect screen does something", asyn
   const n = await startFixture({ name: "lan", hello: { name: "Lan Box", version: "0.9.0" } });
   fixtures.push(t, n);
   const root = tmpRoot();
-  const bin = writeFakeBin(path.join(root, "bin"), ["ade"]);
+  const bin = writeFakeBin(path.join(root, "bin"), ["fsf"]);
   writeFakeTailscale(
     bin,
     statusJson({ peers: [{ host: "tail-box", dns: "tail-box.tail1234.ts.net.", ips: ["127.0.0.1"], online: true }] }),
     path.join(root, "ts.log"),
   );
-  l = await launch({ pathFirst: [bin], isolatedPath: true, tailscale: true, env: { ADE_DESKTOP_TAILSCALE_PORT: String(t.port) } });
+  l = await launch({ pathFirst: [bin], isolatedPath: true, tailscale: true, env: { FSF_DESKTOP_TAILSCALE_PORT: String(t.port) } });
   const { shell, app } = l;
   await main(app, (api, port) => api.lan.up({ key: "lan", name: "lan", host: "lan.local", port, addresses: ["127.0.0.1"] }), n.port);
   await expect.poll(() => main(app, (api) => [api.discovery().network.length, api.discovery().tailscale.length])).toEqual([1, 1]);
 
   const connect = async (origin: string) => {
-    const res = await shell.evaluate((o) => window.adeDesktop.connectAddress(o), origin);
+    const res = await shell.evaluate((o) => window.fsfDesktop.connectAddress(o), origin);
     expect(res.ok).toBe(true);
     await expect.poll(() => main(app, (api) => api.views().filter((v) => v.painted).length)).toBeGreaterThan(0);
   };
@@ -59,12 +59,12 @@ test("every visible control on the rail and connect screen does something", asyn
     }],
     ["Home with suggestions open", async () => {
       await two();
-      await shell.evaluate(() => window.adeDesktop.home());
+      await shell.evaluate(() => window.fsfDesktop.home());
       await shell.getByRole("combobox").click();
     }],
     ["Home with suggestions filtered", async () => {
       await two();
-      await shell.evaluate(() => window.adeDesktop.home());
+      await shell.evaluate(() => window.fsfDesktop.home());
       await shell.getByRole("combobox").fill("127");
     }],
     ["a server open", two],
@@ -78,7 +78,7 @@ test("every visible control on the rail and connect screen does something", asyn
     }],
     ["Recent tile menu open", async () => {
       await two();
-      await shell.evaluate(() => window.adeDesktop.home());
+      await shell.evaluate(() => window.fsfDesktop.home());
       await shell.getByRole("button", { name: "Manage 127.0.0.1", exact: true }).click();
     }],
     ["confirm open", async () => {
@@ -86,16 +86,16 @@ test("every visible control on the rail and connect screen does something", asyn
       await rail("127.0.0.1").click({ button: "right" });
       await shell.getByRole("menuitem", { name: "Remove from rail" }).click();
     }],
-    ["ADE running on this computer", async () => {
-      await shell.evaluate(() => window.adeDesktop.startLocal(false));
-      await shell.evaluate(() => window.adeDesktop.home());
+    ["FSF running on this computer", async () => {
+      await shell.evaluate(() => window.fsfDesktop.startLocal(false));
+      await shell.evaluate(() => window.fsfDesktop.home());
       await expect(shell.locator('[data-srv="local"]')).toContainText("Running");
     }],
     ["This computer connected", async () => {
-      await shell.evaluate(() => window.adeDesktop.startLocal(false));
-      await shell.evaluate(() => window.adeDesktop.open("local"));
+      await shell.evaluate(() => window.fsfDesktop.startLocal(false));
+      await shell.evaluate(() => window.fsfDesktop.open("local"));
       await expect.poll(() => main(app, (api) => api.views().filter((v) => v.painted).length)).toBe(1);
-      await shell.evaluate(() => window.adeDesktop.home());
+      await shell.evaluate(() => window.fsfDesktop.home());
     }],
   ];
 

@@ -1,9 +1,9 @@
-// Pi extension exposing ADE's agent computer and the user's connectors. ADE
+// Pi extension exposing FSF's agent computer and the user's connectors. FSF
 // loads it with `pi -e` and adds the computer tool names to Pi's --tools
 // allowlist. Connectors are MCP servers registered with Pi's built-in MCP
 // client (pi.registerMcpServer); secrets arrive only as env vars that the
 // registered config references as ${NAME}. The computer tools reuse the MCP server's tool definitions and caller, so Codex, OpenCode,
-// and Pi drive the computer through exactly the same ADE endpoints. Pi tool
+// and Pi drive the computer through exactly the same FSF endpoints. Pi tool
 // results use the same {type: "text"|"image"} content blocks as MCP.
 import { createToolCaller, TOOLS } from "./computer-tools-defs.mjs";
 
@@ -18,8 +18,8 @@ async function typebox() {
   return null;
 }
 
-/** Connector entries from ADE_CONNECTORS (references only, no secrets). */
-export function connectorServers(raw = process.env.ADE_CONNECTORS) {
+/** Connector entries from FSF_CONNECTORS (references only, no secrets). */
+export function connectorServers(raw = process.env.FSF_CONNECTORS) {
   if (!raw) return [];
   try {
     const list = JSON.parse(raw);
@@ -45,26 +45,26 @@ export function registerConnectors(
     } catch (error) {
       // A connector that cannot register must not vanish silently: the turn
       // still runs, and the Activity trace says why its tools are missing.
-      onError(`ADE connector "${name}" could not register: ${error?.message ?? error}`);
+      onError(`FSF connector "${name}" could not register: ${error?.message ?? error}`);
     }
   }
   return registered;
 }
 
-/** stderr reaches ADE's Activity log; the config holds only ${ENV} references, never a secret. */
+/** stderr reaches FSF's Activity log; the config holds only ${ENV} references, never a secret. */
 function reportConnectorError(message) {
   console.error(message);
 }
 
-export default async function adeComputer(pi) {
+export default async function fsfComputer(pi) {
   registerConnectors(pi);
   // Connectors-only turns carry no computer; its tools are registered only with one.
-  if (!process.env.ADE_API) return;
+  if (!process.env.FSF_API) return;
   const Type = await typebox();
   const callTool = createToolCaller({
-    api: (process.env.ADE_API ?? "").replace(/\/+$/, ""),
-    projectId: process.env.ADE_PROJECT_ID ?? "",
-    sessionId: process.env.ADE_SESSION_ID ?? "",
+    api: (process.env.FSF_API ?? "").replace(/\/+$/, ""),
+    projectId: process.env.FSF_PROJECT_ID ?? "",
+    sessionId: process.env.FSF_SESSION_ID ?? "",
   });
   for (const tool of TOOLS) {
     pi.registerTool({

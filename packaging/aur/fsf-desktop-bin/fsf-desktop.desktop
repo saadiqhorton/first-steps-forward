@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=First Steps Forward Desktop
+Comment=Connect to any First Steps Forward server and use its own UI
+Exec=fsf-desktop %U
+Icon=fsf-desktop
+Type=Application
+Terminal=false
+Categories=Development;
+Keywords=FSF;agents;
+StartupWMClass=fsf-desktop

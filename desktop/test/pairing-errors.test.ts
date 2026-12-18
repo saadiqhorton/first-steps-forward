@@ -7,7 +7,7 @@ test("status codes map to the words the password step shows", () => {
   assert.equal(failureFor(204, null), null);
   assert.deepEqual([failureFor(401, {})?.kind, failureFor(401, {})?.message], ["wrong-password", "Wrong password."]);
   assert.equal(failureFor(404, {})?.kind, "pairing-off");
-  assert.equal(failureFor(404, {})?.message, "Pairing is off on that computer. Run `ade password` on it first.");
+  assert.equal(failureFor(404, {})?.message, "Pairing is off on that computer. Run `fsf password` on it first.");
   const limited = failureFor(429, { retryAfter: 120 });
   assert.deepEqual([limited?.kind, limited?.message, limited?.retryAfter], ["rate-limit", "Too many tries. Try again in 2 minutes.", 120]);
   assert.equal(failureFor(429, {})?.message, "Too many tries. Try again in 1 minute."); // no number: a minute

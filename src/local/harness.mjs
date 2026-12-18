@@ -1,5 +1,5 @@
 /**
- * Harness install/update jobs for ADE agent CLIs. What to install and how to
+ * Harness install/update jobs for FSF agent CLIs. What to install and how to
  * update comes from each agent adapter's `harness` profile.
  *
  * Latest-version checks use `npm view <pkg> version` as a registry convention;
@@ -8,6 +8,14 @@
  */
 import path from "node:path";
 import { checkBrewUpdate, detectBrewInstall } from "./harness-brew.mjs";
+import { detectPacmanInstall } from "./harness-arch.mjs";
+import {
+  detectInstallSource,
+  permissionHintFromOutput,
+  selfUpdateCommand,
+} from "./harness-source.mjs";
+
+export { harnessNpmPackages, npmHarnessCommand } from "./harness-source.mjs";
 
 const DEFAULT_TIMEOUT_MS = 10 * 60 * 1000;
 const MAX_OUTPUT_LINES = 400;
@@ -28,6 +36,40 @@ function quoteArg(arg) {
 /** Display string for a [bin, args] command; args with spaces are double-quoted. */
 export function commandLine([bin, args]) {
   return [bin, ...args.map(quoteArg)].join(" ");
+}
+
+/**
+ * Directory that holds global npm shims, derived from `npm root -g`.
+ * Unix: `$prefix/lib/node_modules` → `$prefix/bin`. Windows: `$prefix/node_modules` → `$prefix`.
+ */
+export function npmGlobalBinFromRoot(npmRoot, { platform = process.platform } = {}) {
+  if (typeof npmRoot !== "string" || !path.isAbsolute(npmRoot)) return null;
+  const root = path.resolve(npmRoot);
+  if (path.basename(root) !== "node_modules") return null;
+  if (platform === "win32") return path.dirname(root);
+  const lib = path.dirname(root);
+  if (path.basename(lib) !== "lib") return path.dirname(root);
+  return path.join(path.dirname(lib), "bin");
+}
+
+/**
+ * Put `dir` first on PATH (Windows-safe PATH/Path key). Returns whether PATH changed.
+ * @param {string} dir
+ * @param {NodeJS.ProcessEnv} [env]
+ */
+export function prependPath(dir, env = process.env, { platform = process.platform } = {}) {
+  if (typeof dir !== "string" || !path.isAbsolute(dir)) return false;
+  const key =
+    platform === "win32"
+      ? (Object.keys(env).find((name) => name.toUpperCase() === "PATH") ?? "PATH")
+      : "PATH";
+  const resolved = path.resolve(dir);
+  const parts = String(env[key] ?? "")
+    .split(path.delimiter)
+    .filter(Boolean);
+  if (parts.some((part) => path.resolve(part) === resolved)) return false;
+  env[key] = parts.length ? `${dir}${path.delimiter}${parts.join(path.delimiter)}` : dir;
+  return true;
 }
 
 /** Extract the first dotted version, including an optional prerelease. */
@@ -66,52 +108,25 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-/** Detect the manager of the exact binary ADE will launch. */
+/** Detect the manager of the exact binary FSF will launch. */
 export async function detectInstallMethod(agent, deps) {
+  const source = await detectInstallSource(agent, deps);
+  if (source.method === "missing") return source;
+  if (source.method !== "other") return source;
+
   const bin = agent?.bin;
-  if (!bin) return { method: "missing" };
-  const whichPath = await deps.which(bin);
-  if (!whichPath) return { method: "missing" };
+  const whichPath = source.path;
+  if (!bin || !whichPath) return source;
   let resolved;
   try {
     resolved = path.resolve(await deps.realpath(whichPath));
   } catch {
-    return { method: "other", path: whichPath };
+    return source;
   }
   const inside = (root) => {
     const dir = path.resolve(root);
     return resolved === dir || resolved.startsWith(dir + path.sep);
   };
-  const npmRoot = await deps.npmRoot();
-  if (npmRoot && agent.harness?.pkg && inside(path.resolve(npmRoot, agent.harness.pkg)))
-    return { method: "npm", path: whichPath };
-
-  // npm on Windows creates .cmd launchers beside node_modules rather than
-  // symlinks into the package. Confirm both the global prefix and the shim's
-  // package target before allowing an npm-managed update.
-  if (
-    (deps.platform ?? process.platform) === "win32" &&
-    npmRoot &&
-    agent.harness?.pkg &&
-    deps.readFile
-  ) {
-    try {
-      const normalize = (value) => path.resolve(value).toLowerCase();
-      const pkgDir = path.resolve(npmRoot, agent.harness.pkg);
-      const samePrefix = normalize(path.dirname(whichPath)) === normalize(path.dirname(npmRoot));
-      const sameName = path.basename(whichPath).toLowerCase() === `${bin.toLowerCase()}.cmd`;
-      const shim = await deps.readFile(whichPath);
-      const escape = (part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const pkgPattern = agent.harness.pkg.split("/").map(escape).join("[\\\\/]");
-      const targetsPackage = new RegExp(`node_modules[\\\\/]${pkgPattern}[\\\\/]`, "i").test(
-        String(shim),
-      );
-      if (samePrefix && sameName && targetsPackage && (await deps.realpath(pkgDir)))
-        return { method: "npm", path: whichPath };
-    } catch {
-      /* A missing or unrecognized shim is not safe to update. */
-    }
-  }
 
   // Homebrew owns the executable only when its installed formula or cask
   // lists the resolved path. The adapter's allowlist keeps this to the
@@ -119,12 +134,12 @@ export async function detectInstallMethod(agent, deps) {
   // contain a global npm package.
   if (deps.run && agent.harness?.brews?.length) {
     const brew = await detectBrewInstall(whichPath, agent.harness.brews, deps);
-    if (brew) return brew;
+    if (brew) return { ...brew, ...argvFields(source) };
   }
 
   // Only use mise's global upgrade when the active binary and globally
   // configured installation agree. A tool provided by Node (e.g. a globally
-  // installed npm package) must never cause ADE to upgrade Node itself.
+  // installed npm package) must never cause FSF to upgrade Node itself.
   if (deps.run && (await deps.which("mise"))) {
     try {
       const [whichResult, pluginResult] = await Promise.all([
@@ -147,15 +162,30 @@ export async function detectInstallMethod(agent, deps) {
           for (const row of rows) {
             if (!row?.installed || !row?.active || typeof row.install_path !== "string") continue;
             if (inside(await deps.realpath(row.install_path)))
-              return { method: "mise", path: whichPath, miseTool: tool };
+              return { method: "mise", path: whichPath, miseTool: tool, ...argvFields(source) };
           }
         }
       }
     } catch {
-      /* Unknown managers are never modified by ADE. */
+      /* Unknown managers are never modified by FSF. */
     }
   }
-  return { method: "other", path: whichPath };
+
+  const pacman = await detectPacmanInstall(resolved, deps);
+  if (pacman) return { ...source, ...pacman, path: whichPath, ...argvFields(source) };
+
+  if (selfUpdateCommand(agent)) return { method: "native", path: whichPath, ...argvFields(source) };
+
+  return source;
+}
+
+function argvFields(source) {
+  /** @type {Record<string, string[]>} */
+  const extra = {};
+  if (source.installArgv) extra.installArgv = source.installArgv;
+  if (source.updateArgv) extra.updateArgv = source.updateArgv;
+  if (source.versionArgv) extra.versionArgv = source.versionArgv;
+  return extra;
 }
 
 /** Build a manager-specific update only for a validated agent/tool pair. */
@@ -179,15 +209,19 @@ const latestCache = new Map();
 export async function latestVersion(
   agent,
   run,
-  { now = Date.now(), force = false, miseTool, brewItem, installedVersion } = {},
+  { now = Date.now(), force = false, miseTool, brewItem, installedVersion, pkg: pkgOverride } = {},
 ) {
   const entry = agent?.harness;
   if (!entry) return null;
+  const pkg = typeof pkgOverride === "string" && pkgOverride ? pkgOverride : entry.pkg;
+  if (!brewItem && !miseTool && !pkg) return null;
   const agentId = brewItem
     ? `${agent.id}|brew|${String(brewItem?.kind)}|${String(brewItem?.name)}`
     : miseTool
       ? `${agent.id}|mise|${miseTool}`
-      : agent.id;
+      : pkg && pkg !== entry.pkg
+        ? `${agent.id}|npm|${pkg}`
+        : agent.id;
   const cached = latestCache.get(agentId);
   if (
     !force &&
@@ -201,7 +235,7 @@ export async function latestVersion(
       const result = await checkBrewUpdate(brewItem, run);
       if (!result) throw new Error("Homebrew update check failed");
       // A pinned package is outdated by Homebrew's count but `brew upgrade`
-      // will refuse it, so ADE must not offer an update it cannot apply.
+      // will refuse it, so FSF must not offer an update it cannot apply.
       version = result.outdated && !result.pinned ? result.latestVersion : installedVersion;
     } else if (miseTool) {
       if (!miseUpdateCommand(agent, miseTool)) return null;
@@ -215,7 +249,7 @@ export async function latestVersion(
       version =
         data[miseTool]?.latest ?? (Object.keys(data).length === 0 ? installedVersion : null);
     } else {
-      const result = await run("npm", ["view", entry.pkg, "version", "--prefer-online"], {
+      const result = await run("npm", ["view", pkg, "version", "--prefer-online"], {
         timeout: LATEST_TIMEOUT_MS,
       });
       if (result?.code !== 0) throw new Error("registry check failed");
@@ -297,6 +331,10 @@ export function createHarnessJobs({
       job._timer = null;
     }
     flushPartial(job);
+    if (status === "failed") {
+      const hint = permissionHintFromOutput(job.output);
+      if (hint && !job.output.includes(hint)) job.output.push(hint);
+    }
     job.status = status;
     if (exitCode !== undefined) job.exitCode = exitCode;
     job.finishedAt = Date.now();

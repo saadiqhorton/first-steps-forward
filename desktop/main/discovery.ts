@@ -1,4 +1,4 @@
-// Discovery: servers on the local network (mDNS hints, each confirmed with ADE's hello)
+// Discovery: servers on the local network (mDNS hints, each confirmed with FSF's hello)
 // and on Tailscale. Everything here runs only while the connect screen is visible:
 // `start()` when it appears, `stop()` when you go into a server. While started it rescans
 // every 60 s and on `scan()` (window focus). Errors are silent in the UI and logged once.
@@ -6,7 +6,7 @@ import { displayOf } from "../shared/address.ts";
 import type { DiscoveredServer } from "../shared/types.ts";
 import type { LanBrowser, LanService } from "./lan.ts";
 import { mapLimit } from "./pool.ts";
-import { probeAde, type ProbeFn, type ProbeResult } from "./probe.ts";
+import { probeFsf, type ProbeFn, type ProbeResult } from "./probe.ts";
 
 export const RESCAN_MS = 60_000;
 export const STALE_MS = 60_000;
@@ -64,7 +64,7 @@ export function lanOrigins(service: LanService): string[] {
 
 export type DiscoveryOptions = {
   lan: LanBrowser | null;
-  /** Tailscale peers running ADE. Never rejects. */
+  /** Tailscale peers running FSF. Never rejects. */
   tailscale: () => Promise<DiscoveredServer[]>;
   probe?: ProbeFn;
   onChange: () => void;
@@ -110,14 +110,14 @@ export class Discovery {
   }
 
   #probe(origin: string) {
-    return (this.#o.probe ?? probeAde)(origin, { timeoutMs: LAN_PROBE_MS }).catch((): ProbeResult => ({ kind: "unreachable", reason: "error" }));
+    return (this.#o.probe ?? probeFsf)(origin, { timeoutMs: LAN_PROBE_MS }).catch((): ProbeResult => ({ kind: "unreachable", reason: "error" }));
   }
 
-  /** Confirm an mDNS hit with the hello; only a confirmed ADE is shown. */
+  /** Confirm an mDNS hit with the hello; only a confirmed FSF is shown. */
   async #confirm(service: LanService): Promise<void> {
     for (const origin of lanOrigins(service)) {
       const r = await this.#probe(origin);
-      if (r.kind !== "ade") continue;
+      if (r.kind !== "fsf") continue;
       if (!this.#hints.has(service.key)) return; // went away meanwhile
       const changed = this.#lan.upsert({
         origin,
@@ -145,7 +145,7 @@ export class Discovery {
         this.#hints.delete(key);
         if (hint && lanOrigins(hint).some((o) => this.#lan.remove(o))) this.#o.onChange();
       },
-      error: (error) => this.#log("lan", `ADE Desktop: network discovery is unavailable (${(error as Error)?.message ?? String(error)}).`),
+      error: (error) => this.#log("lan", `FSF Desktop: network discovery is unavailable (${(error as Error)?.message ?? String(error)}).`),
     });
     this.#timer = setInterval(() => void this.scan(), this.#o.rescanMs ?? RESCAN_MS);
     this.#pruneTimer = setInterval(() => this.#prune(), 5000);
@@ -181,7 +181,7 @@ export class Discovery {
       this.#o.onScan?.().catch(() => undefined),
       mapLimit(this.#lan.origins(), 16, async (origin) => {
         const r = await this.#probe(origin);
-        if (r.kind === "ade") {
+        if (r.kind === "fsf") {
           const old = this.#lan.list().find((e) => e.origin === origin);
           this.#lan.upsert({ origin, name: r.hello?.name || old?.name || displayOf(origin), version: r.hello?.version ?? old?.version ?? "", display: displayOf(origin) });
         }

@@ -1,6 +1,6 @@
 // `npm run test:e2e [-- <e2e run args>]`: builds, then runs the e2e suite (e2e.config.ts)
 // against the production build on a free port with a throwaway HOME (scripts/e2e-server.mjs).
-// Never touches ~/.ade or port 3100. Argument arrays only, no shell.
+// Never touches ~/.fsf or port 3100. Argument arrays only, no shell.
 import { spawnSync } from "node:child_process";
 import { readdirSync, rmSync } from "node:fs";
 import path from "node:path";

@@ -69,7 +69,7 @@ test("every advertised tool reaches its route through the caller", async () => {
   assert.equal(requests.length, TOOLS.length);
 });
 
-test("computer tools post the action to ADE and return the screenshot as an image", async () => {
+test("computer tools post the action to FSF and return the screenshot as an image", async () => {
   const callTool = createToolCaller({
     api: "http://127.0.0.1:3000",
     projectId: "p1",
@@ -223,7 +223,7 @@ test("dev_server_start sends a proposed command with the session, and waiting is
   });
   assert.deepEqual(bodies[0], { command: "pyxplain-ui", cwd: "ui", port: 8000, sessionId: "s1" });
   assert.equal(waiting.isError, undefined);
-  assert.match(waiting.content[0].text, /^Waiting for the user to approve this dev command in ADE/);
+  assert.match(waiting.content[0].text, /^Waiting for the user to approve this dev command in FSF/);
   assert.match(waiting.content[0].text, /Still waiting/);
   await callTool("dev_server_start");
   assert.deepEqual(bodies[1], { sessionId: "s1" });
@@ -233,7 +233,7 @@ test("dev_server_start sends a proposed command with the session, and waiting is
     "cwd",
     "port",
   ]);
-  assert.match(tools.dev_server_start.description, /ADE asks the user to approve/);
+  assert.match(tools.dev_server_start.description, /FSF asks the user to approve/);
 });
 
 const SCRIPT = fileURLToPath(new URL("./computer-mcp.mjs", import.meta.url));
@@ -241,7 +241,7 @@ const SCRIPT = fileURLToPath(new URL("./computer-mcp.mjs", import.meta.url));
 /** Runs the stdio server at `script` through initialize and tools/list. Stops early if it exits. */
 async function handshake(script) {
   const child = spawn(process.execPath, [script], {
-    env: { ...process.env, ADE_API: "http://127.0.0.1:1", ADE_PROJECT_ID: "p1" },
+    env: { ...process.env, FSF_API: "http://127.0.0.1:1", FSF_PROJECT_ID: "p1" },
     stdio: ["pipe", "pipe", "inherit"],
   });
   const responses = [];
@@ -268,14 +268,14 @@ async function handshake(script) {
 
 test("the stdio server answers newline-delimited JSON-RPC", async () => {
   const responses = await handshake(SCRIPT);
-  assert.equal(responses[0].result.serverInfo.name, "ade-computer");
+  assert.equal(responses[0].result.serverInfo.name, "fsf-computer");
   assert.equal(responses[1].result.tools.length, TOOLS.length);
 });
 
 // A launch path that only reaches the file through a link (a symlinked install, a Windows
 // junction or short name) must still start the server: Codex drops a server that exits silently.
 test("the stdio server starts when launched through a symlinked path", async (t) => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "ade-mcp-link-"));
+  const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-mcp-link-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const link = path.join(dir, "local");
   try {
@@ -285,6 +285,6 @@ test("the stdio server starts when launched through a symlinked path", async (t)
     return;
   }
   const responses = await handshake(path.join(link, "computer-mcp.mjs"));
-  assert.equal(responses[0]?.result.serverInfo.name, "ade-computer");
+  assert.equal(responses[0]?.result.serverInfo.name, "fsf-computer");
   assert.equal(responses[1]?.result.tools.length, TOOLS.length);
 });

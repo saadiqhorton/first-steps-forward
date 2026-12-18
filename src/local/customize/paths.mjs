@@ -1,8 +1,8 @@
 import path from "node:path";
 
-export const SELF_PROJECT_ID = "ade-self";
-/** The hidden project the agent re-applies kept changes in while ADE updates. */
-export const SELF_UPDATE_PROJECT_ID = "ade-self-update";
+export const SELF_PROJECT_ID = "fsf-self";
+/** The hidden project the agent re-applies kept changes in while FSF updates. */
+export const SELF_UPDATE_PROJECT_ID = "fsf-self-update";
 
 /** Files a customization may not change (functionality only, never the design system). */
 export const LOCKED_PATHS = [
@@ -40,7 +40,7 @@ export const isHiddenProject = (project) => project?.hidden === true;
 export const hiddenProjectIds = (state) =>
   new Set((state.projects ?? []).filter(isHiddenProject).map((project) => project.id));
 
-/** Sessions that belong to a hidden project (the private ADE copy). */
+/** Sessions that belong to a hidden project (the private FSF copy). */
 export const isHiddenSession = (state, session) =>
   (state.projects ?? []).some(
     (project) => project.id === session.projectId && isHiddenProject(project),

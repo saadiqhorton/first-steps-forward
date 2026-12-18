@@ -2,17 +2,17 @@
 
 ## 1. Metadata
 - **Name:** TopBar
-- **Category:** ADE / chrome
+- **Category:** FSF / chrome
 - **Status:** active
-- **Source:** `src/components/ade/TopBar.tsx`
+- **Source:** `src/components/fsf/TopBar.tsx`
 
 ## 2. Overview
-- When to use: Persistent ADE header — brand, project switcher, agents settings, theme, service status.
+- When to use: Persistent FSF header — brand, project switcher, agents settings, theme, service status.
 - When not to use: In-pane toolbars (browser chrome, composer footer).
 
 ## 3. Anatomy
 - Header row (`h-10`, border-b, panel background)
-- ADE home link
+- FSF home link
 - Workspace nav (`sm` and up): Inbox (lucide `Inbox`) and Luna (lucide `MessageCircle`) links using `.topbar-workspace-link` (12px, 6px radius; active/hover = ink 6% fill). Luna shows `.topbar-assistant-dot`: amber for unseen replies, teal pulsing while Luna is working.
 - Desktop: project tabs (13px) with a 20px mono initial tinted with the project colour, active = ink 6% pill + medium weight, teal busy pulse; mobile: `ProjectsMenu`
 - Add-project icon button
@@ -37,7 +37,7 @@
 
 ## 7. Code example
 ```tsx
-import { TopBar } from "@/components/ade/TopBar";
+import { TopBar } from "@/components/fsf/TopBar";
 
 <TopBar isDesktop={isDesktop} />
 ```

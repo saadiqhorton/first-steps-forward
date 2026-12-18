@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Outlet, createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { ConversationList } from "@/components/ade/ConversationList";
-import { ResizeHandle } from "@/components/ade/resize/ResizeHandle";
-import { paneBounds } from "@/components/ade/resize/resizeMath.mjs";
-import { useElementSize, useResizablePane } from "@/components/ade/resize/useResizablePane";
-import { useShell } from "@/components/ade/shellContext";
-import { RIGHT_TABS, type RightTab } from "@/lib/ade/navigation";
+import { ConversationList } from "@/components/fsf/ConversationList";
+import { ResizeHandle } from "@/components/fsf/resize/ResizeHandle";
+import { paneBounds } from "@/components/fsf/resize/resizeMath.mjs";
+import { useElementSize, useResizablePane } from "@/components/fsf/resize/useResizablePane";
+import { useShell } from "@/components/fsf/shellContext";
+import { RIGHT_TABS, type RightTab } from "@/lib/fsf/navigation";
 
 const rightTabs = ["editor", ...RIGHT_TABS] as const satisfies readonly (RightTab | "editor")[];
 
@@ -46,7 +46,7 @@ const LIST_MAX_PX = 440;
 const MAIN_MIN_PX = 360;
 const SEAM_PX = 1;
 const AUTO_COLLAPSE_THRESHOLD = 720;
-const LIST_WIDTH_KEY = "ade-conversations-list-width";
+const LIST_WIDTH_KEY = "fsf-conversations-list-width";
 
 /** Below the auto-collapse breakpoint the split becomes one-pane-at-a-time. */
 function useIsNarrow(): boolean {

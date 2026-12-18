@@ -3,7 +3,7 @@
 // Copyright (c) 2026 T3 Tools Inc. MIT License; see THIRD_PARTY_NOTICES.md.
 //
 // Browser layer for the agent computer: each project's headless Chrome context, launched on this
-// machine by browser-contexts.mjs. ADE works on the context's active page: viewer frames come
+// machine by browser-contexts.mjs. FSF works on the context's active page: viewer frames come
 // from one CDP screencast per viewer, human input goes straight to CDP Input.*, browser_* tools
 // use Playwright locators on aria refs, and computer_* tools drive the page by coordinates.
 // Pages present as ordinary Chrome, copies made with the viewer's keys reach the viewer's
@@ -46,7 +46,7 @@ const EDITABLE_AT_POINT_SCRIPT = `(x, y) => {
 
 async function reactContextAt(page, point) {
   try {
-    if (!(await page.evaluate(() => typeof globalThis.__adeReactGrab === "function"))) {
+    if (!(await page.evaluate(() => typeof globalThis.__fsfReactGrab === "function"))) {
       let installing = reactGrabInstalling.get(page);
       if (!installing) {
         installing = reactGrabSource.then(async (content) => {
@@ -76,9 +76,9 @@ async function reactContextAt(page, point) {
         if (!inner || inner === element) break;
         element = inner;
       }
-      if (!element || typeof globalThis.__adeReactGrab !== "function") return null;
+      if (!element || typeof globalThis.__fsfReactGrab !== "function") return null;
       const context = await Promise.race([
-        Promise.resolve(globalThis.__adeReactGrab(element)),
+        Promise.resolve(globalThis.__fsfReactGrab(element)),
         new Promise((resolve) => setTimeout(() => resolve(null), 5000)),
       ]);
       if (!context) return null;
@@ -140,7 +140,7 @@ const COMPUTER_WHEEL_STEP = 100;
 const COMPUTER_MAX_WAIT_S = 10;
 
 const CLIPBOARD_TEXT_LIMIT = 1024 * 1024;
-const CLIPBOARD_WORLD = "ade-browser-clipboard";
+const CLIPBOARD_WORLD = "fsf-browser-clipboard";
 // Headless Chromium shares one clipboard between every context, so the copy a viewer's copy or
 // cut key makes is read from this world instead of the clipboard. Page scripts cannot see the
 // world, and only a copy made while a real key is handled counts. (T3's CLIPBOARD_SCRIPT.)
@@ -423,7 +423,7 @@ class BrowserSession {
         return;
       }
       // A page opened by page script belongs to its opener's conversation. Pages explicitly
-      // created by ADE are claimed by the caller of #newPage instead.
+      // created by FSF are claimed by the caller of #newPage instead.
       void page
         .opener()
         .then((opener) => {
@@ -2203,16 +2203,16 @@ const DEFAULT_IDLE_MS = 15 * 60_000;
 /** How long a browser goes unused and unwatched before its pages stop animating. */
 const REST_MS = 60_000;
 
-/** `ADE_BROWSER_IDLE_MS` overrides the idle timeout, for tests. */
+/** `FSF_BROWSER_IDLE_MS` overrides the idle timeout, for tests. */
 function browserIdleMs() {
-  const override = Number(process.env.ADE_BROWSER_IDLE_MS);
+  const override = Number(process.env.FSF_BROWSER_IDLE_MS);
   return override > 0 ? override : DEFAULT_IDLE_MS;
 }
 
 /**
  * One browser session per project, opened lazily on that project's headless Chrome context and
  * reopened after the context closes. A session nobody uses for `idleMs` and nobody watches is
- * closed, so an idle ADE leaves no Chrome running; the next call reopens it.
+ * closed, so an idle FSF leaves no Chrome running; the next call reopens it.
  * @param {{ contextFor: (projectId: string) => Promise<import("playwright-core").BrowserContext>, idleMs?: number }} options
  */
 export function createBrowserHub({

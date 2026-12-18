@@ -1,4 +1,4 @@
-// What ADE logs about an ACP tool call, and the short facts it reads from a result. The
+// What FSF logs about an ACP tool call, and the short facts it reads from a result. The
 // Activity pane renders these lines the same way for every ACP agent, so an agent needs no
 // activity code of its own. Nothing here keeps file contents, diffs or whole outputs: a
 // result is reduced to a one-line summary and plain counts.
@@ -204,7 +204,7 @@ export function toolResultFields(update, failed) {
 
 /**
  * The call as the agent has described it so far. An update carries only what changed, and a
- * field it names replaces the earlier one. Of `_meta` only what ADE reads is kept (the tool's
+ * field it names replaces the earlier one. Of `_meta` only what FSF reads is kept (the tool's
  * name and a command's exit status), so a call does not hold the file a report repeats there.
  * @param {Record<string, any>} known
  * @param {Record<string, any>} update

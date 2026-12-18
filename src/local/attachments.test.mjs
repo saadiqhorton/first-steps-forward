@@ -18,7 +18,7 @@ import {
 } from "./attachments.mjs";
 
 test("save and read roundtrip", async () => {
-  const dataDir = mkdtempSync(path.join(os.tmpdir(), "ade-att-"));
+  const dataDir = mkdtempSync(path.join(os.tmpdir(), "fsf-att-"));
   try {
     const bytes = Buffer.from("hello attachment");
     const meta = await saveAttachment(dataDir, {
@@ -37,7 +37,7 @@ test("save and read roundtrip", async () => {
 });
 
 test("recordings stream to disk and can be resolved for an agent without loading video bytes", async () => {
-  const dataDir = mkdtempSync(path.join(os.tmpdir(), "ade-recording-"));
+  const dataDir = mkdtempSync(path.join(os.tmpdir(), "fsf-recording-"));
   try {
     const chunk = Buffer.alloc(1024 * 1024, 7);
     const meta = await saveRecording(
@@ -58,7 +58,7 @@ test("recordings stream to disk and can be resolved for an agent without loading
 });
 
 test("rejects empty files", async () => {
-  const dataDir = mkdtempSync(path.join(os.tmpdir(), "ade-att-"));
+  const dataDir = mkdtempSync(path.join(os.tmpdir(), "fsf-att-"));
   try {
     await assert.rejects(
       () => saveAttachment(dataDir, { name: "x", mime: "text/plain", bytes: Buffer.alloc(0) }),
@@ -70,7 +70,7 @@ test("rejects empty files", async () => {
 });
 
 test("rejects oversize files", async () => {
-  const dataDir = mkdtempSync(path.join(os.tmpdir(), "ade-att-"));
+  const dataDir = mkdtempSync(path.join(os.tmpdir(), "fsf-att-"));
   try {
     await assert.rejects(
       () =>
@@ -87,7 +87,7 @@ test("rejects oversize files", async () => {
 });
 
 test("rejects bad attachment id", async () => {
-  const dataDir = mkdtempSync(path.join(os.tmpdir(), "ade-att-"));
+  const dataDir = mkdtempSync(path.join(os.tmpdir(), "fsf-att-"));
   try {
     await assert.rejects(
       () => readAttachment(dataDir, "../etc/passwd"),
@@ -104,7 +104,7 @@ test("sanitizeFilename strips path segments", () => {
 });
 
 test("resolveAttachments enforces count and total size", async () => {
-  const dataDir = mkdtempSync(path.join(os.tmpdir(), "ade-att-"));
+  const dataDir = mkdtempSync(path.join(os.tmpdir(), "fsf-att-"));
   try {
     const ids = [];
     for (let i = 0; i < MAX_FILES + 1; i++) {
@@ -152,11 +152,11 @@ test("formatAttachmentPrompt includes absPath and empty for none", async () => {
       name: "shot.png",
       mime: "image/png",
       size: 2048,
-      absPath: "/home/u/.ade/attachments/id/file",
+      absPath: "/home/u/.fsf/attachments/id/file",
     },
   ]);
   assert.match(prompt, /shot\.png/);
-  assert.match(prompt, /\/home\/u\/\.ade\/attachments\/id\/file/);
+  assert.match(prompt, /\/home\/u\/\.fsf\/attachments\/id\/file/);
   assert.doesNotMatch(prompt, /—/);
 });
 

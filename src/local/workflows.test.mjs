@@ -283,7 +283,7 @@ test("deleteWorkflow removes stored workflows and protects built-ins", () => {
   assert.equal(missing.status, 404);
 });
 
-// A workflow's prompt is sent as the session request, so it must clear ADE's
+// A workflow's prompt is sent as the session request, so it must clear FSF's
 // destructive/external-action gate (UNSUPPORTED_RISK) or every run is 403
 // before any agent starts (builtin-plan-feature shipped with "deployment").
 test("built-in workflow prompts pass the destructive-action gate", async () => {

@@ -21,10 +21,10 @@ test.describe("connectors", () => {
   });
 });
 
-test.describe("customize ADE", () => {
+test.describe("Customize FSF", () => {
   test("offers setup before customization exists", async ({ app, screen }) => {
     await app.open("/workspace/customize");
-    await screen.getByRole("heading", "Make ADE work the way you do").waitFor();
+    await screen.getByRole("heading", "Make FSF work the way you do").waitFor();
 
     await expect(screen.getByRole("button", "Set up customization")).toBeVisible();
     await expect(screen.getByText("No changes yet.")).toBeVisible();

@@ -1,5 +1,5 @@
-// ADE's TLS certificate: one self-signed EC P-256 certificate, made the first time it is needed
-// and kept in `<dataDir>/tls/` so its fingerprint stays stable. ADE Desktop pins that fingerprint
+// FSF's TLS certificate: one self-signed EC P-256 certificate, made the first time it is needed
+// and kept in `<dataDir>/tls/` so its fingerprint stays stable. FSF Desktop pins that fingerprint
 // instead of trusting a certificate authority, so the name and addresses in the certificate
 // are informational and the certificate is never regenerated for a new address.
 import { X509Certificate, createHash, createPrivateKey } from "node:crypto";
@@ -44,7 +44,7 @@ async function generate() {
   const keys = await crypto.subtle.generateKey(algorithm, true, ["sign", "verify"]);
   const now = Date.now();
   const cert = await x509.X509CertificateGenerator.createSelfSigned({
-    name: "CN=ADE",
+    name: "CN=FSF",
     keys,
     signingAlgorithm: algorithm,
     notBefore: new Date(now - 60 * 60 * 1000),

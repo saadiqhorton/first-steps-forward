@@ -6,7 +6,7 @@
 
 The browser fetched the full workspace every two seconds. Each response included every session's
 messages and recent CLI logs, and the server also refreshed Git state during those requests.
-Every turn log line therefore grew and rewrote `~/.ade/workspace.json`, even when the UI only
+Every turn log line therefore grew and rewrote `~/.fsf/workspace.json`, even when the UI only
 needed a status badge or conversation title.
 
 ## Decision
@@ -14,7 +14,7 @@ needed a status badge or conversation title.
 Bootstrap returns project and session summaries. A selected session loads its messages, checks,
 manifest, and change details from `GET /api/sessions/:id`; its activity log is read separately
 from `GET /api/sessions/:id/logs?after=<n>`. Session logs are append-only JSONL files in
-`~/.ade/session-logs/`, with a bounded in-memory tail, private file permissions, and compaction
+`~/.fsf/session-logs/`, with a bounded in-memory tail, private file permissions, and compaction
 after the retained 500-line window is exceeded. Older `session.logs` arrays migrate on load.
 
 The app keeps bootstrap and session data in React Query. One guarded Server-Sent Events connection

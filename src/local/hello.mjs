@@ -7,10 +7,10 @@ const { version } = JSON.parse(
 );
 
 /**
- * `GET /api/hello`: the one public answer, so ADE Desktop can confirm that an address is ADE.
+ * `GET /api/hello`: the one public answer, so FSF Desktop can confirm that an address is FSF.
  * It names the machine, the version, whether pairing and TLS are on, (with TLS) the certificate
  * fingerprint and that it can be asked to stop, and nothing else: no projects, sessions or paths.
- * `pairing`: an ADE password is set. `tls`: this ADE also answers TLS on its port, and then
+ * `pairing`: an FSF password is set. `tls`: this FSF also answers TLS on its port, and then
  * `fingerprint` (SHA-256 of the certificate, hex) says which certificate to expect.
  * @param {import("node:http").IncomingMessage} req
  * @param {import("node:http").ServerResponse} res
@@ -23,12 +23,12 @@ export function serveHello(req, res, { pairing = false, fingerprint = null } = {
   }
   res.setHeader("cache-control", "no-store");
   return json(res, 200, {
-    ade: true,
+    fsf: true,
     name: os.hostname(),
     version,
     pairing,
     tls: !!fingerprint,
-    // POST /api/shutdown exists: ADE Desktop can stop this ADE without signalling its process.
+    // POST /api/shutdown exists: FSF Desktop can stop this FSF without signalling its process.
     canShutdown: true,
     ...(fingerprint ? { fingerprint } : {}),
   });

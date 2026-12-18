@@ -8,7 +8,7 @@ const ok = (raw: string, port?: number) => {
   return r as Extract<typeof r, { ok: true }>;
 };
 
-test("a bare IP or host gets http and ADE's port", () => {
+test("a bare IP or host gets http and FSF's port", () => {
   assert.equal(ok("192.168.1.40").origin, "http://192.168.1.40:3100");
   assert.equal(ok("  studio-mac ").origin, "http://studio-mac:3100");
   assert.equal(ok("studio-mac").display, "studio-mac:3100");
@@ -65,10 +65,10 @@ test("loopback, origin and web-url helpers", () => {
   assert.equal(sameOrigin("http://a:2/x", "http://a:1"), false);
   assert.equal(sameOrigin("https://a:1/", "http://a:1"), false);
   // Opaque origins: URL.origin is "null" for all of these, which must never count as a match.
-  const shell = "ade-shell://app/index.html";
-  assert.equal(sameOrigin(shell, "ade-shell://app"), true);
-  assert.equal(sameOrigin("ade-shell://app/x/y?z", shell), true);
-  assert.equal(sameOrigin("ade-shell://evil/index.html", shell), false);
+  const shell = "fsf-shell://app/index.html";
+  assert.equal(sameOrigin(shell, "fsf-shell://app"), true);
+  assert.equal(sameOrigin("fsf-shell://app/x/y?z", shell), true);
+  assert.equal(sameOrigin("fsf-shell://evil/index.html", shell), false);
   assert.equal(sameOrigin("file:///etc/passwd", shell), false);
   assert.equal(sameOrigin("data:text/html,hi", shell), false);
   assert.equal(sameOrigin("file:///a", "file:///a"), false);

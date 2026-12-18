@@ -1,4 +1,4 @@
-// Updating the ADE servers this app is connected to. The server owns the update (its
+// Updating the FSF servers this app is connected to. The server owns the update (its
 // `/api/update`, src/local/self-update.mjs: npm install, then restart once no agent is working);
 // this module only asks for its status, starts it, and follows it through the restart. Requests
 // go through that server's own partition session (its cookies, and for a paired server its
@@ -46,7 +46,7 @@ export function requestOf(fetchImpl: typeof fetch, origin: string): Request {
   return (path, init) =>
     fetchImpl(new URL(path, origin), {
       method: init?.method ?? "GET",
-      // ADE's Origin fence wants a request's Origin to match its own address (or be absent).
+      // FSF's Origin fence wants a request's Origin to match its own address (or be absent).
       headers: {
         accept: "application/json",
         ...(init?.method === "POST" ? { origin: new URL(origin).origin } : {}),
@@ -85,7 +85,7 @@ function needsYouOf(s: ServerUpdateStatus): ServerUpdateInfo["needsYou"] {
 
 /**
  * Display for one status answer when nothing is running from here. `local`: the server is this
- * computer's ADE, so an npx one can be updated from here by starting it again with @latest.
+ * computer's FSF, so an npx one can be updated from here by starting it again with @latest.
  */
 export function infoFromStatus(s: ServerUpdateStatus, local = false): ServerUpdateInfo {
   const needsYou = needsYouOf(s);
@@ -93,7 +93,7 @@ export function infoFromStatus(s: ServerUpdateStatus, local = false): ServerUpda
   if (s.updateBy === "restart-npx") {
     const newer = s.updateAvailable ? (s.latestLabel ?? s.latest) : null;
     if (local) return { ...IDLE, available: newer, npx: true };
-    return { ...IDLE, note: newer ? `ADE ${newer} is available. ${s.message ?? ""}`.trim() : s.message };
+    return { ...IDLE, note: newer ? `FSF ${newer} is available. ${s.message ?? ""}`.trim() : s.message };
   }
   if (!s.canUpdate) return { ...IDLE, note: s.message };
   return { ...IDLE, available: s.updateAvailable ? (s.latestLabel ?? s.latest) : null };
@@ -106,7 +106,7 @@ function retryingLine(s: ServerUpdateStatus, names: Map<string, string>): string
   return `Trying again with ${names.get(c.agentId) ?? c.agentId}${c.model ? ` · ${c.model}` : ""}`;
 }
 
-/** The same rule ADE uses to decide whether an agent can be tried (src/shared/agent-availability.mjs). */
+/** The same rule FSF uses to decide whether an agent can be tried (src/shared/agent-availability.mjs). */
 export function agentReadiness(a: { id?: unknown; installed?: unknown; signedIn?: unknown }): { ready: boolean; reason: string | null } {
   if (!a.installed) return { ready: false, reason: "Not installed" };
   if (!a.signedIn && a.id !== "opencode") return { ready: false, reason: "Not signed in" };
@@ -115,7 +115,7 @@ export function agentReadiness(a: { id?: unknown; installed?: unknown; signedIn?
 
 export type ServerUpdatesOptions = {
   get: Get;
-  /** This server is this computer's ADE (an npx one is updated by restarting it here). */
+  /** This server is this computer's FSF (an npx one is updated by restarting it here). */
   isLocal?: (id: string) => boolean;
   onChange(): void;
   /** How often to look while an update runs. */
@@ -160,13 +160,13 @@ export class ServerUpdates {
     this.#info.delete(id);
   }
 
-  /** Ask a server whether a newer ADE exists (`force`: ask the npm registry now). */
+  /** Ask a server whether a newer FSF exists (`force`: ask the npm registry now). */
   async check(id: string, force = false): Promise<void> {
     if (this.#busy(id)) return;
     try {
       const res = await this.#o.get(id, force ? "/api/update/check" : "/api/update", force ? { method: "POST" } : undefined);
       if (this.#busy(id)) return;
-      if (res.status === 404) return this.#set(id, { ...IDLE, note: "This ADE is too old to update from here. Update it on that computer." });
+      if (res.status === 404) return this.#set(id, { ...IDLE, note: "This FSF server is too old to update from here. Update it on that computer." });
       if (res.status === 401 || res.status === 403) return this.#set(id, IDLE);
       const status = res.ok ? await readStatus(res) : null;
       // "Updated to X" stays for its while; the page reloading after a restart checks again.
@@ -178,7 +178,7 @@ export class ServerUpdates {
   }
 
   /**
-   * An npx ADE on this computer: nothing is installed in place; `restart` stops it and starts
+   * An npx FSF on this computer: nothing is installed in place; `restart` stops it and starts
    * `npx …@latest`, and says which version answers then. Agents working: nothing changes and
    * `busy` goes back to the person to confirm.
    */
@@ -190,7 +190,7 @@ export class ServerUpdates {
     if (this.#busy(id)) return { ok: false, kind: "failed", message: "The update is still running." };
     this.#following.add(id);
     const target = before.available;
-    this.#set(id, { ...before, phase: "updating", target, message: "Restarting ADE with the latest version…" });
+    this.#set(id, { ...before, phase: "updating", target, message: "Restarting FSF with the latest version…" });
     try {
       const r = await restart();
       if (!r.ok && r.working !== undefined) {
@@ -202,7 +202,7 @@ export class ServerUpdates {
         return { ok: false, kind: "failed", message: r.error };
       }
       if (target && r.version === target) this.#done(id, target, { ...IDLE, npx: true });
-      else this.#set(id, { ...before, phase: "failed", target, message: `ADE restarted but is still on ${r.version ?? "an unknown version"}.` });
+      else this.#set(id, { ...before, phase: "failed", target, message: `FSF restarted but is still on ${r.version ?? "an unknown version"}.` });
       return { ok: true };
     } finally {
       this.#following.delete(id);
@@ -262,31 +262,31 @@ export class ServerUpdates {
               ...IDLE,
               phase: "updating",
               target,
-              message: retryingLine(status, this.#names.get(id) ?? new Map()) ?? `Re-applying your changes to ADE ${label}…`,
+              message: retryingLine(status, this.#names.get(id) ?? new Map()) ?? `Re-applying your changes to FSF ${label}…`,
             });
             break;
           case "needs-you":
             return this.#set(id, { ...this.#infoOf(id, status), phase: "needs-you", target, message: null });
           case "installing":
-            this.#set(id, { ...IDLE, phase: "updating", target, message: `Installing ADE ${label}…` });
+            this.#set(id, { ...IDLE, phase: "updating", target, message: `Installing FSF ${label}…` });
             break;
           case "waiting":
             this.#set(id, {
               ...IDLE,
               phase: "updating",
               target,
-              message: `Updating… ADE will restart when agents are idle${status.waitingFor ? ` (${status.waitingFor} working)` : ""}.`,
+              message: `Updating… FSF will restart when agents are idle${status.waitingFor ? ` (${status.waitingFor} working)` : ""}.`,
             });
             break;
           case "restarting":
-            this.#set(id, { ...IDLE, phase: "updating", target, message: "Restarting ADE…" });
+            this.#set(id, { ...IDLE, phase: "updating", target, message: "Restarting FSF…" });
             break;
           case "installed":
             return this.#set(id, {
               ...IDLE,
               phase: "installed",
               target,
-              message: status.restartHint ? `Updated to ${label}. Restart ADE to finish: \`${status.restartHint}\`` : `Updated to ${label}. Restart ADE on that computer to finish.`,
+              message: status.restartHint ? `Updated to ${label}. Restart FSF to finish: \`${status.restartHint}\`` : `Updated to ${label}. Restart FSF on that computer to finish.`,
             });
           case "failed":
             return this.#set(id, { ...this.#infoOf(id, status), phase: "failed", target, message: status.error ?? "The update failed." });
@@ -294,7 +294,7 @@ export class ServerUpdates {
             if (status.outcome?.stayed) return this.#stayed(id, status);
             if (target && status.installedVersion === target) return this.#done(id, target, this.#infoOf(id, status));
             if (wentDown || !target || ++idle > 10)
-              return this.#set(id, { ...this.#infoOf(id, status), phase: "failed", target, message: `ADE restarted but is still on ${status.installedVersion}.` });
+              return this.#set(id, { ...this.#infoOf(id, status), phase: "failed", target, message: `FSF restarted but is still on ${status.installedVersion}.` });
             // The server answered "idle" before it began: keep following.
             break;
         }
@@ -358,7 +358,7 @@ export class ServerUpdates {
     return { ok: true };
   }
 
-  /** The agents the server can run (ADE's own /api/bootstrap list) and whether each is ready. */
+  /** The agents the server can run (FSF's own /api/bootstrap list) and whether each is ready. */
   async agents(id: string): Promise<Answer<{ agents: ServerAgent[] }>> {
     try {
       const res = await this.#o.get(id, "/api/bootstrap");
@@ -381,7 +381,7 @@ export class ServerUpdates {
     }
   }
 
-  /** An agent's models from ADE's own /api/agents/:id/models; none listed means a model id can be typed. */
+  /** An agent's models from FSF's own /api/agents/:id/models; none listed means a model id can be typed. */
   async models(id: string, agentId: string): Promise<Answer<ServerModels>> {
     try {
       const res = await this.#o.get(id, `/api/agents/${encodeURIComponent(agentId)}/models`);

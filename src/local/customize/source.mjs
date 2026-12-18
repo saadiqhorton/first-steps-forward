@@ -9,14 +9,14 @@ const exists = (p) =>
   );
 
 /**
- * Where the stock ADE source comes from: the packaged `self-source/` folder, or
+ * Where the stock FSF source comes from: the packaged `self-source/` folder, or
  * the tracked files at HEAD of a git checkout. Reasons are written for users.
  * @returns {Promise<{ available: boolean, kind?: "packaged"|"checkout", dir?: string, version: string, reason?: string }>}
  */
 export async function resolveStock({ sourceRoot, run, env = process.env }) {
   let version = "";
   // Test and dev hook: a folder with a newer package.json stands in for the stock source and version.
-  const override = env.ADE_SELF_STOCK_SOURCE;
+  const override = env.FSF_SELF_STOCK_SOURCE;
   if (override) {
     try {
       const manifest = JSON.parse(await fs.readFile(path.join(override, "package.json"), "utf8"));
@@ -25,7 +25,7 @@ export async function resolveStock({ sourceRoot, run, env = process.env }) {
       return {
         available: false,
         version,
-        reason: "ADE_SELF_STOCK_SOURCE does not hold a readable package.json.",
+        reason: "FSF_SELF_STOCK_SOURCE does not hold a readable package.json.",
       };
     }
   }
@@ -48,7 +48,7 @@ export async function resolveStock({ sourceRoot, run, env = process.env }) {
   return {
     available: false,
     version,
-    reason: "This copy of ADE does not include its source, so it cannot be customized.",
+    reason: "This copy of FSF does not include its source, so it cannot be customized.",
   };
 }
 
@@ -64,7 +64,7 @@ export async function exportStock(stock, dest, { run }) {
     });
     return;
   }
-  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "ade-stock-"));
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "fsf-stock-"));
   try {
     const archive = path.join(tmp, "stock.tar");
     const made = await run("git", ["archive", "--format=tar", "-o", archive, "HEAD"], {
@@ -72,12 +72,12 @@ export async function exportStock(stock, dest, { run }) {
     });
     if (made.code !== 0)
       throw new Error(
-        `Could not read ADE's source: ${(made.stderr || made.stdout).trim().slice(-300)}`,
+        `Could not read FSF's source: ${(made.stderr || made.stdout).trim().slice(-300)}`,
       );
     const unpacked = await run("tar", ["-x", "-f", archive, "-C", dest]);
     if (unpacked.code !== 0)
       throw new Error(
-        `Could not unpack ADE's source: ${(unpacked.stderr || unpacked.stdout).trim().slice(-300)}`,
+        `Could not unpack FSF's source: ${(unpacked.stderr || unpacked.stdout).trim().slice(-300)}`,
       );
   } finally {
     await fs.rm(tmp, { recursive: true, force: true });

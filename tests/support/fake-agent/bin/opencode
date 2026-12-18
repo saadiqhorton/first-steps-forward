@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Deterministic stand-in for the `opencode` CLI, on PATH only in the e2e server (see
-// scripts/e2e-server.mjs). It answers ADE's probes (version, auth list, models) and
+// scripts/e2e-server.mjs). It answers FSF's probes (version, auth list, models) and
 // speaks just enough ACP (`opencode acp`) to stream one canned reply. No model, no account.
 import { writeFileSync } from "node:fs";
 import path from "node:path";

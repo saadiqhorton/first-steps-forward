@@ -10,7 +10,7 @@ import { saveAttachment } from "./attachments.mjs";
 // <dataDir>/luna, and a test must never touch the real one.
 const dataDirs = [];
 const createWorkspaceAssistant = (options = {}) => {
-  const dataDir = options.dataDir ?? mkdtempSync(path.join(os.tmpdir(), "ade-luna-"));
+  const dataDir = options.dataDir ?? mkdtempSync(path.join(os.tmpdir(), "fsf-luna-"));
   dataDirs.push(dataDir);
   return createAssistantService({ dataDir, ...options });
 };
@@ -101,7 +101,7 @@ test("workspace tool calls require the active turn's capability", async () => {
 });
 
 test("attachment ids resolve and are stored on the user message", async () => {
-  const dataDir = mkdtempSync(path.join(os.tmpdir(), "ade-wa-att-"));
+  const dataDir = mkdtempSync(path.join(os.tmpdir(), "fsf-wa-att-"));
   try {
     const meta = await saveAttachment(dataDir, {
       name: "notes.txt",
@@ -178,7 +178,7 @@ test("attachment ids resolve and are stored on the user message", async () => {
 });
 
 test("invalid attachment ids are rejected with a 400 and no thread is created", async () => {
-  const dataDir = mkdtempSync(path.join(os.tmpdir(), "ade-wa-att-"));
+  const dataDir = mkdtempSync(path.join(os.tmpdir(), "fsf-wa-att-"));
   try {
     const state = {
       agents: [{ id: "fake", installed: true, signedIn: true }],
@@ -684,7 +684,7 @@ test("legacy muted and speakReplies voice state never leaks out and is dropped o
 });
 
 test("a chat turn runs in the Luna root and a work turn in its own folder", async () => {
-  const dataDir = mkdtempSync(path.join(os.tmpdir(), "ade-luna-modes-"));
+  const dataDir = mkdtempSync(path.join(os.tmpdir(), "fsf-luna-modes-"));
   const spawned = [];
   const turnPaths = [];
   const state = {
@@ -783,7 +783,7 @@ test("a continuing Luna turn keeps the folder and only re-briefs on a mode chang
 });
 
 test("threads written before modes existed read and run as read-only chats", async () => {
-  const dataDir = mkdtempSync(path.join(os.tmpdir(), "ade-luna-legacy-"));
+  const dataDir = mkdtempSync(path.join(os.tmpdir(), "fsf-luna-legacy-"));
   const turnPaths = [];
   const state = {
     agents: [{ id: "fake", installed: true, signedIn: true }],
@@ -828,8 +828,8 @@ test("threads written before modes existed read and run as read-only chats", asy
 });
 
 test("deleting a chat removes only its own real folder", async () => {
-  const outside = mkdtempSync(path.join(os.tmpdir(), "ade-luna-outside-"));
-  const dataDir = mkdtempSync(path.join(os.tmpdir(), "ade-luna-delete-"));
+  const outside = mkdtempSync(path.join(os.tmpdir(), "fsf-luna-outside-"));
+  const dataDir = mkdtempSync(path.join(os.tmpdir(), "fsf-luna-delete-"));
   const state = { agents: [], sessions: [], projects: [] };
   const service = createWorkspaceAssistant({ state, save: async () => {}, dataDir });
 
@@ -882,7 +882,7 @@ test("mode and permission stay consistent and unsupported permissions are reject
 });
 
 test("the service ignores a client-supplied workspacePath", async () => {
-  const dataDir = mkdtempSync(path.join(os.tmpdir(), "ade-luna-path-"));
+  const dataDir = mkdtempSync(path.join(os.tmpdir(), "fsf-luna-path-"));
   const state = {
     agents: [{ id: "fake", installed: true, signedIn: true }],
     sessions: [],

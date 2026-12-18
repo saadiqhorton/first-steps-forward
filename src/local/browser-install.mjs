@@ -2,8 +2,8 @@
 // and apps/server/src/zipArchive.ts. Copyright (c) 2026 T3 Tools Inc. MIT License; see
 // THIRD_PARTY_NOTICES.md.
 //
-// ADE's agent browser is Chrome for Testing's headless shell, pinned to one release and
-// installed into ~/.ade on first use. Every byte is checked against the pinned size and
+// FSF's agent browser is Chrome for Testing's headless shell, pinned to one release and
+// installed into ~/.fsf on first use. Every byte is checked against the pinned size and
 // SHA-256 before anything is unpacked. Versus T3 this is a plain module: no Effect runtime.
 import { createHash } from "node:crypto";
 import { createWriteStream, promises as fs } from "node:fs";
@@ -80,7 +80,7 @@ export function browserRelease(platform = process.platform, arch = process.arch)
 const installFailed = (detail, cause) =>
   coded(
     "browser_install_failed",
-    `ADE could not install its headless browser: ${detail} Try again.`,
+    `FSF could not install its headless browser: ${detail} Try again.`,
     {
       cause,
     },
@@ -108,9 +108,9 @@ export function createBrowserInstaller({
   env = process.env,
 }) {
   // Never discover or connect to the user's ordinary browser profile. A headed browser is
-  // explicitly selected by the operator and still uses ADE's own isolated profiles.
-  const headed = env.ADE_BROWSER_HEADED === "1";
-  const configuredExecutable = (env.ADE_BROWSER_EXECUTABLE ?? "").trim();
+  // explicitly selected by the operator and still uses FSF's own isolated profiles.
+  const headed = env.FSF_BROWSER_HEADED === "1";
+  const configuredExecutable = (env.FSF_BROWSER_EXECUTABLE ?? "").trim();
   const installRoot = path.join(
     baseDir,
     "tools",
@@ -126,11 +126,11 @@ export function createBrowserInstaller({
 
   async function systemExecutable() {
     const help =
-      "Set ADE_BROWSER_EXECUTABLE to the absolute path of a full Chrome or Chromium executable.";
+      "Set FSF_BROWSER_EXECUTABLE to the absolute path of a full Chrome or Chromium executable.";
     if (!configuredExecutable || !path.isAbsolute(configuredExecutable)) {
       throw coded(
         "browser_unsupported",
-        `ADE's visible browser needs a local browser executable. ${help}`,
+        `FSF's visible browser needs a local browser executable. ${help}`,
       );
     }
     if (/chrome-headless-shell(?:\.exe)?$/i.test(path.basename(configuredExecutable))) {
@@ -143,7 +143,7 @@ export function createBrowserInstaller({
     try {
       info = await fs.stat(configuredExecutable);
     } catch {
-      throw coded("browser_unsupported", `ADE cannot find the selected browser. ${help}`);
+      throw coded("browser_unsupported", `FSF cannot find the selected browser. ${help}`);
     }
     if (!info.isFile() || (platform !== "win32" && (info.mode & 0o111) === 0)) {
       throw coded("browser_unsupported", `The selected browser is not an executable file. ${help}`);
@@ -288,7 +288,7 @@ export function createBrowserInstaller({
     } catch (cause) {
       if (cause?.code === "browser_install_failed") throw cause;
       throw installFailed(
-        "Could not unpack the browser. Check free disk space in ADE's home directory.",
+        "Could not unpack the browser. Check free disk space in FSF's home directory.",
         cause,
       );
     } finally {
@@ -315,7 +315,7 @@ export function createBrowserInstaller({
     } finally {
       await fs.rm(staging, { recursive: true, force: true }).catch(() => {});
     }
-    // Two ADE instances can share a home, so a staging directory touched within the last hour
+    // Two FSF instances can share a home, so a staging directory touched within the last hour
     // may be another instance's install in progress and stays.
     const now = Date.now();
     for (const name of await fs.readdir(installRoot).catch(() => [])) {
@@ -364,7 +364,7 @@ export function createBrowserInstaller({
           const error =
             cause?.code === "browser_install_failed"
               ? cause
-              : installFailed("Could not save the browser in ADE's home directory.", cause);
+              : installFailed("Could not save the browser in FSF's home directory.", cause);
           state = { tag: "failed", error };
           throw error;
         },
@@ -380,7 +380,7 @@ export function createBrowserInstaller({
       : `${megabytes(progress.downloadedBytes)} of ${megabytes(release.bytes)} MB downloaded`;
     return coded(
       "browser_installing",
-      `ADE is installing its headless browser (${progressText}). Try again in a minute.`,
+      `FSF is installing its headless browser (${progressText}). Try again in a minute.`,
       { progress: snapshotProgress() },
     );
   }
@@ -388,7 +388,7 @@ export function createBrowserInstaller({
   function unsupportedError() {
     return coded(
       "browser_unsupported",
-      `ADE's headless browser is not available on ${platform}-${arch}: Chrome for Testing has no headless shell for it.`,
+      `FSF's headless browser is not available on ${platform}-${arch}: Chrome for Testing has no headless shell for it.`,
     );
   }
 

@@ -8,6 +8,7 @@ import { createServer } from "node:http";
 import { WebSocket } from "ws";
 import { createControlRegistry } from "./browser-control.mjs";
 import { createBrowserStreamServer } from "./browser-stream-server.mjs";
+import { handleStreamErrors } from "./peer-gone-errors.mjs";
 
 const ORIGIN = "http://localhost:5173";
 
@@ -147,7 +148,7 @@ async function until(check, label, timeoutMs = 2000) {
 }
 
 const bases = new WeakMap();
-/** Serves the stream the way ADE does: upgrades on the HTTP server that serves the UI. */
+/** Serves the stream the way FSF does: upgrades on the HTTP server that serves the UI. */
 async function listen(t, server) {
   const http = createServer((req, res) => {
     res.writeHead(404);
@@ -184,7 +185,15 @@ async function open(url, origin = ORIGIN) {
   ws.on("close", (code, reason) => {
     client.close = { code, reason: reason.toString() };
   });
-  ws.on("error", () => {});
+  handleStreamErrors(ws, {
+    onError: () => {
+      try {
+        ws.terminate();
+      } catch {
+        /* already closed */
+      }
+    },
+  });
   // Sends before OPEN throw, so wait for the handshake before returning the client.
   await once(ws, "open");
   client.ofType = (type) => client.messages.filter((message) => message.type === type);
@@ -214,8 +223,8 @@ test("rejects a bad token and a disallowed origin with 4401", async (t) => {
 
 test("issues an origin-relative /preview-stream URL and leaves other upgrades alone", async (t) => {
   const { server } = setup(t);
-  const url = new URL(server.url("p 1"), "http://ade.test");
-  assert.equal(url.origin, "http://ade.test");
+  const url = new URL(server.url("p 1"), "http://fsf.test");
+  assert.equal(url.origin, "http://fsf.test");
   assert.equal(url.pathname, "/preview-stream");
   assert.equal(url.searchParams.get("project"), "p 1");
   assert.match(url.searchParams.get("token"), /^[0-9a-f]{48}$/);

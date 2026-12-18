@@ -1,13 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createDeviceStore, deviceKeyHash } from "./devices.mjs";
-import { createPairing, readPairing, removePairing, setPassword } from "./pairing.mjs";
+import {
+  createPairing,
+  pairingFileExists,
+  readPairing,
+  removePairing,
+  setPassword,
+} from "./pairing.mjs";
 import { finishLogin, startLogin, unseal } from "./pairing-client.test-helper.mjs";
 
-const root = mkdtempSync(path.join(os.tmpdir(), "ade-pairing-"));
+const root = mkdtempSync(path.join(os.tmpdir(), "fsf-pairing-"));
 process.once("exit", () => rmSync(root, { recursive: true, force: true }));
 const FP = "ab".repeat(32);
 const PASSWORD = "correct horse battery";
@@ -52,7 +58,7 @@ test("setPassword writes the record at 0600, keeps serverSetup, and never stores
     "serverSetup",
     "userIdentifier",
   ]);
-  assert.equal(first.userIdentifier, "ade");
+  assert.equal(first.userIdentifier, "fsf");
   assert.equal(JSON.stringify(first).includes(PASSWORD), false);
   await setPassword({ dataDir, password: "another long password", fingerprint: FP });
   const second = JSON.parse(readFileSync(file, "utf8"));
@@ -112,6 +118,47 @@ test("a client that saw another certificate cannot finish the login", async () =
   });
   assert.equal(done, undefined);
   assert.deepEqual(devices.list(), []);
+});
+
+test("a client sending the old ade identity cannot pair; the fsf identity does", async () => {
+  const { pairing, devices } = await setup();
+  const old = await begin(pairing);
+  const stale = finishLogin({
+    clientLoginState: old.client.clientLoginState,
+    loginResponse: old.started.body.loginResponse,
+    password: PASSWORD,
+    fingerprint: FP,
+    client: "ade",
+  });
+  assert.equal(stale, undefined, "a client built before the rename gets no proof");
+  assert.deepEqual(devices.list(), []);
+  // The identity both sides use now pairs against the same registered password.
+  const fresh = await begin(pairing);
+  const done = finishLogin({
+    clientLoginState: fresh.client.clientLoginState,
+    loginResponse: fresh.started.body.loginResponse,
+    password: PASSWORD,
+    fingerprint: FP,
+    client: "fsf",
+  });
+  assert.ok(done, "a client sending fsf identity pairs");
+  const finished = await pairing.finish(
+    input({ loginId: fresh.started.body.loginId, finishLoginRequest: done.finishLoginRequest }),
+  );
+  assert.equal(finished.status, 200);
+  assert.equal(devices.list().length, 1);
+});
+
+test("a pairing record written with the old ade identity is not read: set the password again", async () => {
+  const { dataDir } = await setup();
+  const file = path.join(dataDir, "pairing.json");
+  const record = JSON.parse(readFileSync(file, "utf8"));
+  assert.equal(record.userIdentifier, "fsf");
+  writeFileSync(file, JSON.stringify({ ...record, userIdentifier: "ade" }));
+  assert.equal(readPairing(dataDir), null, "the old record counts as no pairing at all");
+  assert.equal(pairingFileExists(dataDir), true, "the file stays on disk, it is just unusable");
+  await setPassword({ dataDir, password: PASSWORD, fingerprint: FP });
+  assert.equal(readPairing(dataDir)?.userIdentifier, "fsf");
 });
 
 test("a wrong password never gets as far as the server, and a forged finish is refused alike", async () => {

@@ -10,21 +10,21 @@ import { promises as fs } from "node:fs";
 
 export const SETUP_COMMAND = "npm run browser:setup";
 
-export const sandboxDisabled = (env) => env.ADE_BROWSER_SANDBOX === "0";
+export const sandboxDisabled = (env) => env.FSF_BROWSER_SANDBOX === "0";
 
 /** Set on Ubuntu 23.10+: unprivileged user namespaces need an AppArmor profile. */
 const USERNS_RESTRICTION = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns";
-export const APPARMOR_PROFILE_PATH = "/etc/apparmor.d/ade-chrome-headless-shell";
+export const APPARMOR_PROFILE_PATH = "/etc/apparmor.d/fsf-chrome-headless-shell";
 
 /** Modelled on the profile Ubuntu ships for Google Chrome; `unconfined` adds nothing beyond `userns`. */
-export const APPARMOR_PROFILE = `# Written by \`${SETUP_COMMAND}\`: lets ADE's headless browser use Chrome's sandbox.
+export const APPARMOR_PROFILE = `# Written by \`${SETUP_COMMAND}\`: lets FSF's headless browser use Chrome's sandbox.
 abi <abi/4.0>,
 include <tunables/global>
 
-profile ade-chrome-headless-shell /**/tools/chrome-headless-shell/*/*/chrome-headless-shell flags=(unconfined) {
+profile fsf-chrome-headless-shell /**/tools/chrome-headless-shell/*/*/chrome-headless-shell flags=(unconfined) {
   userns,
 
-  include if exists <local/ade-chrome-headless-shell>
+  include if exists <local/fsf-chrome-headless-shell>
 }
 `;
 
@@ -54,14 +54,14 @@ const coded = (code, message, extra = {}) => Object.assign(new Error(message), {
 export const sandboxError = () =>
   coded(
     "browser_sandbox_blocked",
-    `This host blocks the sandbox ADE's browser runs in (AppArmor on Ubuntu 23.10+). Run \`${SETUP_COMMAND}\` in the ADE folder once to allow it, then try again.`,
+    `This host blocks the sandbox FSF's browser runs in (AppArmor on Ubuntu 23.10+). Run \`${SETUP_COMMAND}\` in the FSF folder once to allow it, then try again.`,
     { setupCommand: SETUP_COMMAND },
   );
 
 export const librariesError = (libraries) =>
   coded(
     "browser_libraries_missing",
-    `This host is missing libraries ADE's browser needs (${libraries.join(", ")}). Run \`${SETUP_COMMAND}\` in the ADE folder to install them, then try again.`,
+    `This host is missing libraries FSF's browser needs (${libraries.join(", ")}). Run \`${SETUP_COMMAND}\` in the FSF folder to install them, then try again.`,
     { setupCommand: SETUP_COMMAND, libraries },
   );
 
@@ -69,7 +69,7 @@ export const librariesError = (libraries) =>
 export const rootError = () =>
   coded(
     "browser_root",
-    "Chrome will not start its sandbox as root, so ADE's browser cannot run while ADE runs as root. Run ADE as a non-root user, or set ADE_BROWSER_SANDBOX=0 to run the browser unsandboxed as root.",
+    "Chrome will not start its sandbox as root, so FSF's browser cannot run while FSF runs as root. Run FSF as a non-root user, or set FSF_BROWSER_SANDBOX=0 to run the browser unsandboxed as root.",
   );
 
 /** Runs a short probe; any failure, including a timeout, reads as empty output. */

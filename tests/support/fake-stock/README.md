@@ -1,1 +1,1 @@
-A tiny stand-in for ADE's source, used by the customize e2e tests (ADE_SELF_STOCK_SOURCE).
+A tiny stand-in for FSF's source, used by the Customize FSF e2e tests (FSF_SELF_STOCK_SOURCE).

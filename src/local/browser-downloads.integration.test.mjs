@@ -7,7 +7,7 @@ import { chromium } from "playwright-core";
 import { createBrowserHub } from "./browser-page.mjs";
 import { browser as browserRoute } from "./routes/browser.mjs";
 
-const executablePath = process.env.ADE_TEST_CHROMIUM || "/usr/bin/chromium";
+const executablePath = process.env.FSF_TEST_CHROMIUM || "/usr/bin/chromium";
 
 test(
   "a page download is offered in its tab, readable by the agent, and cleaned up",

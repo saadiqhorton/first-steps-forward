@@ -2,9 +2,9 @@
 
 ## 1. Metadata
 - **Name:** BrowserChromeRow
-- **Category:** ADE / browser
+- **Category:** FSF / browser
 - **Status:** active
-- **Source:** `src/components/ade/browser/BrowserChromeRow.tsx`
+- **Source:** `src/components/fsf/browser/BrowserChromeRow.tsx`
 
 ## 2. Overview
 - When to use: Docked browser toolbar — tabs, navigation, address bar, annotate/capture, more menu, optional device toolbar and feedback dialogs.
@@ -29,7 +29,7 @@
 - `sessionId?: string`
 - `running?: boolean` (feedback delivery “later” while turn runs)
 - `profiles?: readonly { id: string; name: string }[]` (default `[]`)
-- Behavior also reads browser preview / ADE store contexts (not props)
+- Behavior also reads browser preview / FSF store contexts (not props)
 
 ## 6. States
 - controller “you” vs agent (`canOperate` gates nav and tab select/new/mute; tab close works while the agent drives by borrowing control for the close, and is disabled only while another window drives)
@@ -42,7 +42,7 @@
 
 ## 7. Code example
 ```tsx
-import { BrowserChromeRow } from "@/components/ade/browser/BrowserChromeRow";
+import { BrowserChromeRow } from "@/components/fsf/browser/BrowserChromeRow";
 
 <BrowserChromeRow
   frameRef={frameRef}

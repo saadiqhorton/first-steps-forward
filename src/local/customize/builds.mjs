@@ -1,7 +1,7 @@
-// Kept versions of ADE: `<DATA_DIR>/self/builds/<sha>/` is the user's copy at
+// Kept versions of FSF: `<DATA_DIR>/self/builds/<sha>/` is the user's copy at
 // one commit of `mine`, with its build output, ready for the launcher to run.
-// `current.json` names the version `ade` starts: { sha, version, previous }.
-// A null sha means stock ADE (every kept change was removed).
+// `current.json` names the version `fsf` starts: { sha, version, previous }.
+// A null sha means stock FSF (every kept change was removed).
 import { existsSync, promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -18,7 +18,7 @@ const DEP_FIELDS = [
 /**
  * Only what decides the installed packages: the dependency fields of
  * package.json and the lockfile's packages, without the project's own name
- * and version. A release that only bumps ADE's version must not reinstall
+ * and version. A release that only bumps FSF's version must not reinstall
  * ~0.7 GB of build tools. Unparsable files hash as written.
  */
 function depsOnly(manifest, lock) {
@@ -81,11 +81,11 @@ export const buildDir = (paths, sha) => path.join(paths.builds, sha);
 export const usableBuild = (paths, sha) =>
   !!sha &&
   /^[0-9a-f]{7,64}$/.test(sha) &&
-  existsSync(path.join(buildDir(paths, sha), "bin", "ade.mjs")) &&
+  existsSync(path.join(buildDir(paths, sha), "bin", "fsf.mjs")) &&
   existsSync(path.join(buildDir(paths, sha), ".output", "public"));
 
 /**
- * `current.json`, or null when there is none (stock ADE) or it cannot be read.
+ * `current.json`, or null when there is none (stock FSF) or it cannot be read.
  * @returns {Promise<{ sha: string|null, version: string, previous: { sha: string|null } | null } | null>}
  */
 export async function readCurrent(paths) {
@@ -168,7 +168,7 @@ export async function prepareBuild({
   await fs.rm(partial, { recursive: true, force: true });
   await fs.rm(dir, { recursive: true, force: true });
   await fs.mkdir(partial, { recursive: true, mode: 0o700 });
-  const scratch = await fs.mkdtemp(path.join(os.tmpdir(), "ade-build-"));
+  const scratch = await fs.mkdtemp(path.join(os.tmpdir(), "fsf-build-"));
   try {
     const archive = path.join(scratch, "build.tar");
     const made = await run("git", ["archive", "--format=tar", "-o", archive, sha], {

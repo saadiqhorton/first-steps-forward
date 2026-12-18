@@ -1,5 +1,5 @@
-// ADE updating itself from npm, with no network: a local registry, a fake `npm` and a fake
-// install folder. HOME is remapped before anything could resolve ADE's data dir.
+// FSF updating itself from npm, with no network: a local registry, a fake `npm` and a fake
+// install folder. HOME is remapped before anything could resolve FSF's data dir.
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
@@ -15,38 +15,42 @@ import {
 import os from "node:os";
 import path from "node:path";
 
-const home = mkdtempSync(path.join(os.tmpdir(), "ade-selfupdate-"));
+const home = mkdtempSync(path.join(os.tmpdir(), "fsf-selfupdate-"));
 process.once("exit", () => rmSync(home, { recursive: true, force: true }));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
 const { createSelfUpdate, detectInstall, REGISTRY_CHECK_EVERY_MS } =
   await import("./self-update.mjs");
 
-/** A fake `bin/ade.mjs`: serves /api/hello on --port with its package's version; or throws, or never listens. */
-const fakeBin = (mode = "ok") => `import http from "node:http";
+/** A fake `bin/fsf.mjs`: serves /api/hello on --port with its package's version; or throws, or never listens. `legacy` answers the pre-rename `ade` field instead of `fsf`. */
+const fakeBin = (mode = "ok") => {
+  const helloKey = mode === "legacy" ? "ade" : "fsf";
+  return `import http from "node:http";
 import fs from "node:fs";
 ${mode === "throw" ? 'throw new Error("cannot load the server");' : ""}
 const port = Number(process.argv[process.argv.indexOf("--port") + 1]);
 const version = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 fs.appendFileSync(new URL("../smoke.log", import.meta.url), JSON.stringify({ port, home: process.env.HOME }) + "\\n");
-${mode === "hang" ? "setInterval(() => {}, 1000);" : 'http.createServer((q, r) => { r.setHeader("content-type", "application/json"); r.end(JSON.stringify({ ade: true, version })); }).listen(port, "127.0.0.1");'}
+${mode === "hang" ? "setInterval(() => {}, 1000);" : `http.createServer((q, r) => { r.setHeader("content-type", "application/json"); r.end(JSON.stringify({ ${helloKey}: true, version })); }).listen(port, "127.0.0.1");`}
 `;
+};
 
-/** A registry answering `latest`, and a global npm folder with ADE 0.1.17 installed. */
+/** A registry answering `latest`, and a global npm folder with FSF 0.1.17 installed. */
 async function fixture({
   latest = "0.1.18",
   failInstall = false,
   brokenStart = false,
   hangStart = false,
+  legacyStart = false,
   hangInstall = false,
 } = {}) {
   const dir = mkdtempSync(path.join(home, "f-"));
   const globalRoot = path.join(dir, "lib", "node_modules");
-  const root = path.join(globalRoot, "@dezignerdrugz", "ade");
+  const root = path.join(globalRoot, "@dezignerdrugz", "first-steps-forward");
   const writeVersion = (v) => {
     mkdirSync(path.join(root, "bin"), { recursive: true });
     writeFileSync(path.join(root, "package.json"), JSON.stringify({ version: v }));
-    writeFileSync(path.join(root, "bin", "ade.mjs"), fakeBin());
+    writeFileSync(path.join(root, "bin", "fsf.mjs"), fakeBin());
   };
   writeVersion("0.1.17");
   const log = path.join(dir, "npm.log");
@@ -55,7 +59,7 @@ async function fixture({
     npm,
     `#!${process.execPath}
 import fs from "node:fs";
-const FAKE = ${JSON.stringify({ ok: fakeBin("ok"), throw: fakeBin("throw"), hang: fakeBin("hang") })};
+const FAKE = ${JSON.stringify({ ok: fakeBin("ok"), throw: fakeBin("throw"), hang: fakeBin("hang"), legacy: fakeBin("legacy") })};
 const a = process.argv.slice(2);
 fs.appendFileSync(${JSON.stringify(log)}, a.join(" ") + "\\n");
 if (a[0] === "root") { console.log(${JSON.stringify(globalRoot)}); process.exit(0); }
@@ -63,10 +67,10 @@ if (a[0] === "install") {
   if (${hangInstall} && a[2].endsWith(${JSON.stringify(latest)})) { setInterval(() => {}, 1000); await new Promise(() => {}); }
   if (${failInstall} && a[2].endsWith(${JSON.stringify(latest)})) { console.error("npm ERR! EACCES: permission denied"); process.exit(243); }
   const v = a[2].split("@").pop();
-  const mode = v !== ${JSON.stringify(latest)} ? "ok" : ${brokenStart} ? "throw" : ${hangStart} ? "hang" : "ok";
+  const mode = v !== ${JSON.stringify(latest)} ? "ok" : ${brokenStart} ? "throw" : ${hangStart} ? "hang" : ${legacyStart} ? "legacy" : "ok";
   fs.mkdirSync(${JSON.stringify(path.join(root, "bin"))}, { recursive: true });
   fs.writeFileSync(${JSON.stringify(path.join(root, "package.json"))}, JSON.stringify({ version: v }));
-  fs.writeFileSync(${JSON.stringify(path.join(root, "bin", "ade.mjs"))}, FAKE[mode]);
+  fs.writeFileSync(${JSON.stringify(path.join(root, "bin", "fsf.mjs"))}, FAKE[mode]);
 }
 `,
   );
@@ -75,13 +79,13 @@ if (a[0] === "install") {
   const registry = http.createServer((req, res) => {
     hits.push(req.url);
     res.setHeader("content-type", "application/json");
-    res.end(JSON.stringify({ name: "@dezignerdrugz/ade", version: latest }));
+    res.end(JSON.stringify({ name: "@dezignerdrugz/first-steps-forward", version: latest }));
   });
   await new Promise((r) => registry.listen(0, "127.0.0.1", r));
   const env = {
     ...process.env,
-    ADE_UPDATE_NPM: npm,
-    ADE_UPDATE_REGISTRY: `http://127.0.0.1:${registry.address().port}`,
+    FSF_UPDATE_NPM: npm,
+    FSF_UPDATE_REGISTRY: `http://127.0.0.1:${registry.address().port}`,
   };
   test.after(() => registry.close());
   return {
@@ -98,7 +102,7 @@ if (a[0] === "install") {
 
 const make = (f, extra = {}) =>
   createSelfUpdate({
-    dataDir: path.join(f.dir, ".ade"),
+    dataDir: path.join(f.dir, ".fsf"),
     sessions: () => [],
     root: f.root,
     version: "0.1.17",
@@ -116,7 +120,7 @@ test("a global npm install sees the newer version and caches the registry answer
   assert.equal(s.canUpdate, true);
   assert.equal(s.latest, "0.1.18");
   assert.equal(s.updateAvailable, true);
-  assert.deepEqual(f.hits, ["/@dezignerdrugz%2fade/latest"]);
+  assert.deepEqual(f.hits, ["/@dezignerdrugz%2ffirst-steps-forward/latest"]);
   await u.refresh();
   assert.equal(f.hits.length, 1, "a fresh answer is reused");
   await u.refresh({ force: true });
@@ -156,9 +160,9 @@ test("up to date: no update offered, and starting says so", async () => {
 
 test("registry failure is reported, not hidden", async () => {
   const f = await fixture();
-  f.env.ADE_UPDATE_REGISTRY = "http://127.0.0.1:1";
+  f.env.FSF_UPDATE_REGISTRY = "http://127.0.0.1:1";
   const s = await make(f).refresh();
-  assert.match(s.checkError, /Couldn't check for a newer ADE/);
+  assert.match(s.checkError, /Couldn't check for a newer FSF/);
   assert.equal(s.updateAvailable, false);
 });
 
@@ -166,19 +170,26 @@ test("npx is not updated in place; starting it again with @latest is the update"
   const f = await fixture();
   const run = async () => ({ code: 0, stdout: path.join(f.dir, "elsewhere") + "\n", stderr: "" });
   const npx = await detectInstall({
-    root: path.join(f.dir, "_npx", "abc", "node_modules", "@dezignerdrugz", "ade"),
+    root: path.join(f.dir, "_npx", "abc", "node_modules", "@dezignerdrugz", "first-steps-forward"),
     npm: "npm",
     run,
     env: {},
   });
   assert.equal(npx.kind, "npx");
   assert.equal(npx.canUpdate, false);
-  assert.match(npx.message, /starts again with `npx @dezignerdrugz\/ade@latest`/);
+  assert.match(npx.message, /starts again with `npx @dezignerdrugz\/first-steps-forward@latest`/);
 });
 
-test("an npx ADE still asks the registry and reports the newer version, to restart into", async () => {
+test("an npx FSF still asks the registry and reports the newer version, to restart into", async () => {
   const f = await fixture();
-  const root = path.join(f.dir, "_npx", "abc", "node_modules", "@dezignerdrugz", "ade");
+  const root = path.join(
+    f.dir,
+    "_npx",
+    "abc",
+    "node_modules",
+    "@dezignerdrugz",
+    "first-steps-forward",
+  );
   mkdirSync(root, { recursive: true });
   writeFileSync(path.join(root, "package.json"), JSON.stringify({ version: "0.1.17" }));
   const u = make({ ...f, root });
@@ -188,7 +199,7 @@ test("an npx ADE still asks the registry and reports the newer version, to resta
   assert.equal(s.updateBy, "restart-npx");
   assert.equal(s.latest, "0.1.18");
   assert.equal(s.updateAvailable, true);
-  assert.deepEqual(f.hits, ["/@dezignerdrugz%2fade/latest"]);
+  assert.deepEqual(f.hits, ["/@dezignerdrugz%2ffirst-steps-forward/latest"]);
   const r = await u.start();
   assert.equal(r.ok, false);
   assert.equal(r.code, 409);
@@ -198,11 +209,11 @@ test("an npx ADE still asks the registry and reports the newer version, to resta
 test("a project-local install is updated inside its project, without -g", async () => {
   const f = await fixture();
   const project = path.join(f.dir, "project");
-  const root = path.join(project, "node_modules", "@dezignerdrugz", "ade");
+  const root = path.join(project, "node_modules", "@dezignerdrugz", "first-steps-forward");
   mkdirSync(root, { recursive: true });
   writeFileSync(
     path.join(project, "package.json"),
-    JSON.stringify({ dependencies: { "@dezignerdrugz/ade": "^0.1.0" } }),
+    JSON.stringify({ dependencies: { "@dezignerdrugz/first-steps-forward": "^0.1.0" } }),
   );
   writeFileSync(path.join(root, "package.json"), JSON.stringify({ version: "0.1.17" }));
   const u = make({ ...f, root });
@@ -246,7 +257,7 @@ test("update: installs the exact version, then restarts only once no agent is wo
   assert.equal(f.installs().length, 1);
   assert.match(
     f.installs()[0],
-    /^install -g @dezignerdrugz\/ade@0\.1\.18 --registry http:\/\/127\.0\.0\.1:\d+$/,
+    /^install -g @dezignerdrugz\/first-steps-forward@0\.1\.18 --registry http:\/\/127\.0\.0\.1:\d+$/,
   );
   busy = 0;
   await u.settled();
@@ -254,7 +265,7 @@ test("update: installs the exact version, then restarts only once no agent is wo
   assert.equal((await u.status()).state, "restarting");
 });
 
-test("nothing can restart ADE: installed, and it says to restart it yourself", async () => {
+test("nothing can restart FSF: installed, and it says to restart it yourself", async () => {
   const f = await fixture();
   const u = make(f);
   await u.refresh();
@@ -273,9 +284,9 @@ test("npm failing is shown with npm's own words", async () => {
   await u.settled();
   const s = await u.status();
   assert.equal(s.state, "failed");
-  assert.match(s.error, /could not install ADE 0\.1\.18/);
+  assert.match(s.error, /could not install FSF 0\.1\.18/);
   assert.match(s.error, /EACCES/);
-  assert.match(s.error, /ADE 0\.1\.17 was put back/);
+  assert.match(s.error, /FSF 0\.1\.17 was put back/);
   assert.equal(f.installs().length, 2, "the previous version is reinstalled");
 });
 
@@ -287,8 +298,8 @@ test("an install that times out is stopped, reported, and the previous version r
   await u.settled();
   const s = await u.status();
   assert.equal(s.state, "failed");
-  assert.match(s.error, /timed out installing ADE 0\.1\.18/);
-  assert.match(s.error, /ADE 0\.1\.17 was put back/);
+  assert.match(s.error, /timed out installing FSF 0\.1\.18/);
+  assert.match(s.error, /FSF 0\.1\.17 was put back/);
   assert.equal(f.installs().length, 2);
 });
 
@@ -306,10 +317,10 @@ test("two concurrent starts give one job; the second is told it is busy", async 
   assert.equal(f.installs().length, 1, "only one npm install ran");
 });
 
-test("a yarn-style or unlisted project folder is not an install ADE can update", async () => {
+test("a yarn-style or unlisted project folder is not an install FSF can update", async () => {
   const f = await fixture();
   const project = path.join(f.dir, "yarnproj");
-  const root = path.join(project, "node_modules", "@dezignerdrugz", "ade");
+  const root = path.join(project, "node_modules", "@dezignerdrugz", "first-steps-forward");
   mkdirSync(root, { recursive: true });
   const run = async () => ({ code: 0, stdout: path.join(f.dir, "elsewhere") + "\n", stderr: "" });
   for (const pkg of [{}, { dependencies: { other: "1" } }, null]) {
@@ -321,7 +332,7 @@ test("a yarn-style or unlisted project folder is not an install ADE can update",
   }
   writeFileSync(
     path.join(project, "package.json"),
-    JSON.stringify({ devDependencies: { "@dezignerdrugz/ade": "1" } }),
+    JSON.stringify({ devDependencies: { "@dezignerdrugz/first-steps-forward": "1" } }),
   );
   assert.equal((await detectInstall({ root, npm: "npm", run, env: {} })).kind, "project");
 });
@@ -335,7 +346,7 @@ test("a new version that does not start is rolled back to the old one", async ()
   await u.settled();
   const s = await u.status();
   assert.equal(s.state, "failed");
-  assert.match(s.error, /did not start.*ADE 0\.1\.17 was put back/s);
+  assert.match(s.error, /did not start.*FSF 0\.1\.17 was put back/s);
   assert.match(s.error, /cannot load the server/);
   assert.equal(s.installedVersion, "0.1.17");
   assert.deepEqual(restarts, []);
@@ -350,7 +361,19 @@ test("a new version whose server never answers times out and is rolled back", as
   await u.settled();
   const s = await u.status();
   assert.equal(s.state, "failed");
-  assert.match(s.error, /did not answer in time.*ADE 0\.1\.17 was put back/s);
+  assert.match(s.error, /did not answer in time.*FSF 0\.1\.17 was put back/s);
+  assert.equal(s.installedVersion, "0.1.17");
+});
+
+test("a server answering only the pre-rename hello field is not the new version running, so it rolls back", async () => {
+  const f = await fixture({ legacyStart: true });
+  const u = make(f, { smokeTimeout: 800 });
+  await u.refresh();
+  await u.start();
+  await u.settled();
+  const s = await u.status();
+  assert.equal(s.state, "failed", "an old-style peer is not this FSF");
+  assert.match(s.error, /did not answer in time.*FSF 0\.1\.17 was put back/s);
   assert.equal(s.installedVersion, "0.1.17");
 });
 

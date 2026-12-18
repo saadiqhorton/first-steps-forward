@@ -1,5 +1,5 @@
-// `ade --remote`: use ADE from the user's phone or other computers with nothing to configure.
-// ADE listens on the local network and prints a sign-in link for devices on the same Wi-Fi. When
+// `fsf --remote`: use FSF from the user's phone or other computers with nothing to configure.
+// FSF listens on the local network and prints a sign-in link for devices on the same Wi-Fi. When
 // Tailscale is already connected it adds a link for the tailnet too (HTTPS through `tailscale
 // serve` when the tailnet allows it). The access token gates every remote request and rides in
 // each printed link.
@@ -7,8 +7,8 @@ import { randomBytes } from "node:crypto";
 import { promises as fs, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { launchAde } from "./launch.mjs";
-import { advertiseAde } from "./mdns.mjs";
+import { launchFsf } from "./launch.mjs";
+import { advertiseFsf } from "./mdns.mjs";
 import { runCommand, spawnCommand } from "./spawn.mjs";
 
 /** The version in the root package.json (this file sits in src/local/). */
@@ -17,7 +17,7 @@ export function packageVersion() {
 }
 
 /**
- * The access token `ade --remote` signs devices in with. Made once and kept in `dataDir`, so links
+ * The access token `fsf --remote` signs devices in with. Made once and kept in `dataDir`, so links
  * and signed-in devices keep working across restarts; deleting the file signs every device out.
  * @param {string} dataDir
  * @returns {Promise<string>}
@@ -32,7 +32,7 @@ export async function remoteToken(dataDir) {
     await fs.writeFile(file, `${token}\n`, { mode: 0o600, flag: "wx" });
     return token;
   } catch (error) {
-    // Another ADE made it first; use theirs so both print the same link.
+    // Another FSF made it first; use theirs so both print the same link.
     if (error?.code === "EEXIST") return (await fs.readFile(file, "utf8")).trim();
     throw error;
   }
@@ -60,8 +60,8 @@ export async function tailscaleStatus(run = runCommand) {
 }
 
 /**
- * Runs `tailscale serve` in the foreground for as long as ADE runs: Tailscale serves HTTPS on the
- * tailnet name, proxies it to ADE's loopback port, and drops the share when the command exits, so
+ * Runs `tailscale serve` in the foreground for as long as FSF runs: Tailscale serves HTTPS on the
+ * tailnet name, proxies it to FSF's loopback port, and drops the share when the command exits, so
  * nothing is left in the user's Tailscale settings. Resolves once Tailscale reports the share is
  * live; rejects with what it printed otherwise.
  * @param {number} port
@@ -129,7 +129,7 @@ export function networkAddresses(interfaces = os.networkInterfaces()) {
 }
 
 /**
- * Starts ADE shared with the user's other devices and prints the links to open there.
+ * Starts FSF shared with the user's other devices and prints the links to open there.
  * @param {{
  *   staticDir: string,
  *   port: number,
@@ -139,8 +139,8 @@ export function networkAddresses(interfaces = os.networkInterfaces()) {
  *   run?: typeof runCommand,
  *   spawn?: typeof spawnCommand,
  *   interfaces?: ReturnType<typeof os.networkInterfaces>,
- *   launch?: typeof launchAde,
- *   advertise?: typeof advertiseAde,
+ *   launch?: typeof launchFsf,
+ *   advertise?: typeof advertiseFsf,
  *   version?: string,
  * }} options
  * @returns {Promise<{ server: import("node:http").Server, url: string, links: string[], stop: () => Promise<void> | void }>}
@@ -156,21 +156,21 @@ export async function launchRemote({
   run = runCommand,
   spawn = spawnCommand,
   interfaces = os.networkInterfaces(),
-  launch = launchAde,
-  advertise = advertiseAde,
+  launch = launchFsf,
+  advertise = advertiseFsf,
   version = packageVersion(),
 }) {
-  // `tailscale serve` must know the port before ADE binds it.
-  if (!port) throw new Error("ade --remote needs a fixed port; pick one with --port.");
-  env.ADE_TOKEN = (env.ADE_TOKEN ?? "").trim() || (await remoteToken(dataDir));
-  const signIn = (base) => `${base}/?token=${encodeURIComponent(env.ADE_TOKEN)}`;
+  // `tailscale serve` must know the port before FSF binds it.
+  if (!port) throw new Error("fsf --remote needs a fixed port; pick one with --port.");
+  env.FSF_TOKEN = (env.FSF_TOKEN ?? "").trim() || (await remoteToken(dataDir));
+  const signIn = (base) => `${base}/?token=${encodeURIComponent(env.FSF_TOKEN)}`;
   const tailscale = await tailscaleStatus(run);
   let share = null;
   if (tailscale?.https) {
     try {
       share = await shareOnTailnet(port, {
         spawn,
-        onExit: () => log("Tailscale stopped sharing ADE; restart ADE to share it again."),
+        onExit: () => log("Tailscale stopped sharing FSF; restart FSF to share it again."),
       });
     } catch {
       // Tailscale is an extra: its devices still get the plain tailnet address below.
@@ -193,17 +193,17 @@ export async function launchRemote({
       : tailnet.map((address) => ({ base: `http://${address}:${port}`, via: "Tailscale" }))),
   ];
   const links = targets.map(({ base }) => signIn(base));
-  const lines = ["ADE is running.", `  This computer:  ${local}`];
+  const lines = ["FSF is running.", `  This computer:  ${local}`];
   targets.forEach(({ via }, i) =>
     lines.push(`  ${i ? "               " : "Your devices:  "} ${links[i]}  (${via})`),
   );
   if (!links.length)
     lines.push("  No network address found; connect this computer to Wi-Fi and start again.");
   else
-    lines.push("Open a link once on each phone or laptop; it stays signed in. Ctrl+C stops ADE.");
+    lines.push("Open a link once on each phone or laptop; it stays signed in. Ctrl+C stops FSF.");
   if (lan.length) lines.push("Wi-Fi links are plain HTTP: fine at home, not on public Wi-Fi.");
   for (const line of lines) log(line);
-  // Only here, never for a loopback-only ADE. Failures are logged once inside and never thrown.
+  // Only here, never for a loopback-only FSF. Failures are logged once inside and never thrown.
   const announced = await advertise({ port, version, log: console.error });
   return {
     server,

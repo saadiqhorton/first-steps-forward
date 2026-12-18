@@ -2,24 +2,25 @@ import { useCallback, useEffect, useRef, useState, lazy, Suspense } from "react"
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { X } from "lucide-react";
-import { FilesExplorer } from "@/components/ade/files/FilesExplorer";
-import { FilesHome } from "@/components/ade/files/FilesHome";
-import { clearEditorDraft, listDirtyDraftPaths } from "@/components/ade/files/editorDrafts";
-import { createEditorFile, deleteEditorFile } from "@/lib/ade/editorApi";
-import { editorFileIcon } from "@/components/ade/files/editorIcons";
-import { MediaTab } from "@/components/ade/files/MediaTab";
+import { FilesExplorer } from "@/components/fsf/files/FilesExplorer";
+import { FilesHome } from "@/components/fsf/files/FilesHome";
+import { clearEditorDraft, listDirtyDraftPaths } from "@/components/fsf/files/editorDrafts";
+import { createEditorFile, deleteEditorFile } from "@/lib/fsf/editorApi";
+import { editorFileIcon } from "@/components/fsf/files/editorIcons";
+import { MediaTab } from "@/components/fsf/files/MediaTab";
 import { mediaKindOf } from "@/shared/media-types.mjs";
-import { askConfirm } from "@/lib/ade/userNotices";
-import { ResizeHandle } from "@/components/ade/resize/ResizeHandle";
-import { paneBounds } from "@/components/ade/resize/resizeMath.mjs";
-import { useElementSize, useResizablePane } from "@/components/ade/resize/useResizablePane";
+import { askConfirm } from "@/lib/fsf/userNotices";
+import { ResizeHandle } from "@/components/fsf/resize/ResizeHandle";
+import { paneBounds } from "@/components/fsf/resize/resizeMath.mjs";
+import { useElementSize, useResizablePane } from "@/components/fsf/resize/useResizablePane";
+import { pageTitle } from "@/shared/product-name.mjs";
 
 const FileTab = lazy(() =>
-  import("@/components/ade/files/FileTab").then((module) => ({ default: module.FileTab })),
+  import("@/components/fsf/files/FileTab").then((module) => ({ default: module.FileTab })),
 );
 
 export const Route = createFileRoute("/p/$projectId/files")({
-  head: () => ({ meta: [{ title: "Files — ADE" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Files") }] }),
   component: FilesPage,
 });
 
@@ -31,12 +32,12 @@ const EXPLORER_MAX_PX = 420;
 /** The editor keeps at least this share of the split. */
 const MAIN_MIN_FRACTION = 0.4;
 const SEAM_PX = 1;
-const EXPLORER_WIDTH_KEY = "ade-files-explorer-width";
+const EXPLORER_WIDTH_KEY = "fsf-files-explorer-width";
 
 type TabsState = { open: string[]; active: "home" | string };
 
 function tabsStorageKey(projectId: string) {
-  return `ade-files-tabs:${projectId}`;
+  return `fsf-files-tabs:${projectId}`;
 }
 
 function readTabs(projectId: string): TabsState {
@@ -247,7 +248,7 @@ function FilesPage() {
       <div id={MAIN_PANEL} className="min-h-0 min-w-0 flex-1 overflow-hidden">
         <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
           <div
-            className="flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-line bg-panel"
+            className="flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-border bg-surface"
             aria-label="Open files"
             role="tablist"
           >
@@ -257,7 +258,9 @@ function FilesPage() {
               aria-selected={homeActive}
               onClick={goHome}
               className={`shrink-0 border-b-2 px-3 text-sm leading-[normal] ${
-                homeActive ? "border-amber text-ink" : "border-transparent text-dim hover:text-ink"
+                homeActive
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
               Home
@@ -268,7 +271,9 @@ function FilesPage() {
                 <div
                   key={path}
                   className={`flex shrink-0 items-stretch border-b-2 ${
-                    active ? "border-amber text-ink" : "border-transparent text-dim"
+                    active
+                      ? "border-primary text-foreground"
+                      : "border-transparent text-muted-foreground"
                   }`}
                 >
                   <button
@@ -277,7 +282,7 @@ function FilesPage() {
                     aria-selected={active}
                     title={path}
                     onClick={() => setTabs((previous) => ({ ...previous, active: path }))}
-                    className="flex items-center gap-1.5 pl-3 pr-1 font-mono text-caption hover:text-ink"
+                    className="flex items-center gap-1.5 pl-3 pr-1 font-mono text-caption hover:text-foreground"
                   >
                     {editorFileIcon(path)}
                     <span>{path.split("/").at(-1)}</span>
@@ -290,7 +295,7 @@ function FilesPage() {
                     aria-label={`Close ${path}`}
                     title={`Close ${path}`}
                     onClick={() => closeFile(path)}
-                    className="mr-1 grid size-5 place-items-center self-center rounded text-dim hover:bg-ink/10 hover:text-ink"
+                    className="mr-1 grid size-5 place-items-center self-center rounded text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
                   >
                     <X size={12} aria-hidden />
                   </button>
@@ -321,7 +326,7 @@ function FilesPage() {
               <Suspense
                 key={path}
                 fallback={
-                  <div className="grid min-h-0 flex-1 place-items-center font-mono text-(length:--text-xs) text-dim">
+                  <div className="grid min-h-0 flex-1 place-items-center font-mono text-(length:--text-xs) text-muted-foreground">
                     Opening file…
                   </div>
                 }

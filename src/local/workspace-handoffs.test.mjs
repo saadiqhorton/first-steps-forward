@@ -334,3 +334,40 @@ test("a long agent-to-agent chain asks the user to continue it", async () => {
   assert.equal(sent.handoff.status, "delivered");
   assert.equal(started.length, 1);
 });
+
+test("thinking-only output is not treated as a handoff reply", async () => {
+  const { state, service, tick } = harness({
+    onStart: (input, state, clock) => {
+      const session = {
+        id: "target",
+        projectId: input.projectId,
+        status: "working",
+        messages: [{ id: "m1", role: "user", text: input.request, at: clock }],
+      };
+      state.sessions.push(session);
+      return session;
+    },
+  });
+  const { handoffs } = await service.dispatch({
+    source: { kind: "assistant", id: "chat" },
+    targets: [{ projectId: "web", request: "Check the login form" }],
+    deliveryKey: "thinking-only",
+  });
+  await service.decide(handoffs[0].id, { decision: "send" });
+  const target = state.sessions[0];
+  tick(50);
+  target.messages.push({
+    id: "think1",
+    role: "agent",
+    kind: "thinking",
+    text: "I will inspect the form…",
+    at: 1050,
+  });
+  target.busy = false;
+  target.status = "stopped";
+  target.failureKind = "stopped";
+  await service.list({ sourceThreadId: "chat" });
+  assert.equal(state.handoffs[0].status, "interrupted");
+  assert.match(state.handoffs[0].error, /stopped before replying/);
+  assert.equal(state.handoffs[0].answer, undefined);
+});

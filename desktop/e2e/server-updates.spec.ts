@@ -1,8 +1,8 @@
-// Updating the ADE servers this app is connected to, against fixture servers that answer
+// Updating the FSF servers this app is connected to, against fixture servers that answer
 // /api/update like src/local/self-update.mjs does. The real server's guard and installer are
 // covered by src/local/pairing.tls.test.mjs and src/local/self-update.test.mjs.
 import { expect, test } from "@playwright/test";
-import { startFixture, type Fixture } from "../test/fixtures/ade-fixture.ts";
+import { startFixture, type Fixture } from "../test/fixtures/fsf-fixture.ts";
 import { launch, main, type Launched } from "./helpers.ts";
 
 let l: Launched | null = null;
@@ -14,12 +14,12 @@ test.afterEach(async () => {
 });
 
 async function connect(origin: string) {
-  const res = await l!.shell.evaluate((o) => window.adeDesktop.connectAddress(o), origin);
+  const res = await l!.shell.evaluate((o) => window.fsfDesktop.connectAddress(o), origin);
   expect(res.ok).toBe(true);
   await expect.poll(() => main(l!.app, (api) => api.views().filter((v) => v.painted).length)).toBeGreaterThan(0);
 }
 
-test("a server with a newer ADE shows a quiet marker and an Update entry; updating shows progress, then Updated to 0.1.18", async () => {
+test("a server with a newer FSF shows a quiet marker and an Update entry; updating shows progress, then Updated to 0.1.18", async () => {
   const s = await startFixture({ name: "alpha", hello: true, update: { version: "0.1.17", latest: "0.1.18", stepMs: 1500 } });
   fixtures.push(s);
   l = await launch();
@@ -30,7 +30,7 @@ test("a server with a newer ADE shows a quiet marker and an Update entry; updati
   await expect(item).toHaveAttribute("aria-label", /Update available: 0\.1\.18/);
   // The server's "…" menu in the title bar.
   await shell.getByRole("button", { name: /alpha menu/ }).click();
-  await shell.getByRole("menuitem", { name: /Update ADE on / }).click();
+  await shell.getByRole("menuitem", { name: /Update FSF on / }).click();
   const panel = shell.locator("[data-role=about]");
   const status = panel.locator("[data-role=server-update-status]");
   const seen = new Set<string>();
@@ -44,8 +44,8 @@ test("a server with a newer ADE shows a quiet marker and an Update entry; updati
       { timeout: 30_000, intervals: [40] },
     )
     .toBe("Updated to 0.1.18");
-  expect([...seen].some((t) => /^Installing ADE 0\.1\.18/.test(t)), [...seen].join(" | ")).toBe(true);
-  expect([...seen].some((t) => /Updating… ADE will restart when agents are idle/.test(t)), [...seen].join(" | ")).toBe(true);
+  expect([...seen].some((t) => /^Installing FSF 0\.1\.18/.test(t)), [...seen].join(" | ")).toBe(true);
+  expect([...seen].some((t) => /Updating… FSF will restart when agents are idle/.test(t)), [...seen].join(" | ")).toBe(true);
   expect([...seen].some((t) => t === "Reconnecting…"), [...seen].join(" | ")).toBe(true);
   // Nothing newer is offered any more.
   await expect(item.locator("[data-role=update-available]")).toHaveCount(0);
@@ -53,7 +53,7 @@ test("a server with a newer ADE shows a quiet marker and an Update entry; updati
 });
 
 test("a source checkout says to git pull and has no update button, marker or menu entry", async () => {
-  const s = await startFixture({ name: "dev", hello: true, update: { canUpdate: false, message: "This ADE runs from a source checkout. Update it there with `git pull`." } });
+  const s = await startFixture({ name: "dev", hello: true, update: { canUpdate: false, message: "This FSF runs from a source checkout. Update it there with `git pull`." } });
   fixtures.push(s);
   l = await launch();
   const { shell } = l;
@@ -61,20 +61,20 @@ test("a source checkout says to git pull and has no update button, marker or men
   await expect(shell.locator("[data-role=update-available]")).toHaveCount(0);
   await shell.getByRole("button", { name: "About and updates" }).click();
   const panel = shell.locator("[data-role=about]");
-  await expect(panel.locator("[data-role=server-update-note]")).toHaveText("This ADE runs from a source checkout. Update it there with git pull.");
+  await expect(panel.locator("[data-role=server-update-note]")).toHaveText("This FSF runs from a source checkout. Update it there with git pull.");
   await expect(panel.locator("[data-role=server-update-start]")).toHaveCount(0);
   await shell.keyboard.press("Escape");
   await shell.getByRole("button", { name: /dev menu/ }).click();
-  await expect(shell.getByRole("menuitem", { name: /Update ADE on/ })).toHaveCount(0);
+  await expect(shell.getByRole("menuitem", { name: /Update FSF on/ })).toHaveCount(0);
 });
 
 test("a server that doesn't trust this device (403) shows nothing", async () => {
-  // The fixture answers /api/update with 403 until it has its sign-in cookie, as ADE does for a token-only peer.
+  // The fixture answers /api/update with 403 until it has its sign-in cookie, as FSF does for a token-only peer.
   const s = await startFixture({ name: "locked", auth: true, token: "t", hello: true, update: { latest: "0.1.18" } });
   fixtures.push(s);
   l = await launch();
   const { shell, app } = l;
-  const res = await shell.evaluate((o) => window.adeDesktop.connectAddress(o), s.origin);
+  const res = await shell.evaluate((o) => window.fsfDesktop.connectAddress(o), s.origin);
   expect(res.ok).toBe(true);
   await main(app, (api) => api.checkServerUpdates(true));
   expect(await main(app, (api) => api.state().servers.map((v) => v.update))).toEqual([null]);
@@ -91,7 +91,7 @@ const AGENTS = [
 const NEEDS = {
   from: "0.1.17",
   to: "0.1.18",
-  changes: [{ id: "c1", title: "Add a fourth line", reason: "It conflicts with ADE 0.1.18 in src/feature.txt.", agentId: "codex" }],
+  changes: [{ id: "c1", title: "Add a fourth line", reason: "It conflicts with FSF 0.1.18 in src/feature.txt.", agentId: "codex" }],
 };
 
 test("an update that needs you shows Customize's choices; another agent and model are sent to its retry route", async () => {
@@ -112,7 +112,7 @@ test("an update that needs you shows Customize's choices; another agent and mode
   await shell.getByRole("button", { name: "About and updates" }).click();
   const panel = shell.locator("[data-role=about]");
   await expect(panel.locator("[data-role=update-needs-you]")).toContainText("Update needs you on ");
-  await expect(panel.locator("[data-role=update-change-reason]")).toContainText("conflicts with ADE 0.1.18");
+  await expect(panel.locator("[data-role=update-change-reason]")).toContainText("conflicts with FSF 0.1.18");
   const agent = panel.locator("[data-role=update-agent]");
   // Defaults to the change's own agent; agents that can't run are greyed out with the reason.
   await expect(agent).toHaveValue("codex");

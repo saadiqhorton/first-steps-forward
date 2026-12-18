@@ -4,7 +4,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { startFixture, type Fixture } from "../test/fixtures/ade-fixture.ts";
+import { startFixture, type Fixture } from "../test/fixtures/fsf-fixture.ts";
 import { statusJson, type Peer } from "../test/fixtures/tailscale-status.ts";
 import { binDir, connectByAddress, launch, main, serverPage, tmpRoot, writeFakeTailscale, type Launched } from "./helpers.ts";
 
@@ -47,7 +47,7 @@ test("On your network and On Tailscale list confirmed servers; saved wins and a 
   const ts = fakeTailscale(
     statusJson({ peers: [peer("tail-box", "127.0.0.1"), peer("blocked", "127.0.0.2"), peer("old", "127.0.0.1", false)] }),
   );
-  l = await launch({ pathFirst: [ts.bin], isolatedPath: true, tailscale: true, env: { ADE_DESKTOP_TAILSCALE_PORT: String(tail.port) } });
+  l = await launch({ pathFirst: [ts.bin], isolatedPath: true, tailscale: true, env: { FSF_DESKTOP_TAILSCALE_PORT: String(tail.port) } });
   const { shell, app } = l;
 
   await expect.poll(() => main(app, (api) => api.discovery().tailscale.map((s) => s.name))).toEqual(["Tail Box"]);
@@ -84,7 +84,7 @@ test("On your network and On Tailscale list confirmed servers; saved wins and a 
   await expect(group(shell, "On your network").getByRole("option", { name: /Lan Box/ })).toHaveCount(0);
 });
 
-test("results are live: a withdrawn server disappears; a non-ADE hit never shows", async () => {
+test("results are live: a withdrawn server disappears; a non-FSF hit never shows", async () => {
   const a = await fixture({ name: "a", hello: { name: "Alpha", version: "1.0.0" } });
   const router = await fixture({ title: "Router" });
   l = await launch();
@@ -135,7 +135,7 @@ test("nothing scans while you work in a server; focus and Home bring it back", a
 });
 
 test("the rail monogram for an address-only server is # and the last number, never a digit", async () => {
-  const a = await fixture({ name: "alpha" }); // an older ADE: no hello, so no name
+  const a = await fixture({ name: "alpha" }); // an older FSF: no hello, so no name
   l = await launch();
   const { shell } = l;
   await connectByAddress(shell, a.origin);
@@ -146,10 +146,10 @@ test("the rail monogram for an address-only server is # and the last number, nev
 test("an agent that needs you shows as a count on the rail, only for servers you aren't viewing", async () => {
   const a = await fixture({ name: "alpha", pending: 2, hello: { name: "Alpha" } });
   const b = await fixture({ name: "bravo", hello: { name: "Bravo" } });
-  l = await launch({ env: { ADE_DESKTOP_ATTENTION_MS: "250" } });
+  l = await launch({ env: { FSF_DESKTOP_ATTENTION_MS: "250" } });
   const { shell, app } = l;
   const opened = async (f: Fixture) => {
-    const res = await shell.evaluate((o) => window.adeDesktop.connectAddress(o), f.origin);
+    const res = await shell.evaluate((o) => window.fsfDesktop.connectAddress(o), f.origin);
     expect(res.ok).toBe(true);
     await serverPage(app, f.origin);
   };

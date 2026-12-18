@@ -2,7 +2,7 @@ import { body } from "../http.mjs";
 import { CustomizeError } from "../customize/index.mjs";
 
 /**
- * `/api/customize/*`: set up a private copy of ADE and change it with an agent.
+ * `/api/customize/*`: set up a private copy of FSF and change it with an agent.
  * Open to remote clients behind the token gate (same trust as starting a build agent).
  */
 export async function customize(ctx) {

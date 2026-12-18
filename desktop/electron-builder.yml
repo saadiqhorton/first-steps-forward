@@ -1,9 +1,12 @@
-# ADE Desktop packaging (electron-builder 26). Everything is unsigned for now.
+# First Steps Forward Desktop packaging (electron-builder 26). Everything is unsigned for now.
 # Run it through scripts/run.mjs (npm run dist:linux|win|mac) so downloads land in .cache/,
 # not ~/.cache. Output goes to release/ (gitignored).
-appId: dev.ade.desktop
-productName: ADE Desktop
-copyright: ADE Desktop
+appId: dev.fsf.desktop
+productName: First Steps Forward Desktop
+# The exe, the macOS .app and the Windows install folder are named after this, not productName.
+# Linux sets its own below.
+executableName: FSF Desktop
+copyright: First Steps Forward
 directories:
   output: release
   buildResources: build
@@ -31,33 +34,33 @@ linux:
   target:
     - target: AppImage
       arch: x64
-    # The tarball is what the AUR package ade-desktop-bin installs (packaging/aur/ade-desktop-bin).
+    # The tarball is what the AUR package fsf-desktop-bin installs (packaging/aur/fsf-desktop-bin).
     # No pacman target: it needs libxcrypt-compat at build time, and a pacman-only run rewrote
     # latest-linux.yml to point at the pacman file, which breaks AppImage updates.
     - target: tar.gz
       arch: x64
   category: Development
-  executableName: ade-desktop
+  executableName: fsf-desktop
   syncDesktopName: true
-  artifactName: ADE-Desktop-${version}-linux-${arch}.${ext}
+  artifactName: FSF-Desktop-${version}-linux-${arch}.${ext}
   icon: icon.png
-  maintainer: ADE Desktop
-  synopsis: Connect to any ADE and use its own UI
-  description: ADE Desktop connects to any ADE server and shows that server's own web UI.
+  maintainer: First Steps Forward
+  synopsis: Connect to any First Steps Forward server and use its own UI
+  description: First Steps Forward Desktop connects to any First Steps Forward server and shows that server's own web UI.
   desktop:
     entry:
-      Name: ADE Desktop
-      Comment: Connect to any ADE
+      Name: First Steps Forward Desktop
+      Comment: Connect to any First Steps Forward server
       Categories: Development;
-      Keywords: ADE;agents;
+      Keywords: FSF;agents;
 appImage:
-  artifactName: ADE-Desktop-${version}-linux-${arch}.AppImage
+  artifactName: FSF-Desktop-${version}-linux-${arch}.AppImage
 win:
   target:
     - target: nsis
       arch: x64
   icon: icon.png
-  artifactName: ADE-Desktop-Setup-${version}-win-${arch}.${ext}
+  artifactName: FSF-Desktop-Setup-${version}-win-${arch}.${ext}
 nsis:
   oneClick: false
   perMachine: false
@@ -76,17 +79,17 @@ mac:
   # calls systemPreferences.askForMediaAccess). The audio-input entitlement is for the hardened
   # runtime a signed build gets; both are inert in today's unsigned builds.
   extendInfo:
-    NSMicrophoneUsageDescription: ADE Desktop uses the microphone only when you dictate a message. Speech is turned into text on this computer.
+    NSMicrophoneUsageDescription: First Steps Forward Desktop uses the microphone only when you dictate a message. Speech is turned into text on this computer.
   entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.plist
-  artifactName: ADE-Desktop-${version}-mac-${arch}.${ext}
+  artifactName: FSF-Desktop-${version}-mac-${arch}.${ext}
 # Where desktop updates come from: GitHub Releases of this (public) repository, so no token is
-# embedded in the app. It stays inert until someone publishes a release: no script here
-# publishes (dist:* pass --publish never). To publish one on purpose, with GH_TOKEN set:
-#   npm --prefix desktop run build && node scripts/run.mjs --test-tmp electron-builder --linux --x64 --publish always
+# embedded in the app. No script here publishes (dist:* pass --publish never); the Desktop release
+# workflow (.github/workflows/desktop-release.yml) attaches the installers to a release when a
+# version tag is pushed.
 # win.publisherName is deliberately NOT set: it makes electron-updater require a valid Authenticode
 # signature from that publisher, and today's builds are unsigned, so every update would be refused.
-# Set it together with real signing. A runtime override (an https generic feed or github:owner/repo) is described in README.md.
+# Set it together with real signing. A runtime override (an https generic feed or github:owner/repo) is described in docs/internals/desktop.md.
 publish:
   provider: github
   owner: saadiqhorton

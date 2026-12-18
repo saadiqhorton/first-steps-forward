@@ -21,7 +21,8 @@ export const currentPath = ({ browser }: Pick<Surface, "browser">) =>
 
 /** Picks the fake OpenCode in the composer's agent picker, then closes the picker. */
 export async function chooseFakeAgent({ screen }: Pick<Surface, "screen">, textbox: string) {
-  await screen.getByRole("button", /^(OpenAI Codex|Claude Code|Pi Agent|OpenCode)/).tap();
+  await screen.getByRole("button", "Choose agent").tap();
+  await screen.getByRole("dialog", "Agent picker").waitFor();
   await screen.getByRole("button", /^OpenCode \d/).tap();
   await screen.getByRole("textbox", textbox).press("Escape");
 }

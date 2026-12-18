@@ -2,9 +2,9 @@
 
 ## 1. Metadata
 - **Name:** ConversationList
-- **Category:** ADE / navigation
+- **Category:** FSF / navigation
 - **Status:** active
-- **Source:** `src/components/ade/ConversationList.tsx`
+- **Source:** `src/components/fsf/ConversationList.tsx`
 
 ## 2. Overview
 - When to use: Project conversations sidebar — search, filter, select session, show completed toggle.
@@ -24,7 +24,7 @@
 - SegmentedControl call-site overrides for compact filter chrome
 
 ## 5. Props/API
-- No props — reads route params/search and ADE store (`useAdeState`, `useViewed`, search query)
+- No props — reads route params/search and FSF store (`useFsfState`, `useViewed`, search query)
 
 ## 6. States
 - filter selection, search empty vs results, active session highlight, unread
@@ -34,7 +34,7 @@
 
 ## 7. Code example
 ```tsx
-import { ConversationList } from "@/components/ade/ConversationList";
+import { ConversationList } from "@/components/fsf/ConversationList";
 
 // Routed under /p/$projectId/conversations
 <ConversationList />

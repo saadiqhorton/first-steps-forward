@@ -7,7 +7,7 @@ import path from "node:path";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DENIED =
-  "Allow Full Disk Access for the app running ADE in macOS System Settings, then try again.";
+  "Allow Full Disk Access for the app running FSF in macOS System Settings, then try again.";
 
 /** Discovery reads profile names and file metadata, never cookie contents. */
 export async function listSafariImportSources() {

@@ -1,5 +1,5 @@
-// LAN discovery: browse `_ade._tcp` with bonjour-service (mDNS). A browse result is only
-// a hint; the discovery layer confirms every one with ADE's own hello before showing it.
+// LAN discovery: browse `_fsf._tcp` with bonjour-service (mDNS). A browse result is only
+// a hint; the discovery layer confirms every one with FSF's own hello before showing it.
 // The browser is an interface so tests can inject a fake (multicast is unreliable in CI).
 
 export type LanService = {
@@ -47,7 +47,7 @@ export class BonjourLan implements LanBrowser {
         const Bonjour = ((mod as { default?: unknown }).default ?? mod) as BonjourCtor;
         const bonjour = new Bonjour({}, (error) => h.error(error));
         this.#bonjour = bonjour;
-        const browser = bonjour.find({ type: "ade" });
+        const browser = bonjour.find({ type: "fsf" });
         this.#browser = browser;
         browser.on("up", (s) => {
           const service = toService(s);

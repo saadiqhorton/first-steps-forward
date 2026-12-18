@@ -1,11 +1,12 @@
 import { useEffect } from "react";
 import { Link, createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
-import { SessionView } from "@/components/ade/SessionView";
-import { useAdeState } from "@/lib/ade/store";
-import { markViewed } from "@/lib/ade/viewed";
+import { SessionView } from "@/components/fsf/SessionView";
+import { useFsfState } from "@/lib/fsf/store";
+import { markViewed } from "@/lib/fsf/viewed";
+import { pageTitle } from "@/shared/product-name.mjs";
 
 export const Route = createFileRoute("/p/$projectId/conversations/$sessionId")({
-  head: () => ({ meta: [{ title: "Work session — ADE" }] }),
+  head: () => ({ meta: [{ title: pageTitle("Work session") }] }),
   component: ProjectSessionPage,
   notFoundComponent: () => (
     <main className="grid flex-1 place-items-center">
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/p/$projectId/conversations/$sessionId")({
 
 function ProjectSessionPage() {
   const { projectId, sessionId } = Route.useParams();
-  const state = useAdeState((state) => ({ hydrated: state.hydrated, sessions: state.sessions }));
+  const state = useFsfState((state) => ({ hydrated: state.hydrated, sessions: state.sessions }));
   const navigate = useNavigate();
   const session = state.sessions.find((s) => s.id === sessionId);
 

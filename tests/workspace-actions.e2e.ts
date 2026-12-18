@@ -34,12 +34,13 @@ test.describe("workspace actions", () => {
 
   test("Add project opens the add project dialog", async ({ app, screen, browser }) => {
     await app.open("/workspace/projects");
-    await screen.getByRole("button", "Add project").waitFor();
+    const addProject = screen.getByRole("button", "Add project").first();
+    await addProject.waitFor();
 
-    await screen.getByRole("button", "Add project").tap();
+    await addProject.tap();
     await screen.getByRole("dialog").waitFor();
 
-    await expect(screen.getByText("Point ADE at a local folder on this machine.")).toBeVisible();
+    await expect(screen.getByText("Point FSF at a local folder on this machine.")).toBeVisible();
     await expect(browser).toHaveURL("/workspace/projects");
   });
 });

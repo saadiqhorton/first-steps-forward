@@ -2,16 +2,16 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "electron-vite";
 import { resolve } from "node:path";
 import type { Plugin } from "vite";
-import { writeAdeColors, STYLES, REPO } from "./scripts/ade-colors.mjs";
+import { writeFsfColors, STYLES, REPO } from "./scripts/fsf-colors.mjs";
 
 const here = import.meta.dirname;
 
-/** Regenerates renderer/generated/ade-colors.css from ADE's src/styles.css. */
-function adeColors(): Plugin {
+/** Regenerates renderer/generated/fsf-colors.css from FSF's src/styles.css. */
+function fsfColors(): Plugin {
   return {
-    name: "ade-colors",
+    name: "fsf-colors",
     buildStart() {
-      writeAdeColors();
+      writeFsfColors();
       this.addWatchFile(STYLES);
     },
   };
@@ -37,7 +37,7 @@ export default defineConfig({
   },
   renderer: {
     root: resolve(here, "renderer"),
-    plugins: [adeColors(), react()],
+    plugins: [fsfColors(), react()],
     server: { fs: { allow: [REPO] } },
     build: {
       outDir: resolve(here, "out/renderer"),

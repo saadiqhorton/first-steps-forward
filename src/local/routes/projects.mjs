@@ -35,7 +35,7 @@ export async function projects(ctx) {
     json,
   } = ctx;
   if (req.method === "GET" && parts[0] === "browse") {
-    // Read-only directory listing for ADE's built-in folder picker. Same
+    // Read-only directory listing for FSF's built-in folder picker. Same
     // loopback/origin guards as every other route; never exposes file
     // contents, only directory names one level at a time.
     const query = new URL(req.url, "http://127.0.0.1").searchParams;
@@ -79,7 +79,7 @@ export async function projects(ctx) {
           : [
               [
                 "zenity",
-                ["--file-selection", "--directory", "--title=Choose a project folder for ADE"],
+                ["--file-selection", "--directory", "--title=Choose a project folder for FSF"],
               ],
               ["kdialog", ["--getexistingdirectory", os.homedir()]],
             ];
@@ -117,7 +117,7 @@ export async function projects(ctx) {
       const message =
         error?.code === "ENOENT" || error?.code === "ENAMETOOLONG"
           ? "That folder does not exist. Check the path and try again."
-          : "ADE cannot open that folder. Check the path and its permissions.";
+          : "FSF cannot open that folder. Check the path and its permissions.";
       return json(res, 400, { error: message });
     }
     if (!stat.isDirectory()) return json(res, 400, { error: "That path is not a directory." });
@@ -194,7 +194,7 @@ export async function projects(ctx) {
     await save();
     return json(res, 200, {
       removed: parts[1],
-      note: "Only ADE metadata was removed. The project folder and its files were not touched.",
+      note: "Only FSF metadata was removed. The project folder and its files were not touched.",
     });
   }
   if (req.method === "GET" && parts[0] === "projects" && parts[2] === "diff") {

@@ -1,5 +1,5 @@
-// `ade password`: sets or changes the ADE password that pairs ADE Desktop with this ADE, and
-// `ade password --off` turns pairing off. The prompts are injected so tests never need a TTY.
+// `fsf password`: sets or changes the FSF password that pairs FSF Desktop with this FSF, and
+// `fsf password --off` turns pairing off. The prompts are injected so tests never need a TTY.
 import { ensureCertificate } from "./tls-cert.mjs";
 import {
   MAX_PASSWORD_LENGTH,
@@ -69,8 +69,8 @@ export function readSecret(question, { input = process.stdin, output = process.s
  *   error?: (line: string) => void,
  *   fingerprint?: () => Promise<string>,
  *   connectTo?: string,
- * }} options `connectTo` is the address ADE Desktop should connect to (shown after setting a
- *   password); `interactive` is whether stdin is a terminal; `fingerprint` defaults to this ADE's
+ * }} options `connectTo` is the address FSF Desktop should connect to (shown after setting a
+ *   password); `interactive` is whether stdin is a terminal; `fingerprint` defaults to this FSF's
  *   own certificate (made if it does not exist yet)
  * @returns {Promise<number>} the exit code
  */
@@ -87,19 +87,19 @@ export async function runPasswordCommand({
   if (off) {
     log(
       removePairing(dataDir)
-        ? "ADE password removed. ADE Desktop can no longer pair with this ADE; devices already paired keep working."
-        : "No ADE password was set.",
+        ? "FSF password removed. FSF Desktop can no longer pair with this FSF; devices already paired keep working."
+        : "No FSF password was set.",
     );
     return 0;
   }
   if (!interactive) {
     error(
-      "ade password asks for the password without showing it, so it needs a terminal. Run it in one; it cannot read the password from a pipe or a script.",
+      "fsf password asks for the password without showing it, so it needs a terminal. Run it in one; it cannot read the password from a pipe or a script.",
     );
     return 1;
   }
   try {
-    const first = await prompt("New ADE password: ");
+    const first = await prompt("New FSF password: ");
     if (first.length < MIN_PASSWORD_LENGTH) {
       error(`The password needs at least ${MIN_PASSWORD_LENGTH} characters.`);
       return 1;
@@ -116,8 +116,8 @@ export async function runPasswordCommand({
     await setPassword({ dataDir, password: first, fingerprint: await fingerprint() });
     log(
       changing
-        ? "ADE password changed. Devices already paired keep working."
-        : `Pairing is on. Start ADE with \`ade --remote\`, then in ADE Desktop connect to ${connectTo} and enter this password.`,
+        ? "FSF password changed. Devices already paired keep working."
+        : `Pairing is on. Start FSF with \`fsf --remote\`, then in FSF Desktop connect to ${connectTo} and enter this password.`,
     );
     return 0;
   } catch (cause) {

@@ -1,4 +1,4 @@
-// The object a server view's page gets as `window.adeDesktop.speech`. It is built over a
+// The object a server view's page gets as `window.fsfDesktop.speech`. It is built over a
 // minimal ipcRenderer, checks every argument before it leaves the page, and exposes no
 // generic channel: only the nine calls in SpeechBridge. The preload is the thin shell around it.
 import {
@@ -23,7 +23,7 @@ export type RendererIpc = {
 const FAILED_BEGIN: BeginResult = {
   ok: false,
   code: "speech-engine-failed",
-  message: "ADE Desktop's speech engine didn't answer.",
+  message: "FSF Desktop's speech engine didn't answer.",
 };
 
 export function createSpeechBridge(ipc: RendererIpc, userActivated: () => boolean): SpeechBridge {
@@ -53,7 +53,7 @@ export function createSpeechBridge(ipc: RendererIpc, userActivated: () => boolea
     },
     cancelDownload: () => ipc.send(SPEECH_CH.cancelDownload),
     async begin(lang): Promise<BeginResult> {
-      if (!isLang(lang)) return { ok: false, code: "speech-language-unsupported", message: "That language isn't one ADE Desktop can dictate in." };
+      if (!isLang(lang)) return { ok: false, code: "speech-language-unsupported", message: "That language isn't one FSF Desktop can dictate in." };
       try {
         return (await ipc.invoke(SPEECH_CH.begin, lang)) as BeginResult;
       } catch {

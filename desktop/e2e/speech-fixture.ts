@@ -1,5 +1,5 @@
-// An ADE-like server for the speech e2e tests. It serves a page titled ADE that behaves like
-// ADE's dictation (getUserMedia, then SpeechRecognition.start(track)), the real
+// An FSF-like server for the speech e2e tests. It serves a page titled FSF that behaves like
+// FSF's dictation (getUserMedia, then SpeechRecognition.start(track)), the real
 // desktopRecognition.mjs from the repo, and a tiny "model" the app can download with no network.
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -8,7 +8,7 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 
 const REPO = path.resolve(import.meta.dirname, "../..");
-const SHIM = path.join(REPO, "src/lib/ade/dictation/desktopRecognition.mjs");
+const SHIM = path.join(REPO, "src/lib/fsf/dictation/desktopRecognition.mjs");
 
 export const TINY_FILES = {
   "encoder.int8.onnx": Buffer.from("e".repeat(60_000)),
@@ -29,7 +29,7 @@ export type SpeechFixture = {
 };
 
 const PAGE = `<!doctype html>
-<html><head><meta charset="utf-8"><title>ADE speech fixture</title></head>
+<html><head><meta charset="utf-8"><title>First Steps Forward speech fixture</title></head>
 <body>
 <h1 id="name">speech</h1>
 <button id="download" type="button">Download</button>
@@ -39,10 +39,10 @@ const PAGE = `<!doctype html>
 <pre id="status"></pre>
 <script type="module">
 import { createDesktopRecognition } from "/shim.mjs";
-const bridge = window.adeDesktop && window.adeDesktop.speech;
+const bridge = window.fsfDesktop && window.fsfDesktop.speech;
 const state = { statuses: [], events: [], results: [], errors: [], lang: "en-US" };
 window.__speech = state;
-document.title = "ADE speech fixture";
+document.title = "First Steps Forward speech fixture";
 if (bridge) {
   bridge.status().then((s) => { state.statuses.push(s); });
   bridge.onStatus((s) => { state.statuses.push(s); document.getElementById("status").textContent = JSON.stringify(s); });
@@ -52,7 +52,7 @@ document.getElementById("cancel").onclick = () => bridge.cancelDownload();
 let recognition = null;
 document.getElementById("dictate").onclick = async () => {
   state.events = []; state.results = []; state.errors = [];
-  // What ADE's useDictation does: open the microphone, then hand the track to start().
+  // What FSF's useDictation does: open the microphone, then hand the track to start().
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   const track = stream.getAudioTracks()[0];
   state.micLabel = track.label;
@@ -79,7 +79,7 @@ export async function startSpeechFixture(dir: string): Promise<SpeechFixture> {
     hits.push(`${req.method} ${url.pathname}`);
     if (url.pathname === "/") {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-      return res.end(PAGE.replace("ADE speech fixture", "ADE speech fixture"));
+      return res.end(PAGE.replace("First Steps Forward speech fixture", "First Steps Forward speech fixture"));
     }
     if (url.pathname === "/shim.mjs") {
       res.writeHead(200, { "content-type": "text/javascript" });
@@ -87,7 +87,7 @@ export async function startSpeechFixture(dir: string): Promise<SpeechFixture> {
     }
     if (url.pathname === "/api/hello") {
       res.writeHead(200, { "content-type": "application/json" });
-      return res.end(JSON.stringify({ ade: true, name: "speech", version: "0.1.17", pairing: false, tls: false }));
+      return res.end(JSON.stringify({ fsf: true, name: "speech", version: "0.1.17", pairing: false, tls: false }));
     }
     const file = url.pathname.startsWith("/model/") ? (TINY_FILES as Record<string, Buffer>)[url.pathname.slice(7)] : undefined;
     if (file) {

@@ -218,7 +218,7 @@ test("structured failures distinguish not-installed, cli-failed, and no provider
 test("file cache under cacheDir survives the memory cache but not a version change", async () => {
   const { mkdtempSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
-  const dir = mkdtempSync(path.join(tmpdir(), "ade-models-"));
+  const dir = mkdtempSync(path.join(tmpdir(), "fsf-models-"));
   try {
     clearModelsCache();
     // Verbose probe fails to parse empty stdout, so the probe falls back to plain `models`.
@@ -375,7 +375,7 @@ test("opencode probe keeps plain ids when verbose returns a shorter list", async
 test("ACP agents list the models they last reported, for the same CLI version only", async () => {
   const { mkdtempSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
-  const dir = mkdtempSync(path.join(tmpdir(), "ade-acp-models-"));
+  const dir = mkdtempSync(path.join(tmpdir(), "fsf-acp-models-"));
   const neverRun = async () => {
     throw new Error("ACP agents have no list command to run");
   };
@@ -414,7 +414,7 @@ test("ACP agents list the models they last reported, for the same CLI version on
 test("with no list yet, ACP agents are asked once and the answer is kept", async () => {
   const { mkdtempSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
-  const dir = mkdtempSync(path.join(tmpdir(), "ade-acp-models-"));
+  const dir = mkdtempSync(path.join(tmpdir(), "fsf-acp-models-"));
   const neverRun = async () => {
     throw new Error("ACP agents have no list command to run");
   };
@@ -466,7 +466,7 @@ test("with no list yet, ACP agents are asked once and the answer is kept", async
 test("ACP turn updates preserve probed capabilities and old caches trigger discovery", async () => {
   const { mkdtempSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
-  const dir = mkdtempSync(path.join(tmpdir(), "ade-acp-models-"));
+  const dir = mkdtempSync(path.join(tmpdir(), "fsf-acp-models-"));
   try {
     await rememberAcpModels(dir, "claude", "v", [{ id: "opus", efforts: ["high"] }]);
     await rememberAcpModels(dir, "claude", "v", [{ id: "opus", label: "Opus" }], {

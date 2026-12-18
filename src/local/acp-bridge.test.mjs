@@ -26,7 +26,7 @@ function fakeNpm({ code = 0, stderr = "" } = {}) {
 }
 
 const withDataDir = async (fn) => {
-  const dataDir = mkdtempSync(path.join(os.tmpdir(), "ade-acp-bridge-"));
+  const dataDir = mkdtempSync(path.join(os.tmpdir(), "fsf-acp-bridge-"));
   try {
     await fn(dataDir);
   } finally {
@@ -48,7 +48,7 @@ test("a bridge already on PATH is used as is", async () => {
   });
 });
 
-test("otherwise ADE installs the pinned bridge once, without its bundled binary", async () => {
+test("otherwise FSF installs the pinned bridge once, without its bundled binary", async () => {
   await withDataDir(async (dataDir) => {
     const npm = fakeNpm();
     let notices = 0;
@@ -63,6 +63,7 @@ test("otherwise ADE installs the pinned bridge once, without its bundled binary"
     const [bin, ...args] = npm.calls[0];
     assert.equal(bin, "npm");
     assert.ok(args.includes("--omit=optional"));
+    assert.ok(args.includes("--ignore-scripts=false"));
     assert.equal(args.at(-1), "@agentclientprotocol/claude-agent-acp@0.99.0");
     // Installed beside the final directory, then moved into place.
     assert.notEqual(args[args.indexOf("--prefix") + 1], bridgeDir(dataDir, spec));

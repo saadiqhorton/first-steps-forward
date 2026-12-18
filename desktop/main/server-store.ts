@@ -1,6 +1,6 @@
 // Saved servers: JSON in the app's userData. No secrets: a server is an id, a name, an
 // origin, when it was last used, its place on the rail and whether it is on the rail.
-// ADE's own sign-in cookie lives in that server's session partition, not here.
+// FSF's own sign-in cookie lives in that server's session partition, not here.
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -12,9 +12,9 @@ export type SavedServer = {
   lastUsed: string | null;
   order: number;
   onRail: boolean;
-  /** ADE's version from its hello, when it had one (used to recognise the same server). */
+  /** FSF's version from its hello, when it had one (used to recognise the same server). */
   version?: string;
-  /** Opened by pairing (ADE password), not a sign-in link: no key this run means "ask again". */
+  /** Opened by pairing (FSF password), not a sign-in link: no key this run means "ask again". */
   viaPairing?: boolean;
 };
 

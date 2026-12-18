@@ -4,6 +4,7 @@ import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
+import fsf from "./scripts/eslint-plugin-fsf/index.mjs";
 
 export default tseslint.config(
   {
@@ -17,12 +18,15 @@ export default tseslint.config(
       ".untangle/**",
       "tmp/**",
       "test-tmp/**",
+      ".worktrees/**",
       "cook/**",
       "cook-archive/**",
       "artifacts/**",
       "unslop/**",
       "src/components/arc",
-      // ADE Desktop is its own npm project with its own lint (npm run desktop:check).
+      // Vendored bundle; not product source.
+      "src/local/browser-react-grab.bundle.js",
+      // FSF Desktop is its own npm project with its own lint (npm run desktop:check).
       "desktop/**",
     ],
   },
@@ -36,6 +40,7 @@ export default tseslint.config(
     plugins: {
       "react-hooks": reactHooks,
       "react-refresh": reactRefresh,
+      fsf,
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
@@ -53,6 +58,21 @@ export default tseslint.config(
       ],
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
+      "fsf/no-empty-error-listener": "error",
+      "fsf/no-synthetic-stdio-error": "error",
+    },
+  },
+  {
+    files: ["**/*.{js,mjs,cjs}"],
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "module",
+      globals: { ...globals.node },
+    },
+    plugins: { fsf },
+    rules: {
+      "fsf/no-empty-error-listener": "error",
+      "fsf/no-synthetic-stdio-error": "error",
     },
   },
   eslintPluginPrettier,

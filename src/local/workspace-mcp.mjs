@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// stdio MCP server entry for ADE's workspace tools (the `ade_workspace` server).
-// Spawned by Claude (ACP), Codex and OpenCode with ADE_WORKSPACE_TOOL_URL,
-// ADE_WORKSPACE_TOOL_TOKEN and ADE_WORKSPACE_THREAD_ID in the environment; every
+// stdio MCP server entry for FSF's workspace tools (the `fsf_workspace` server).
+// Spawned by Claude (ACP), Codex and OpenCode with FSF_WORKSPACE_TOOL_URL,
+// FSF_WORKSPACE_TOOL_TOKEN and FSF_WORKSPACE_THREAD_ID in the environment; every
 // call is authorized by that one-turn host capability. Tool definitions live in
-// workspace-tools.mjs, which ADE also imports.
+// workspace-tools.mjs, which FSF also imports.
 import { createInterface } from "node:readline";
 import { TOOLS } from "./workspace-tools.mjs";
 
@@ -17,13 +17,13 @@ const reply = (id, result, error) =>
   );
 
 async function callTool(name, args) {
-  const response = await fetch(process.env.ADE_WORKSPACE_TOOL_URL ?? "", {
+  const response = await fetch(process.env.FSF_WORKSPACE_TOOL_URL ?? "", {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${process.env.ADE_WORKSPACE_TOOL_TOKEN}`,
+      authorization: `Bearer ${process.env.FSF_WORKSPACE_TOOL_TOKEN}`,
     },
-    body: JSON.stringify({ threadId: process.env.ADE_WORKSPACE_THREAD_ID, name, arguments: args }),
+    body: JSON.stringify({ threadId: process.env.FSF_WORKSPACE_THREAD_ID, name, arguments: args }),
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error ?? "Workspace action failed.");
@@ -35,7 +35,7 @@ async function handle(msg) {
     return reply(msg.id, {
       protocolVersion: msg.params?.protocolVersion ?? "2024-11-05",
       capabilities: { tools: {} },
-      serverInfo: { name: "ade-workspace", version: "1" },
+      serverInfo: { name: "fsf-workspace", version: "1" },
     });
   if (msg.method === "notifications/initialized") return;
   if (msg.method === "tools/list")
@@ -76,6 +76,6 @@ async function main() {
 
 // Always an entry point, never imported. No argv[1]-vs-import.meta.url check: on
 // Windows `file://${argv[1]}` never equals import.meta.url (backslashes, no third
-// slash), so the server exited at once and Claude reported "ade_workspace failed
+// slash), so the server exited at once and Claude reported "fsf_workspace failed
 // to start". Symlinks and junctions break that check the same way.
 await main();

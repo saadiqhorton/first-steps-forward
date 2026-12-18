@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CustomizeFrame, CustomizeGate } from "@/components/ade/customize/CustomizeGate";
-import { CustomizeStart } from "@/components/ade/customize/CustomizeStart";
-import { KeptList } from "@/components/ade/customize/KeptList";
-import { SetupPanel } from "@/components/ade/customize/SetupPanel";
-import { paneVisibility, useCustomizePane } from "@/components/ade/customize/paneContext";
+import { CustomizeFrame, CustomizeGate } from "@/components/fsf/customize/CustomizeGate";
+import { CustomizeStart } from "@/components/fsf/customize/CustomizeStart";
+import { KeptList } from "@/components/fsf/customize/KeptList";
+import { SetupPanel } from "@/components/fsf/customize/SetupPanel";
+import { paneVisibility, useCustomizePane } from "@/components/fsf/customize/paneContext";
 
 export const Route = createFileRoute("/workspace/customize/")({
   component: CustomizeIndex,
@@ -37,7 +37,7 @@ function CustomizeIndex() {
                     ? "bg-teal animate-pulse-soft"
                     : state.setup.status === "failed"
                       ? "bg-danger"
-                      : "bg-dim"
+                      : "bg-muted-foreground"
                 }
               >
                 <SetupPanel setup={state.setup} />
@@ -48,20 +48,20 @@ function CustomizeIndex() {
       </main>
       <aside
         aria-label="Details"
-        className={`${pane === "details" ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col overflow-y-auto border-line px-4 py-5 lg:hidden`}
+        className={`${pane === "details" ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col overflow-y-auto border-border px-4 py-5 lg:hidden`}
       >
         <CustomizeGate>
           {(state) => (
             <div className="space-y-6">
               <section className="space-y-2">
-                <h1 className="heading-display text-xl">Your copy of ADE</h1>
-                <p className="text-ui text-dim">Version {state.version}</p>
-                <p className="text-ui text-dim">
+                <h1 className="heading-display text-xl">Your copy of FSF</h1>
+                <p className="text-ui text-muted-foreground">Version {state.version}</p>
+                <p className="text-ui text-muted-foreground">
                   {state.setup.status === "ready"
                     ? state.current.stock
-                      ? "ADE is running without your changes."
+                      ? "FSF is running without your changes."
                       : state.switch.status === "pending"
-                        ? "Restart ADE to start using your kept changes."
+                        ? "Restart FSF to start using your kept changes."
                         : "Your private copy is ready for changes."
                     : `Customization: ${SETUP_STATUS[state.setup.status]}.`}
                 </p>
@@ -69,7 +69,7 @@ function CustomizeIndex() {
               {state.setup.status === "ready" ? (
                 <KeptList state={state} />
               ) : (
-                <p className="text-ui text-dim">
+                <p className="text-ui text-muted-foreground">
                   Set up customization from the Conversation tab to create your private copy.
                 </p>
               )}

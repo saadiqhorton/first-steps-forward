@@ -6,14 +6,13 @@
  * --danger, --success, --warning, --teal-deep) plus the --space-*, --text-*,
  * --radius-*, --shadow-*, --duration-* and --ease-* tokens in this file.
  * Never use raw colour, px spacing, font-size, radius, shadow or motion literals.
- * Layer 1 lives in foundation.css + ADE :root maps in styles.css.
+ * Layer 1 lives in foundation.css + FSF :root maps in styles.css.
  */
 :root {
   /* Typography aliases */
   --font-family-mono: var(--font-mono, "IBM Plex Mono", monospace);
   --font-weight-regular: 400;
   --font-weight-medium: 500;
-  --font-weight-semibold: 600;
   /* Intentional host-editor / mono chrome size (between xs and nothing smaller). */
   --text-editor: 11px;
   /* Workshop option heading clamp max (exact prior 32px). */
@@ -33,6 +32,7 @@
   --space-segment-label-gap: 6px;
   --space-segment-pad-x: 13px;
   --space-segment-pad-x-sm: 10px;
+  /* Deprecated aliases: prefer --space-* / --text-* / --radius-*. Frozen so workshops stay tokenized. */
   /* Workshop / harness micro spacing (exact prior px). */
   --space-px-5: 5px;
   --space-px-7: 7px;
@@ -55,6 +55,9 @@
   /* Workshop mono / chrome type below --text-xs. */
   --text-3xs: 9px;
   --text-2xs: 10px;
+  /* Deprecated aliases: prefer --text-ui / --text-sm / --text-lg. Frozen prior-px steps. */
+  --text-thumb: 7px;
+  --text-thumb-tag: 8px;
   /* Composer-reference workshop type (exact prior px). */
   --text-composer-13: 13px;
   --text-composer-15: 15px;
@@ -67,6 +70,10 @@
   --color-terminal-track: #171715;
   --color-terminal-thumb: #5a8179;
   --color-terminal-thumb-hover: #8dc4b7;
+  --color-terminal-fg: #e9ece3;
+  --color-terminal-selection: #79aaa455;
+  --color-terminal-bright: #9fb0aa;
+  --color-terminal-alert: #282320;
 
   /* Inset hairline used as a quiet border (btn-quiet) */
   --shadow-inset-hairline: inset 0 0 0 1px var(--border, oklch(0.86 0.03 85));
@@ -86,6 +93,8 @@
   --radius-sm: 0.5rem;
   --radius-lg: 0.75rem;
   --radius-xl: 1rem;
+  /* Deprecated aliases: prefer --radius-xs / --radius-sm. Frozen prior-px steps. */
+  --radius-thumb: 3px;
   /* Composer-reference workshop radii (exact prior px). */
   --radius-composer-4: 4px;
   --radius-composer-7: 7px;
@@ -116,10 +125,21 @@
     0 2px 3px oklch(0% 0 0 / 0.08);
   --shadow-workshop-chip-active: inset 0 1px 0 color-mix(in oklab, white 40%, transparent);
 
-  /* Z-index */
+  /* Z-index. Browser overlays share a stacking context; names preserve paint
+   * order, not the old 1:1 magic numbers. Viewport layers: player 48, dropdown
+   * 50, sheet 60, veil max. */
   --z-recessed: -1;
   --z-raised: 1;
+  --z-chrome-pointer: 2;
+  --z-chrome-ui: 3;
+  --z-chrome-float: 4;
+  --z-workspace-menu: 5;
+  --z-chrome-front: 6;
+  /* Zoom notice must stay above front: both coexist, and front is later in the DOM. */
+  --z-chrome-notice: 7;
+  --z-chrome-player: 48;
   --z-dropdown: 50;
+  --z-chrome-sheet: 60;
   --z-veil: 2147483647;
 
   /* Opacity */
@@ -131,9 +151,9 @@
   --opacity-host-search-icon: 0.65;
   --opacity-host-placeholder: 0.55;
 
-  /* Hit / chrome sizes used by panel seams */
+  /* Hit / chrome sizes used by panel seams. Collapse control is a 24px WCAG 2.5.8 floor. */
   --size-hit-seam: 18px;
-  --size-hit-collapse: 20px;
+  --size-hit-collapse: 24px;
   /* Theme-switch icon-only control (Arc). */
   --size-theme-switch: 38px;
   --size-icon-md: 20px;
@@ -144,8 +164,10 @@
   --border-width-spinner: 1.5px;
   /* Spinner rotation period. */
   --duration-spin: 0.7s;
+  /* Soft status pulse (StatusPill). */
+  --duration-pulse: 1.6s;
 
-  /* Process-key elevation (ADE) — values match current processes.css */
+  /* Process-key elevation (FSF) — values match current processes.css */
   --shadow-process-key: inset 0 1px 0 color-mix(in oklab, white 80%, transparent),
     0 2px 0 color-mix(in oklab, var(--ink) 6%, transparent),
     0 2px 4px oklch(0.18 0.006 70 / 0.05);
@@ -158,17 +180,18 @@
   --space-px-2: 2px;
   --space-px-10: 10px;
   --space-px-20: 20px;
+  /* Deprecated aliases: prefer --text-2xs / --text-caption / --text-ui. */
   --text-workspace-10: 10px;
   --text-workspace-11: 11px;
   --text-workspace-13: 13px;
   --text-workspace-20: 20px;
+  /* Deprecated aliases: prefer --radius-xs / --radius-sm. */
   --radius-workspace-4: 4px;
   --radius-workspace-6: 6px;
   --radius-workspace-8: 8px;
   --radius-workspace-10: 10px;
   --size-workspace-avatar: 32px;
   --shadow-workspace-menu: 0 8px 24px rgba(0, 0, 0, 0.12);
-  --z-workspace-menu: 5;
   --opacity-workspace-pulse: 0.35;
 
 }

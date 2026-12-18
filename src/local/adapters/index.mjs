@@ -1,4 +1,4 @@
-// Every agent ADE can run, by id. Each `<id>.agent.mjs` file in this folder
+// Every agent FSF can run, by id. Each `<id>.agent.mjs` file in this folder
 // exports one agent adapter (see kit.mjs); adding an agent is adding a file.
 // Under Vite (the dev server's SSR and the production build) the files are
 // found with import.meta.glob; elsewhere (node --test, the config-loaded
@@ -27,3 +27,6 @@ export const adapters = Object.fromEntries(
     .sort((a, b) => (a.order ?? 100) - (b.order ?? 100) || a.name.localeCompare(b.name))
     .map((adapter) => [adapter.id, adapter]),
 );
+
+/** Built-in adapter ids. Custom ACP harnesses must not reuse these. */
+export const builtinAdapterIds = new Set(Object.keys(adapters));

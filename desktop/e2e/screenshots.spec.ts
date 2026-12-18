@@ -3,7 +3,7 @@
 import { expect, test } from "@playwright/test";
 import { writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { startFixture } from "../test/fixtures/ade-fixture.ts";
+import { startFixture } from "../test/fixtures/fsf-fixture.ts";
 import { DESKTOP, connectByAddress, launch, main, serverPage } from "./helpers.ts";
 
 const OUT = path.join(DESKTOP, "test-results", "screens");
@@ -38,12 +38,12 @@ test("connect screen and a server in the rail, light and dark", async () => {
       // Headless runs don't relay nativeTheme to pages; emulate the media query as well.
       for (const w of l.app.windows()) await w.emulateMedia({ colorScheme: theme });
       await expect(l.shell.locator("html")).toHaveAttribute("data-theme", theme);
-      await l.shell.evaluate(() => window.adeDesktop.open(window.document.querySelector<HTMLElement>(".o6-item[data-rail-id]")?.dataset["railId"] ?? ""));
+      await l.shell.evaluate(() => window.fsfDesktop.open(window.document.querySelector<HTMLElement>(".o6-item[data-rail-id]")?.dataset["railId"] ?? ""));
       await expect.poll(() => main(l.app, (api) => api.views().some((v) => v.visible))).toBe(true);
       // A window capture doesn't include child views: draw the view's own capture into the
       // stage first (the same still image the shell shows under its menus).
       await l.shell.evaluate(async () => {
-        const url = await window.adeDesktop.snapshot();
+        const url = await window.fsfDesktop.snapshot();
         if (!url) throw new Error("no snapshot of the server view");
         const img = document.createElement("img");
         img.className = "stage-snap";

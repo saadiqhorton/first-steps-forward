@@ -55,22 +55,22 @@ const handshake = [
 
 // Regression: the server used to start only when `file://${argv[1]}` equalled
 // import.meta.url. On Windows that is never true, so Claude reported
-// `MCP server "ade_workspace" failed to start` on every turn. A symlinked launch
+// `MCP server "fsf_workspace" failed to start` on every turn. A symlinked launch
 // path breaks the same comparison on any OS.
-test("ade_workspace answers the MCP handshake when launched through another path", async () => {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "ade-workspace-mcp-"));
+test("fsf_workspace answers the MCP handshake when launched through another path", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "fsf-workspace-mcp-"));
   try {
     const linked = path.join(dir, "linked");
     await symlink(path.dirname(workspaceMcpScript()), linked, "junction");
     const script = path.join(linked, path.basename(workspaceMcpScript()));
     const [init, list] = await talk(
       script,
-      { ADE_WORKSPACE_TOOL_URL: "http://127.0.0.1:9/unused" },
+      { FSF_WORKSPACE_TOOL_URL: "http://127.0.0.1:9/unused" },
       handshake,
       2,
     );
     assert.equal(init.id, 1);
-    assert.equal(init.result.serverInfo.name, "ade-workspace");
+    assert.equal(init.result.serverInfo.name, "fsf-workspace");
     assert.equal(list.id, 2);
     assert.ok(list.result.tools.some((tool) => tool.name === "workspace_list_projects"));
   } finally {
@@ -78,7 +78,7 @@ test("ade_workspace answers the MCP handshake when launched through another path
   }
 });
 
-test("ade_workspace forwards tool calls with the turn's capability", async () => {
+test("fsf_workspace forwards tool calls with the turn's capability", async () => {
   let seen;
   const server = createServer((req, res) => {
     let body = "";
@@ -96,9 +96,9 @@ test("ade_workspace forwards tool calls with the turn's capability", async () =>
     const [, , call] = await talk(
       workspaceMcpScript(),
       {
-        ADE_WORKSPACE_TOOL_URL: `http://127.0.0.1:${port}/api/workspace/assistant/tool-call`,
-        ADE_WORKSPACE_TOOL_TOKEN: "turn-token",
-        ADE_WORKSPACE_THREAD_ID: "thread-1",
+        FSF_WORKSPACE_TOOL_URL: `http://127.0.0.1:${port}/api/workspace/assistant/tool-call`,
+        FSF_WORKSPACE_TOOL_TOKEN: "turn-token",
+        FSF_WORKSPACE_THREAD_ID: "thread-1",
       },
       [
         ...handshake,

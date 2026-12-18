@@ -1,13 +1,14 @@
 #!/usr/bin/env node
-// Scripted ACP agent for acp.test.mjs and ade-local.acp.test.mjs (not shipped
+// Scripted ACP agent for acp.test.mjs and fsf-local.acp.test.mjs (not shipped
 // behaviour). Environment: FAKE_ACP_SCENARIO picks what session/prompt does;
 // FAKE_ACP_LOG appends every message received, one JSON per line;
-// FAKE_ACP_PROTOCOL, FAKE_ACP_LOAD=1, FAKE_ACP_RESUME=1 and FAKE_ACP_AUTH=1
+// FAKE_ACP_PROTOCOL, FAKE_ACP_INIT_DELAY_MS, FAKE_ACP_NO_MODES=1, FAKE_ACP_ECHO_STDERR,
+// FAKE_ACP_LOAD=1, FAKE_ACP_RESUME=1 and FAKE_ACP_AUTH=1
 // shape the handshake. Scenario "tools" runs a spread of tool calls the way real
 // agents report them (see toolsScenario), "claude-writes" the order in which Claude Code reports
 // an Edit or a Write, and "malformed" updates no agent should send. It also answers `--version` and `auth status`, so it
 // can stand in for `claude` on PATH as well.
-import { appendFileSync } from "node:fs";
+import { appendFileSync, existsSync } from "node:fs";
 import { createInterface } from "node:readline";
 
 const args = process.argv.slice(2);
@@ -22,6 +23,7 @@ if (args[0] === "--cli" || args[0] === "auth") {
 
 const env = process.env;
 const scenario = env.FAKE_ACP_SCENARIO ?? "text";
+if (env.FAKE_ACP_ECHO_STDERR) process.stderr.write(`${env.FAKE_ACP_ECHO_STDERR}\n`);
 // Which Claude Code the bridge was told to run (a line with no method).
 if (env.FAKE_ACP_LOG)
   appendFileSync(
@@ -461,6 +463,10 @@ async function prompt(sessionId, params) {
       chunk(sessionId, "All done.");
       return { stopReason: "end_turn" };
     case "text":
+      update(sessionId, {
+        sessionUpdate: "agent_thought_chunk",
+        content: { type: "text", text: "Considering" },
+      });
       chunk(sessionId, "Hel");
       chunk(sessionId, "lo");
       update(sessionId, {
@@ -539,6 +545,23 @@ async function prompt(sessionId, params) {
     case "crash":
       process.exit(3);
       break;
+    case "gate": {
+      chunk(sessionId, "Working.");
+      await new Promise((resolve) => {
+        const parent = process.ppid;
+        const started = Date.now();
+        const timer = setInterval(() => {
+          if (env.FAKE_ACP_GATE && existsSync(env.FAKE_ACP_GATE)) {
+            clearInterval(timer);
+            resolve();
+            return;
+          }
+          if (process.ppid !== parent || Date.now() - started > 60_000) process.exit(3);
+        }, 20);
+      });
+      chunk(sessionId, env.FAKE_ACP_REPLY ?? "Done.");
+      return { stopReason: "end_turn" };
+    }
     default:
       return { stopReason: "end_turn" };
   }
@@ -555,7 +578,9 @@ async function handle(message) {
   const reply = (result) => send({ id, result });
   const fail = (code, text) => send({ id, error: { code, message: text } });
   switch (method) {
-    case "initialize":
+    case "initialize": {
+      const delayMs = Number(env.FAKE_ACP_INIT_DELAY_MS ?? 0);
+      if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
       return reply({
         protocolVersion: Number(env.FAKE_ACP_PROTOCOL ?? 1),
         agentCapabilities: {
@@ -565,14 +590,16 @@ async function handle(message) {
           sessionCapabilities: env.FAKE_ACP_RESUME === "1" ? { resume: {} } : {},
         },
         authMethods: env.FAKE_ACP_HEADLESS_AUTH === "1" ? [{ id: "cached_token" }] : [],
+        ...(env.FAKE_ACP_STEER === "1" ? { _meta: { steering: { supported: true } } } : {}),
       });
+    }
     case "authenticate":
       return reply({});
     case "session/new":
       if (env.FAKE_ACP_AUTH === "1") return fail(-32000, "Authentication required");
       return reply({
         sessionId: "s-new",
-        modes: modes("default"),
+        ...(env.FAKE_ACP_NO_MODES === "1" ? {} : { modes: modes("default") }),
         configOptions: env.FAKE_ACP_EFFORT === "1" ? modelOptions("default") : models("default"),
       });
     case "session/resume":
@@ -590,9 +617,13 @@ async function handle(message) {
         return reply({ configOptions: modelOptions(params.value) });
       return reply({});
     case "session/set_mode":
+      if (env.FAKE_ACP_NO_MODES === "1") return fail(-32601, "Method not found: session/set_mode");
       return reply({});
     case "session/prompt":
       return reply(await prompt(params.sessionId, params));
+    case "_session/steering":
+      if (env.FAKE_ACP_STEER !== "1") return fail(-32601, "Method not found: _session/steering");
+      return reply({ outcome: "injected" });
     default:
       return fail(-32601, `Method not found: ${method}`);
   }

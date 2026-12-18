@@ -1,4 +1,4 @@
-// Tool invocation and MCP protocol handling for ADE's agent computer.
+// Tool invocation and MCP protocol handling for FSF's agent computer.
 import { SUPPORTED_PROTOCOLS, TOOLS } from "./computer-tool-schemas.mjs";
 
 export { TOOLS } from "./computer-tool-schemas.mjs";
@@ -55,7 +55,7 @@ const text = (value, isError = false) => ({
 
 /**
  * @param {{ api: string, projectId: string, sessionId?: string, fetchImpl?: typeof fetch }} options
- *   sessionId: the ADE session whose turn runs these tools, so a dev command proposal waits for
+ *   sessionId: the FSF session whose turn runs these tools, so a dev command proposal waits for
  *   the user's answer in that session
  */
 export function createToolCaller({ api, projectId, sessionId = "", fetchImpl = fetch }) {
@@ -75,7 +75,7 @@ export function createToolCaller({ api, projectId, sessionId = "", fetchImpl = f
   return async function callTool(name, args = {}) {
     if (!api || !projectId)
       return text(
-        "ADE's agent computer is not connected to this turn (unknown ADE URL or project). Tell the user to open ADE in the browser and retry.",
+        "FSF's agent computer is not connected to this turn (unknown FSF URL or project). Tell the user to open FSF in the browser and retry.",
         true,
       );
     try {
@@ -143,7 +143,7 @@ export function createToolCaller({ api, projectId, sessionId = "", fetchImpl = f
         const port = payload.port > 0 ? payload.port : null;
         const summary =
           payload.status === "awaiting_approval"
-            ? "Waiting for the user to approve this dev command in ADE."
+            ? "Waiting for the user to approve this dev command in FSF."
             : port
               ? `Dev server ${payload.status} — open http://localhost:${port} with computer_open_url.`
               : `Dev server ${payload.status ?? "unknown"}.`;
@@ -151,7 +151,7 @@ export function createToolCaller({ api, projectId, sessionId = "", fetchImpl = f
       }
       return text(`Unknown tool: ${name}`, true);
     } catch (error) {
-      return text(`Could not reach ADE at ${api}: ${error.message}`, true);
+      return text(`Could not reach FSF at ${api}: ${error.message}`, true);
     }
   };
 }
@@ -166,9 +166,9 @@ export async function handleMessage(message, callTool) {
     return reply({
       protocolVersion: SUPPORTED_PROTOCOLS.includes(requested) ? requested : SUPPORTED_PROTOCOLS[0],
       capabilities: { tools: {} },
-      serverInfo: { name: "ade-computer", version: "1.0.0" },
+      serverInfo: { name: "fsf-computer", version: "1.0.0" },
       instructions:
-        "You have your own browser (headless Chrome on the user's machine) that the user watches live in ADE. Use it to view and manually test the project like a human QA tester.",
+        "You have your own browser (headless Chrome on the user's machine) that the user watches live in FSF. Use it to view and manually test the project like a human QA tester.",
     });
   }
   if (method === "ping") return reply({});

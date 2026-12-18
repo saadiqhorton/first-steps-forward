@@ -10,14 +10,14 @@ import { GOAL_TURN_LIMIT, settleGoal, startGoal } from "./session-goals.mjs";
 const ready = { ok: true };
 
 function result(input, io, status, evidence) {
-  const marker = /ADE_GOAL_RESULT_[\da-f-]+/.exec(input.prompt)?.[0];
+  const marker = /FSF_GOAL_RESULT_[\da-f-]+/.exec(input.prompt)?.[0];
   assert.ok(marker, "goal instruction has a result marker");
   io.emit({ type: "text", text: `Observation follows.\n${marker} ` });
   io.emit({ type: "text", continues: true, text: JSON.stringify({ status, evidence }) });
 }
 
 async function fixture(t, runTurn, overrides = {}) {
-  const dataDir = await mkdtemp(path.join(os.tmpdir(), "ade-session-goal-"));
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), "fsf-session-goal-"));
   t.after(() => rm(dataDir, { recursive: true, force: true }));
   const session = {
     id: "session",
@@ -202,7 +202,7 @@ for (const action of ["pause", "clear", "manual", "permission", "failed"]) {
   });
 }
 
-test("ADE restart pauses an active goal without launching an agent", async (t) => {
+test("FSF restart pauses an active goal without launching an agent", async (t) => {
   const f = await fixture(t, () => assert.fail("recovery started a goal turn"), {
     goal: startGoal("Check result"),
   });

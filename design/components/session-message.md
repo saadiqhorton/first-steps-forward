@@ -2,9 +2,9 @@
 
 ## 1. Metadata
 - **Name:** SessionMessage
-- **Category:** ADE / content
+- **Category:** FSF / content
 - **Status:** active
-- **Source:** `src/components/ade/SessionMessage.tsx`
+- **Source:** `src/components/fsf/SessionMessage.tsx`
 
 ## 2. Overview
 - When to use: Render a single conversation message (user, agent, or system) with attachments and previewable links.
@@ -16,6 +16,7 @@
 - Optional agent name label; context pills; markdown or pre for structured JSON
 - Attachment chips / video players
 - Collapsible long user prompt or structured agent dump
+- Thinking: one label (`Show thinking` / `Hide thinking`) with `aria-expanded`, `min-h-6` hit target. Do not keep both labels in the tree.
 
 ## 4. Tokens used
 - `bg-surface-muted` / `--surface-muted`, `card-panel`, `border-line` / `--border`
@@ -36,7 +37,7 @@
 
 ## 7. Code example
 ```tsx
-import { SessionMessage } from "@/components/ade/SessionMessage";
+import { SessionMessage } from "@/components/fsf/SessionMessage";
 
 <SessionMessage message={message} agentName={agent?.name} projectId={projectId} />
 ```

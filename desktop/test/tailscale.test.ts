@@ -5,7 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { mapLimit } from "../main/pool.ts";
 import { parseTailscaleStatus, peerOrigins, resolveTailscaleCli, scanTailscale } from "../main/tailscale.ts";
-import { startFixture } from "./fixtures/ade-fixture.ts";
+import { startFixture } from "./fixtures/fsf-fixture.ts";
 import { statusJson } from "./fixtures/tailscale-status.ts";
 
 const peers = [
@@ -27,7 +27,7 @@ test("status: only a Running backend counts; online peers only; Self and trailin
   assert.deepEqual(parseTailscaleStatus({ BackendState: "Running", Peer: { a: null, b: { Online: true, TailscaleIPs: [] } } }), []);
 });
 
-test("peer origins: the https name first, then the tailnet address on ADE's port (IPv6 bracketed)", () => {
+test("peer origins: the https name first, then the tailnet address on FSF's port (IPv6 bracketed)", () => {
   assert.deepEqual(peerOrigins({ host: "s", dnsName: "s.t.ts.net", ip: "100.64.0.5" }, 3100), ["https://s.t.ts.net", "http://100.64.0.5:3100"]);
   assert.deepEqual(peerOrigins({ host: "s", dnsName: "", ip: "fd7a::5" }, 3100), ["http://[fd7a::5]:3100"]);
 });
@@ -75,14 +75,14 @@ test("CLI on Windows: PATH is searched with PATHEXT", () => {
 
 test("scan: confirmed peers only; a stopped, missing or broken Tailscale is an empty list", async () => {
   const studio = await startFixture({ name: "studio", hello: { name: "studio", version: "0.1.17" } });
-  const pixel = await startFixture({ title: "Plex" }); // answers, isn't ADE
+  const pixel = await startFixture({ title: "Plex" }); // answers, isn't FSF
   try {
     const one = (host: string, online = true) =>
       statusJson({ peers: [{ host, dns: `${host}.invalid.`, ips: ["127.0.0.1"], online }, { host: "gone", dns: "gone.invalid.", ips: ["127.0.0.1"], online: false }] });
     const probePort = (port: number) => async (origin: string, o?: { timeoutMs?: number }) => {
       // Fixtures listen on ephemeral ports; point the tailnet address at the right one.
-      const { probeAde } = await import("../main/probe.ts");
-      return probeAde(origin.replace(":3100", `:${port}`), o);
+      const { probeFsf } = await import("../main/probe.ts");
+      return probeFsf(origin.replace(":3100", `:${port}`), o);
     };
     const found = await scanTailscale({ cli: "tailscale", run: async () => one("studio"), probe: probePort(studio.port), port: 3100 });
     assert.deepEqual(found, [{ origin: "http://127.0.0.1:3100", name: "studio", version: "0.1.17", display: "127.0.0.1:3100" }]);
@@ -106,7 +106,7 @@ test("scan: a peer's https name wins over its tailnet address; probes are capped
     peak = Math.max(peak, inFlight);
     await new Promise((r) => setTimeout(r, 15));
     inFlight--;
-    return { kind: "ade" as const, title: "", hello: { name: origin, version: "1", pairing: false, tls: false } };
+    return { kind: "fsf" as const, title: "", hello: { name: origin, version: "1", pairing: false, tls: false } };
   };
   const found = await scanTailscale({ cli: "tailscale", run: async () => statusJson({ peers: many }), probe });
   assert.equal(found.length, 12);

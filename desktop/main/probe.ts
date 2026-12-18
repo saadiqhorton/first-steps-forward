@@ -1,12 +1,14 @@
-// "Is it ADE?" Newer servers answer the public GET /api/hello ({ ade: true, name, version,
+// "Is it FSF?" Newer servers answer the public GET /api/hello ({ fsf: true, name, version,
 // pairing, tls }). Older ones return 404 or 401 there, so the probe falls back to the page
-// rule ADE itself uses to recognise other ADE instances (src/local/ade-self.mjs): GET /
-// serves an HTML page whose title contains ADE. The page is public; ADE's API needs sign-in.
+// rule FSF itself uses to recognise other FSF instances (src/local/fsf-self.mjs): GET /
+// serves an HTML page whose title names the product (src/shared/product-name.mjs). The page
+// is public; FSF's API needs sign-in.
+import { isProductTitle } from "../../src/shared/product-name.mjs";
 import { parseHello, type Hello } from "../shared/discovery.ts";
 
 export type ProbeResult =
-  | { kind: "ade"; title: string; hello: Hello | null }
-  | { kind: "not-ade"; status: number; title: string }
+  | { kind: "fsf"; title: string; hello: Hello | null }
+  | { kind: "not-fsf"; status: number; title: string }
   | { kind: "unreachable"; reason: string };
 
 export const PROBE_TIMEOUT_MS = 2500;
@@ -31,8 +33,9 @@ export function titleOf(html: string): string {
   return (/<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ?? "").replace(/\s+/g, " ").trim();
 }
 
-export function isAdeTitle(title: string): boolean {
-  return /ADE/i.test(title);
+/** Does this page title name this product? The rule is shared with src/shared/product-name.mjs. */
+export function isFsfTitle(title: string): boolean {
+  return isProductTitle(title);
 }
 
 export type ProbeFn = (origin: string, options?: { timeoutMs?: number }) => Promise<ProbeResult>;
@@ -45,7 +48,7 @@ function failure(error: unknown): ProbeResult {
   return { kind: "unreachable", reason };
 }
 
-/** `GET /api/hello`: the hello, `null` when the server has none (404, 401, not JSON, not ADE's). */
+/** `GET /api/hello`: the hello, `null` when the server has none (404, 401, not JSON, not FSF's). */
 async function fetchHello(origin: string, fetchImpl: typeof fetch, signal: AbortSignal): Promise<Hello | null> {
   const response = await fetchImpl(new URL("/api/hello", origin), {
     redirect: "manual",
@@ -62,7 +65,7 @@ async function fetchHello(origin: string, fetchImpl: typeof fetch, signal: Abort
   }
 }
 
-export async function probeAde(origin: string, { timeoutMs = PROBE_TIMEOUT_MS, fetchImpl = fetch }: Options = {}): Promise<ProbeResult> {
+export async function probeFsf(origin: string, { timeoutMs = PROBE_TIMEOUT_MS, fetchImpl = fetch }: Options = {}): Promise<ProbeResult> {
   // One deadline for both requests, so a slow server costs `timeoutMs`, not twice that.
   const signal = AbortSignal.timeout(timeoutMs);
   let hello: Hello | null;
@@ -71,7 +74,7 @@ export async function probeAde(origin: string, { timeoutMs = PROBE_TIMEOUT_MS, f
   } catch (error) {
     return failure(error); // nothing answers: the page probe would only wait again
   }
-  if (hello) return { kind: "ade", title: "", hello };
+  if (hello) return { kind: "fsf", title: "", hello };
   let response: Response;
   try {
     response = await fetchImpl(new URL("/", origin), { redirect: "follow", headers: { accept: "text/html" }, signal });
@@ -83,8 +86,8 @@ export async function probeAde(origin: string, { timeoutMs = PROBE_TIMEOUT_MS, f
     const html = response.ok && /html/i.test(type) ? await readCapped(response) : "";
     if (!html) await response.body?.cancel().catch(() => undefined);
     const title = titleOf(html);
-    if (response.status === 200 && isAdeTitle(title)) return { kind: "ade", title, hello: null };
-    return { kind: "not-ade", status: response.status, title };
+    if (response.status === 200 && isFsfTitle(title)) return { kind: "fsf", title, hello: null };
+    return { kind: "not-fsf", status: response.status, title };
   } catch (error) {
     return { kind: "unreachable", reason: (error as Error).message };
   }

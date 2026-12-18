@@ -1,16 +1,16 @@
-// Updating ADE itself, for ADE Desktop's "Update ADE on <server>". Customize ADE's updater
-// (customize/update.mjs) only re-applies kept changes onto a newer ADE that is already installed;
+// Updating FSF itself, for FSF Desktop's "Update FSF on <server>". Customize FSF's updater
+// (customize/update.mjs) only re-applies kept changes onto a newer FSF that is already installed;
 // it never fetches one. This is the missing half, per install type:
-//   - global npm install: ask the npm registry, `npm install -g @dezignerdrugz/ade@<v>`;
+//   - global npm install: ask the npm registry, `npm install -g @dezignerdrugz/first-steps-forward@<v>`;
 //   - project-local npm install: the same, `npm install` inside that project;
 //   - git checkout (self-update-git.mjs): `git pull --ff-only` only when clean and not ahead,
 //     `npm ci` when the lockfile changed, `npm run build`, put back on failure;
 //   - npx: nothing to install. The registry is still asked, and the status says the update is
-//     a restart through `npx @dezignerdrugz/ade@latest` (`updateBy: "restart-npx"`), which ADE
-//     Desktop does for an npx ADE on its own computer.
+//     a restart through `npx @dezignerdrugz/first-steps-forward@latest` (`updateBy: "restart-npx"`), which FSF
+//     Desktop does for an npx FSF on its own computer.
 // Then, with kept Customize changes, Customize's own updater re-applies them onto the new base
-// (its agent, its checks) and its switch restarts ADE into the result; with none, ADE restarts
-// through the same launcher "Restart ADE" uses. Both wait until no agent is working.
+// (its agent, its checks) and its switch restarts FSF into the result; with none, FSF restarts
+// through the same launcher "Restart FSF" uses. Both wait until no agent is working.
 // Everything outside is injected.
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -22,7 +22,7 @@ import { runCommand, spawnCommand, stopProcess } from "./spawn.mjs";
 import { ephemeralPort } from "./ports.mjs";
 import { gitFetch, gitStatus, gitUpdate, shortSha } from "./self-update-git.mjs";
 
-export const PACKAGE = "@dezignerdrugz/ade";
+export const PACKAGE = "@dezignerdrugz/first-steps-forward";
 export const DEFAULT_REGISTRY = "https://registry.npmjs.org";
 // How long an answer is trusted. The registry is one small GET, so a version published since
 // the last check shows up within half an hour; `git fetch` for a checkout is heavier.
@@ -61,8 +61,8 @@ const readVersion = async (dir) => {
   }
 };
 
-/** Whether `dir`'s package.json lists ADE as a dependency: only then is it ADE's project. */
-const listsAde = async (dir) => {
+/** Whether `dir`'s package.json lists FSF as a dependency: only then is it FSF's project. */
+const listsFsf = async (dir) => {
   try {
     const pkg = JSON.parse(await fs.readFile(path.join(dir, "package.json"), "utf8"));
     return !!(pkg?.dependencies?.[PACKAGE] || pkg?.devDependencies?.[PACKAGE]);
@@ -72,7 +72,7 @@ const listsAde = async (dir) => {
 };
 
 /**
- * How this ADE was installed, and so whether it can update itself.
+ * How this FSF was installed, and so whether it can update itself.
  * @returns {Promise<{ kind: "npm"|"project"|"checkout"|"npx"|"unknown", canUpdate: boolean, message: string|null, projectDir?: string }>}
  */
 export async function detectInstall({ root, npm, run, env }) {
@@ -84,7 +84,7 @@ export async function detectInstall({ root, npm, run, env }) {
     return {
       kind: "npx",
       canUpdate: false,
-      message: `This ADE runs through npx: it updates when it starts again with \`npx ${PACKAGE}@latest\` on its computer.`,
+      message: `This FSF runs through npx: it updates when it starts again with \`npx ${PACKAGE}@latest\` on its computer.`,
     };
   const global = await run(npm, ["root", "-g"], { timeout: 15_000, env });
   const globalRoot = global.code === 0 ? global.stdout.trim().split(/\r?\n/).pop() : "";
@@ -93,13 +93,13 @@ export async function detectInstall({ root, npm, run, env }) {
   const at = parts.lastIndexOf("node_modules");
   if (at > 0) {
     const projectDir = parts.slice(0, at).join(path.sep) || path.sep;
-    if (await listsAde(projectDir))
+    if (await listsFsf(projectDir))
       return { kind: "project", canUpdate: true, message: null, projectDir };
   }
   return {
     kind: "unknown",
     canUpdate: false,
-    message: "ADE can't tell how it was installed. Update ADE the way you installed it.",
+    message: "FSF can't tell how it was installed. Update FSF the way you installed it.",
   };
 }
 
@@ -128,7 +128,7 @@ export function createSelfUpdate({
   flush = async () => {},
   launcher = () => ({ restart: null }),
   customize = null,
-  root = process.env.ADE_STOCK_ROOT || fileURLToPath(new URL("../../", import.meta.url)),
+  root = process.env.FSF_STOCK_ROOT || fileURLToPath(new URL("../../", import.meta.url)),
   version,
   env = process.env,
   fetchImpl = fetch,
@@ -139,8 +139,8 @@ export function createSelfUpdate({
   smoke,
   smokeTimeout = 30_000,
 }) {
-  const npm = env.ADE_UPDATE_NPM || "npm";
-  const registry = (env.ADE_UPDATE_REGISTRY || DEFAULT_REGISTRY).replace(/\/+$/, "");
+  const npm = env.FSF_UPDATE_NPM || "npm";
+  const registry = (env.FSF_UPDATE_REGISTRY || DEFAULT_REGISTRY).replace(/\/+$/, "");
   // Really start the new install's server on an ephemeral loopback port (never 3100) with a
   // throwaway HOME, wait for /api/hello to name the target version, then stop it.
   const checkSmoke =
@@ -157,7 +157,7 @@ export function createSelfUpdate({
         child = spawnCommand(
           process.execPath,
           [
-            path.join(dir, "bin", "ade.mjs"),
+            path.join(dir, "bin", "fsf.mjs"),
             "--stock",
             "--port",
             String(port),
@@ -171,10 +171,10 @@ export function createSelfUpdate({
               HOME: scratch,
               USERPROFILE: scratch,
               PORT: String(port),
-              ADE_LAUNCH_QUIET: "1",
-              ADE_SUPERVISED: "",
-              ADE_HOST: "",
-              ADE_TOKEN: "",
+              FSF_LAUNCH_QUIET: "1",
+              FSF_SUPERVISED: "",
+              FSF_HOST: "",
+              FSF_TOKEN: "",
             },
             stdio: ["ignore", "pipe", "pipe"],
             shell: false,
@@ -193,7 +193,7 @@ export function createSelfUpdate({
               signal: AbortSignal.timeout(1500),
             });
             const hello = res.ok ? await res.json() : null;
-            if (hello?.ade) {
+            if (hello?.fsf) {
               seen = hello.version;
               if (!target || hello.version === target) return { ok: true };
               return { ok: false, output: `its server reports ${seen}, not ${target}` };
@@ -225,8 +225,8 @@ export function createSelfUpdate({
   const kind = async () => (install ??= await detectInstall({ root, npm, run, env }));
   const restartHint = (info) =>
     info.kind === "checkout"
-      ? `cd "${root}" && ${env.ADE_COMMAND || "node scripts/start-local.mjs"}`
-      : env.ADE_COMMAND || "ade";
+      ? `cd "${root}" && ${env.FSF_COMMAND || "node scripts/start-local.mjs"}`
+      : env.FSF_COMMAND || "fsf";
 
   async function fetchLatest() {
     const response = await fetchImpl(`${registry}/${PACKAGE.replace("/", "%2f")}/latest`, {
@@ -254,13 +254,13 @@ export function createSelfUpdate({
           const g = await gitStatus({ run, root, env });
           // Nothing to fetch from without a branch and upstream; the status says why.
           const fetched = g.ok && g.upstream ? await gitFetch({ run, root, env }) : { ok: true };
-          checkError = fetched.ok ? null : `Couldn't check for a newer ADE: ${fetched.error}`;
+          checkError = fetched.ok ? null : `Couldn't check for a newer FSF: ${fetched.error}`;
         } else {
           latest = await fetchLatest();
           checkError = null;
         }
       } catch (error) {
-        checkError = `Couldn't check for a newer ADE: ${error?.message ?? error}`;
+        checkError = `Couldn't check for a newer FSF: ${error?.message ?? error}`;
       } finally {
         checkedAt = now();
         checking = null;
@@ -359,13 +359,13 @@ export function createSelfUpdate({
     try {
       await info.restart();
     } catch (error) {
-      failed(`ADE is updated, but ADE could not restart: ${error?.message ?? error}`);
+      failed(`FSF is updated, but FSF could not restart: ${error?.message ?? error}`);
     }
   }
 
   /**
    * The new base is installed. With kept Customize changes, Customize's own updater re-applies them
-   * (its agent resolves conflicts, its checks run) and its switch restarts ADE into the result,
+   * (its agent resolves conflicts, its checks run) and its switch restarts FSF into the result,
    * only once that worked. A change that can't be re-applied leaves it "needs you": the choices
    * are Customize's own routes (/api/customize/update/retry|skip|stay), and this keeps watching.
    * "Stay" puts the previous version back.
@@ -378,7 +378,7 @@ export function createSelfUpdate({
     const started = await customize.checkForUpdate();
     if (!started.started && !["already updating", "up to date"].includes(started.reason))
       return failed(
-        `ADE is updated, but your Customize changes could not be re-applied yet: ${started.reason}`,
+        `FSF is updated, but your Customize changes could not be re-applied yet: ${started.reason}`,
       );
     // Same base version for Customize (a checkout pulled without a version bump): nothing to re-apply.
     if (!started.started && started.reason === "up to date")
@@ -389,7 +389,10 @@ export function createSelfUpdate({
       const st = await customize.status();
       const u = st.update;
       if (!u) {
-        if (handedOff || (sawDone && st.switch?.status === "restarting")) return;
+        // Customize cleared its attempt because the switch is restarting FSF: say so, rather than
+        // leaving the last "reapplying" up while the launcher takes over.
+        if (handedOff || (sawDone && st.switch?.status === "restarting"))
+          return set({ state: "restarting", waitingFor: 0 });
         // "Stay on the current version": Customize forgot the attempt and will not offer it again.
         if (st.stayedOn && compareVersions(st.version, st.stayedOn) <= 0) {
           const back = putBack ? await putBack() : null;
@@ -399,7 +402,7 @@ export function createSelfUpdate({
             outcome: { stayed: previous },
           });
         }
-        // Finished with nothing to switch to (every change left out): the new base itself is what ADE restarts into.
+        // Finished with nothing to switch to (every change left out): the new base itself is what FSF restarts into.
         return launch.restart ? restartWhenIdle(launch) : set({ state: "installed" });
       }
       if (u.status === "applying") set({ state: "reapplying" });
@@ -409,9 +412,9 @@ export function createSelfUpdate({
         const sw = st.switch?.status ?? "idle";
         if (sw === "failed")
           return failed(
-            `Your changes were re-applied to the new ADE, but its build failed: ${st.switch.error ?? "unknown error"}. ADE keeps running your previous version.`,
+            `Your changes were re-applied to the new FSF, but its build failed: ${st.switch.error ?? "unknown error"}. FSF keeps running your previous version.`,
           );
-        // Once Customize's switch has been asked to restart ADE, it is the launcher's job: ask once.
+        // Once Customize's switch has been asked to restart FSF, it is the launcher's job: ask once.
         if (handedOff && !["waiting", "failed"].includes(sw))
           return set({ state: "restarting", waitingFor: 0 });
         if (sw === "pending") {
@@ -434,7 +437,7 @@ export function createSelfUpdate({
     "install",
     ...(info.kind === "npm" ? ["-g"] : []),
     `${PACKAGE}@${v}`,
-    ...(env.ADE_UPDATE_REGISTRY ? ["--registry", registry] : []),
+    ...(env.FSF_UPDATE_REGISTRY ? ["--registry", registry] : []),
   ];
 
   async function runNpmJob(info, target, previous) {
@@ -450,7 +453,7 @@ export function createSelfUpdate({
       // A half-finished install may have changed the folder: put the previous version back, and say so.
       const back = await installTo(previous);
       return failed(
-        `npm ${done.timedOut ? "timed out installing" : "could not install"} ADE ${target}.\n${tail(done.stderr || done.stdout)}\nADE ${previous} was ${back.code === 0 ? "put back" : "NOT put back: " + tail(back.stderr || back.stdout, 3)}.`,
+        `npm ${done.timedOut ? "timed out installing" : "could not install"} FSF ${target}.\n${tail(done.stderr || done.stdout)}\nFSF ${previous} was ${back.code === 0 ? "put back" : "NOT put back: " + tail(back.stderr || back.stdout, 3)}.`,
       );
     }
     const after = await readVersion(root);
@@ -461,7 +464,7 @@ export function createSelfUpdate({
     if (!probe.ok) {
       const back = await installTo(previous);
       return failed(
-        `ADE ${target} did not start${probe.output ? ` (${probe.output})` : ""}, so ADE ${previous} was ${back.code === 0 ? "put back" : "NOT put back: " + tail(back.stderr || back.stdout, 3)}.`,
+        `FSF ${target} did not start${probe.output ? ` (${probe.output})` : ""}, so FSF ${previous} was ${back.code === 0 ? "put back" : "NOT put back: " + tail(back.stderr || back.stdout, 3)}.`,
       );
     }
     await afterInstall(info, previous, async () => {
@@ -470,7 +473,7 @@ export function createSelfUpdate({
         ? { ok: true }
         : {
             ok: false,
-            error: `ADE ${previous} could not be put back: ${tail(back.stderr || back.stdout, 3)}`,
+            error: `FSF ${previous} could not be put back: ${tail(back.stderr || back.stdout, 3)}`,
           };
     });
   }
@@ -531,7 +534,7 @@ export function createSelfUpdate({
         return {
           ok: false,
           code: 409,
-          error: now.checkError ?? "ADE is already up to date.",
+          error: now.checkError ?? "FSF is already up to date.",
           status: now,
         };
       const run1 = info.kind === "checkout" ? runGitJob : runNpmJob;

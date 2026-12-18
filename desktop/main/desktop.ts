@@ -22,13 +22,14 @@ import { fetchAttention } from "./attention.ts";
 import { Discovery } from "./discovery.ts";
 import { FakeLan, type LanBrowser } from "./lan.ts";
 import { LiveViewCap } from "./live-cap.ts";
-import { LocalAde } from "./local-ade.ts";
+import { LocalFsf } from "./local-fsf.ts";
 import { CredentialStore, credentialValue, type Credential, type Encryptor } from "./pairing/credentials.ts";
 import { PAIRING_OFF, PairError } from "./pairing/errors.ts";
 import { pinVerifyProc } from "./pairing/pin.ts";
 import { PairingService } from "./pairing/service.ts";
 import { endpointOf, pinnedRequest, type ObservedCertificate } from "./pairing/tls.ts";
-import { probeAde } from "./probe.ts";
+import { probeFsf } from "./probe.ts";
+import { DESKTOP_NAME } from "../shared/product-name.ts";
 import type { SpeechService } from "./speech/service.ts";
 import { CHECK_EVERY_MS, type Updater } from "./updater.ts";
 import { requestOf, ServerUpdates } from "./server-update.ts";
@@ -47,21 +48,21 @@ export type DesktopOptions = {
   localPort: number;
   maxLive: number;
   preload: string;
-  /** The only preload server views get: it exposes window.adeDesktop.speech (see preload/speech.ts). */
+  /** The only preload server views get: it exposes window.fsfDesktop.speech (see preload/speech.ts). */
   speechPreload: string;
   speech: SpeechService;
   shellUrl: string;
-  /** Encrypts remembered device keys (safeStorage; a test double under ADE_DESKTOP_E2E=1). */
+  /** Encrypts remembered device keys (safeStorage; a test double under FSF_DESKTOP_E2E=1). */
   encryptor: Encryptor;
   platform: NodeJS.Platform;
-  /** mDNS browser for `_ade._tcp` (a fake in tests). */
+  /** mDNS browser for `_fsf._tcp` (a fake in tests). */
   lan: LanBrowser;
-  /** Tailscale peers running ADE; never rejects. */
+  /** Tailscale peers running FSF; never rejects. */
   tailscale: () => Promise<DiscoveredServer[]>;
   /** How often servers you aren't looking at are asked whether an agent needs you. */
   attentionMs: number;
   updater: Updater;
-  /** How often connected servers are asked whether a newer ADE exists (default 6 hours). */
+  /** How often connected servers are asked whether a newer FSF exists (default 6 hours). */
   serverUpdateMs?: number;
 };
 
@@ -73,11 +74,11 @@ type LiveView = {
   failed: boolean;
 };
 
-const UNREACHABLE = (display: string) => `Couldn't reach ${display}. Check ADE is running there with \`ade --remote\`.`;
+const UNREACHABLE = (display: string) => `Couldn't reach ${display}. Check FSF is running there with \`fsf --remote\`.`;
 
 export const partitionFor = (id: string) => `persist:server-${id}`;
 
-/** What the open ADE password step needs to finish: the certificate the user was shown. */
+/** What the open FSF password step needs to finish: the certificate the user was shown. */
 type OpenPrompt = {
   info: PairingPrompt;
   origin: string;
@@ -88,12 +89,12 @@ type OpenPrompt = {
   version: string | undefined;
 };
 
-const DEVICE_COOKIE = "ade_device";
+const DEVICE_COOKIE = "fsf_device";
 
 export class Desktop {
   readonly opts: DesktopOptions;
   readonly store: ServerStore;
-  readonly local: LocalAde;
+  readonly local: LocalFsf;
   readonly creds: CredentialStore;
   readonly pairing = new PairingService();
   readonly serverUpdates: ServerUpdates;
@@ -135,7 +136,7 @@ export class Desktop {
       },
     });
     this.#cap = new LiveViewCap(opts.maxLive);
-    this.local = new LocalAde({
+    this.local = new LocalFsf({
       port: opts.localPort,
       logDir: path.join(opts.userData, "logs"),
       onChange: () => this.push(),
@@ -159,7 +160,7 @@ export class Desktop {
       minWidth: 720,
       minHeight: 480,
       show: false,
-      title: "ADE Desktop",
+      title: DESKTOP_NAME,
       ...(platform === "darwin" ? { titleBarStyle: "hiddenInset" as const } : {}),
       ...(platform === "win32" ? { titleBarStyle: "hidden" as const, titleBarOverlay: true } : {}),
       webPreferences: { ...SECURE_PREFERENCES, preload: this.opts.preload },
@@ -264,8 +265,8 @@ export class Desktop {
     const loopback = this.store.list().filter((s) => s.id !== LOCAL_ID && isLoopbackHost(new URL(s.url).hostname));
     await Promise.all(
       loopback.map(async (s) => {
-        const r = await probeAde(s.url, { timeoutMs: 1200 }).catch(() => null);
-        if (r?.kind === "ade" && r.hello?.version && r.hello.version !== s.version) {
+        const r = await probeFsf(s.url, { timeoutMs: 1200 }).catch(() => null);
+        if (r?.kind === "fsf" && r.hello?.version && r.hello.version !== s.version) {
           this.store.upsert({ name: s.name, url: s.url, version: r.hello.version });
           this.push();
         }
@@ -275,8 +276,8 @@ export class Desktop {
 
   /**
    * "An agent needs you" badges. Only servers you're connected to but not looking at are
-   * asked (their own session, so ADE's sign-in cookie rides along), at most every
-   * `attentionMs`. ADE's /api/bootstrap lists sessions with a pending approval.
+   * asked (their own session, so FSF's sign-in cookie rides along), at most every
+   * `attentionMs`. FSF's /api/bootstrap lists sessions with a pending approval.
    */
   async #pollAttention(): Promise<void> {
     const targets = [...this.#connected].filter((id) => id !== this.#active);
@@ -299,7 +300,7 @@ export class Desktop {
   }
 
   /**
-   * Ask connected servers whether a newer ADE exists: on connect and every 6 hours while automatic
+   * Ask connected servers whether a newer FSF exists: on connect and every 6 hours while automatic
    * checks are on, or now (`force`). `fresh`: the server asks the npm registry now instead of
    * answering from its last check; connecting does that, so a new release shows up right away.
    */
@@ -343,7 +344,7 @@ export class Desktop {
       if (live.failed) return;
       live.painted = true;
       this.#setStatus(server.id, "online");
-      // Ask for a newer ADE only once the page loaded: never while the pin and sign-in are being set up.
+      // Ask for a newer FSF only once the page loaded: never while the pin and sign-in are being set up.
       void this.#checkServerUpdates(false, server.id, true);
     });
     wc.on("did-fail-load", (_e, code, description, _url, isMainFrame) => {
@@ -545,7 +546,7 @@ export class Desktop {
     return { ok: false, kind: "password", display, message: "" };
   }
 
-  /** The ADE password step: run the login against the certificate the user was shown. */
+  /** The FSF password step: run the login against the certificate the user was shown. */
   async pair(promptId: string, password: string, remember: boolean): Promise<PairResult> {
     const p = this.#prompt;
     if (!p || p.info.id !== promptId) return { ok: false, kind: "expired", message: "That password step is closed. Connect to the server again." };
@@ -602,8 +603,8 @@ export class Desktop {
     let announced: string | null = null;
     try {
       const { hostname, port } = endpointOf(server.url);
-      const probe = await probeAde(`http://${hostname.includes(":") ? `[${hostname}]` : hostname}:${port}`, { timeoutMs: 1500 });
-      if (probe.kind === "ade") announced = probe.hello?.fingerprint ?? null;
+      const probe = await probeFsf(`http://${hostname.includes(":") ? `[${hostname}]` : hostname}:${port}`, { timeoutMs: 1500 });
+      if (probe.kind === "fsf") announced = probe.hello?.fingerprint ?? null;
     } catch {
       /* the hint is optional */
     }
@@ -679,7 +680,7 @@ export class Desktop {
   /**
    * Forget this device. A paired server: ask it to remove this device first, if it is reachable
    * with the pinned certificate, then delete the key and the pin here. Either way the
-   * partition's cookies and site data go (ADE's sign-in link cookie lives there too).
+   * partition's cookies and site data go (FSF's sign-in link cookie lives there too).
    */
   async forget(id: string): Promise<ForgetResult> {
     const server = this.store.get(id);
@@ -742,30 +743,30 @@ export class Desktop {
           ok: false,
           kind: "local-stopped",
           display: parsed.display,
-          message: `Nothing is running on \`${this.local.state.display}\`. Start ADE on this computer first.`,
+          message: `Nothing is running on \`${this.local.state.display}\`. Start FSF on this computer first.`,
         };
       this.#ensureLocalServer();
       this.openServer(LOCAL_ID, parsed.hasToken ? parsed.loadUrl.replace(parsed.origin, this.local.origin) : undefined);
       return { ok: true, id: LOCAL_ID };
     }
-    let result = await probeAde(parsed.origin);
-    // A self-signed ADE typed as https://…: read its certificate, then ask it hello over that pin.
+    let result = await probeFsf(parsed.origin);
+    // A self-signed FSF typed as https://…: read its certificate, then ask it hello over that pin.
     if (result.kind === "unreachable" && parsed.origin.startsWith("https:") && /CERT|SELF_SIGNED|UNABLE_TO_VERIFY/i.test(result.reason))
       result = (await this.#probeSelfSigned(parsed.origin)) ?? result;
     if (result.kind === "unreachable")
       return { ok: false, kind: "unreachable", display: parsed.display, message: UNREACHABLE(parsed.display) };
-    if (result.kind === "not-ade")
+    if (result.kind === "not-fsf")
       return {
         ok: false,
-        kind: "not-ade",
+        kind: "not-fsf",
         display: parsed.display,
         message:
           result.status === 200
-            ? `${parsed.display} answered, but it isn't ADE${result.title ? ` (its page is “${result.title}”)` : ""}.`
-            : `${parsed.display} answered with HTTP ${result.status}, not ADE's page.`,
+            ? `${parsed.display} answered, but it isn't FSF${result.title ? ` (its page is “${result.title}”)` : ""}.`
+            : `${parsed.display} answered with HTTP ${result.status}, not FSF's page.`,
       };
     const hello = result.hello;
-    // An ADE that answers TLS on its port, and has a password or is already paired, is paired
+    // An FSF that answers TLS on its port, and has a password or is already paired, is paired
     // with, not signed into with a token. Everything else keeps the Phase 1 token sign-in.
     if (hello?.tls) {
       const tlsOrigin = parsed.origin.startsWith("https:") ? parsed.origin : `https://${new URL(parsed.origin).host}`;
@@ -803,12 +804,12 @@ export class Desktop {
     return !clash ? baseName : hello?.name ? `${baseName} (${parsed.display})` : parsed.display;
   }
 
-  async #probeSelfSigned(origin: string): Promise<Awaited<ReturnType<typeof probeAde>> | null> {
+  async #probeSelfSigned(origin: string): Promise<Awaited<ReturnType<typeof probeFsf>> | null> {
     try {
       const cert = await this.pairing.observe(origin);
       const res = await pinnedRequest(origin, cert, { method: "GET", path: "/api/hello" });
       const hello = res.status === 200 ? parseHello(JSON.parse(res.body)) : null;
-      return hello ? { kind: "ade", title: "", hello } : null;
+      return hello ? { kind: "fsf", title: "", hello } : null;
     } catch {
       return null;
     }
@@ -817,28 +818,28 @@ export class Desktop {
   async startLocal(useNpx: boolean): Promise<void> {
     const before = this.local.state.status;
     const st = await this.local.start({ useNpx });
-    // ADE was already answering: connect to it instead of starting a second one.
+    // FSF was already answering: connect to it instead of starting a second one.
     if (st.status === "running" && !st.owned && before !== "starting") {
       this.#ensureLocalServer();
       this.openServer(LOCAL_ID);
     }
   }
 
-  /** Stop on "This computer": whoever started ADE (local-ade.ts stopAny). */
+  /** Stop on "This computer": whoever started FSF (local-fsf.ts stopAny). */
   async stopLocal(force = false): Promise<StopLocalResult> {
     return this.local.stopAny({ force });
   }
 
-  /** "Update ADE on This computer" for an npx ADE: stop it, start `npx …@latest`, reload its view. */
+  /** "Update FSF on This computer" for an npx FSF: stop it, start `npx …@latest`, reload its view. */
   async #updateLocalNpx(force: boolean): Promise<StopLocalResult> {
     return this.serverUpdates.restartNpx(LOCAL_ID, async () => {
       const stopped = await this.local.stopAny({ force });
       if (!stopped.ok) return stopped.kind === "busy" ? { ok: false, working: stopped.working, error: stopped.message } : { ok: false, error: stopped.message };
       const st = await this.local.start({ useNpx: true });
-      if (st.status !== "running") return { ok: false, error: st.error ?? "ADE didn't start again." };
-      const found = await probeAde(this.local.origin);
+      if (st.status !== "running") return { ok: false, error: st.error ?? "FSF didn't start again." };
+      const found = await probeFsf(this.local.origin);
       if (this.#views.has(LOCAL_ID)) this.retry(LOCAL_ID);
-      return { ok: true, version: found.kind === "ade" ? (found.hello?.version ?? null) : null };
+      return { ok: true, version: found.kind === "fsf" ? (found.hello?.version ?? null) : null };
     });
   }
 
@@ -862,7 +863,7 @@ export class Desktop {
   #registerIpc() {
     const handle = (channel: string, fn: (...args: unknown[]) => unknown) =>
       ipcMain.handle(channel, (event, ...args) => {
-        if (!this.#fromShell(event)) throw new Error("Refused: not the ADE Desktop shell.");
+        if (!this.#fromShell(event)) throw new Error("Refused: not the FSF Desktop shell.");
         return fn(...args);
       });
     const on = (channel: string, fn: (...args: unknown[]) => void) =>
@@ -950,7 +951,7 @@ export class Desktop {
     });
   }
 
-  /* ---------------- test introspection (ADE_DESKTOP_E2E=1 only) ---------------- */
+  /* ---------------- test introspection (FSF_DESKTOP_E2E=1 only) ---------------- */
 
   testApi() {
     return {
@@ -964,7 +965,7 @@ export class Desktop {
           painted: live.painted,
         })),
       liveOrder: () => this.#cap.list(),
-      /** What the fake recognizer heard (ADE_DESKTOP_SPEECH_ENGINE=fake). */
+      /** What the fake recognizer heard (FSF_DESKTOP_SPEECH_ENGINE=fake). */
       speechSessions: () => this.opts.speech.fake?.sessions ?? [],
       externalOpened: () => externalOpened(),
       serversFile: () => this.store.file,
@@ -997,8 +998,8 @@ export class Desktop {
       scanDiscovery: () => this.discovery.scan(),
       pollAttention: () => this.#pollAttention(),
       checkServerUpdates: (force: boolean) => this.#checkServerUpdates(force),
-      installCalls: () => (globalThis as Record<string, unknown>)["__adeInstallCalls"] ?? 0,
-      /** Env-gated fake mDNS: announce / withdraw an ADE advertisement, or break the browser. */
+      installCalls: () => (globalThis as Record<string, unknown>)["__fsfInstallCalls"] ?? 0,
+      /** Env-gated fake mDNS: announce / withdraw an FSF advertisement, or break the browser. */
       lan: {
         up: (s: { key: string; name: string; host: string; port: number; addresses: string[] }) => this.opts.lan instanceof FakeLan && this.opts.lan.up(s),
         down: (key: string) => this.opts.lan instanceof FakeLan && this.opts.lan.down(key),

@@ -2,9 +2,9 @@
 
 ## 1. Metadata
 - **Name:** Host Editor
-- **Category:** ADE / editor
+- **Category:** FSF / editor
 - **Status:** active
-- **Source:** `src/components/ade/host-editor.css`; code surface `src/components/ade/HighlightedCodeEditor.tsx`
+- **Source:** `src/components/fsf/host-editor.css`; code surface `src/components/fsf/HighlightedCodeEditor.tsx`
 
 ## 2. Overview
 - When to use: Host file tree + CodeMirror workbench chrome (search, dirty indicator, status, error strip).
@@ -37,8 +37,8 @@
 
 ## 7. Code example
 ```tsx
-import { HighlightedCodeEditor } from "@/components/ade/HighlightedCodeEditor";
-import "@/components/ade/host-editor.css";
+import { HighlightedCodeEditor } from "@/components/fsf/HighlightedCodeEditor";
+import "@/components/fsf/host-editor.css";
 
 <div className="ed-code-workbench host-editor-code">
   <HighlightedCodeEditor path={path} value={value} onChange={setValue} onSave={save} />

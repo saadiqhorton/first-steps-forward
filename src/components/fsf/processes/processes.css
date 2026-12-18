@@ -1,0 +1,41 @@
+/* The inline process chip in a conversation: a small typewriter key, not a pill.
+ * Raised surface, a hairline edge and a 2px bottom lip; it presses down when used. */
+.process-key {
+  background: color-mix(in oklab, var(--surface) 88%, white 12%);
+  border: var(--border-width-hairline) solid var(--border);
+  border-bottom: var(--border-width-heavy) solid color-mix(in oklab, var(--foreground) 18%, var(--border));
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-process-key);
+  transition:
+    transform var(--duration-instant) var(--ease-standard),
+    box-shadow var(--duration-instant) var(--ease-standard),
+    background-color var(--duration-instant) var(--ease-standard);
+}
+
+.process-key:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-process-key-hover);
+}
+
+.process-key:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: var(--shadow-process-key-active);
+}
+
+.process-key:disabled {
+  transform: none;
+  box-shadow: var(--shadow-process-key-disabled);
+}
+
+:root[data-theme="dark"] .process-key {
+  border-bottom-color: color-mix(in oklab, var(--foreground) 26%, var(--border));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .process-key,
+  .process-key:hover:not(:disabled),
+  .process-key:active:not(:disabled) {
+    transform: none;
+    transition: none;
+  }
+}

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  type ErrorComponentProps,
   Outlet,
   createRootRouteWithContext,
   useRouter,
@@ -9,21 +10,22 @@ import {
 import { type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { AdeHosts } from "@/components/ade/AdeHosts";
-import { NotFoundPage } from "@/components/ade/NotFoundPage";
-import { Shell } from "@/components/ade/Shell";
-import { AdeProvider } from "@/lib/ade/store";
+import { NotFoundPage } from "@/components/fsf/NotFoundPage";
+import { FsfHosts } from "@/components/fsf/FsfHosts";
+import { Shell } from "@/components/fsf/Shell";
+import { FsfProvider } from "@/lib/fsf/store";
+import { PRODUCT_NAME } from "@/shared/product-name.mjs";
 import { shellInitScript, themeInitScript } from "@/lib/theme";
 
 function NotFoundComponent() {
   return <NotFoundPage />;
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex items-center justify-center bg-background px-4 py-16">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-medium text-foreground">This page didn't load</h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -54,13 +56,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "robots", content: "noindex" },
-      { name: "author", content: "ADE" },
+      { name: "author", content: PRODUCT_NAME },
+      { name: "application-name", content: PRODUCT_NAME },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
     ],
   }),
   shellComponent: RootShell,
@@ -92,14 +97,14 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AdeProvider>
-        <AdeHosts>
+      <FsfProvider>
+        <FsfHosts>
           <Shell>
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />
           </Shell>
-        </AdeHosts>
-      </AdeProvider>
+        </FsfHosts>
+      </FsfProvider>
     </QueryClientProvider>
   );
 }
