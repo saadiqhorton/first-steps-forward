@@ -32,8 +32,8 @@ test(
     export const useFsfState = (select) => select({agents:[{id:'codex',name:'Codex',short:'Codex',installed:true,signedIn:true,installMethod:'mise',version:window.testVersion || '1.0.0',updateAvailable:true,latestVersion:'1.1.0',authMethod:'Account',authNote:'Signed in',harness:{install:'npm install',update:'mise upgrade'}},{id:'claude',name:'Claude Code',short:'Claude',installed:true,signedIn:true,installMethod:'other',version:'1.0.0'}]});
     export const useFsf = () => ({setDefaultAgent:()=>{}});
     export const useActiveProject = () => ({id:'p1',name:'Project',defaultAgent:'codex'});
-    export const agentModels = async()=>{ window.modelReads=(window.modelReads||0)+1; if(window.delayPreset) await new Promise(r=>setTimeout(r,800)); return {available:true,models:[{id:'model-one',label:'Model One'}]}; }; 
-    export const optionCapabilities = async(agent)=>{ window.capReads=(window.capReads||0)+1; return {efforts:['low','high'],speeds:['fast'],permissions:agent === 'claude' ? ['manual','build','plan','auto'] : ['build','plan'],permissionLabels:agent === 'claude' ? {manual:'Manual',build:'Accept edits',plan:'Plan',auto:'Auto'} : {build:'Workspace write',plan:'Read-only'},permissionNotes:{build:'Build',plan:'Plan',manual:'Manual',auto:'Auto'}}; }; 
+    export const agentModels = async()=>{ window.modelReads=(window.modelReads||0)+1; if(window.delayPreset) await new Promise(r=>setTimeout(r,800)); return {available:true,models:[{id:'model-one',label:'Model One'}]}; };
+    export const optionCapabilities = async(agent)=>{ window.capReads=(window.capReads||0)+1; return {efforts:['low','high'],speeds:['fast'],permissions:agent === 'claude' ? ['manual','build','plan','auto'] : ['build','plan'],permissionLabels:agent === 'claude' ? {manual:'Manual',build:'Accept edits',plan:'Plan',auto:'Auto'} : {build:'Workspace write',plan:'Read-only'},permissionNotes:{build:'Build',plan:'Plan',manual:'Manual',auto:'Auto'}}; };
   `,
     );
     await writeFile(

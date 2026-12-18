@@ -30,7 +30,10 @@
     "prepublishOnly": "node scripts/refuse-root-publish.mjs",
     "desktop": "node scripts/desktop.mjs dev",
     "desktop:dist": "node scripts/desktop.mjs dist",
-    "desktop:check": "npm --prefix desktop run check"
+    "desktop:check": "npm --prefix desktop run check",
+    "test:e2e": "node scripts/run-e2e.mjs",
+    "bugbash": "node scripts/run-bugbash.mjs",
+    "test:e2e:coverage": "node scripts/e2e-coverage.mjs"
   },
   "overrides": {
     "rolldown": "~1.4.0"
@@ -56,7 +59,7 @@
     "@tanstack/react-query": "^5.101.1",
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",
-    "@tanstack/router-plugin": "1.168.23",
+    "@tanstack/router-plugin": "1.170.1",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^5.5.0",
     "class-variance-authority": "^0.7.1",
@@ -79,12 +82,16 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.109",
+    "@e2e-dev/web": "^0.17.2",
     "@eslint/js": "^9.32.0",
     "@lovable.dev/vite-tanstack-config": "^2.24.0",
     "@types/node": "^22.16.5",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.2.0",
+    "ai": "^7.1.14",
+    "e2e": "^0.26.1",
     "eslint": "^9.32.0",
     "eslint-config-prettier": "^10.1.1",
     "eslint-plugin-prettier": "^5.2.6",

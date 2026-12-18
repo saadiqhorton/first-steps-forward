@@ -2,15 +2,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   type ErrorComponentProps,
   Outlet,
-  Link,
   createRootRouteWithContext,
   useRouter,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { NotFoundPage } from "@/components/fsf/NotFoundPage";
 import { FsfHosts } from "@/components/fsf/FsfHosts";
 import { Shell } from "@/components/fsf/Shell";
 import { FsfProvider } from "@/lib/fsf/store";
@@ -18,28 +18,7 @@ import { PRODUCT_NAME } from "@/shared/product-name.mjs";
 import { shellInitScript, themeInitScript } from "@/lib/theme";
 
 function NotFoundComponent() {
-  useEffect(() => {
-    document.documentElement.setAttribute("data-shell-boot", "full");
-    return () => {
-      document.documentElement.removeAttribute("data-shell-boot");
-    };
-  }, []);
-  return (
-    <div className="fixed inset-0 z-[var(--z-veil)] flex items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="heading-display text-5xl tabular-nums text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-medium text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          This path is not a project, session, or workspace page.
-        </p>
-        <div className="mt-6">
-          <Link to="/" className="btn-amber btn-md px-4">
-            Go home
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
+  return <NotFoundPage />;
 }
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {

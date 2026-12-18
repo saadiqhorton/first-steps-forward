@@ -67,3 +67,6 @@ scratch-logs/
 *.pfx
 remote-token
 settings.local.json
+
+# e2e runner output (traces, logs, results)
+.e2e/

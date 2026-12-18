@@ -122,7 +122,10 @@ test("slop leftovers stay out of product overlays and empty states", () => {
     /font-mono text-2xs text-muted-foreground/,
   );
   assert.doesNotMatch(read("src/routes/__root.tsx"), /you're looking for/);
-  assert.match(read("src/routes/__root.tsx"), /not a project, session, or workspace page/);
+  assert.match(
+    read("src/components/fsf/NotFoundPage.tsx"),
+    /not a project, session, or workspace page/,
+  );
   const processes = read("src/routes/p.$projectId.processes.tsx");
   assert.doesNotMatch(processes, /font-mono text-\(length:--text-xs\) text-muted-foreground">FSF/);
   assert.doesNotMatch(read("src/components/fsf/CustomAcpSection.tsx"), /SquareTerminal/);

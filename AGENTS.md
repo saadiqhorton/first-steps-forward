@@ -92,6 +92,8 @@ npm run desktop:check
 npm run self-update-handoff:check
 ```
 
+`npm run test:e2e` (`scripts/run-e2e.mjs`, [e2e](https://e2e.com/docs/quickstart.md) config in `e2e.config.ts`, tests in `tests/`) is the browser suite: it builds, boots the production build on a free port with a throwaway `HOME` (`scripts/e2e-server.mjs`, never `~/.fsf` or `:3100`) and drives it. Run it when UI or routes change; it needs Node ≥22.22.3 and downloads a Chromium on first run. `npm run test:e2e:coverage` fails when a route in `src/routes` has no test opening it. `npm run bugbash` fans out `e2e explore` charters (`scripts/bugbash-charters.txt`, `e2e.bugbash.config.ts`) on Ollama Cloud; it needs `OLLAMA_API_KEY` in your shell or a gitignored `.env.e2e` (e2e only; see `.env.example`).
+
 `npm test` (`scripts/run-tests.mjs`) runs `src/**/*.test.mjs` and `scripts/**/*.test.mjs`. Each run gets a temp dir in the repo's gitignored `test-tmp/` (cut off from the repo's `.git` and `package.json`) and deletes it. Keep all FSF work, logs and scratch inside this repo; never use the system `/tmp` or `~/.cache`. While iterating, `npm test -- <changed test files>` is fine. Before claiming done, run the full set above. `npm run desktop` and `desktop:dist` (`scripts/desktop.mjs`) are for people, not checks. No lighter shortcut that can pass while the full suite fails. If you change these scripts or their selection logic, update this file in the same change.
 
 ## Design tokens (UI)

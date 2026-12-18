@@ -244,11 +244,18 @@ test(
     await form().getByRole("textbox", { name: "Command", exact: true }).fill(process.execPath);
     await form().getByRole("textbox", { name: "Argument 1", exact: true }).fill(FAKE);
     await form().getByLabel("variable name").fill("FAKE_ACP_INIT_DELAY_MS");
-    await form().getByLabel("FAKE_ACP_INIT_DELAY_MS value").fill("4000");
+    await form().getByLabel("FAKE_ACP_INIT_DELAY_MS value").fill("1000");
     await form().getByRole("button", { name: "Add harness" }).click();
     await form().getByRole("heading", { name: "Checking the handshake" }).waitFor();
     await shot(page, "validating");
-    await form().getByRole("heading", { name: "Harness saved" }).waitFor({ timeout: 20_000 });
+    try {
+      await form().getByRole("heading", { name: "Harness saved" }).waitFor({ timeout: 20_000 });
+    } catch (error) {
+      throw new Error(
+        `ACP validation did not save (state: ${await form().getAttribute("data-state")}):\n${await form().innerText()}`,
+        { cause: error },
+      );
+    }
     await shot(page, "saved");
     await form()
       .getByRole("button", { name: "Done" })

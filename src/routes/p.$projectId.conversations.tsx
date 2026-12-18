@@ -153,6 +153,7 @@ function ConversationsLayout() {
           aria-controls={LIST_PANEL}
           onClick={toggleList}
           className="panel-collapse-handle"
+          data-edge={isNarrow ? (collapsedList ? "right" : "left") : undefined}
           data-always-visible={collapsedList ? "true" : undefined}
         />
       </ResizeHandle>

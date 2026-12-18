@@ -504,10 +504,12 @@ function ShellInner({
       dialogRaw === "agents" || dialogRaw === "add-project" ? dialogRaw : undefined;
     if (!pane && !nextDialog && !obsoleteEditor) return;
 
-    // Read the URL now: `pathname` from useAppPathname lags a navigation by one
-    // effect, and replacing with it sent a link from the Processes page straight
-    // back to that page.
-    const currentPath = window.location.pathname;
+    // Read the router's current location, the same snapshot `search` came from.
+    // `pathname` from useAppPathname lags a navigation by one effect, and replacing
+    // with it sent a link from the Processes page straight back to that page.
+    // `window.location` can lag too: on a redirect (/agents) it still held the old
+    // path, and replacing with it undid the redirect.
+    const currentPath = router.state.location.pathname;
     if (pane && isRightTabVisible(currentPath, pane)) {
       if (pane === "terminal") setTerminalOpened(true);
       setRightTab(pane);

@@ -26,6 +26,7 @@ export function SkillsWorkspace({ projectId }: { projectId: string }) {
   const [filter, setFilter] = useState("all");
   const [queryText, setQueryText] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [newSkillId, setNewSkillId] = useState<string | null>(null);
   const [view, setView] = useState<SkillDrawerView>("details");
   const [openFile, setOpenFile] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
@@ -64,6 +65,7 @@ export function SkillsWorkspace({ projectId }: { projectId: string }) {
     onSuccess: async (skill) => {
       await queryClient.invalidateQueries({ queryKey: skillsQuery(projectId).queryKey });
       setSelectedId(skill.id);
+      setNewSkillId(skill.id);
       setView("edit");
       setOpenFile(null);
     },
@@ -166,9 +168,11 @@ export function SkillsWorkspace({ projectId }: { projectId: string }) {
           <SkillDrawer
             projectId={projectId}
             skill={selected}
+            isNew={selected.id === newSkillId}
             view={view}
             openFile={openFile}
             onClose={() => setSelectedId(null)}
+            onSaved={() => setNewSkillId(null)}
             onView={setView}
             onOpenFile={(path) => {
               setOpenFile(path);
@@ -176,6 +180,7 @@ export function SkillsWorkspace({ projectId }: { projectId: string }) {
             }}
             onRemoved={() => {
               setSelectedId(null);
+              setNewSkillId(null);
               setNotice("Skill removed");
             }}
             onTransferred={(moved, mode) => {

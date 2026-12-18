@@ -119,3 +119,26 @@ test("CRUD over /api/custom-acp never returns a secret and refreshes agent statu
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("saving a custom ACP harness does not wait for the agent status refresh", async () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "fsf-custom-acp-pending-status-"));
+  const store = createCustomAcpStore({
+    dataDir: dir,
+    now: () => 1,
+    handshake: async () => ({ ok: true, protocolVersion: 1, agentName: "ok" }),
+    adapters: {},
+  });
+  try {
+    const added = await call(
+      store,
+      "POST",
+      ["custom-acp"],
+      { name: "Local ACP", command: process.execPath, args: ["-e", "0"] },
+      { agentStatus: () => new Promise(() => {}) },
+    );
+    assert.equal(added.status, 201);
+    assert.equal(added.body.agent.name, "Local ACP");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -541,6 +541,14 @@
       background-color var(--duration-fast) var(--ease-standard),
       color var(--duration-fast) var(--ease-standard);
   }
+  /* On one-pane mobile layouts the seam sits at a viewport edge. Keep the
+     toggle fully inside the viewport on either side of the seam. */
+  .panel-collapse-handle[data-edge="right"] {
+    transform: translate(0, -50%);
+  }
+  .panel-collapse-handle[data-edge="left"] {
+    transform: translate(-100%, -50%);
+  }
   .panel-collapse-handle:hover,
   .panel-collapse-handle:focus-visible {
     opacity: 1;

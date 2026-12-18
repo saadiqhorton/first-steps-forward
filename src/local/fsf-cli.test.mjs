@@ -91,7 +91,9 @@ test("fsf update --check reports the newer version from the registry and writes 
   const { root } = projectInstall(dir);
   const asked = [];
   const { port } = await listen((req, res) => {
-    asked.push(req.url ?? "");
+    // Only the encoded package endpoint is part of the CLI's registry contract. A GET /
+    // can be an unrelated local probe against this ephemeral test server during the full suite.
+    if ((req.url ?? "") !== "/") asked.push(req.url ?? "");
     res.setHeader("content-type", "application/json");
     res.end(JSON.stringify({ name: "@dezignerdrugz/first-steps-forward", version: "0.2.0" }));
   });
@@ -140,7 +142,9 @@ test("fsf update asks an FSF that is already running instead of installing on it
   };
   const calls = [];
   const { port } = await listen((req, res) => {
-    calls.push(`${req.method} ${new URL(req.url ?? "/", "http://127.0.0.1").pathname}`);
+    const route = `${req.method} ${new URL(req.url ?? "/", "http://127.0.0.1").pathname}`;
+    // A root probe is unrelated to the update API; track the CLI's API requests below.
+    if (route !== "GET /") calls.push(route);
     res.setHeader("content-type", "application/json");
     if (req.method === "GET" && req.url === "/api/hello")
       return res.end(JSON.stringify({ fsf: true, name: "test", version: "0.1.31" }));

@@ -333,4 +333,3 @@ Electron would fall back to a plaintext store (`basic_text`). FSF Desktop passes
 the connect screen shows the quiet line "This computer has no keyring, so you'll be asked again
 next time." Device keys are then kept in memory only: remembering a device needs a real keyring,
 and nothing is ever written to disk in the clear.
-

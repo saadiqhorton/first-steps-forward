@@ -1,8 +1,8 @@
 # FSF Product Design Spec
 
-**Status:** Original product direction. Several open decisions in section 12 have since been settled; see the other pages in this folder for how FSF behaves today.  
-**Audience:** Product, design, and engineering  
-**Product:** FSF  
+**Status:** Original product direction. Several open decisions in section 12 have since been settled; see the other pages in this folder for how FSF behaves today.
+**Audience:** Product, design, and engineering
+**Product:** FSF
 **Positioning:** A free, open-source workspace for building and shipping software with AI coding agents
 
 ## 1. Product vision
