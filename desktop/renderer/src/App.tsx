@@ -126,7 +126,7 @@ export function App() {
     };
   }, [active?.id]);
 
-  const needsCover = Boolean(active) && Boolean(smenu || about || dialog || (tip && tip !== ""));
+  const needsCover = Boolean(active) && Boolean(smenu || about || dialog || askPrompt || (tip && tip !== ""));
   useEffect(() => {
     let cancelled = false;
     if (!needsCover) {
@@ -477,7 +477,7 @@ export function App() {
 
   return (
     <div className="shell" data-platform={st.platform}>
-      <div className="shell-content" inert={dialog ? true : undefined}>
+      <div className="shell-content" inert={dialog || askPrompt ? true : undefined}>
         <div className="tb">
           <div className="tb-start" />
           <div className="tb-mid">

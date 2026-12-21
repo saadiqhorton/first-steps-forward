@@ -131,6 +131,19 @@ test("password: ssh's prompt is answered in the app, and the page loads", async 
   }
 });
 
+test("a failed first SSH connection shows its cause on Home", async () => {
+  const l = await sshLaunch("no-node");
+  try {
+    await connectByAddress(l.shell, "me@box");
+    const failure = l.shell.locator('[data-role="ssh-error"]');
+    await expect(failure).toBeVisible({ timeout: 45_000 });
+    await expect(failure).toContainText("Node.js isn't on PATH");
+    expect(l.app.windows().some((w) => SERVER_URL.test(w.url()))).toBe(false);
+  } finally {
+    await finish(l);
+  }
+});
+
 test("Remove keeps FSF's key on this computer; Forget deletes it", async () => {
   test.skip(!hasTool("ssh-keygen"), "needs ssh-keygen on PATH");
   const l = await sshLaunch("askpass-password");

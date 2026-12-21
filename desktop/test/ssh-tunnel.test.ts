@@ -2,7 +2,10 @@
 // healthy reset, the no-retry failures, the install answer, the own-pid kill and the port choice.
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
 import type { ChildProcess } from "node:child_process";
+import os from "node:os";
+import path from "node:path";
 import { PassThrough } from "node:stream";
 import test from "node:test";
 import { NoFreeLocalPortError, LOCAL_PORT_MAX, LOCAL_PORT_MIN } from "../main/ssh/ports.ts";
@@ -276,6 +279,39 @@ test("an ordinary drop is retried, not shown as an error", async () => {
   await clock.run(1000);
   assert.equal(spawn.children.length, 2);
   tunnel.stop();
+});
+
+test("an unattended auth failure after an interactive run asks for sign-in", async () => {
+  const clock = fakeClock();
+  const spawn = fakeSpawn();
+  const dir = mkdtempSync(path.join(os.tmpdir(), "ssh-tunnel-askpass-"));
+  const statuses: TunnelStatus[] = [];
+  const tunnel = new Tunnel({
+    target: "me@box",
+    localPort: 3210,
+    remotePort: 7700,
+    bin: "/fake/ssh",
+    spawnImpl: spawn.spawnImpl,
+    auth: "interactive",
+    askpass: { helper: process.execPath, dir, handler: async () => ({ ok: true, answer: "fake-password" }) },
+    now: clock.now,
+    setTimeout: clock.setTimeout,
+    clearTimeout: clock.clearTimeout,
+    onStatus: (status) => statuses.push(status),
+  });
+  try {
+    tunnel.start();
+    await (spawn.children[0] as FakeChild).end(255, REFUSED);
+    await clock.run(1000);
+    assert.ok(spawn.argvs[1]?.includes("BatchMode=yes"), "reconnect is unattended");
+    await (spawn.children[1] as FakeChild).end(255, "me@box: Permission denied (publickey).\n");
+    assert.equal(statuses.at(-1)?.state, "error");
+    assert.equal(statuses.at(-1)?.error?.signIn, true);
+    assert.match(statuses.at(-1)?.error?.message ?? "", /Sign in needed/);
+  } finally {
+    tunnel.stop();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("the install answer writes one line, only while the question is open", async () => {

@@ -86,6 +86,7 @@ export function AddressBar({ st, compact, title, sub, openSignal, autoOpen, onCo
   const saved = st.servers.filter((s) => !s.isLocal);
   // The ssh server being connected (not yet up, not failed): its one-line progress shows here.
   const sshNow = st.servers.find((s) => s.sshStatus && ["connecting", "installing", "starting", "reconnecting"].includes(s.sshStatus.state));
+  const sshFailed = st.servers.find((s) => s.sshStatus?.state === "error" && s.sshStatus.error);
 
   // The + button: open the suggestions and focus the field, on mount (autoOpen) or when
   // + is pressed again while this screen is showing (openSignal changes).
@@ -446,6 +447,16 @@ export function AddressBar({ st, compact, title, sub, openSignal, autoOpen, onCo
           <div className="addr-msg" role="status" data-role="ssh-progress">
             <LoaderCircle className="i spin" strokeWidth={1.5} />
             {sshNow.name}: {sshProgressText(sshNow.sshStatus)}
+          </div>
+        ) : sshFailed?.sshStatus?.error ? (
+          <div className="addr-msg is-err" role="alert" data-role="ssh-error">
+            <span>
+              <Rich text={sshFailed.sshStatus.error.message} />
+              {sshFailed.sshStatus.error.detail && <span className="addr-error-detail"> {sshFailed.sshStatus.error.detail}</span>}
+            </span>
+            <button type="button" className="btn-sm btn-quiet" onClick={() => void api.retry(sshFailed.id)}>
+              {sshFailed.sshStatus.signIn ? "Sign in" : "Retry"}
+            </button>
           </div>
         ) : error ? (
           <div className="addr-msg is-err" role="alert" data-role="addr-error">

@@ -35,9 +35,11 @@ test("parseConnect: a bare name is FSF's direct address (http://<name>:3100) unl
   // Changed 2026-12-20: a bare name used to go to ssh. Now only a Host name the person has in ~/.ssh/config does.
   assert.deepEqual(parseConnect("studio-mac"), { ok: true, kind: "direct" });
   assert.deepEqual(parseConnect("studio-mac", ["other-box"]), { ok: true, kind: "direct" });
-  assert.deepEqual(parseConnect("studio-mac", ["studio-mac"]), { ok: true, kind: "ssh", endpoint: { target: "studio-mac" } });
-  assert.deepEqual(parseConnect("STUDIO-MAC", ["studio-mac"]), { ok: true, kind: "ssh", endpoint: { target: "studio-mac" } });
-  assert.deepEqual(parseConnect("studio-mac", ["Studio-Mac"]), { ok: true, kind: "ssh", endpoint: { target: "Studio-Mac" } });
+  assert.deepEqual(parseConnect("studio-mac", ["studio-mac"]), { ok: true, kind: "ssh", endpoint: { target: "studio-mac", useSshConfig: true } });
+  assert.deepEqual(parseConnect("STUDIO-MAC", ["studio-mac"]), { ok: true, kind: "ssh", endpoint: { target: "studio-mac", useSshConfig: true } });
+  assert.deepEqual(parseConnect("studio-mac", ["Studio-Mac"]), { ok: true, kind: "ssh", endpoint: { target: "Studio-Mac", useSshConfig: true } });
+  assert.deepEqual(parseConnect("me@studio-mac", ["studio-mac"]), { ok: true, kind: "ssh", endpoint: { target: "me@studio-mac", useSshConfig: true } });
+  assert.deepEqual(parseConnect("me@studio-mac:2222", ["studio-mac"]), { ok: true, kind: "ssh", endpoint: { target: "me@studio-mac", port: 2222 } });
   // A Host name that is not a valid target is refused, never sent to ssh.
   assert.equal(parseConnect("box;id", ["box;id"]).ok, false);
 });

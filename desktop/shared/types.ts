@@ -3,11 +3,12 @@
 /**
  * How a saved server is reached. `direct`: its origin is loaded as it is. `ssh`: FSF runs on
  * `target` over the system ssh and is loaded through a tunnel on `localPort` (127.0.0.1). `sshPort` is
- * the ssh port (`-p`); a saved entry without it reads as 22 (server-store.ts normalizes it on load).
+ * the explicit ssh port (`-p`); `useSshConfig` leaves port selection to OpenSSH's Host settings. A saved
+ * entry without `sshPort` reads as 22 when `useSshConfig` is absent (server-store.ts normalizes it on load).
  */
 export type ServerTransport =
   | { kind: "direct"; origin: string }
-  | { kind: "ssh"; target: string; sshPort?: number; remotePort: number; localPort: number };
+  | { kind: "ssh"; target: string; sshPort?: number; useSshConfig?: true; remotePort: number; localPort: number };
 
 export type ServerViewStatus = "loading" | "online" | "offline";
 

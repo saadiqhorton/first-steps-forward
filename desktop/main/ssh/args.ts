@@ -5,7 +5,7 @@
 import path from "node:path";
 import { isIpAddress, isLoopbackHost } from "../../shared/address.ts";
 
-export type SshEndpoint = { target: string; port?: number };
+export type SshEndpoint = { target: string; port?: number; useSshConfig?: true };
 
 export type ParseConnectResult =
   | { ok: true; kind: "ssh"; endpoint: SshEndpoint }
@@ -112,7 +112,12 @@ export function parseConnect(raw: string, aliases: readonly string[] = []): Pars
     }
     const target = validateTarget(`${user}@${host}`);
     if (!target.ok) return target;
-    return { ok: true, kind: "ssh", endpoint: port === undefined ? { target: target.target } : { target: target.target, port } };
+    const useSshConfig = port === undefined && aliases.some((alias) => alias.toLowerCase() === host.toLowerCase());
+    return {
+      ok: true,
+      kind: "ssh",
+      endpoint: { target: target.target, ...(port === undefined ? {} : { port }), ...(useSshConfig ? { useSshConfig: true as const } : {}) },
+    };
   }
 
   // No user: a bare IPv6 literal, host:port, an IP or loopback name is a direct FSF address.
@@ -125,7 +130,7 @@ export function parseConnect(raw: string, aliases: readonly string[] = []): Pars
   if (alias !== undefined) {
     const target = validateTarget(alias);
     if (!target.ok) return target;
-    return { ok: true, kind: "ssh", endpoint: { target: target.target } };
+    return { ok: true, kind: "ssh", endpoint: { target: target.target, useSshConfig: true } };
   }
   // Any other bare name is FSF's direct address (http://<name>:3100). Only a plain host name gets that far.
   if (!BARE_NAME_RE.test(host) || host.startsWith("-")) return { ok: false, error: BARE_NAME_ERROR };

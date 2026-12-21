@@ -57,6 +57,7 @@ function validTransport(value: unknown): value is ServerTransport {
       SSH_TARGET.test(target) &&
       !target.startsWith("-") &&
       (t["sshPort"] === undefined || isPort(t["sshPort"])) &&
+      (t["useSshConfig"] === undefined || t["useSshConfig"] === true) &&
       isPort(t["remotePort"]) &&
       isPort(t["localPort"])
     );
@@ -66,7 +67,7 @@ function validTransport(value: unknown): value is ServerTransport {
 
 /** The key that makes two transports the same place to reach (one saved record per key). */
 function transportKey(t: ServerTransport): string {
-  return t.kind === "direct" ? `url:${t.origin}` : `ssh:${t.target}:${sshPortOf(t)}:${t.remotePort}`;
+  return t.kind === "direct" ? `url:${t.origin}` : `ssh:${t.target}:${sshPortOf(t)}:${t.remotePort}:${t.useSshConfig ? "config" : "explicit"}`;
 }
 
 /** Keys one record is known by; a later record sharing any of them is dropped on load. */

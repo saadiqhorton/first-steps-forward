@@ -95,6 +95,23 @@ test("a box with fsf already running connects; a second connect answers hello an
   }
 });
 
+test("an SSH config target keeps OpenSSH's configured port instead of forcing port 22", { ...posix, timeout: 120_000 }, async () => {
+  const box = makeHosts("ok");
+  try {
+    const id = await box.hosts.addTarget("studio-mac", await freePort(), 22, true);
+    const transport = box.store.get(id)?.transport;
+    assert.equal(transport?.kind, "ssh");
+    assert.equal(transport?.kind === "ssh" && transport.useSshConfig, true);
+    await box.hosts.connect(id, { activate: true });
+    await until(() => box.hosts.isOnline(id), "the SSH config target to come online");
+    const args = JSON.parse(readFileSync(path.join(box.root, "ssh.log"), "utf8").trim()) as { args: string[] };
+    assert.equal(args.args.includes("-p"), false, "OpenSSH must read Port from ~/.ssh/config");
+    box.hosts.stop(id);
+  } finally {
+    box.done();
+  }
+});
+
 test("a box without fsf: the install answer yes installs FSF and connects", { ...posix, timeout: 180_000 }, async () => {
   const box = makeHosts("fsf-missing");
   try {

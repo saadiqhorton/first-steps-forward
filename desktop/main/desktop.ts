@@ -129,9 +129,11 @@ export class Desktop {
   #pins = new Map<string, string>();
   #attempts = new Map<string, number>();
   #deviceChecks = new Map<string, number>();
+  #sshAliases: readonly string[];
 
   constructor(opts: DesktopOptions) {
     this.opts = opts;
+    this.#sshAliases = sshConfigHosts();
     this.store = new ServerStore(opts.userData);
     this.ssh = new SshHosts({
       store: this.store,
@@ -267,7 +269,7 @@ export class Desktop {
       prompt: this.#prompt?.info ?? null,
       maxLive: this.opts.maxLive,
       update: this.opts.updater.state,
-      sshAliases: sshConfigHosts(),
+      sshAliases: [...this.#sshAliases],
     };
   }
 
@@ -806,8 +808,14 @@ export class Desktop {
     const server = this.store.get(id);
     if (!server || !this.win) return;
     this.#connected.add(id);
-    if (this.#views.has(id)) this.retry(id);
-    else this.#startView(server, `${loadOrigin(server)}/`);
+    const live = this.#views.get(id);
+    if (live) {
+      const origin = loadOrigin(server);
+      if (live.origin !== origin) {
+        this.#destroyView(id);
+        this.#startView(server, `${origin}/`);
+      } else this.retry(id);
+    } else this.#startView(server, `${loadOrigin(server)}/`);
     for (const evicted of this.#cap.touch(id)) if (evicted !== id) this.#destroyView(evicted);
     if (activate) this.#active = id;
     this.#applyVisibility();
@@ -829,7 +837,7 @@ export class Desktop {
   async #connectSsh(endpoint: SshEndpoint): Promise<ConnectResult> {
     let id: string;
     try {
-      id = await this.ssh.addTarget(endpoint.target, this.opts.sshRemotePort ?? FSF_PORT, endpoint.port ?? SSH_DEFAULT_PORT);
+      id = await this.ssh.addTarget(endpoint.target, this.opts.sshRemotePort ?? FSF_PORT, endpoint.port ?? SSH_DEFAULT_PORT, endpoint.useSshConfig ?? false);
     } catch (error) {
       // No free local port (every one in 3200 to 3399 is taken): say so, as the address bar shows any error.
       return { ok: false, kind: "invalid", message: error instanceof Error ? error.message : String(error) };
@@ -847,7 +855,7 @@ export class Desktop {
   }
 
   async connectAddress(text: string): Promise<ConnectResult> {
-    const connect = parseConnect(text, sshConfigHosts());
+    const connect = parseConnect(text, this.#sshAliases);
     if (!connect.ok) return { ok: false, kind: "invalid", message: connect.error };
     if (connect.kind === "ssh") return this.#connectSsh(connect.endpoint);
     const parsed = parseAddress(text, this.opts.localPort);

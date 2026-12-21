@@ -498,7 +498,7 @@ export class Tunnel {
     if (!ssh) return null;
     const detail = ssh.detail ? redact(ssh.detail) : undefined;
     // A background run that ssh refused for a credential is "Sign in needed": the same error, with Sign in.
-    if (ssh.code === "auth" && (this.opts.auth ?? "unattended") === "unattended") {
+    if (ssh.code === "auth" && s.askpass === null) {
       return { code: ssh.code, message: SIGN_IN_NEEDED, detail, signIn: true };
     }
     return { code: ssh.code, message: redact(ssh.message), detail };

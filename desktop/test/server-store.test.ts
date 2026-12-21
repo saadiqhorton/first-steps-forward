@@ -230,6 +230,23 @@ test("an ssh entry saved before sshPort existed reads as port 22; a port 2222 en
   }
 });
 
+test("an SSH config target keeps the config-port marker across reloads and dedupes separately", () => {
+  const d = dir();
+  try {
+    const store = new ServerStore(d);
+    const configured = store.upsert({ name: "studio", transport: { kind: "ssh", target: "studio", sshPort: 22, useSshConfig: true, remotePort: 3100, localPort: 3200 } });
+    const explicit = store.upsert({ name: "studio on 22", transport: ssh("studio", 3100, 3201, 22) });
+    const again = new ServerStore(d);
+    const configTransport = again.get(configured.id)?.transport;
+    assert.ok(configTransport?.kind === "ssh");
+    assert.equal(configTransport.useSshConfig, true);
+    assert.notEqual(configured.id, explicit.id, "a config-selected endpoint and explicit port 22 remain distinct");
+    assert.equal(again.list().length, 2);
+  } finally {
+    rmSync(d, { recursive: true, force: true });
+  }
+});
+
 test("invalid ssh transports are dropped on load, and upsert refuses them", () => {
   const d = dir();
   try {

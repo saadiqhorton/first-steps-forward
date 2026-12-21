@@ -140,7 +140,7 @@ export class SshHosts {
   }
 
   /** The saved ssh server for this target, FSF port and ssh port, created on first use with a free local port. */
-  async addTarget(target: string, remotePort = FSF_PORT, sshPort = SSH_DEFAULT_PORT): Promise<string> {
+  async addTarget(target: string, remotePort = FSF_PORT, sshPort = SSH_DEFAULT_PORT, useSshConfig = false): Promise<string> {
     const found = this.#opts.store
       .list()
       .find(
@@ -148,12 +148,13 @@ export class SshHosts {
           s.transport.kind === "ssh" &&
           s.transport.target === target &&
           (s.transport.sshPort ?? SSH_DEFAULT_PORT) === sshPort &&
+          Boolean(s.transport.useSshConfig) === useSshConfig &&
           s.transport.remotePort === remotePort,
       );
     if (found) return found.id;
     const choice = await this.#choosePort(null, null);
     // A new target gets a free port; the saved one is kept by connect() from then on.
-    const transport = { kind: "ssh" as const, target, sshPort, remotePort, localPort: choice.port };
+    const transport = { kind: "ssh" as const, target, sshPort, ...(useSshConfig ? { useSshConfig: true as const } : {}), remotePort, localPort: choice.port };
     return this.#opts.store.upsert({ name: target, transport }).id;
   }
 
@@ -210,7 +211,7 @@ export class SshHosts {
     entry.tunnel = new Tunnel({
       ...this.#opts.tunnel,
       target: transport.target,
-      port: transport.sshPort ?? SSH_DEFAULT_PORT,
+      ...(transport.useSshConfig ? {} : { port: transport.sshPort ?? SSH_DEFAULT_PORT }),
       localPort: choice.port,
       remotePort: transport.remotePort,
       auth,
