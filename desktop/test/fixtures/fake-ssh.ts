@@ -23,6 +23,17 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { isFreeLoopbackPort } from "../../main/ssh/tunnel.ts";
+
+/**
+ * A free-port probe for the SshHosts `isFreePort` test seam, limited to one slice of the local port range. Each
+ * test file gets its own slice: the chooser takes the lowest free port and holds none between its probe and the
+ * ssh forward's bind (seconds later, after a sign-in prompt), so two test processes on one shared range can pick
+ * the same port, and the second forward then fails to bind.
+ */
+export function sliceProbe(min: number, max: number): (port: number) => Promise<boolean> {
+  return async (port) => port >= min && port <= max && isFreeLoopbackPort(port);
+}
 
 /** ssh's own failure text, per scenario. Exit code is always 255. */
 export const FAKE_SSH_FAILURES: Record<string, string> = {
@@ -180,6 +191,11 @@ const SCRIPT = String.raw`#!/usr/bin/env node
     server.listen(Number(local), "127.0.0.1", () => {
       process.stderr.write("fake-ssh: forwarding 127.0.0.1:" + local + " -> 127.0.0.1:" + remote + "\n");
     });
+    // ssh's own answer to a forward it cannot bind (ExitOnForwardFailure=yes): its message, then exit 255.
+    server.on("error", (error) => {
+      process.stderr.write("bind [127.0.0.1]:" + local + ": " + (error.code === "EADDRINUSE" ? "Address already in use" : error.message) + "\n");
+      process.exit(255);
+    });
     const child = spawn("/bin/sh", ["-c", remoteCommand.join(" ")], {
       env: { PATH: process.env.FAKE_SSH_REMOTE_PATH || "", HOME: process.env.FAKE_SSH_REMOTE_HOME || "", LANG: "C" },
       stdio: ["pipe", "pipe", "pipe"],
@@ -197,9 +213,15 @@ const SCRIPT = String.raw`#!/usr/bin/env node
     child.stderr.pipe(process.stderr);
     child.stdin.on("error", () => {});
     process.stdin.pipe(child.stdin);
+    // net.Server has no closeAllConnections (that is http.Server's): track the sockets and destroy them.
+    const sockets = new Set();
+    server.on("connection", (socket) => {
+      sockets.add(socket);
+      socket.on("close", () => sockets.delete(socket));
+    });
     const end = () => {
       server.close();
-      server.closeAllConnections();
+      for (const socket of sockets) socket.destroy();
       process.stdin.unpipe(child.stdin);
       process.stdin.destroy();
       if (child.exitCode === null && child.signalCode === null) child.kill("SIGHUP");
@@ -236,6 +258,10 @@ const SCRIPT = String.raw`#!/usr/bin/env node
     });
     server.listen(Number(local), "127.0.0.1", () => {
       process.stdout.write("fake-ssh: forwarding 127.0.0.1:" + local + " -> 127.0.0.1:" + remote + "\n");
+    });
+    server.on("error", (error) => {
+      process.stderr.write("bind [127.0.0.1]:" + local + ": " + (error.code === "EADDRINUSE" ? "Address already in use" : error.message) + "\n");
+      process.exit(255);
     });
     if (scenario === "drop-after-ms") {
       setTimeout(() => {

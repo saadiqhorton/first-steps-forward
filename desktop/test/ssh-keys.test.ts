@@ -14,7 +14,7 @@ import { REMEMBERED_REJECTED, SshHosts } from "../main/ssh/hosts.ts";
 import { REMEMBER_REFUSED, SshSecrets } from "../main/ssh/secrets.ts";
 import { Tunnel, type TunnelStatus } from "../main/ssh/tunnel.ts";
 import { ServerStore } from "../main/server-store.ts";
-import { ASKPASS_SCENARIOS, remoteEnv, stopRemoteFsf, writeFakeSsh } from "./fixtures/fake-ssh.ts";
+import { ASKPASS_SCENARIOS, remoteEnv, sliceProbe, stopRemoteFsf, writeFakeSsh } from "./fixtures/fake-ssh.ts";
 import { fakeKeyring } from "./fixtures/keyring.ts";
 
 const HELPER = path.join(import.meta.dirname, "..", "resources", "fsf-askpass");
@@ -104,6 +104,7 @@ function hostsFor(box: Box, secrets: SshSecrets, asked: Asked[] = [], online: st
   const hosts: SshHosts = new SshHosts({
     store,
     secrets,
+    isFreePort: sliceProbe(3200, 3239),
     tunnel: { bin: box.bin, env: box.env, spawnImpl: (c, a, o) => box.spawnImpl(c, a, o) },
     askpass: { helper: HELPER, dir: box.askDir, platform: "linux" },
     onOnline: (id) => online.push(id),

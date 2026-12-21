@@ -13,7 +13,7 @@ import { railStatusOf, SshHosts, sshStatusOf } from "../main/ssh/hosts.ts";
 import { SshSecrets } from "../main/ssh/secrets.ts";
 import type { TunnelStatus } from "../main/ssh/tunnel.ts";
 import type { SshServerStatus } from "../shared/types.ts";
-import { remoteEnv, stopRemoteFsf, writeFakeSsh } from "./fixtures/fake-ssh.ts";
+import { remoteEnv, sliceProbe, stopRemoteFsf, writeFakeSsh } from "./fixtures/fake-ssh.ts";
 import { fakeKeyring } from "./fixtures/keyring.ts";
 
 const posix = { skip: process.platform === "win32" };
@@ -48,6 +48,7 @@ function makeHosts(scenario: string) {
   const hosts = new SshHosts({
     store,
     secrets: new SshSecrets(path.join(root, "ssh"), fakeKeyring(true)),
+    isFreePort: sliceProbe(3320, 3359),
     tunnel: { bin, env },
     onOnline: (id, activate) => seen.online.push({ id, activate }),
     onChange: () => (seen.changes += 1),

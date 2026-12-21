@@ -15,7 +15,7 @@ import { ServerStore } from "../main/server-store.ts";
 import { SshHosts } from "../main/ssh/hosts.ts";
 import { SshSecrets } from "../main/ssh/secrets.ts";
 import { sshForgetText, sshRemoveText, SSH_UNINSTALL_LINE } from "../renderer/src/sshRemoveText.ts";
-import { ASKPASS_SCENARIOS, remoteEnv, stopRemoteFsf, writeFakeSsh } from "./fixtures/fake-ssh.ts";
+import { ASKPASS_SCENARIOS, remoteEnv, sliceProbe, stopRemoteFsf, writeFakeSsh } from "./fixtures/fake-ssh.ts";
 import { fakeKeyring } from "./fixtures/keyring.ts";
 
 const HELPER = path.join(import.meta.dirname, "..", "resources", "fsf-askpass");
@@ -76,6 +76,7 @@ function makeBox(scenario: string) {
   const hosts = new SshHosts({
     store,
     secrets,
+    isFreePort: sliceProbe(3280, 3319),
     tunnel: {
       bin,
       env,
