@@ -4,8 +4,7 @@
 // groups hold only servers confirmed with FSF's hello; empty groups are hidden.
 import { Ellipsis, LoaderCircle, RotateCw, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { parseAddress } from "../../shared/address.ts";
-import type { DiscoveredServer, LocalState, ServerInfo, ShellState } from "../../shared/types.ts";
+import type { DiscoveredServer, LocalState, ServerInfo, ShellState, SshServerStatus } from "../../shared/types.ts";
 import { api } from "./api.ts";
 import { Dot, lastUsedLabel, localPill, Rich } from "./parts.tsx";
 import { NO_KEYRING_LINE, PasswordStep } from "./PasswordStep.tsx";
@@ -15,7 +14,11 @@ export type ConfirmRequest =
   /** Stop FSF on this computer (`then: "start"`: Restart FSF); `working`: the server said agents are. */
   | { kind: "stop-local"; id: string; working?: number; then?: "start" }
   /** Update an npx FSF on this computer by restarting it; asked only when agents are working. */
-  | { kind: "update-local"; id: string; working: number };
+  | { kind: "update-local"; id: string; working: number }
+  /** An ssh server needs FSF installed there: install it, or skip (App answers over IPC). */
+  | { kind: "ssh-install"; id: string }
+  /** Online after a password sign-in: set up key sign-in (App sends it over IPC). Declined, it is not asked again here. */
+  | { kind: "ssh-key"; id: string };
 
 type Props = {
   st: ShellState;
@@ -35,7 +38,9 @@ type Item =
   | { kind: "typed"; text: string }
   | { kind: "local" }
   | { kind: "found"; d: DiscoveredServer }
-  | { kind: "server"; v: ServerInfo };
+  | { kind: "server"; v: ServerInfo }
+  /** A Host name in ~/.ssh/config: connects over SSH. */
+  | { kind: "alias"; name: string };
 
 const versionLabel = (v: string) => (v ? ` · ${/^\d/.test(v) ? "v" : ""}${v}` : "");
 
@@ -51,6 +56,8 @@ function localAction(local: LocalState, connected: boolean): { label: string; di
 }
 
 function serverAction(v: ServerInfo): { label: string; retry: boolean } {
+  // An unattended reconnect refused for a credential: Sign in starts an interactive run (nothing retries alone).
+  if (v.sshStatus?.signIn) return { label: "Sign in", retry: true };
   if (v.status === "offline" && !v.certChanged) return { label: "Retry", retry: true };
   return { label: v.connected ? "Open" : "Connect", retry: false };
 }
@@ -77,6 +84,8 @@ export function AddressBar({ st, compact, title, sub, openSignal, autoOpen, onCo
   }
   const showOutput = local.log.length > 0 && (outputOpen ?? false);
   const saved = st.servers.filter((s) => !s.isLocal);
+  // The ssh server being connected (not yet up, not failed): its one-line progress shows here.
+  const sshNow = st.servers.find((s) => s.sshStatus && ["connecting", "installing", "starting", "reconnecting"].includes(s.sshStatus.state));
 
   // The + button: open the suggestions and focus the field, on mount (autoOpen) or when
   // + is pressed again while this screen is showing (openSignal changes).
@@ -135,24 +144,22 @@ export function AddressBar({ st, compact, title, sub, openSignal, autoOpen, onCo
     }
     const savedItems = saved.filter((v) => match(v.name, v.display)).map((v): Item => ({ kind: "server", v }));
     if (savedItems.length) g.push({ title: "Saved", items: savedItems });
+    const aliasItems = st.sshAliases.filter((n) => match(n, n)).map((name): Item => ({ kind: "alias", name }));
+    if (aliasItems.length) g.push({ title: "In ~/.ssh/config", items: aliasItems });
     const f: Item[] = [];
     if (q) f.push({ kind: "typed", text: text.trim() });
     for (const x of g) f.push(...x.items);
     return { groups: g, flat: f };
-  }, [q, text, local.display, saved, st.discovery]);
+  }, [q, text, local.display, saved, st.discovery, st.sshAliases]);
 
   async function submit(raw: string) {
     if (busy) return;
-    const parsed = parseAddress(raw, local.port);
-    if (!parsed.ok) {
-      setError(parsed.error);
-      refocus();
-      return;
-    }
+    // The main process reads the text (parseConnect: SSH for user@host and ~/.ssh/config names, else an address).
+    const typed = raw.trim();
     setOpen(false);
     setHl(-1);
     setError(null);
-    setBusy(parsed.display);
+    setBusy(typed);
     const res = await api.connectAddress(raw);
     setBusy(null);
     if (res.ok || res.kind === "password") {
@@ -186,6 +193,7 @@ export function AddressBar({ st, compact, title, sub, openSignal, autoOpen, onCo
     }
     setOpen(false);
     if (item.kind === "found") return void submit(item.d.origin);
+    if (item.kind === "alias") return void submit(item.name);
     goServer(item.v);
   }
 
@@ -306,6 +314,36 @@ export function AddressBar({ st, compact, title, sub, openSignal, autoOpen, onCo
         </div>
       );
     }
+    if (item.kind === "alias") {
+      return (
+        <div
+          key={`alias-${item.name}`}
+          className={`m-mi ${isHl ? "is-hl" : ""}`}
+          role="option"
+          aria-selected={isHl}
+          data-act="sg"
+          data-alias={item.name}
+          onClick={() => pick(item)}
+        >
+          <Dot s="stopped" />
+          <span className="grow">
+            <span className="trunc">{item.name}</span>
+            <span className="sub">SSH · ~/.ssh/config</span>
+          </span>
+          <button
+            type="button"
+            className="btn-xs btn-ghost"
+            tabIndex={-1}
+            onClick={(e) => {
+              e.stopPropagation();
+              pick(item);
+            }}
+          >
+            Connect
+          </button>
+        </div>
+      );
+    }
     const v = item.v;
     const a = serverAction(v);
     return (
@@ -403,6 +441,11 @@ export function AddressBar({ st, compact, title, sub, openSignal, autoOpen, onCo
           <div className="addr-msg" role="status">
             <LoaderCircle className="i spin" strokeWidth={1.5} />
             Connecting to {busy}…
+          </div>
+        ) : sshNow ? (
+          <div className="addr-msg" role="status" data-role="ssh-progress">
+            <LoaderCircle className="i spin" strokeWidth={1.5} />
+            {sshNow.name}: {sshProgressText(sshNow.sshStatus)}
           </div>
         ) : error ? (
           <div className="addr-msg is-err" role="alert" data-role="addr-error">
@@ -597,6 +640,16 @@ function OutputView({ id, lines }: { id: string; lines: string[] }) {
       ))}
     </pre>
   );
+}
+
+/** One line of an ssh server's progress, in FSF Desktop's words. */
+function sshProgressText(s: SshServerStatus | null): string {
+  if (!s) return "";
+  if (s.ask) return "Waiting for your sign-in";
+  if (s.state === "installing") return s.install ? "Waiting for your answer about installing FSF" : "Installing FSF…";
+  if (s.state === "starting") return "Starting FSF…";
+  if (s.state === "reconnecting") return "Connection dropped. Reconnecting…";
+  return "Connecting…";
 }
 
 function localStatusText(local: LocalState): string {

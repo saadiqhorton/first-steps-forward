@@ -13,6 +13,8 @@ import { AddressBar, menuKeys, type ConfirmRequest } from "./AddressBar.tsx";
 import { api } from "./api.ts";
 import { DESKTOP_NAME, DESKTOP_SHORT_NAME } from "../../shared/product-name.ts";
 import { ConfirmDialog, Rich, serverDot, serverStateText, Dot, type ConfirmSpec } from "./parts.tsx";
+import { SshAskDialog } from "./SshAskDialog.tsx";
+import { sshForgetText, sshRemoveText } from "./sshRemoveText.ts";
 
 const ICON = { className: "i", strokeWidth: 1.5 } as const;
 const TIP_DWELL_MS = 350;
@@ -68,6 +70,8 @@ export function App() {
   const [about, setAbout] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  /** Servers whose key sign-in offer was declined in this run of the app. */
+  const [keyDeclined, setKeyDeclined] = useState<ReadonlySet<string>>(() => new Set());
   const [tip, setTip] = useState<string | null>(null);
   const [openSignal, setOpenSignal] = useState(0);
   const [addMode, setAddMode] = useState(false);
@@ -94,6 +98,15 @@ export function App() {
 
   const active = st?.active ? (st.servers.find((s) => s.id === st.active) ?? null) : null;
   const rail = (st?.servers ?? []).filter((s) => s.onRail).sort((a, b) => a.order - b.order);
+  // An ssh server that asks whether to install FSF there opens the same confirm as the others, until answered.
+  const installId = st?.servers.find((s) => s.sshStatus?.install)?.id ?? null;
+  // A sign-in prompt blocks an ssh connection until it is answered, so it is shown before other confirms.
+  const askServer = st?.servers.find((s) => s.sshStatus?.ask) ?? null;
+  const askPrompt = askServer?.sshStatus?.ask ?? null;
+  // Online after a password sign-in with no key yet: offer key sign-in once (a decline is remembered for this run).
+  const keyOfferId = st?.servers.find((s) => s.sshStatus?.keyOffer && !keyDeclined.has(s.id))?.id ?? null;
+  const keyOffer: ConfirmRequest | null = keyOfferId ? { kind: "ssh-key", id: keyOfferId } : null;
+  const dialog: ConfirmRequest | null = askPrompt ? null : (confirm ?? (installId ? { kind: "ssh-install", id: installId } : keyOffer));
 
   /* ---- the server area: report its rect, cover it while a shell overlay is open ---- */
   useLayoutEffect(() => {
@@ -113,7 +126,7 @@ export function App() {
     };
   }, [active?.id]);
 
-  const needsCover = Boolean(active) && Boolean(smenu || about || confirm || (tip && tip !== ""));
+  const needsCover = Boolean(active) && Boolean(smenu || about || dialog || (tip && tip !== ""));
   useEffect(() => {
     let cancelled = false;
     if (!needsCover) {
@@ -174,7 +187,10 @@ export function App() {
     };
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      if (askPrompt) return void api.sshAskAnswer(askPrompt.promptId, askPrompt.kind === "hostkey" ? "no" : null);
       if (confirm) return setConfirm(null);
+      if (installId) return void api.sshAnswer(installId, false);
+      if (keyOfferId) return setKeyDeclined((d) => new Set(d).add(keyOfferId));
       if (about) {
         setAbout(false);
         document.querySelector<HTMLElement>('[data-fk="about"]')?.focus();
@@ -192,7 +208,7 @@ export function App() {
       document.removeEventListener("pointerdown", onDown, true);
       document.removeEventListener("keydown", onKey);
     };
-  }, [smenu, about, confirm]);
+  }, [smenu, about, confirm, installId, askPrompt, keyOfferId]);
 
   if (!st) return <div className="shell" />;
   const byId = (id: string) => st.servers.find((s) => s.id === id);
@@ -228,7 +244,19 @@ export function App() {
   const confirmSpec = (c: ConfirmRequest): ConfirmSpec => {
     const name = byId(c.id)?.name ?? "this server";
     switch (c.kind) {
+      case "ssh-install": {
+        const ask = byId(c.id)?.sshStatus?.install;
+        return { title: ask?.title ?? "Install FSF?", body: ask?.body ?? "", ok: "Install", danger: false };
+      }
+      case "ssh-key":
+        return {
+          title: `Set up key sign-in for ${name}?`,
+          body: `FSF Desktop makes a key on this computer: ed25519, with no passphrase, so the 0600 key file in its 0700 folder is the credential. It adds the public key to ~/.ssh/authorized_keys on ${name} over this connection, and later connects use the key instead of a password. Setup uses ssh-keygen, which FSF Desktop has not verified on Windows, so it may fail there. To revoke it, remove that line from authorized_keys on ${name} by hand. Forget deletes the key files and the saved password for this address on this computer.`,
+          ok: "Set up",
+          danger: false,
+        };
       case "forget":
+        if (byId(c.id)?.sshServer) return sshForgetText(name, byId(c.id)?.sshKeyLine ?? null);
         return byId(c.id)?.paired
           ? {
               title: `Forget this device for ${name}?`,
@@ -250,6 +278,7 @@ export function App() {
           danger: true,
         };
       case "remove-saved":
+        if (byId(c.id)?.sshServer) return sshRemoveText(name, `Remove ${name} from saved servers?`);
         return {
           title: `Remove ${name} from saved servers?`,
           body: byId(c.id)?.paired
@@ -259,6 +288,7 @@ export function App() {
           danger: true,
         };
       case "remove-rail":
+        if (byId(c.id)?.sshServer) return sshRemoveText(name, `Remove ${name} from the rail?`);
         return {
           title: `Remove ${name} from the rail?`,
           body: "This disconnects from the server. Agents on it keep running.",
@@ -315,6 +345,13 @@ export function App() {
   const runConfirm = async (c: ConfirmRequest) => {
     setConfirm(null);
     const name = byId(c.id)?.name ?? "the server";
+    if (c.kind === "ssh-install") return void api.sshAnswer(c.id, true);
+    if (c.kind === "ssh-key") {
+      // Asked once per attempt: a failure is shown as a toast, not as the offer again.
+      setKeyDeclined((d) => new Set(d).add(c.id));
+      const res = await api.sshKeySetup(c.id);
+      return setToast(res.ok ? `Key sign-in is set up for ${name}. Later connects use the key.` : res.message);
+    }
     if (c.kind === "npx") return void api.startLocal(true);
     if (c.kind === "stop-local") return void stopLocal({ force: c.working !== undefined, ...(c.then ? { then: c.then } : {}) });
     if (c.kind === "update-local") return void updateServer(c.id, true);
@@ -326,6 +363,7 @@ export function App() {
     }
     if (c.kind === "forget") {
       const res = await api.forget(c.id);
+      if (byId(c.id)?.sshServer) return setToast(`Forgot ${name} on this computer.`);
       if (!res.paired) return setToast(`Forgot this device for ${name}. Sign in with its link next time.`);
       const how = {
         removed: " It was also removed from the server.",
@@ -416,9 +454,14 @@ export function App() {
           <p className="note">
             <Rich text={active.error ?? `${active.display} isn't answering.`} />
           </p>
+          {active.sshStatus?.error?.detail && (
+            <p className="note" data-role="ssh-detail">
+              {active.sshStatus.error.detail}
+            </p>
+          )}
           <div className="row">
             <button type="button" className="btn-sm btn-quiet" onClick={() => void api.retry(active.id)}>
-              Retry now
+              {active.sshStatus?.signIn ? "Sign in" : "Retry now"}
             </button>
           </div>
         </div>
@@ -434,7 +477,7 @@ export function App() {
 
   return (
     <div className="shell" data-platform={st.platform}>
-      <div className="shell-content" inert={confirm ? true : undefined}>
+      <div className="shell-content" inert={dialog ? true : undefined}>
         <div className="tb">
           <div className="tb-start" />
           <div className="tb-mid">
@@ -610,8 +653,18 @@ export function App() {
           </div>
         )}
       </div>
-      {confirm && (
-        <ConfirmDialog spec={confirmSpec(confirm)} onCancel={() => setConfirm(null)} onOk={() => void runConfirm(confirm)} />
+      {askServer && askPrompt && <SshAskDialog key={askPrompt.promptId} name={askServer.name} ask={askPrompt} />}
+      {dialog && (
+        <ConfirmDialog
+          spec={confirmSpec(dialog)}
+          onCancel={() => {
+            // Cancel on the install question is "skip": the ssh session is waiting for that answer.
+            if (dialog.kind === "ssh-install") void api.sshAnswer(dialog.id, false);
+            if (dialog.kind === "ssh-key") setKeyDeclined((d) => new Set(d).add(dialog.id));
+            setConfirm(null);
+          }}
+          onOk={() => void runConfirm(dialog)}
+        />
       )}
     </div>
   );

@@ -47,8 +47,15 @@ export function localPill(local: LocalState): ReactNode {
   }
 }
 
+/** The ssh states that come before a connection is up (and the ones after a failure), for the dot and the tooltip. */
+const SSH_JOINING = new Set(["connecting", "installing", "starting"]);
+const SSH_DOWN = new Set(["reconnecting", "error"]);
+
 export function serverDot(v: ServerInfo): string {
   if (v.certChanged) return "failed";
+  const ssh = v.sshStatus?.state;
+  if (ssh && SSH_JOINING.has(ssh)) return "checking";
+  if (ssh && SSH_DOWN.has(ssh)) return "offline";
   if (!v.connected) return "stopped";
   if (v.status === "offline") return "offline";
   if (v.status === "loading") return "checking";
@@ -57,6 +64,9 @@ export function serverDot(v: ServerInfo): string {
 
 export function serverStateText(v: ServerInfo): string {
   if (v.certChanged) return "Certificate changed. This isn't the server you paired with.";
+  const ssh = v.sshStatus?.state;
+  if (ssh && SSH_JOINING.has(ssh)) return "Connecting…";
+  if (ssh && SSH_DOWN.has(ssh)) return "Offline";
   if (!v.connected) return "Disconnected. Select to reconnect.";
   if (v.status === "offline") return "Offline";
   if (v.status === "loading") return "Connecting…";

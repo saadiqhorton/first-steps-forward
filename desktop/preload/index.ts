@@ -24,6 +24,10 @@ const api: ShellApi = {
   forgetAndPair: (id) => ipcRenderer.invoke(CH.forgetAndPair, String(id)),
   removeFromRail: (id) => ipcRenderer.invoke(CH.removeFromRail, String(id)),
   removeSaved: (id) => ipcRenderer.invoke(CH.removeSaved, String(id)),
+  sshAnswer: (id, install) => ipcRenderer.invoke(CH.sshAnswer, String(id), install === true),
+  sshAskAnswer: (promptId, answer, remember) =>
+    ipcRenderer.invoke(CH.sshAsk, String(promptId), answer === null ? null : String(answer), remember === true),
+  sshKeySetup: (id) => ipcRenderer.invoke(CH.sshKeySetup, String(id)),
   startLocal: (useNpx) => ipcRenderer.invoke(CH.startLocal, useNpx === true),
   stopLocal: (force) => ipcRenderer.invoke(CH.stopLocal, force === true),
   setViewport: (rect) =>

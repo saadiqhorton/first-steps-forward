@@ -13,6 +13,12 @@ directories:
 files:
   - out/**/*
   - package.json
+# ssh runs the sign-in helper for each prompt, so it must be a real file, not inside app.asar (Phase 5).
+extraResources:
+  - from: resources/fsf-askpass
+    to: fsf-askpass
+  - from: resources/fsf-askpass.cmd
+    to: fsf-askpass.cmd
 asar: true
 # Native speech engine (sherpa-onnx, loaded by the speech utility process): a .node file and its
 # shared libraries can't load from inside app.asar, so the platform packages are unpacked.

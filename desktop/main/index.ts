@@ -33,7 +33,13 @@ import { applyHarnessPath } from "../../src/local/harness-path.mjs";
 import { runCommand } from "../../src/local/spawn.mjs";
 import { userDataDir } from "./user-data.ts";
 
+
 const here = import.meta.dirname;
+/** The sign-in helper for ssh's prompts: a POSIX sh script, or the Windows .cmd (unverified). */
+function askpassHelperPath(): string {
+  const name = process.platform === "win32" ? "fsf-askpass.cmd" : "fsf-askpass";
+  return app.isPackaged ? path.join(process.resourcesPath, name) : path.join(here, "../../resources", name);
+}
 const SHELL_SCHEME = "fsf-shell";
 const SHELL_ORIGIN = `${SHELL_SCHEME}://app`;
 const RENDERER_DIR = path.join(here, "../renderer");
@@ -79,6 +85,8 @@ app.setPath("userData", userDataDir(app.getPath("appData"), process.env));
 // Tests and side-by-side runs: a separate local FSF port.
 const LOCAL_PORT = intEnv("FSF_DESKTOP_LOCAL_PORT", FSF_PORT, 1, 65535);
 const MAX_LIVE = intEnv("FSF_DESKTOP_MAX_LIVE", 4, 1, 32);
+// Tests: the FSF port on an ssh server (default 3100). The e2e puts its fake remote FSF on another port.
+const SSH_REMOTE_PORT = intEnv("FSF_DESKTOP_SSH_REMOTE_PORT", FSF_PORT, 1, 65535);
 
 // Linux: Hyprland and other window managers aren't on Chromium's list of desktops with a
 // keyring, so it would fall back to a plaintext store. Ask for libsecret explicitly,
@@ -272,6 +280,7 @@ app.whenReady().then(async () => {
       : ATTENTION_MS,
     userData: app.getPath("userData"),
     localPort: LOCAL_PORT,
+    sshRemotePort: SSH_REMOTE_PORT,
     maxLive: MAX_LIVE,
     preload: path.join(here, "../preload/index.cjs"),
     speechPreload: path.join(here, "../preload/speech.cjs"),
@@ -279,6 +288,7 @@ app.whenReady().then(async () => {
     shellUrl,
     encryptor,
     platform: process.platform,
+    sshAskpassHelper: askpassHelperPath(),
   });
   desktop.createWindow();
   void updater.start();

@@ -12,8 +12,8 @@ import {
 import { networkInterfaces } from "node:os";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
-import { displayOf, isLoopbackHost, parseAddress, sameOrigin, type ParsedAddress } from "../shared/address.ts";
-import { CH, isAddressText, isBoolean, isUpdateChoice, isPassword, isPromptId, isRect, isRgbColor, isServerId } from "../shared/ipc.ts";
+import { displayOf, FSF_PORT, isLoopbackHost, parseAddress, sameOrigin, type ParsedAddress } from "../shared/address.ts";
+import { CH, isAddressText, isBoolean, isSignInAnswer, isUpdateChoice, isPassword, isPromptId, isRect, isRgbColor, isServerId } from "../shared/ipc.ts";
 import { shortFingerprint } from "./pairing/fingerprint.ts";
 import { dedupeDiscovered, monogramOf, parseHello } from "../shared/discovery.ts";
 import type { ConnectResult, DiscoveredServer, ForgetResult, PairResult, PairingPrompt, Rect, ServerInfo, ServerViewStatus, ShellState, StopLocalResult } from "../shared/types.ts";
@@ -41,11 +41,17 @@ import {
   hardenSession,
   hardenShellContents,
 } from "./security.ts";
-import { LOCAL_ID, ServerStore, type SavedServer } from "./server-store.ts";
+import { directLoopbackServers, LOCAL_ID, ServerStore, loadOrigin, serverForPairing, type SavedServer } from "./server-store.ts";
+import { parseConnect, SSH_DEFAULT_PORT, sshDisplay, type SshEndpoint } from "./ssh/args.ts";
+import { sshConfigHosts } from "./ssh/config.ts";
+import { railStatusOf, SshHosts } from "./ssh/hosts.ts";
+import { SshSecrets } from "./ssh/secrets.ts";
 
 export type DesktopOptions = {
   userData: string;
   localPort: number;
+  /** The FSF port on an ssh server (3100 unless a test sets FSF_DESKTOP_SSH_REMOTE_PORT). */
+  sshRemotePort?: number;
   maxLive: number;
   preload: string;
   /** The only preload server views get: it exposes window.fsfDesktop.speech (see preload/speech.ts). */
@@ -64,6 +70,8 @@ export type DesktopOptions = {
   updater: Updater;
   /** How often connected servers are asked whether a newer FSF exists (default 6 hours). */
   serverUpdateMs?: number;
+  /** The sign-in helper ssh runs for an interactive run's prompts (resources/fsf-askpass or .cmd). */
+  sshAskpassHelper?: string;
 };
 
 type LiveView = {
@@ -94,6 +102,8 @@ const DEVICE_COOKIE = "fsf_device";
 export class Desktop {
   readonly opts: DesktopOptions;
   readonly store: ServerStore;
+  /** SSH servers: one tunnel each, and their connection status (ssh/hosts.ts). */
+  readonly ssh: SshHosts;
   readonly local: LocalFsf;
   readonly creds: CredentialStore;
   readonly pairing = new PairingService();
@@ -123,6 +133,15 @@ export class Desktop {
   constructor(opts: DesktopOptions) {
     this.opts = opts;
     this.store = new ServerStore(opts.userData);
+    this.ssh = new SshHosts({
+      store: this.store,
+      secrets: new SshSecrets(path.join(opts.userData, "ssh"), opts.encryptor),
+      onOnline: (id, activate) => this.#sshOnline(id, activate),
+      onChange: (id) => this.#onSshChange(id),
+      ...(opts.sshAskpassHelper
+        ? { askpass: { helper: opts.sshAskpassHelper, dir: path.join(opts.userData, "ssh", "askpass"), platform: opts.platform } }
+        : {}),
+    });
     this.creds = new CredentialStore(opts.userData, opts.encryptor);
     this.creds.retainOnly(this.store.list().map((s) => s.id));
     this.serverUpdates = new ServerUpdates({
@@ -132,7 +151,7 @@ export class Desktop {
         const server = this.store.get(id);
         if (!server) return Promise.reject(new Error("Unknown server."));
         const ses = session.fromPartition(partitionFor(id));
-        return requestOf((input, init2) => ses.fetch(String(input), init2), server.url)(path, init);
+        return requestOf((input, init2) => ses.fetch(String(input), init2), loadOrigin(server))(path, init);
       },
     });
     this.#cap = new LiveViewCap(opts.maxLive);
@@ -170,6 +189,8 @@ export class Desktop {
     win.once("ready-to-show", () => win.show());
     win.on("closed", () => {
       for (const id of [...this.#views.keys()]) this.#destroyView(id);
+      // Quit stops only the ssh processes this app started; the remote FSF keeps running.
+      this.ssh.stopAll();
       this.win = null;
       if (this.#localTimer) clearInterval(this.#localTimer);
       if (this.#attentionTimer) clearInterval(this.#attentionTimer);
@@ -190,6 +211,9 @@ export class Desktop {
     this.#attentionTimer = setInterval(() => void this.#pollAttention(), this.opts.attentionMs);
     this.#serverUpdateTimer = setInterval(() => void this.#checkServerUpdates(false), this.opts.serverUpdateMs ?? CHECK_EVERY_MS);
     this.#syncDiscovery();
+    // Saved ssh servers on the rail reconnect now, without taking the view. The connect answers hello first,
+    // so a server that is already running is not started again.
+    for (const s of this.store.rail()) if (s.transport.kind === "ssh") void this.ssh.connect(s.id, { activate: false });
     return win;
   }
 
@@ -198,25 +222,36 @@ export class Desktop {
   #serverInfo(s: SavedServer): ServerInfo {
     const st = this.#status.get(s.id);
     const live = this.#views.has(s.id);
+    // An ssh server with no tunnel is simply not connected yet: `offline` here means "no connection", not an error.
+    const ssh = s.transport.kind === "ssh" ? (this.ssh.statusOf(s.id) ?? { state: "offline" as const }) : null;
+    const shown = railStatusOf(ssh, { status: st?.status ?? (live ? "loading" : "online"), error: st?.error ?? null });
     return {
       id: s.id,
       name: s.id === LOCAL_ID ? "This computer" : s.name,
-      url: s.url,
-      display: s.id === LOCAL_ID ? this.local.state.display : displayOf(s.url),
+      url: loadOrigin(s),
+      display:
+        s.id === LOCAL_ID
+          ? this.local.state.display
+          : s.transport.kind === "ssh"
+            ? sshDisplay(s.transport.target, s.transport.sshPort ?? SSH_DEFAULT_PORT)
+            : displayOf(loadOrigin(s)),
       lastUsed: s.lastUsed,
       onRail: s.onRail,
       order: s.order,
       isLocal: s.id === LOCAL_ID,
       connected: this.#connected.has(s.id),
-      monogram: monogramOf(s.id === LOCAL_ID ? "" : s.name, s.url),
+      monogram: monogramOf(s.id === LOCAL_ID ? "" : s.name, loadOrigin(s)),
       attention: this.#connected.has(s.id) && s.id !== this.#active ? (this.#attention.get(s.id) ?? 0) : 0,
       live,
-      status: st?.status ?? (live ? "loading" : "online"),
-      error: st?.error ?? null,
+      status: shown.status,
+      error: shown.error,
       paired: this.creds.has(s.id),
       remembered: this.creds.isRemembered(s.id),
       certChanged: this.#certChanged.has(s.id),
       update: this.serverUpdates.info(s.id),
+      sshStatus: ssh,
+      ...(s.transport.kind === "ssh" ? { sshServer: true } : {}),
+      ...(s.transport.kind === "ssh" && this.ssh.keyLineOf(s.id) ? { sshKeyLine: this.ssh.keyLineOf(s.id) ?? "" } : {}),
     };
   }
 
@@ -232,12 +267,13 @@ export class Desktop {
       prompt: this.#prompt?.info ?? null,
       maxLive: this.opts.maxLive,
       update: this.opts.updater.state,
+      sshAliases: sshConfigHosts(),
     };
   }
 
   /** Found servers that aren't saved, this computer or already listed under another group. */
   #discovered(): { network: DiscoveredServer[]; tailscale: DiscoveredServer[] } {
-    const saved = this.store.list().map((s) => ({ origin: s.url, name: s.id === LOCAL_ID ? "" : s.name, version: s.version }));
+    const saved = this.store.list().map((s) => ({ origin: loadOrigin(s), name: s.id === LOCAL_ID ? "" : s.name, version: s.version }));
     return dedupeDiscovered({ saved, network: this.discovery.network, tailscale: this.discovery.tailscale }, (o) => this.#isThisComputer(o));
   }
 
@@ -262,12 +298,13 @@ export class Desktop {
 
   /** Saved servers on this computer's loopback (other local ports): learn their name and version. */
   async #refreshLoopbackServers(): Promise<void> {
-    const loopback = this.store.list().filter((s) => s.id !== LOCAL_ID && isLoopbackHost(new URL(s.url).hostname));
+    // Direct servers only (server-store.ts): an ssh server's loopback origin is its tunnel, never saved as a server.
+    const loopback = directLoopbackServers(this.store.list());
     await Promise.all(
       loopback.map(async (s) => {
-        const r = await probeFsf(s.url, { timeoutMs: 1200 }).catch(() => null);
+        const r = await probeFsf(loadOrigin(s), { timeoutMs: 1200 }).catch(() => null);
         if (r?.kind === "fsf" && r.hello?.version && r.hello.version !== s.version) {
-          this.store.upsert({ name: s.name, url: s.url, version: r.hello.version });
+          this.store.upsert({ name: s.name, transport: s.transport, version: r.hello.version });
           this.push();
         }
       }),
@@ -288,7 +325,7 @@ export class Desktop {
       targets.map(async (id) => {
         const server = this.store.get(id);
         if (!server) return;
-        const count = await fetchAttention(server.url, (input, init) => session.fromPartition(partitionFor(id)).fetch(String(input), init));
+        const count = await fetchAttention(loadOrigin(server),(input, init) => session.fromPartition(partitionFor(id)).fetch(String(input), init));
         if (!this.#connected.has(id) || id === this.#active) return;
         if ((this.#attention.get(id) ?? 0) !== count) {
           this.#attention.set(id, count);
@@ -326,14 +363,14 @@ export class Desktop {
   #createView(server: SavedServer, loadUrl: string): LiveView {
     if (!this.win) throw new Error("no window");
     const partition = partitionFor(server.id);
-    hardenSession(session.fromPartition(partition), SERVER_PERMISSIONS, { origin: () => this.store.get(server.id)?.url });
+    hardenSession(session.fromPartition(partition), SERVER_PERMISSIONS, { origin: () => this.#originOf(server.id) });
     const view = new WebContentsView({
       webPreferences: { ...SECURE_PREFERENCES, partition, backgroundThrottling: true, preload: this.opts.speechPreload },
     });
-    const live: LiveView = { view, origin: server.url, painted: false, failed: false };
+    const live: LiveView = { view, origin: loadOrigin(server), painted: false, failed: false };
     const wc = view.webContents;
-    hardenServerContents(wc, server.url);
-    this.opts.speech.attach(wc, server.url);
+    hardenServerContents(wc, loadOrigin(server));
+    this.opts.speech.attach(wc, loadOrigin(server));
     wc.on("did-start-navigation", (event) => {
       if (event.isMainFrame && !event.isSameDocument) live.failed = false;
     });
@@ -460,7 +497,7 @@ export class Desktop {
    */
   async #installAuth(id: string, cred: Credential): Promise<void> {
     const ses = session.fromPartition(partitionFor(id));
-    hardenSession(ses, SERVER_PERMISSIONS, { origin: () => this.store.get(id)?.url });
+    hardenSession(ses, SERVER_PERMISSIONS, { origin: () => this.#originOf(id) });
     const { hostname } = endpointOf(cred.url);
     this.#pins.set(id, cred.fingerprint);
     ses.setCertificateVerifyProc(pinVerifyProc(hostname, () => this.#pins.get(id) ?? null));
@@ -520,7 +557,7 @@ export class Desktop {
     this.#leave(id);
     this.#active = null;
     this.#applyVisibility();
-    await this.#openPrompt({ serverId: id, name: server.name, origin: server.url, announced: null, version: server.version, reason: "revoked" });
+    await this.#openPrompt({ serverId: id, name: server.name, origin: loadOrigin(server), announced: null, version: server.version, reason: "revoked" });
   }
 
   /** Read the certificate the server presents and open the password step with its fingerprint. */
@@ -570,15 +607,9 @@ export class Desktop {
     }
   }
 
+  /** The direct server this pairing is saved under. An ssh server is never rewritten as direct (server-store.ts). */
   #serverForPairing(p: OpenPrompt): SavedServer {
-    const existing = (p.info.serverId && this.store.get(p.info.serverId)) || this.store.findByUrl(p.origin);
-    if (existing) {
-      this.store.setUrl(existing.id, p.origin);
-      const saved = this.store.upsert({ name: existing.name, url: p.origin, id: existing.id, ...(p.version ? { version: p.version } : {}) });
-      this.store.markPaired(saved.id);
-      return saved;
-    }
-    const saved = this.store.upsert({ name: p.name, url: p.origin, ...(p.version ? { version: p.version } : {}) });
+    const saved = serverForPairing(this.store, { serverId: p.info.serverId, name: p.name, origin: p.origin, ...(p.version ? { version: p.version } : {}) });
     this.store.markPaired(saved.id);
     return saved;
   }
@@ -602,13 +633,13 @@ export class Desktop {
     this.push();
     let announced: string | null = null;
     try {
-      const { hostname, port } = endpointOf(server.url);
+      const { hostname, port } = endpointOf(loadOrigin(server));
       const probe = await probeFsf(`http://${hostname.includes(":") ? `[${hostname}]` : hostname}:${port}`, { timeoutMs: 1500 });
       if (probe.kind === "fsf") announced = probe.hello?.fingerprint ?? null;
     } catch {
       /* the hint is optional */
     }
-    return this.#openPrompt({ serverId: id, name: server.name, origin: server.url, announced, version: server.version, reason: "repair" });
+    return this.#openPrompt({ serverId: id, name: server.name, origin: loadOrigin(server), announced, version: server.version, reason: "repair" });
   }
 
   /* ---------------- actions ---------------- */
@@ -617,19 +648,29 @@ export class Desktop {
     if (id === LOCAL_ID) this.#ensureLocalServer();
     const server = this.store.get(id);
     if (!server) return;
+    // An ssh server shows once its tunnel answers. Until then the stage says what is happening (or the error).
+    if (server.transport.kind === "ssh" && !this.ssh.isOnline(id)) {
+      this.#prompt = null;
+      this.#active = id;
+      this.#applyVisibility();
+      // The person asked for this server (Sign in, Retry, or opening it): an interactive run.
+      void this.ssh.connect(id, { activate: true, interactive: true });
+      this.push();
+      return;
+    }
     // Paired before, but this run holds no key (not remembered, or the keyring was unavailable): ask again.
     if (server.viaPairing && !this.creds.has(id)) {
       this.#active = null;
       this.#applyVisibility();
       this.push();
-      void this.#openPrompt({ serverId: id, name: server.name, origin: server.url, announced: null, version: server.version, reason: "first" });
+      void this.#openPrompt({ serverId: id, name: server.name, origin: loadOrigin(server), announced: null, version: server.version, reason: "first" });
       return;
     }
     this.store.touch(id);
     this.#connected.add(id);
     this.#prompt = null;
     const live = this.#views.get(id);
-    if (!live) this.#startView(server, loadUrl ?? `${server.url}/`);
+    if (!live) this.#startView(server, loadUrl ?? `${loadOrigin(server)}/`);
     else if (loadUrl) void live.view.webContents.loadURL(loadUrl).catch(() => undefined);
     for (const evicted of this.#cap.touch(id)) if (evicted !== id) this.#destroyView(evicted);
     this.#active = id;
@@ -644,6 +685,7 @@ export class Desktop {
   }
 
   #leave(id: string) {
+    this.ssh.stop(id);
     this.#connected.delete(id);
     this.serverUpdates.forget(id);
     this.#status.delete(id);
@@ -661,7 +703,9 @@ export class Desktop {
     this.push();
   }
 
-  removeFromRail(id: string): void {
+  async removeFromRail(id: string): Promise<void> {
+    // An ssh server is removed, not kept on the rail: its entry, tunnel and port go. Its key and password stay.
+    if (this.store.get(id)?.transport.kind === "ssh") return this.#dropSsh(id, false);
     this.#leave(id);
     this.store.setOnRail(id, false);
     this.#applyVisibility();
@@ -669,10 +713,21 @@ export class Desktop {
   }
 
   async removeSaved(id: string): Promise<void> {
+    // An ssh server goes the same way as Remove from rail: its key and password stay (Phase 7).
+    if (this.store.get(id)?.transport.kind === "ssh") return this.#dropSsh(id, false);
     this.#leave(id);
     this.store.remove(id);
     this.#dropPairing(id);
     await session.fromPartition(partitionFor(id)).clearStorageData().catch(() => undefined);
+    this.#applyVisibility();
+    this.push();
+  }
+
+  /** Remove from rail or Forget for an ssh server (Phase 7): the tunnel stops, the entry and its port go, the web session is cleared. */
+  async #dropSsh(id: string, forget: boolean): Promise<void> {
+    this.#leave(id);
+    this.#dropPairing(id);
+    await this.ssh.remove(id, { forget, clearPartition: () => this.#clearPartition(id) });
     this.#applyVisibility();
     this.push();
   }
@@ -685,6 +740,11 @@ export class Desktop {
   async forget(id: string): Promise<ForgetResult> {
     const server = this.store.get(id);
     if (!server) return { paired: false, server: "n/a" };
+    // An ssh server: its connection and entry go, with the remembered password and FSF's key files for its address. The remote box is never contacted.
+    if (server.transport.kind === "ssh") {
+      await this.#dropSsh(id, true);
+      return { paired: false, server: "n/a" };
+    }
     const cred = this.creds.get(id);
     let remote: ForgetResult["server"] = "n/a";
     if (cred) remote = await this.pairing.removeDevice(cred);
@@ -721,6 +781,9 @@ export class Desktop {
   }
 
   retry(id: string): void {
+    const server = this.store.get(id);
+    // An ssh server that is not up starts its connection again (openServer does that).
+    if (server?.transport.kind === "ssh" && !this.ssh.isOnline(id)) return this.openServer(id);
     const live = this.#views.get(id);
     if (!live) return this.openServer(id);
     live.painted = false;
@@ -729,10 +792,64 @@ export class Desktop {
   }
 
   #ensureLocalServer(): SavedServer {
-    return this.store.upsert({ id: LOCAL_ID, name: "This computer", url: this.local.origin });
+    return this.store.upsert({ id: LOCAL_ID, name: "This computer", transport: { kind: "direct", origin: this.local.origin } });
+  }
+
+  /** The origin a saved server loads from, or undefined once it is no longer saved. */
+  #originOf(id: string): string | undefined {
+    const server = this.store.get(id);
+    return server && loadOrigin(server);
+  }
+
+  /** The tunnel answers hello: the server loads through it. An existing view is reloaded, not replaced. */
+  #sshOnline(id: string, activate: boolean): void {
+    const server = this.store.get(id);
+    if (!server || !this.win) return;
+    this.#connected.add(id);
+    if (this.#views.has(id)) this.retry(id);
+    else this.#startView(server, `${loadOrigin(server)}/`);
+    for (const evicted of this.#cap.touch(id)) if (evicted !== id) this.#destroyView(evicted);
+    if (activate) this.#active = id;
+    this.#applyVisibility();
+    this.push();
+  }
+
+  /** A tunnel's status changed. A view its tunnel no longer reaches is hidden; the rail is told either way. */
+  #onSshChange(id: string): void {
+    const ssh = this.ssh.statusOf(id);
+    if (ssh && (ssh.state === "reconnecting" || ssh.state === "error") && this.#views.has(id)) {
+      const shown = railStatusOf(ssh, { status: "online", error: null });
+      this.#setStatus(id, shown.status, shown.error);
+      return;
+    }
+    this.push();
+  }
+
+  /** An address typed as `user@host` or a bare name: a saved ssh server, connected in the background. */
+  async #connectSsh(endpoint: SshEndpoint): Promise<ConnectResult> {
+    let id: string;
+    try {
+      id = await this.ssh.addTarget(endpoint.target, this.opts.sshRemotePort ?? FSF_PORT, endpoint.port ?? SSH_DEFAULT_PORT);
+    } catch (error) {
+      // No free local port (every one in 3200 to 3399 is taken): say so, as the address bar shows any error.
+      return { ok: false, kind: "invalid", message: error instanceof Error ? error.message : String(error) };
+    }
+    this.store.touch(id);
+    // Already up: show it. Otherwise the address bar shows the progress, and the server opens when it answers.
+    if (this.ssh.isOnline(id)) {
+      this.openServer(id);
+      return { ok: true, id };
+    }
+    this.#prompt = null;
+    void this.ssh.connect(id, { activate: true, interactive: true });
+    this.push();
+    return { ok: true, id };
   }
 
   async connectAddress(text: string): Promise<ConnectResult> {
+    const connect = parseConnect(text, sshConfigHosts());
+    if (!connect.ok) return { ok: false, kind: "invalid", message: connect.error };
+    if (connect.kind === "ssh") return this.#connectSsh(connect.endpoint);
     const parsed = parseAddress(text, this.opts.localPort);
     if (!parsed.ok) return { ok: false, kind: "invalid", message: parsed.error };
     const url = new URL(parsed.origin);
@@ -790,7 +907,7 @@ export class Desktop {
     // Two servers on one host (different ports) get the port in their name.
     const server = this.store.upsert({
       name: this.#nameFor(hello, parsed, parsed.origin),
-      url: parsed.origin,
+      transport: { kind: "direct", origin: parsed.origin },
       ...(hello?.version ? { version: hello.version } : {}),
     });
     const needsLoad = parsed.loadUrl !== `${parsed.origin}/`;
@@ -800,7 +917,7 @@ export class Desktop {
 
   #nameFor(hello: Hello | null, parsed: ParsedAddress, origin: string): string {
     const baseName = hello?.name || parsed.name;
-    const clash = this.store.list().some((s) => s.name === baseName && s.url !== origin);
+    const clash = this.store.list().some((s) => s.name === baseName && loadOrigin(s) !== origin);
     return !clash ? baseName : hello?.name ? `${baseName} (${parsed.display})` : parsed.display;
   }
 
@@ -895,6 +1012,15 @@ export class Desktop {
     handle(CH.forgetAndPair, withId((id) => this.forgetAndPair(id)));
     handle(CH.removeFromRail, withId((id) => this.removeFromRail(id)));
     handle(CH.removeSaved, withId((id) => this.removeSaved(id)));
+    handle(CH.sshAnswer, (id, install) => {
+      if (!isServerId(id) || !isBoolean(install)) throw new Error("Invalid request.");
+      return this.ssh.answer(id, install);
+    });
+    handle(CH.sshAsk, (promptId, answer, remember) => {
+      if (!isPromptId(promptId) || !isSignInAnswer(answer) || !isBoolean(remember)) throw new Error("Invalid sign-in answer.");
+      return this.ssh.answerAsk(promptId, answer, remember);
+    });
+    handle(CH.sshKeySetup, withId((id) => this.ssh.setUpKey(id)));
     handle(CH.startLocal, (useNpx) => {
       if (!isBoolean(useNpx)) throw new Error("Invalid flag.");
       return this.startLocal(useNpx);
@@ -1009,6 +1135,7 @@ export class Desktop {
       },
       /** Back to a clean slate: no views, no saved servers, Home. */
       reset: async () => {
+        this.ssh.stopAll();
         await this.local.stop();
         for (const id of [...this.#views.keys()]) this.#destroyView(id);
         this.#connected.clear();
