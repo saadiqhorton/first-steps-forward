@@ -14,7 +14,6 @@ test("agent messages and Markdown documents render GitHub-flavored Markdown", as
   // A private cache: the shared node_modules/.vite is also used by running dev servers, and
   // waiting on their dependency optimizer hung this test for 18 minutes in full runs.
   const cacheDir = await mkdtemp(path.join(os.tmpdir(), "fsf-markdown-vite-"));
-  t.after(() => rm(cacheDir, { recursive: true, force: true }));
   const server = await createServer({
     configFile: false,
     cacheDir,
@@ -24,7 +23,12 @@ test("agent messages and Markdown documents render GitHub-flavored Markdown", as
     server: { middlewareMode: true, hmr: false },
     appType: "custom",
   });
-  t.after(() => server.close());
+  // One hook: the server must close before its cache folder is removed, or rm fails with ENOTEMPTY,
+  // the close never runs, and the test hangs.
+  t.after(async () => {
+    await server.close();
+    await rm(cacheDir, { recursive: true, force: true });
+  });
   const { SessionMessage } = await server.ssrLoadModule("/src/components/fsf/SessionMessage.tsx");
   const { MarkdownDocument } = await server.ssrLoadModule(
     "/src/components/fsf/files/MarkdownDocument.tsx",
