@@ -88,6 +88,9 @@ class FakeChild extends EventEmitter {
     this.exitCode = code;
     this.signalCode = signal;
     this.emit("exit", code, signal);
+    this.stdout.end();
+    this.stderr.end();
+    this.emit("close", code, signal);
   }
 }
 
@@ -251,6 +254,21 @@ for (const [name, stderr, code] of [
     tunnel.stop();
   });
 }
+
+test("a final failure marker arriving after exit is read before the session is classified", async () => {
+  const clock = fakeClock();
+  const spawn = fakeSpawn();
+  const { tunnel, statuses } = tunnelWith(clock, spawn);
+  tunnel.start();
+  const child = spawn.children[0] as FakeChild;
+  child.emit("exit", 1, null);
+  child.say("FSF-FAIL no-node");
+  await tick();
+  await clock.run(250);
+  assert.equal(statuses.at(-1)?.state, "error");
+  assert.equal(statuses.at(-1)?.error?.code, "no-node");
+  tunnel.stop();
+});
 
 test("no node stops with an error, and the script's FSF-FAIL line is the cause", async () => {
   const clock = fakeClock();
