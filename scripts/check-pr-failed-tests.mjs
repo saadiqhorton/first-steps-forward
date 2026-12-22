@@ -51,7 +51,10 @@ function decodeXml(text) {
 
 /** Strip CI timestamps / job prefixes so node --test lines match. */
 function stripLogPrefix(line) {
-  return line.replace(/\u001b\[[0-9;]*[A-Za-z]/g, "").replace(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z\s+/, "");
+  return line
+    .replace(/\u001b\[[0-9;]*[A-Za-z]/g, "")
+    .replace(/^[^\t]*\t[^\t]*\t/, "")
+    .replace(/^\uFEFF?\d{4}-\d{2}-\d{2}T[\d:.]+Z\s+/, "");
 }
 
 /**
@@ -233,6 +236,13 @@ export function maxAttemptToInspect(run, { currentRunId = null, currentRunAttemp
   if (!isCurrent) return latest;
   const currentAttempt = Number(currentRunAttempt) || latest;
   return Math.max(0, Math.min(latest, currentAttempt) - 1);
+}
+
+/** A workflow can fail at its historical gate while the actual test job passed. */
+export function fullSuiteConclusion(jobs) {
+  if (!Array.isArray(jobs)) return null;
+  const fullSuite = jobs.find((job) => job?.name === "Full suite");
+  return typeof fullSuite?.conclusion === "string" ? fullSuite.conclusion : null;
 }
 
 /**
@@ -703,7 +713,13 @@ export async function failuresFromGithub({
         (Date.parse(info.run_started_at || info.created_at || run.created_at || 0) ||
           runOrdinal * 1_000_000) + attempt;
 
-      if (info.conclusion === "success") {
+      const jobData = await ghJson(
+        `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run.id}/attempts/${attempt}/jobs?per_page=100`,
+        token,
+        fetchImpl,
+      );
+      const suiteConclusion = fullSuiteConclusion(jobData.jobs);
+      if (suiteConclusion === "success" || (!suiteConclusion && info.conclusion === "success")) {
         if (attempt <= maxSuccessAttempt && headSha) {
           successes.push({
             headSha,
@@ -715,7 +731,8 @@ export async function failuresFromGithub({
         }
         continue;
       }
-      if (info.conclusion !== "failure") continue;
+      if (suiteConclusion && suiteConclusion !== "failure") continue;
+      if (suiteConclusion !== "failure" && info.conclusion !== "failure") continue;
       if (attempt > maxFailureAttempt) continue;
 
       const names = await failedTestsForAttempt({
