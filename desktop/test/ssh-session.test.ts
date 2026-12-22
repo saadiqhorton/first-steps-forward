@@ -15,17 +15,29 @@ import { startFixture } from "./fixtures/fsf-fixture.ts";
 
 const posix = { skip: process.platform === "win32" };
 
-/** A free loopback port: listen on 0, read it, close. */
-function freePort(): Promise<number> {
+/** Reserve an unused test port from this file's slice, away from the other SSH test processes. */
+function freePort(min: number, max: number): Promise<number> {
   return new Promise((resolve, reject) => {
-    const server = net.createServer();
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const port = (server.address() as net.AddressInfo).port;
-      server.close(() => resolve(port));
-    });
+    const probe = (port: number): void => {
+      if (port > max) {
+        reject(new Error(`No free test port between ${min} and ${max}`));
+        return;
+      }
+      const server = net.createServer();
+      server.once("error", (error: NodeJS.ErrnoException) => {
+        if (error.code === "EADDRINUSE") probe(port + 1);
+        else reject(error);
+      });
+      server.listen(port, "127.0.0.1", () => {
+        server.close((error) => (error ? reject(error) : resolve(port)));
+      });
+    };
+    probe(min);
   });
 }
+
+const LOCAL_TEST_PORTS = { min: 3360, max: 3379 };
+const REMOTE_TEST_PORTS = { min: 3380, max: 3399 };
 
 /** One fake ssh and one fake remote box. The Tunnel gets `bin` and `env`, so no real ssh or ~/.ssh is used. */
 function makeBox(scenario: string, extra: Record<string, string> = {}) {
@@ -65,8 +77,8 @@ async function until(check: () => boolean, label: string, ms = 60_000): Promise<
 }
 
 async function connect(b: Box, fixedRemotePort?: number) {
-  const localPort = await freePort();
-  const remotePort = fixedRemotePort ?? (await freePort());
+  const localPort = await freePort(LOCAL_TEST_PORTS.min, LOCAL_TEST_PORTS.max);
+  const remotePort = fixedRemotePort ?? (await freePort(REMOTE_TEST_PORTS.min, REMOTE_TEST_PORTS.max));
   const statuses: TunnelStatus[] = [];
   const tunnel = new Tunnel({
     target: "me@box",
@@ -241,12 +253,12 @@ test("npm EACCES: the install stops with npm's own error line and FSF is not sta
 
 test("port taken: something other than FSF answers the port, and the session stops with port-taken", { ...posix, timeout: 60_000 }, async () => {
   const b = makeBox("port-taken");
-  const remotePort = await freePort();
+  const remotePort = await freePort(REMOTE_TEST_PORTS.min, REMOTE_TEST_PORTS.max);
   // A plain HTTP answer that is not FSF's hello.
   const other = net.createServer((socket) => socket.end("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}"));
   await new Promise<void>((resolve) => other.listen(remotePort, "127.0.0.1", () => resolve()));
   const statuses: TunnelStatus[] = [];
-  const tunnel = new Tunnel({ target: "me@box", localPort: await freePort(), remotePort, bin: b.bin, env: b.env, onStatus: (s) => statuses.push(s) });
+  const tunnel = new Tunnel({ target: "me@box", localPort: await freePort(LOCAL_TEST_PORTS.min, LOCAL_TEST_PORTS.max), remotePort, bin: b.bin, env: b.env, onStatus: (s) => statuses.push(s) });
   try {
     tunnel.start();
     await until(() => statuses.at(-1)?.state === "error", "the error");
@@ -296,8 +308,8 @@ test("a missing ssh executable is an error with its own code, not a crash", { ..
   const statuses: TunnelStatus[] = [];
   const tunnel = new Tunnel({
     target: "me@box",
-    localPort: await freePort(),
-    remotePort: await freePort(),
+    localPort: await freePort(LOCAL_TEST_PORTS.min, LOCAL_TEST_PORTS.max),
+    remotePort: await freePort(REMOTE_TEST_PORTS.min, REMOTE_TEST_PORTS.max),
     bin: path.join(b.root, "no-such-dir", "ssh"),
     env: b.env,
     onStatus: (s) => statuses.push(s),
