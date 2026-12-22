@@ -1,7 +1,7 @@
 {
   "name": "fsf-desktop",
   "productName": "First Steps Forward Desktop",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "description": "First Steps Forward Desktop: connects to any First Steps Forward server and shows that server's own UI.",
   "type": "module",
