@@ -113,7 +113,11 @@ test("release.yml publishes npm through trusted publishing before the GitHub Rel
   assert.match(npm, /registry-url:\s*https:\/\/registry\.npmjs\.org/);
   assert.match(npm, /v\$version" != "\$TAG"/, "tag must match the root version");
   assert.match(npm, /11\.5\.1/, "npm must support trusted publishing");
-  assert.match(npm, /GITHUB_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}/, "main-CI-green check needs it");
+  assert.match(
+    npm,
+    /GITHUB_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}/,
+    "main-CI-green check needs it",
+  );
   assert.ok(
     npm.indexOf("run: npm run package") < npm.indexOf("run: npm run release"),
     "package, then release",
@@ -127,5 +131,9 @@ test("release.yml publishes npm through trusted publishing before the GitHub Rel
   assert.match(release, /needs\.npm\.result/);
   assert.match(release, /!cancelled\(\)/);
   assert.match(release, /contents:\s*write/);
-  assert.doesNotMatch(workflow.replace(release, ""), /contents:\s*write/, "write only on the release job");
+  assert.doesNotMatch(
+    workflow.replace(release, ""),
+    /contents:\s*write/,
+    "write only on the release job",
+  );
 });
