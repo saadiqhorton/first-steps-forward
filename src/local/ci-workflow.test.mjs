@@ -95,3 +95,37 @@ test("CI Chromium is present when FSF_REQUIRE_BROWSER=1", () => {
   assert.ok(chrome, "FSF_TEST_CHROMIUM must be set when FSF_REQUIRE_BROWSER=1");
   assert.equal(existsSync(chrome), true, `Chromium missing at ${chrome}`);
 });
+
+test("release.yml publishes npm through trusted publishing before the GitHub Release", () => {
+  const workflows = path.join(root, ".github", "workflows");
+  // The npm trusted-publisher config names the workflow file; a rename silently breaks publishing.
+  assert.ok(existsSync(path.join(workflows, "release.yml")));
+  assert.equal(existsSync(path.join(workflows, "desktop-release.yml")), false);
+  const workflow = readFileSync(path.join(workflows, "release.yml"), "utf8");
+  const job = (name) => {
+    const match = workflow.match(new RegExp(`^  ${name}:\\n((?:(?:    .*)?\\n)+)`, "m"));
+    assert.ok(match, `job ${name}`);
+    return match[0];
+  };
+  const npm = job("npm");
+  assert.match(npm, /if:\s*github\.event_name == 'push'/, "skipped on workflow_dispatch");
+  assert.match(npm, /id-token:\s*write/);
+  assert.match(npm, /registry-url:\s*https:\/\/registry\.npmjs\.org/);
+  assert.match(npm, /v\$version" != "\$TAG"/, "tag must match the root version");
+  assert.match(npm, /11\.5\.1/, "npm must support trusted publishing");
+  assert.match(npm, /GITHUB_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}/, "main-CI-green check needs it");
+  assert.ok(
+    npm.indexOf("run: npm run package") < npm.indexOf("run: npm run release"),
+    "package, then release",
+  );
+  assert.doesNotMatch(npm, /NODE_AUTH_TOKEN|NPM_TOKEN|secrets\./, "no npm write token");
+  assert.doesNotMatch(npm, /npm publish/, "publish goes through npm run release");
+  assert.doesNotMatch(workflow.replace(npm, ""), /id-token:\s*write/, "only the npm job gets OIDC");
+  // Desktop users must not be told about a version that npm cannot install.
+  const release = job("release");
+  assert.match(release, /needs:\s*\[build, npm\]/);
+  assert.match(release, /needs\.npm\.result/);
+  assert.match(release, /!cancelled\(\)/);
+  assert.match(release, /contents:\s*write/);
+  assert.doesNotMatch(workflow.replace(release, ""), /contents:\s*write/, "write only on the release job");
+});

@@ -19,7 +19,7 @@ launcher at a name without a version (for example `FSF-Desktop.AppImage`).
 - *Where updates come from* is one place: `publish` in `electron-builder.yml`, which
   electron-builder bakes into the app as `resources/app-update.yml`. It is GitHub Releases of
   `saadiqhorton/first-steps-forward`, a public repository, so no token is in the app. The
-  **Desktop release** workflow creates those releases when a version tag is pushed (see
+  **Release** workflow creates those releases when a version tag is pushed (see
   [Desktop development](../desktop.md#releases)). Until a release exists a check finds nothing.
 - *Runtime override*, for other hosting or a fork: `updateSource` in `settings.json`, or the
   environment variable `FSF_DESKTOP_UPDATE_URL` (it wins). Either is an **https generic feed**

@@ -69,7 +69,7 @@ If the same review comment, failed check, or agent mistake shows up more than on
 | PR bodies follow `.agents/skills/concise-pr-description/`. Docs/deps/chore escape only via `<!-- concise-pr-description: kind=… -->` or `…: no-evidence -->` in the body.                                                  | CI job `PR description` runs `check-pr-body.sh` with `PR_BODY` env (FAIL blocks, WARN ok); `src/local/ci-workflow.test.mjs` + `concise-pr-body.test.mjs`      |
 | Do not merge a PR that hid earlier test failures by re-running the same commit until green. Same-SHA later green blocks unless ledgered; a real fix on a later commit clears only with `<!-- earlier-failure-fixed: <test> @ <sha> -->` (sha on this PR after the failing commit). Ledger known flakes in `ci/flake-ledger.json`. | CI job `Earlier PR failures` (`PR_BODY` env, re-runs on `edited`) via `pr-failed-tests:check`; proof: `scripts/check-pr-failed-tests.test.mjs` |
 | No tracked path or file content may still name the old product, except the reasoned allowlist. | `npm run leftover-names:check` via `scripts/check-leftover-names.mjs`; CI job `Leftover names`; proof: `scripts/check-leftover-names.test.mjs` |
-| Version bumps go through a PR. Package and publish only after main CI succeeds for that exact HEAD. Publish via `npm run release`. `cancel-in-progress` is PR-only. | `scripts/package.mjs` and `scripts/release.mjs` check CI. Release also checks tarball provenance. Root `prepublishOnly` refuses direct publish. Proof: `scripts/release.test.mjs` and `scripts/check-main-ci-green.test.mjs`. |
+| Version bumps go through a PR. Package and publish only after main CI succeeds for that HEAD. Publish via `npm run release` (`release.yml` on a `v*` tag). `cancel-in-progress` is PR-only. | `scripts/package.mjs` and `scripts/release.mjs` check CI. Release also checks tarball provenance. Root `prepublishOnly` refuses direct publish. Proof: `scripts/release.test.mjs` and `scripts/check-main-ci-green.test.mjs`. |
 
 ## 3. Keep agent context small
 
@@ -79,7 +79,7 @@ If you need to change this file or any agent instruction, keep the net size down
 
 ## 4. Make local checks match CI
 
-`.github/workflows/ci.yml` runs this same contract on pull requests and on push to `main` (`.github/workflows/desktop-release.yml` still only builds desktop installers on `v*` tags). The self-update handoff check needs Java. The enforced local contract is:
+`.github/workflows/ci.yml` runs this same contract on pull requests and on push to `main` (`.github/workflows/release.yml` publishes npm and builds desktop installers on `v*` tags). The self-update handoff check needs Java. The enforced local contract is:
 
 ```sh
 npm run typecheck

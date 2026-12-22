@@ -83,7 +83,7 @@ test("FSF Desktop has FSF's version: a release that skips the desktop bump ships
 });
 
 test("the release workflow builds with the dist scripts (which never publish) and attaches every installer and latest*.yml", () => {
-  const wf = readFileSync(path.join(DESKTOP, "..", ".github/workflows/desktop-release.yml"), "utf8");
+  const wf = readFileSync(path.join(DESKTOP, "..", ".github/workflows/release.yml"), "utf8");
   const scripts = (JSON.parse(read("package.json")) as { scripts: Record<string, string> }).scripts;
   for (const name of ["dist:linux", "dist:win"]) {
     assert.match(wf, new RegExp(`script: ${name}\\b`), `${name} is built`);

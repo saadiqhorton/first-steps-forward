@@ -1,0 +1,135 @@
+# When a version tag (v1.2.3) is pushed: publishes @dezignerdrugz/first-steps-forward to npm with
+# trusted publishing (OIDC, no token and no OTP), builds FSF Desktop on GitHub's machines, then
+# attaches the installers and the updater's latest*.yml files to that tag's GitHub Release,
+# creating the release if it doesn't exist yet. Installed apps then offer the update through
+# About → Check now. The GitHub Release waits for the npm job, so desktop users are never offered
+# a version whose npm package isn't installable.
+# A manual run (Actions tab, workflow_dispatch) builds the branch it is run on and releases it under
+# the given tag, replacing the files: for a fix to the build itself after the tag was pushed. It
+# never publishes to npm. The tag must still match desktop/package.json.
+# The npm trusted-publisher config on npmjs.com names this file: keep it release.yml (docs/RELEASING.md).
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build and release (for example v0.1.22)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  npm:
+    # Not on workflow_dispatch: that rebuilds main for a tag that is already released.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: The tag matches the root version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::Tag $TAG but package.json is $version. Bump it in a PR first (docs/RELEASING.md)."
+            exit 1
+          fi
+      # Trusted publishing needs npm 11.5.1 or newer; Node 24 ships 11.x, but fail loudly if not.
+      - name: npm supports trusted publishing
+        run: |
+          npm --version
+          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number);process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$(npm --version)" \
+            || { echo "::error::npm $(npm --version) is older than 11.5.1"; exit 1; }
+      - run: npm ci
+      # node-pty@1.1.0 has no Linux prebuild; the package aliases it (scripts/package.mjs).
+      - run: npm install --no-save --no-package-lock node-pty@npm:@lydell/node-pty@1.2.0-beta.18
+      - run: npm ci
+        working-directory: desktop
+      - run: npm run package
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      # npm authenticates through the job's OIDC token. No npm token is set anywhere.
+      - run: npm run release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            script: dist:linux
+          - os: windows-latest
+            script: dist:win
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || env.TAG }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: The tag matches the desktop version
+        shell: bash
+        run: |
+          version=$(node -p "require('./desktop/package.json').version")
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::Tag $TAG but desktop/package.json is $version. Bump both together (docs/RELEASING.md)."
+            exit 1
+          fi
+      - run: npm ci
+        working-directory: desktop
+      - run: npm run ${{ matrix.script }}
+        working-directory: desktop
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            desktop/release/FSF-Desktop-*
+            desktop/release/latest*.yml
+
+  release:
+    needs: [build, npm]
+    # npm is skipped on workflow_dispatch; a failed or cancelled npm job must block the release.
+    if: ${{ !cancelled() && needs.build.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.npm.result) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Attach the files to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          ls -la dist
+          if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$REPO" --title "First Steps Forward ${TAG#v}" --generate-notes --verify-tag
+          fi
+          gh release upload "$TAG" --repo "$REPO" --clobber dist/*
