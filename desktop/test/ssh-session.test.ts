@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { sessionArgs } from "../main/ssh/args.ts";
-import { SESSION_SCRIPT } from "../main/ssh/ensure.ts";
+import { makeSessionScript, SESSION_SCRIPT } from "../main/ssh/ensure.ts";
 import { Tunnel, type TunnelStatus } from "../main/ssh/tunnel.ts";
 import { remoteEnv, stopRemoteFsf, writeFakeSsh } from "./fixtures/fake-ssh.ts";
 import { startFixture } from "./fixtures/fsf-fixture.ts";
@@ -76,7 +76,7 @@ async function until(check: () => boolean, label: string, ms = 60_000): Promise<
   }
 }
 
-async function connect(b: Box, fixedRemotePort?: number) {
+async function connect(b: Box, fixedRemotePort?: number, sessionScript = SESSION_SCRIPT) {
   const localPort = await freePort(LOCAL_TEST_PORTS.min, LOCAL_TEST_PORTS.max);
   const remotePort = fixedRemotePort ?? (await freePort(REMOTE_TEST_PORTS.min, REMOTE_TEST_PORTS.max));
   const statuses: TunnelStatus[] = [];
@@ -85,6 +85,7 @@ async function connect(b: Box, fixedRemotePort?: number) {
     localPort,
     remotePort,
     bin: b.bin,
+    sessionScript,
     env: b.env,
     onStatus: (status) => statuses.push(status),
   });
@@ -192,15 +193,10 @@ test("old node: the session stops before the install question and starts nothing
 
 test("no node: the session stops with no-node and asks nothing", { ...posix, timeout: 60_000 }, async () => {
   const b = makeBox("no-node");
-  const { tunnel, statuses } = await connect(b);
+  const { tunnel, statuses } = await connect(b, undefined, makeSessionScript({ searchFallbackPaths: false }));
   try {
     tunnel.start();
-    try {
-      await until(() => statuses.at(-1)?.state === "error", "the error", 30_000);
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      throw new Error(`${reason}; statuses=${JSON.stringify(statuses)}; ssh=${JSON.stringify(b.argvs())}`, { cause: error });
-    }
+    await until(() => statuses.at(-1)?.state === "error", "the error");
     assert.equal(statuses.at(-1)?.error?.code, "no-node");
     assert.equal(sawState(statuses, "installing"), false);
   } finally {

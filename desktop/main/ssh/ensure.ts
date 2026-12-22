@@ -41,17 +41,23 @@ export function checkNodeVersion(reported: string, floor = NODE_FLOOR): { ok: tr
 // `\${` is a literal shell `${` in these template literals. Nothing here is user text.
 // Every script starts from this: START and INSTALL need the same PATH too, because fsf's
 // `#!/usr/bin/env node` must find node.
-const SHELL_PREAMBLE = `port="$1"
+const SHELL_PREAMBLE = (fallbackSearch: string) => `port="$1"
 case "$port" in ''|*[!0-9]*) echo "FSF-FAIL bad-port"; exit 1 ;; esac
 # Step 0. A non-interactive ssh skips most shell start-up, so look for Node the way a login shell would.
 if [ -f "$HOME/.profile" ]; then . "$HOME/.profile" </dev/null >/dev/null 2>&1; fi
 if [ -s "$HOME/.nvm/nvm.sh" ]; then . "$HOME/.nvm/nvm.sh" </dev/null >/dev/null 2>&1; fi
 if ! command -v node >/dev/null 2>&1; then
-  for d in "$HOME/.volta/bin" "$HOME/.local/share/fnm/aliases/default/bin" "$HOME/.local/bin" /usr/local/bin /opt/homebrew/bin; do
-    if [ -x "$d/node" ]; then PATH="$d:$PATH"; export PATH; break; fi
-  done
+  ${fallbackSearch}
 fi
 `;
+
+const NODE_FALLBACK_DIRS = [
+  "$HOME/.volta/bin",
+  "$HOME/.local/share/fnm/aliases/default/bin",
+  "$HOME/.local/bin",
+  "/usr/local/bin",
+  "/opt/homebrew/bin",
+] as const;
 
 // Prints the installed package version of the fsf this path belongs to (walks up to its package.json).
 const FSF_VERSION_JS = `const fs = require("fs"), path = require("path"); let d = path.dirname(fs.realpathSync(process.argv[1])); for (;;) { const f = path.join(d, "package.json"); if (fs.existsSync(f)) { const p = JSON.parse(fs.readFileSync(f, "utf8")); if (p.name === "@dezignerdrugz/first-steps-forward") { console.log(p.version); break; } } const up = path.dirname(d); if (up === d) break; d = up; }`;
@@ -168,8 +174,20 @@ while IFS= read -r _line; do
 done
 `;
 
+function fallbackSearch(enabled: boolean): string {
+  if (!enabled) return ":";
+  return `for d in ${NODE_FALLBACK_DIRS.join(" ")}; do
+    if [ -x "$d/node" ]; then PATH="$d:$PATH"; export PATH; break; fi
+  done`;
+}
+
+/** Builds the session script. Tests can disable host-specific paths on a simulated remote. */
+export function makeSessionScript(options: { searchFallbackPaths?: boolean } = {}): string {
+  return SHELL_PREAMBLE(fallbackSearch(options.searchFallbackPaths ?? true)) + SESSION_BODY;
+}
+
 /** The session script. Constant: the same bytes for every target and port (the port and floor are argv). */
-export const SESSION_SCRIPT: string = SHELL_PREAMBLE + SESSION_BODY;
+export const SESSION_SCRIPT: string = makeSessionScript();
 
 export type InstallPrompt = { title: string; body: string };
 

@@ -26,8 +26,6 @@ export const HEALTH_INTERVAL_MS = 15_000;
 export const HEALTH_MISSES_BEFORE_RESTART = 2;
 /** How long a key setup waits for the script's answer on the live session. */
 export const KEY_SETUP_TIMEOUT_MS = 20_000;
-/** Give child stdout and stderr a short drain window when a descendant keeps its pipes open. */
-const EXIT_STDIO_DRAIN_MS = 250;
 
 /** Failures that retrying cannot fix. The supervisor stops on these and shows an error with Retry. */
 export const STOP_CODES: ReadonlySet<string> = new Set([
@@ -88,6 +86,8 @@ export type TunnelOptions = SshEndpoint & {
   onStatus: (status: TunnelStatus) => void;
   /** The ssh executable. Defaults to resolveSsh(). */
   bin?: string;
+  /** The remote session script. Tests can remove host-only paths from a simulated remote. */
+  sessionScript?: string;
   env?: NodeJS.ProcessEnv;
   spawnImpl?: SpawnLike;
   /** Asks the local port whether /api/hello answers as FSF through the tunnel. Defaults to a real request. */
@@ -355,7 +355,7 @@ export class Tunnel {
           ...(this.opts.port !== undefined ? { port: this.opts.port } : {}),
           localPort: this.opts.localPort,
           remotePort: this.opts.remotePort,
-          script: SESSION_SCRIPT,
+          script: this.opts.sessionScript ?? SESSION_SCRIPT,
           nodeFloor: this.floor,
           auth,
           ...(this.opts.identityFile ? { identityFile: this.opts.identityFile } : {}),
@@ -385,12 +385,7 @@ export class Tunnel {
         notFound: error.code === "ENOENT",
       }),
     );
-    // `exit` may precede the last stdout/stderr chunks. Prefer `close`, but don't wait forever
-    // when a descendant keeps a pipe open after ssh itself has gone away.
-    child.on("exit", (code, signal) =>
-      this.schedule(() => this.onExit(s, { code, signal }), EXIT_STDIO_DRAIN_MS),
-    );
-    child.on("close", (code, signal) => this.onExit(s, { code, signal }));
+    child.on("exit", (code, signal) => this.onExit(s, { code, signal }));
     this.emit("connecting");
   }
 

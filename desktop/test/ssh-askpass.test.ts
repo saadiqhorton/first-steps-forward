@@ -447,7 +447,7 @@ test("a prompt open when ssh goes away reads 'The server stopped waiting. Try ag
     tunnel.start();
     await until(() => asked.length === 1, "the prompt");
     // The ssh process goes away while the prompt is open.
-    sshChild?.kill("SIGTERM");
+    sshChild?.kill("SIGKILL");
     await until(() => last(statuses)?.state === "error", "the closed prompt");
     assert.equal(last(statuses)?.error?.code, "prompt-closed");
     assert.equal(last(statuses)?.error?.message, "The server stopped waiting. Try again.");
@@ -524,7 +524,6 @@ test("a drop after an answered sign-in is an ordinary drop, even after a stray r
     // Now the connection drops. That is an ordinary drop: a retry is scheduled, and nothing stops.
     children[0]?.stderr.write("Connection to box closed by remote host.\n");
     children[0]?.emit("exit", 255, null);
-    children[0]?.emit("close", 255, null);
     await until(() => last(statuses)?.state === "reconnecting", "the reconnect");
     assert.notEqual(last(statuses)?.error?.code, "askpass-failed");
   } finally {
