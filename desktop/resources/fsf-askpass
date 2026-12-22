@@ -1,0 +1,30 @@
+#!/bin/sh
+# fsf-askpass: SSH_ASKPASS for FSF Desktop (Phase 5). ssh runs `fsf-askpass "<prompt>"` for each prompt of an
+# interactive run (SSH_ASKPASS_REQUIRE=force) and reads one answer from stdout. This sends the prompt to FSF
+# Desktop over FSF_ASKPASS_CHANNEL (a unix socket) with FSF_ASKPASS_NONCE, and prints the answer it gets back.
+# Exit 0: the answer was printed. Exit 1: cancelled, refused, or no channel. Nothing secret is in argv or env:
+# the answer travels in a shell variable and through printf (a builtin), never as a command argument.
+chan=${FSF_ASKPASS_CHANNEL-}
+nonce=${FSF_ASKPASS_NONCE-}
+if [ -z "$chan" ] || [ -z "$nonce" ]; then
+  echo "fsf-askpass: FSF Desktop's sign-in channel is not set" >&2
+  exit 1
+fi
+# Line breaks in a host-key prompt become \036 so the request stays one line; the server turns them back.
+hint=${SSH_ASKPASS_PROMPT-}
+text=$(printf '%s' "$1" | tr -d '\r' | tr '\n' '\036')
+req=$(printf 'ASK\t%s\t%s\t%s' "$nonce" "$hint" "$text")
+if command -v socat >/dev/null 2>&1; then
+  reply=$(printf '%s\n' "$req" | socat -t 3600 - "UNIX-CONNECT:\"$chan\"" 2>/dev/null)
+elif command -v nc >/dev/null 2>&1; then
+  reply=$(printf '%s\n' "$req" | nc -U "$chan" 2>/dev/null)
+else
+  echo "fsf-askpass: FSF Desktop needs socat or nc (with -U) to take this prompt" >&2
+  exit 1
+fi
+case "$reply" in
+  "OK "*) printf '%s\n' "${reply#OK }"; exit 0 ;;
+  CANCEL) exit 1 ;;
+  "REFUSED "*) echo "fsf-askpass: FSF Desktop refused the prompt (${reply#REFUSED })" >&2; exit 1 ;;
+  *) echo "fsf-askpass: no answer from FSF Desktop" >&2; exit 1 ;;
+esac

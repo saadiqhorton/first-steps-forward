@@ -1,6 +1,55 @@
 // State the main process pushes to the shell renderer, and the API the preload exposes.
 
+/**
+ * How a saved server is reached. `direct`: its origin is loaded as it is. `ssh`: FSF runs on
+ * `target` over the system ssh and is loaded through a tunnel on `localPort` (127.0.0.1). `sshPort` is
+ * the explicit ssh port (`-p`); `useSshConfig` leaves port selection to OpenSSH's Host settings. A saved
+ * entry without `sshPort` reads as 22 when `useSshConfig` is absent (server-store.ts normalizes it on load).
+ */
+export type ServerTransport =
+  | { kind: "direct"; origin: string }
+  | { kind: "ssh"; target: string; sshPort?: number; useSshConfig?: true; remotePort: number; localPort: number };
+
 export type ServerViewStatus = "loading" | "online" | "offline";
+
+/** Where an ssh server's connection is (tunnel.ts TunnelState). */
+export type SshState = "connecting" | "installing" | "starting" | "online" | "reconnecting" | "offline" | "error";
+
+/**
+ * A sign-in prompt ssh has open for an ssh server (Phase 5). `promptId` is what the answer is sent back
+ * with. `text` is ssh's own prompt, verbatim. `masked`: type it as a secret. A host key is `yes`/`no`.
+ */
+export type SshAsk = {
+  promptId: string;
+  kind: "password" | "passphrase" | "other" | "hostkey";
+  text: string;
+  masked: boolean;
+  /** A typed password may be remembered on this computer (the keyring keeps it encrypted). */
+  canRemember: boolean;
+  /** Why it can't be remembered, shown with the disabled box. */
+  rememberNote?: string;
+  host?: string;
+  fingerprint?: string;
+};
+
+/** The result of key sign-in setup: the server added FSF's key (or already had it), or why it could not. */
+export type KeySetupResult = { ok: true; result: "added" | "present" } | { ok: false; message: string };
+
+/** An ssh server's connection, as the rail and the address bar show it. `install`: the question to answer. */
+export type SshServerStatus = {
+  state: SshState;
+  install?: { title: string; body: string };
+  /** A sign-in prompt waiting for the person's answer. */
+  ask?: SshAsk;
+  /** Set while `reconnecting`: ms until the next attempt. */
+  retryInMs?: number;
+  /** The failure, in FSF Desktop's words; `detail` is the ssh or npm line it came from. */
+  error?: { message: string; detail?: string };
+  /** An unattended reconnect was refused for a credential: the rail offers Sign in (nothing retries by itself). */
+  signIn?: boolean;
+  /** Online after a password sign-in, with no key yet: the Desktop offers key sign-in setup. */
+  keyOffer?: boolean;
+};
 
 export type ServerInfo = {
   id: string;
@@ -31,6 +80,12 @@ export type ServerInfo = {
   remembered: boolean;
   /** Its certificate is no longer the one pinned when it was paired. Never auto-accepted. */
   certChanged: boolean;
+  /** An ssh server's connection (null for a direct server). */
+  sshStatus: SshServerStatus | null;
+  /** An ssh server. Forget removes its saved password and FSF's key files on this computer. */
+  sshServer?: boolean;
+  /** The key line FSF added on that server, once key sign-in is set up. Forget asks you to remove it there by hand. */
+  sshKeyLine?: string;
 };
 
 /** One kept Customize change that could not be re-applied onto the new FSF. */
@@ -160,6 +215,8 @@ export type ShellState = {
   prompt: PairingPrompt | null;
   maxLive: number;
   update: UpdateState;
+  /** Host names in ~/.ssh/config. The connect screen lists them; only these bare names connect over SSH. */
+  sshAliases: string[];
 };
 
 export type ConnectResult =
@@ -193,6 +250,12 @@ export type ShellApi = {
   forgetAndPair(id: string): Promise<ConnectResult>;
   removeFromRail(id: string): Promise<void>;
   removeSaved(id: string): Promise<void>;
+  /** The answer to an ssh server's install question: install FSF there, or skip (nothing starts). */
+  sshAnswer(id: string, install: boolean): Promise<boolean>;
+  /** The answer to a sign-in prompt (`answer` null is Cancel; a host key's Cancel is `no`). `remember`: keep a typed password. */
+  sshAskAnswer(promptId: string, answer: string | null, remember?: boolean): Promise<boolean>;
+  /** Key sign-in setup for an online ssh server: makes FSF's key and adds its line on the server. */
+  sshKeySetup(id: string): Promise<KeySetupResult>;
   startLocal(useNpx: boolean): Promise<void>;
   /** Stop FSF on this computer, whoever started it. `force`: even while agents are working. */
   stopLocal(force?: boolean): Promise<StopLocalResult>;

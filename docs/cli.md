@@ -13,6 +13,7 @@
 | `fsf doctor`           | Check Node, Git, the agent CLIs, the agent browser and the terminal, one line each. Exits 1 if anything fails.                  |
 | `fsf browser-setup`    | Install the host packages Chrome needs for the agent browser (Linux).                                                           |
 | `fsf password [--off]` | Set or remove the password that pairs FSF Desktop.                                                                              |
+| `fsf service install`, `uninstall`, `status` | Linux only. Run FSF as a user systemd service (`~/.config/systemd/user/fsf.service`), with no root. Install prints the `loginctl enable-linger` command to keep it running after logout; it does not run it. |
 | `fsf --help`, `-h`     | Print the usage.                                                                                                                |
 
 ## Environment variables

@@ -9,9 +9,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   evaluatePrFailedTests,
+  failuresFromGithub,
   failuresFromFixture,
   parseJUnitFailures,
   parseSpecLogFailures,
+  fullSuiteConclusion,
+  hasTestFailureEvidence,
   parseEarlierFailureFixedMarkers,
   normalizeLedger,
   isExpired,
@@ -61,6 +64,67 @@ const emptyLedgerPath = () => {
   return p;
 };
 
+function mockGithubRun({ runConclusion, suiteConclusion, logsStatus = 500 }) {
+  const sha = "b".repeat(40);
+  const runUrl = "https://github.com/saadiqhorton/first-steps-forward/actions/runs/9002";
+  const fetchImpl = async (input) => {
+    const url = new URL(String(input));
+    let body;
+    if (url.pathname.endsWith("/pulls/78/commits")) {
+      body = [{ sha }];
+    } else if (url.pathname.endsWith("/actions/runs")) {
+      body = {
+        workflow_runs: [
+          {
+            id: 9002,
+            name: "CI",
+            path: ".github/workflows/ci.yml",
+            head_sha: sha,
+            head_branch: "feat/ssh-hosts",
+            head_repository: { full_name: "saadiqhorton/first-steps-forward" },
+            pull_requests: [{ number: 78 }],
+            run_attempt: 1,
+            created_at: "2026-12-21T23:00:00Z",
+            html_url: runUrl,
+          },
+        ],
+      };
+    } else if (url.pathname.endsWith("/attempts/1")) {
+      body = {
+        status: "completed",
+        conclusion: runConclusion,
+        run_started_at: "2026-12-21T23:00:00Z",
+        html_url: runUrl,
+      };
+    } else if (url.pathname.endsWith("/attempts/1/jobs") && suiteConclusion) {
+      body = { jobs: [{ name: "Full suite", conclusion: suiteConclusion }] };
+    } else if (url.pathname.endsWith("/artifacts")) {
+      body = { artifacts: [] };
+    } else if (url.pathname.endsWith("/attempts/1/logs")) {
+      return new Response("logs unavailable", { status: logsStatus });
+    } else {
+      assert.fail(`Unexpected GitHub API request: ${url}`);
+    }
+    return new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+  return { fetchImpl, sha };
+}
+
+function collectMockGithubRun(fetchImpl) {
+  return failuresFromGithub({
+    owner: "saadiqhorton",
+    repo: "first-steps-forward",
+    branch: "feat/ssh-hosts",
+    token: "test-token",
+    prNumber: 78,
+    headRepo: "saadiqhorton/first-steps-forward",
+    fetchImpl,
+  });
+}
+
 test("parseJUnitFailures reads failed testcase names", () => {
   const xml = `<?xml version="1.0"?><testsuites>
     <testcase name="ok one" time="0.1" classname="t"/>
@@ -88,6 +152,122 @@ test("parseSpecLogFailures ignores ESLint problem summaries in Actions logs", ()
 2026-12-10T03:50:28.5724588Z ✖ ${DICTATION} (7927.295242ms)
 `;
   assert.deepEqual(parseSpecLogFailures(log), [DICTATION]);
+});
+
+test("parseSpecLogFailures strips GitHub job and step prefixes", () => {
+  const log = `Full suite\tDesktop check\t\uFEFF2026-12-21T23:55:58.3648942Z ✖ failing tests:
+Full suite\tDesktop check\t2026-12-21T23:55:58.3650012Z ✖ ${DICTATION} (60000.955159ms)
+`;
+  assert.deepEqual(parseSpecLogFailures(log), [DICTATION]);
+});
+
+test("fullSuiteConclusion distinguishes a passing test job from a failed PR gate", () => {
+  assert.equal(
+    fullSuiteConclusion([
+      { name: "Earlier PR failures", conclusion: "failure" },
+      { name: "Full suite", conclusion: "success" },
+    ]),
+    "success",
+  );
+  assert.equal(fullSuiteConclusion([{ name: "Full suite", conclusion: "failure" }]), "failure");
+  assert.equal(fullSuiteConclusion([{ name: "Leftover names", conclusion: "success" }]), null);
+});
+
+test("hasTestFailureEvidence ignores lint failures and recognizes node test failures", () => {
+  assert.equal(
+    hasTestFailureEvidence(
+      "Full suite\tDesktop check\t2026-12-22T00:38:01Z ✖ 1 problem (1 error, 0 warnings)",
+    ),
+    false,
+  );
+  assert.equal(
+    hasTestFailureEvidence(`Full suite\tDesktop check\t2026-12-22T00:38:01Z ℹ fail 1
+Full suite\tDesktop check\t2026-12-22T00:38:02Z ✖ failing tests:`),
+    true,
+  );
+});
+
+test("failuresFromGithub treats a passing Full suite job as green when the PR gate fails", async () => {
+  const sha = "a".repeat(40);
+  const fetchImpl = async (input) => {
+    const url = new URL(String(input));
+    let body;
+    if (url.pathname.endsWith("/pulls/78/commits")) {
+      body = [{ sha }];
+    } else if (url.pathname.endsWith("/actions/runs")) {
+      body = {
+        workflow_runs: [
+          {
+            id: 9001,
+            name: "CI",
+            path: ".github/workflows/ci.yml",
+            head_sha: sha,
+            head_branch: "feat/ssh-hosts",
+            head_repository: { full_name: "saadiqhorton/first-steps-forward" },
+            pull_requests: [{ number: 78 }],
+            run_attempt: 1,
+            created_at: "2026-12-21T23:00:00Z",
+            html_url: "https://github.com/saadiqhorton/first-steps-forward/actions/runs/9001",
+          },
+        ],
+      };
+    } else if (url.pathname.endsWith("/attempts/1")) {
+      body = {
+        status: "completed",
+        conclusion: "failure",
+        run_started_at: "2026-12-21T23:00:00Z",
+        html_url: "https://github.com/saadiqhorton/first-steps-forward/actions/runs/9001",
+      };
+    } else if (url.pathname.endsWith("/attempts/1/jobs")) {
+      body = {
+        jobs: [
+          { name: "Earlier PR failures", conclusion: "failure" },
+          { name: "Full suite", conclusion: "success" },
+        ],
+      };
+    } else {
+      assert.fail(`Unexpected GitHub API request: ${url}`);
+    }
+    return new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+
+  const collected = await failuresFromGithub({
+    owner: "saadiqhorton",
+    repo: "first-steps-forward",
+    branch: "feat/ssh-hosts",
+    token: "test-token",
+    prNumber: 78,
+    headRepo: "saadiqhorton/first-steps-forward",
+    fetchImpl,
+  });
+  assert.deepEqual(collected.failures, []);
+  assert.deepEqual(collected.unnamed, []);
+  assert.deepEqual(
+    collected.successes.map(({ headSha, runId, attempt }) => ({ headSha, runId, attempt })),
+    [{ headSha: sha, runId: 9001, attempt: 1 }],
+  );
+});
+
+test("failuresFromGithub skips the jobs request when the workflow already succeeded", async () => {
+  const { fetchImpl, sha } = mockGithubRun({ runConclusion: "success", suiteConclusion: null });
+  const collected = await collectMockGithubRun(fetchImpl);
+  assert.deepEqual(collected.failures, []);
+  assert.deepEqual(collected.unnamed, []);
+  assert.equal(collected.successes[0]?.headSha, sha);
+});
+
+test("failuresFromGithub records a failed suite as unnamed when logs cannot be downloaded", async () => {
+  const { fetchImpl } = mockGithubRun({ runConclusion: "failure", suiteConclusion: "failure" });
+  const collected = await collectMockGithubRun(fetchImpl);
+  assert.deepEqual(collected.failures, []);
+  assert.equal(collected.unnamed.length, 1);
+  assert.match(
+    collected.unnamed[0]?.reason ?? "",
+    /no JUnit artifact and log parse found no test names/,
+  );
 });
 
 test("parseEarlierFailureFixedMarkers reads test @ sha HTML comments", () => {

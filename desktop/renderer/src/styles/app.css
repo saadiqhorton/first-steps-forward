@@ -1100,3 +1100,12 @@ kbd {
   font-size: var(--text-xs);
   color: var(--text-secondary);
 }
+
+/* ---- ssh sign-in prompt (Phase 5): ssh's own text, verbatim, lines kept ---- */
+.ssh-ask-text {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--foreground);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

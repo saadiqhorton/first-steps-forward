@@ -16,6 +16,9 @@ export const CH = {
   forgetAndPair: "shell:forget-and-pair",
   removeFromRail: "shell:remove-from-rail",
   removeSaved: "shell:remove-saved",
+  sshAnswer: "shell:ssh-answer",
+  sshAsk: "shell:ssh-ask",
+  sshKeySetup: "shell:ssh-key-setup",
   startLocal: "shell:start-local",
   stopLocal: "shell:stop-local",
   setViewport: "shell:set-viewport",
@@ -51,6 +54,11 @@ export function isPromptId(value: unknown): value is string {
 /** FSF's own limits: 8 to 1024 characters (the server checks again). */
 export function isPassword(value: unknown): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= 1024;
+}
+
+/** A sign-in answer: a typed secret (no line break), or null for Cancel. */
+export function isSignInAnswer(value: unknown): value is string | null {
+  return value === null || (isPassword(value) && !/[\r\n]/.test(value));
 }
 
 export function isBoolean(value: unknown): value is boolean {

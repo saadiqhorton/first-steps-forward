@@ -17,6 +17,7 @@ const USAGE = `Usage: fsf [--port N] [--host H | --remote] [--open] [--stock]
        fsf browser-setup
        fsf password [--off]
        fsf update [--check]
+       fsf service install|uninstall|status
 
   --port N   listen on port N (default ${DEFAULT_PORT}, like npm run dev; PORT also works)
   --host H   listen on H (default 127.0.0.1; non-loopback needs FSF_TOKEN)
@@ -27,7 +28,10 @@ const USAGE = `Usage: fsf [--port N] [--host H | --remote] [--open] [--stock]
   password   set the FSF password that pairs FSF Desktop with this FSF; run it, then
              \`fsf --remote\` (--off turns pairing off)
   update     update FSF itself from npm, then restart it once no agent is working;
-             --check only reports what is installed and what is newer, and writes nothing`;
+             --check only reports what is installed and what is newer, and writes nothing
+  service    run FSF as a user systemd service on Linux (no root): install writes
+             ~/.config/systemd/user/fsf.service and starts it, uninstall removes it,
+             status reports it; --port N sets the port for install (and status)`;
 
 if (Number(process.versions.node.split(".")[0]) < MIN_NODE_MAJOR) {
   console.error(
@@ -141,7 +145,14 @@ async function main() {
     return 0;
   }
   const [command, ...extra] = positionals;
-  if (
+  if (command === "service") {
+    if (extra.length !== 1 || !["install", "uninstall", "status"].includes(extra[0])) {
+      console.error(
+        `Use \`fsf service install\`, \`fsf service uninstall\` or \`fsf service status\`.\n\n${USAGE}`,
+      );
+      return 1;
+    }
+  } else if (
     extra.length > 0 ||
     (command && !["doctor", "browser-setup", "password", "update"].includes(command))
   ) {
@@ -180,6 +191,17 @@ async function main() {
       off: values.off,
       interactive: !!process.stdin.isTTY,
     });
+  }
+
+  if (command === "service") {
+    if (values.host || values.remote) {
+      console.error(
+        `\`fsf service\` runs FSF on loopback; --host and --remote do not apply.\n\n${USAGE}`,
+      );
+      return 1;
+    }
+    const { runServiceCommand } = await import("../src/local/service-cli.mjs");
+    return runServiceCommand(extra[0], { port: values.port });
   }
 
   if (command === "doctor") {

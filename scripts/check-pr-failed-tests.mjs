@@ -51,7 +51,10 @@ function decodeXml(text) {
 
 /** Strip CI timestamps / job prefixes so node --test lines match. */
 function stripLogPrefix(line) {
-  return line.replace(/\u001b\[[0-9;]*[A-Za-z]/g, "").replace(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z\s+/, "");
+  return line
+    .replace(/\u001b\[[0-9;]*[A-Za-z]/g, "")
+    .replace(/^[^\t]*\t[^\t]*\t/, "")
+    .replace(/^\uFEFF?\d{4}-\d{2}-\d{2}T[\d:.]+Z\s+/, "");
 }
 
 /**
@@ -233,6 +236,21 @@ export function maxAttemptToInspect(run, { currentRunId = null, currentRunAttemp
   if (!isCurrent) return latest;
   const currentAttempt = Number(currentRunAttempt) || latest;
   return Math.max(0, Math.min(latest, currentAttempt) - 1);
+}
+
+/** A workflow can fail at its historical gate while the actual test job passed. */
+export function fullSuiteConclusion(jobs) {
+  if (!Array.isArray(jobs)) return null;
+  const fullSuite = jobs.find((job) => job?.name === "Full suite");
+  return typeof fullSuite?.conclusion === "string" ? fullSuite.conclusion : null;
+}
+
+/** True only when a CI log says a test runner reported failed tests. */
+export function hasTestFailureEvidence(logText) {
+  return String(logText)
+    .split(/\r?\n/)
+    .map(stripLogPrefix)
+    .some((line) => /✖\s*failing tests:/.test(line) || /ℹ\s*fail\s+[1-9]\d*\b/.test(line));
 }
 
 /**
@@ -715,10 +733,30 @@ export async function failuresFromGithub({
         }
         continue;
       }
-      if (info.conclusion !== "failure") continue;
+
+      const jobData = await ghJson(
+        `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run.id}/attempts/${attempt}/jobs?per_page=100`,
+        token,
+        fetchImpl,
+      );
+      const suiteConclusion = fullSuiteConclusion(jobData.jobs);
+      if (suiteConclusion === "success" || (!suiteConclusion && info.conclusion === "success")) {
+        if (attempt <= maxSuccessAttempt && headSha) {
+          successes.push({
+            headSha,
+            runId: Number(run.id),
+            attempt,
+            runUrl,
+            sortKey,
+          });
+        }
+        continue;
+      }
+      if (suiteConclusion && suiteConclusion !== "failure") continue;
+      if (suiteConclusion !== "failure" && info.conclusion !== "failure") continue;
       if (attempt > maxFailureAttempt) continue;
 
-      const names = await failedTestsForAttempt({
+      const testResult = await failedTestsForAttempt({
         owner,
         repo,
         runId: run.id,
@@ -726,6 +764,8 @@ export async function failuresFromGithub({
         token,
         fetchImpl,
       });
+      if (!testResult.hasTestFailureEvidence) continue;
+      const names = testResult.names;
       if (!names.length) {
         unnamed.push({
           runId: Number(run.id),
@@ -847,7 +887,7 @@ async function failedTestsForAttempt({ owner, repo, runId, attempt, token, fetch
     token,
     fetchImpl,
   });
-  if (fromArtifact.length) return fromArtifact;
+  if (fromArtifact.length) return { names: fromArtifact, hasTestFailureEvidence: true };
   try {
     const logText = await downloadAttemptLogsText({
       owner,
@@ -857,9 +897,13 @@ async function failedTestsForAttempt({ owner, repo, runId, attempt, token, fetch
       token,
       fetchImpl,
     });
-    return parseSpecLogFailures(logText);
+    const names = parseSpecLogFailures(logText);
+    return {
+      names,
+      hasTestFailureEvidence: names.length > 0 || hasTestFailureEvidence(logText),
+    };
   } catch {
-    return [];
+    return { names: [], hasTestFailureEvidence: true };
   }
 }
 

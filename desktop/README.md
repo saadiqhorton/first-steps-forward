@@ -48,9 +48,20 @@ To build an installer yourself, see [Desktop development](../docs/desktop.md).
 
 **Connect to FSF on another computer.** On that computer run `fsf password`, then `fsf --remote`. In FSF Desktop, pick it under **On your network** or type its address. Compare the certificate shown with **Settings, Devices** on that computer, then enter the password. Remove a device in that FSF's **Settings, Devices**, and turn pairing off with `fsf password --off`. See [Remote access](../docs/remote-access.md).
 
+**Connect over SSH.** Type `user@host`, or `user@host:port` for a port other than 22, or pick a Host name from your `~/.ssh/config`, which the connect screen lists under **In ~/.ssh/config**. FSF Desktop runs your system `ssh`, offers to install FSF on that computer with npm if it is missing (Node 22.12 or newer is needed there), and opens FSF through a tunnel on 127.0.0.1. Nothing is opened on the server. A bare name such as `studio-mac` is still a direct address on port 3100. The rest of this section is about SSH servers:
+
+- **Password prompts.** When ssh asks for a password, a key passphrase, a code or a host key, the question appears in the app with ssh's own text. A changed host key is refused, with no Accept button.
+- **Remember on this computer** (in the password prompt) keeps the typed password in `ssh/secrets.json` under the app's data folder, encrypted with the system keyring. A Linux keyring that stores plain text can't keep it, so the box is disabled there.
+- **Key sign-in.** After a password sign-in, FSF Desktop offers to make a key on this computer and add its public key to `~/.ssh/authorized_keys` on the server. The private key is a 0600 file in the app's `ssh` folder, with no passphrase.
+- **Remove from rail** and **Remove from saved** delete the entry, its tunnel, its local port and the site data here. The key and the remembered password stay. Nothing on the server changes.
+- **Forget this device** does the same and also deletes the remembered password and the key files here. The public key line stays in `authorized_keys` on the server; remove it there by hand.
+- **Service.** `fsf service install` on the server (Linux, no root) runs FSF as a user systemd unit, so it survives disconnects. Removing the entry here does not stop it; `fsf service uninstall` does.
+
+**Trust.** Anyone who can SSH into a box already has a shell there, so FSF adds no reach on it. FSF on that box's loopback trusts every local user there, as `fsf` does today. On this computer, the forwarded 127.0.0.1 port has the trust of a local FSF on port 3100: any process or user here can reach it while the tunnel runs.
+
 **Update.** The info button in the title bar opens **About / Updates**. The app checks for its own updates when it starts and every 6 hours (switch this off there; **Check now** always works). Nothing downloads or installs without a click. The Linux AppImage and the Windows installer update themselves, a signed macOS app can, and an unsigned macOS app cannot. A pacman install updates with `yay -Syu`, and a development build says to `git pull`. The same panel lists each connected FSF server that has a newer version and can update it. [How updates work](../docs/internals/desktop.md#updates-in-detail).
 
-**Environment.** `FSF_DESKTOP_LOCAL_PORT` changes the port used for "This computer" (default 3100). `FSF_DESKTOP_USER_DATA` changes where the app keeps its saved servers and settings.
+**Environment.** `FSF_DESKTOP_LOCAL_PORT` changes the port used for "This computer" (default 3100). `FSF_DESKTOP_USER_DATA` changes where the app keeps its saved servers and settings. `FSF_DESKTOP_SSH_REMOTE_PORT` changes FSF's port on SSH servers (default 3100; the e2e test uses it).
 
 **Linux keyring.** Remembering a paired device needs a Secret Service keyring (gnome-keyring, KeePassXC or kwallet's bridge). Without one, device keys stay in memory and you pair again on the next launch.
 
