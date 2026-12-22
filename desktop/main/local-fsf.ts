@@ -9,7 +9,7 @@
 // is what the connect screen's Output view shows; nothing opens a terminal window.
 import { spawn } from "cross-spawn";
 import type { ChildProcess, SpawnOptions } from "node:child_process";
-import { closeSync, fstatSync, mkdirSync, openSync, readSync } from "node:fs";
+import { closeSync, fstatSync, mkdirSync, openSync, readSync, writeSync } from "node:fs";
 import path from "node:path";
 import type { LocalState, StopLocalResult } from "../shared/types.ts";
 import { findOnPath } from "./find-bin.ts";
@@ -197,18 +197,23 @@ export class LocalFsf {
           error: "npx isn't on PATH, so FSF can't be run with it. Install Node.js 22 or later.",
           log: [],
         });
-      else
+      else {
+        const ranWithNpx = this.#tail()[0]?.startsWith("$ npx ") ?? false;
         this.#set({
           status: "missing",
           via: null,
-          error: "`fsf` isn't installed on this computer (not found on PATH).",
+          error:
+            "`fsf` isn't installed on this computer (not found on PATH)." +
+            (ranWithNpx ? " FSF Desktop ran it with npx last time." : ""),
           log: [],
         });
+      }
       return this.state;
     }
     const args = useNpx ? ["-y", NPX_PACKAGE, "--port", String(port)] : ["--port", String(port)];
     mkdirSync(this.#opts.logDir, { recursive: true });
     const fd = openSync(this.logFile, "w");
+    writeSync(fd, `$ ${useNpx ? "npx" : "fsf"} ${args.join(" ")}\n`);
     let child: ChildProcess;
     try {
       child = spawn(bin, args, spawnOptionsFor(platform, env, fd));
