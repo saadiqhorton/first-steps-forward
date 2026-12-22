@@ -372,6 +372,16 @@ test("no `fsf` on PATH: npx runs only after an in-app confirm", async () => {
   await row.getByRole("button", { name: "Run with npx…" }).click();
   await l.shell.getByRole("alertdialog").getByRole("button", { name: "Run with npx" }).click();
   await expect(row).toContainText("Running");
+  await row.getByRole("button", { name: "Stop" }).click();
+  await expect(row).toContainText("Not running");
+  await row.getByRole("button", { name: "Start FSF" }).click();
+  await expect(row.locator('[data-role="local-error"]')).toHaveText(
+    "fsf isn't installed on this computer (not found on PATH). FSF Desktop ran it with npx last time.",
+  );
+  await expect(row.locator('[data-role="local-output"]')).toHaveAttribute("aria-expanded", "true");
+  await expect(row.locator('[data-role="local-output-view"] > div').first()).toHaveText(
+    `$ npx -y @dezignerdrugz/first-steps-forward@latest --port ${l.localPort}`,
+  );
 });
 
 test("a failing `fsf` shows its exit code and output", async () => {
