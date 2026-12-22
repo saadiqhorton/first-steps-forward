@@ -90,8 +90,8 @@ mac:
   entitlementsInherit: build/entitlements.mac.plist
   artifactName: FSF-Desktop-${version}-mac-${arch}.${ext}
 # Where desktop updates come from: GitHub Releases of this (public) repository, so no token is
-# embedded in the app. No script here publishes (dist:* pass --publish never); the Desktop release
-# workflow (.github/workflows/desktop-release.yml) attaches the installers to a release when a
+# embedded in the app. No script here publishes (dist:* pass --publish never); the Release
+# workflow (.github/workflows/release.yml) attaches the installers to a release when a
 # version tag is pushed.
 # win.publisherName is deliberately NOT set: it makes electron-updater require a valid Authenticode
 # signature from that publisher, and today's builds are unsigned, so every update would be refused.

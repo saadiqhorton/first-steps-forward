@@ -92,7 +92,7 @@ FSF and FSF Desktop share a version number. [Releasing](RELEASING.md) has the fu
 
 1. Set the same version in `desktop/package.json` and `desktop/package-lock.json` as in the root, in a pull request, and merge it once CI is green.
 2. Push the tag: `git tag v<version> && git push origin v<version>`.
-3. The **Desktop release** workflow (`.github/workflows/desktop-release.yml`) builds the Linux and Windows installers on GitHub's machines. It fails if the tag does not match `desktop/package.json`. It then creates the GitHub Release if needed and attaches every installer and `latest*.yml`. Installed apps offer the update from **About / Updates**. The workflow does not build macOS.
+3. The **Release** workflow (`.github/workflows/release.yml`) publishes the npm package, builds the Linux and Windows installers on GitHub's machines, and waits for the npm publish before releasing. It fails if the tag does not match `desktop/package.json`. It creates the GitHub Release if needed and attaches every installer and `latest*.yml`. Installed apps offer the update from **About / Updates**. The workflow does not build macOS.
 4. If the build itself needed a fix after the tag was pushed, run the workflow from the Actions tab with the same tag. It rebuilds from the branch you run it on and replaces the files.
 
 The updater reads a published, non-draft, non-prerelease release. Its source is `publish` in `desktop/electron-builder.yml`.
