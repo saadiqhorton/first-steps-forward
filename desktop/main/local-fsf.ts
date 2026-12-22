@@ -137,6 +137,21 @@ export class LocalFsf {
     }
   }
 
+  /** The command line written at the top of the log, which the tail may have scrolled past. */
+  #launchLine(): string {
+    let fd: number | null = null;
+    try {
+      fd = openSync(this.logFile, "r");
+      const buf = Buffer.alloc(512);
+      const got = readSync(fd, buf, 0, buf.length, 0);
+      return buf.subarray(0, got).toString("utf8").split(/\r?\n/, 1)[0] ?? "";
+    } catch {
+      return "";
+    } finally {
+      if (fd !== null) closeSync(fd);
+    }
+  }
+
   /** Re-read the tail; push state only when it changed. */
   #syncLog() {
     const log = this.#tail();
@@ -198,7 +213,7 @@ export class LocalFsf {
           log: [],
         });
       else {
-        const ranWithNpx = this.#tail()[0]?.startsWith("$ npx ") ?? false;
+        const ranWithNpx = this.#launchLine().startsWith("$ npx ");
         this.#set({
           status: "missing",
           via: null,
