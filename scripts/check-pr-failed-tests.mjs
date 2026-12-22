@@ -245,6 +245,14 @@ export function fullSuiteConclusion(jobs) {
   return typeof fullSuite?.conclusion === "string" ? fullSuite.conclusion : null;
 }
 
+/** True only when a CI log says a test runner reported failed tests. */
+export function hasTestFailureEvidence(logText) {
+  return String(logText)
+    .split(/\r?\n/)
+    .map(stripLogPrefix)
+    .some((line) => /✖\s*failing tests:/.test(line) || /ℹ\s*fail\s+[1-9]\d*\b/.test(line));
+}
+
 /**
  * Keep only workflow runs for this PR. Ignore other forks. A run counts when
  * pull_requests includes this PR number, or head_sha is one of this PR's commits.
@@ -735,7 +743,7 @@ export async function failuresFromGithub({
       if (suiteConclusion !== "failure" && info.conclusion !== "failure") continue;
       if (attempt > maxFailureAttempt) continue;
 
-      const names = await failedTestsForAttempt({
+      const testResult = await failedTestsForAttempt({
         owner,
         repo,
         runId: run.id,
@@ -743,6 +751,8 @@ export async function failuresFromGithub({
         token,
         fetchImpl,
       });
+      if (!testResult.hasTestFailureEvidence) continue;
+      const names = testResult.names;
       if (!names.length) {
         unnamed.push({
           runId: Number(run.id),
@@ -864,7 +874,7 @@ async function failedTestsForAttempt({ owner, repo, runId, attempt, token, fetch
     token,
     fetchImpl,
   });
-  if (fromArtifact.length) return fromArtifact;
+  if (fromArtifact.length) return { names: fromArtifact, hasTestFailureEvidence: true };
   try {
     const logText = await downloadAttemptLogsText({
       owner,
@@ -874,9 +884,13 @@ async function failedTestsForAttempt({ owner, repo, runId, attempt, token, fetch
       token,
       fetchImpl,
     });
-    return parseSpecLogFailures(logText);
+    const names = parseSpecLogFailures(logText);
+    return {
+      names,
+      hasTestFailureEvidence: names.length > 0 || hasTestFailureEvidence(logText),
+    };
   } catch {
-    return [];
+    return { names: [], hasTestFailureEvidence: false };
   }
 }
 

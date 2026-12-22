@@ -14,6 +14,7 @@ import {
   parseJUnitFailures,
   parseSpecLogFailures,
   fullSuiteConclusion,
+  hasTestFailureEvidence,
   parseEarlierFailureFixedMarkers,
   normalizeLedger,
   isExpired,
@@ -109,6 +110,20 @@ test("fullSuiteConclusion distinguishes a passing test job from a failed PR gate
   );
   assert.equal(fullSuiteConclusion([{ name: "Full suite", conclusion: "failure" }]), "failure");
   assert.equal(fullSuiteConclusion([{ name: "Leftover names", conclusion: "success" }]), null);
+});
+
+test("hasTestFailureEvidence ignores lint failures and recognizes node test failures", () => {
+  assert.equal(
+    hasTestFailureEvidence(
+      "Full suite\tDesktop check\t2026-12-22T00:38:01Z ✖ 1 problem (1 error, 0 warnings)",
+    ),
+    false,
+  );
+  assert.equal(
+    hasTestFailureEvidence(`Full suite\tDesktop check\t2026-12-22T00:38:01Z ℹ fail 1
+Full suite\tDesktop check\t2026-12-22T00:38:02Z ✖ failing tests:`),
+    true,
+  );
 });
 
 test("failuresFromGithub treats a passing Full suite job as green when the PR gate fails", async () => {
