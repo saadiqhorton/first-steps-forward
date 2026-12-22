@@ -59,16 +59,32 @@ jobs:
           npm --version
           node -e 'const [a,b,c]=process.argv[1].split(".").map(Number);process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$(npm --version)" \
             || { echo "::error::npm $(npm --version) is older than 11.5.1"; exit 1; }
+      # A hand publish (docs/RELEASING.md fallback) or a re-run after a good publish leaves nothing to do.
+      - name: This version is not on npm yet
+        id: published
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if out=$(npm view "@dezignerdrugz/first-steps-forward@$version" version 2>&1); then
+            echo "::notice::@dezignerdrugz/first-steps-forward@$version is already on npm. Skipping package and publish."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          elif grep -q E404 <<<"$out"; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::npm view failed: $out"
+            exit 1
+          fi
       - run: npm ci
       # node-pty@1.1.0 has no Linux prebuild; the package aliases it (scripts/package.mjs).
       - run: npm install --no-save --no-package-lock node-pty@npm:@lydell/node-pty@1.2.0-beta.18
       - run: npm ci
         working-directory: desktop
-      - run: npm run package
+      - if: steps.published.outputs.exists != 'true'
+        run: npm run package
         env:
           GITHUB_TOKEN: ${{ github.token }}
       # npm authenticates through the job's OIDC token. No npm token is set anywhere.
-      - run: npm run release
+      - if: steps.published.outputs.exists != 'true'
+        run: npm run release
         env:
           GITHUB_TOKEN: ${{ github.token }}
 

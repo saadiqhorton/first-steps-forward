@@ -122,6 +122,22 @@ test("release.yml publishes npm through trusted publishing before the GitHub Rel
     npm.indexOf("run: npm run package") < npm.indexOf("run: npm run release"),
     "package, then release",
   );
+  // Idempotent: a version already on npm (hand publish, re-run) skips package and publish.
+  assert.ok(
+    npm.indexOf("npm view") !== -1 && npm.indexOf("npm view") < npm.indexOf("run: npm run package"),
+    "check npm for the version before packaging",
+  );
+  assert.match(npm, /npm view "@dezignerdrugz\/first-steps-forward@\$version" version/);
+  assert.match(npm, /E404/, "only a 404 means not published; other npm failures fail the job");
+  for (const script of ["package", "release"]) {
+    assert.match(
+      npm,
+      new RegExp(
+        `if: steps\\.published\\.outputs\\.exists != 'true'\\n\\s+run: npm run ${script}\\b`,
+      ),
+      `npm run ${script} only when the version is not on npm`,
+    );
+  }
   assert.doesNotMatch(npm, /NODE_AUTH_TOKEN|NPM_TOKEN|secrets\./, "no npm write token");
   assert.doesNotMatch(npm, /npm publish/, "publish goes through npm run release");
   assert.doesNotMatch(workflow.replace(npm, ""), /id-token:\s*write/, "only the npm job gets OIDC");

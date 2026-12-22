@@ -29,8 +29,7 @@ the PR description job) and re-runs on `pull_request` `edited`.
    Merge only after CI on the PR is green, then wait for the push-to-`main` CI run to finish
    successfully on the merge commit.
 2. (By hand, or to reproduce the CI job.) Start from a clean checkout of the successful commit.
-   Install dependencies as
-   [CI](../.github/workflows/ci.yml) does, then build and pack:
+   Install dependencies as [CI](../.github/workflows/ci.yml) does, then build and pack:
 
    ```sh
    npm ci
@@ -127,7 +126,6 @@ desktop/release/FSF-Desktop-* desktop/release/latest*.yml`. The updater needs ea
    `fsf-desktop.sh`, `fsf-desktop.png` and `LICENSE` to `ssh://aur@aur.archlinux.org/fsf-desktop-bin.git`
    (your AUR account). The tarball is not byte-reproducible, so upload the one you checksummed.
 5. The GitHub Release waits for the npm publish, so the `@dezignerdrugz/first-steps-forward`
-   version that desktop users are told about is already published. If you published by hand, the
-   tag push's npm job fails on the already-published version and blocks the release job: run the
-   workflow from the Actions tab with that tag (npm is skipped on manual runs) to build and attach
-   the installers.
+   version that desktop users are told about is already published. If that version is already on
+   npm (you published by hand, or the job is re-run after a good publish), the npm job notices,
+   skips packaging and publishing, and succeeds, so the installers are still attached.
