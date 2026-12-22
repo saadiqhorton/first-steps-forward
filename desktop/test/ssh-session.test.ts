@@ -195,7 +195,12 @@ test("no node: the session stops with no-node and asks nothing", { ...posix, tim
   const { tunnel, statuses } = await connect(b);
   try {
     tunnel.start();
-    await until(() => statuses.at(-1)?.state === "error", "the error");
+    try {
+      await until(() => statuses.at(-1)?.state === "error", "the error");
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`${reason}; statuses=${JSON.stringify(statuses)}; ssh=${JSON.stringify(b.argvs())}`);
+    }
     assert.equal(statuses.at(-1)?.error?.code, "no-node");
     assert.equal(sawState(statuses, "installing"), false);
   } finally {
