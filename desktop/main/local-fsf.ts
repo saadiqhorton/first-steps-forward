@@ -9,7 +9,7 @@
 // is what the connect screen's Output view shows; nothing opens a terminal window.
 import { spawn } from "cross-spawn";
 import type { ChildProcess, SpawnOptions } from "node:child_process";
-import { closeSync, fstatSync, mkdirSync, openSync, readSync } from "node:fs";
+import { closeSync, fstatSync, mkdirSync, openSync, readSync, writeSync } from "node:fs";
 import path from "node:path";
 import type { LocalState, StopLocalResult } from "../shared/types.ts";
 import { findOnPath } from "./find-bin.ts";
@@ -137,6 +137,21 @@ export class LocalFsf {
     }
   }
 
+  /** The command line written at the top of the log, which the tail may have scrolled past. */
+  #launchLine(): string {
+    let fd: number | null = null;
+    try {
+      fd = openSync(this.logFile, "r");
+      const buf = Buffer.alloc(512);
+      const got = readSync(fd, buf, 0, buf.length, 0);
+      return buf.subarray(0, got).toString("utf8").split(/\r?\n/, 1)[0] ?? "";
+    } catch {
+      return "";
+    } finally {
+      if (fd !== null) closeSync(fd);
+    }
+  }
+
   /** Re-read the tail; push state only when it changed. */
   #syncLog() {
     const log = this.#tail();
@@ -197,18 +212,23 @@ export class LocalFsf {
           error: "npx isn't on PATH, so FSF can't be run with it. Install Node.js 22 or later.",
           log: [],
         });
-      else
+      else {
+        const ranWithNpx = this.#launchLine().startsWith("$ npx ");
         this.#set({
           status: "missing",
           via: null,
-          error: "`fsf` isn't installed on this computer (not found on PATH).",
+          error:
+            "`fsf` isn't installed on this computer (not found on PATH)." +
+            (ranWithNpx ? " FSF Desktop ran it with npx last time." : ""),
           log: [],
         });
+      }
       return this.state;
     }
     const args = useNpx ? ["-y", NPX_PACKAGE, "--port", String(port)] : ["--port", String(port)];
     mkdirSync(this.#opts.logDir, { recursive: true });
     const fd = openSync(this.logFile, "w");
+    writeSync(fd, `$ ${useNpx ? "npx" : "fsf"} ${args.join(" ")}\n`);
     let child: ChildProcess;
     try {
       child = spawn(bin, args, spawnOptionsFor(platform, env, fd));
