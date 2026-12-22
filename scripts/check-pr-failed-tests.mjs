@@ -721,6 +721,19 @@ export async function failuresFromGithub({
         (Date.parse(info.run_started_at || info.created_at || run.created_at || 0) ||
           runOrdinal * 1_000_000) + attempt;
 
+      if (info.conclusion === "success") {
+        if (attempt <= maxSuccessAttempt && headSha) {
+          successes.push({
+            headSha,
+            runId: Number(run.id),
+            attempt,
+            runUrl,
+            sortKey,
+          });
+        }
+        continue;
+      }
+
       const jobData = await ghJson(
         `https://api.github.com/repos/${owner}/${repo}/actions/runs/${run.id}/attempts/${attempt}/jobs?per_page=100`,
         token,
@@ -890,7 +903,7 @@ async function failedTestsForAttempt({ owner, repo, runId, attempt, token, fetch
       hasTestFailureEvidence: names.length > 0 || hasTestFailureEvidence(logText),
     };
   } catch {
-    return { names: [], hasTestFailureEvidence: false };
+    return { names: [], hasTestFailureEvidence: true };
   }
 }
 
