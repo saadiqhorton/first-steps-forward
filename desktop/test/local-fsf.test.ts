@@ -98,6 +98,25 @@ test("after a run via npx, the log names npx and a later start without fsf says 
   }
 });
 
+test("a long npx run that pushed the command line out of the tail still reads as an npx run", posix, async () => {
+  const t = await setup(["npx"]);
+  try {
+    const first = await t.local.start();
+    assert.equal(first.status, "missing");
+    assert.equal(first.error, "`fsf` isn't installed on this computer (not found on PATH).");
+    const viaNpx = await t.local.start({ useNpx: true });
+    assert.equal(viaNpx.status, "running");
+    await t.local.stop();
+    appendFileSync(t.local.logFile, Array.from({ length: 500 }, (_, n) => `line ${n}`).join("\n") + "\n");
+    const again = await t.local.start();
+    assert.equal(again.status, "missing");
+    assert.ok((again.error ?? "").endsWith("FSF Desktop ran it with npx last time."), again.error ?? "");
+  } finally {
+    await t.local.stop();
+    t.done();
+  }
+});
+
 test("a failing fsf surfaces its exit code and output", posix, async () => {
   const t = await setup(["fsf"], { FAKE_FSF_FAIL: "1" });
   try {
