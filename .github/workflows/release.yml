@@ -60,7 +60,7 @@ jobs:
           node -e 'const [a,b,c]=process.argv[1].split(".").map(Number);process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$(npm --version)" \
             || { echo "::error::npm $(npm --version) is older than 11.5.1"; exit 1; }
       # A hand publish (docs/RELEASING.md fallback) or a re-run after a good publish leaves nothing to do.
-      - name: This version is not on npm yet
+      - name: Is this version already on npm
         id: published
         run: |
           version=$(node -p "require('./package.json').version")
